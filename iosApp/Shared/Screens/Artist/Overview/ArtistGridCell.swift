@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ArtistGridCell: View {
     let artist: Artist
-    let imageTransitionNamespace: Namespace.ID
+    var imageTransition: ArtistImageTransition? = nil
     let artistRating: Int
     let artistIconName: String?
     let friendRatingSummary: FriendArtistRatingSummary?
@@ -46,10 +46,7 @@ struct ArtistGridCell: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .artistImageTransitionSource(
-                    id: artist.id,
-                    namespace: imageTransitionNamespace
-                )
+                .artistImageTransitionSource(imageTransition)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(artist.formattedName)
@@ -107,7 +104,6 @@ private struct ArtistGridCellPreviewCase: Identifiable {
 
 @MainActor
 private struct ArtistGridCellPreview: View {
-    @Namespace private var namespace
 
     private var previewCases: [ArtistGridCellPreviewCase] {
         [
@@ -181,7 +177,6 @@ private struct ArtistGridCellPreview: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ArtistGridCell(
                         artist: previewCase.artist,
-                        imageTransitionNamespace: namespace,
                         artistRating: previewCase.artistRating,
                         artistIconName: previewCase.artistIconName,
                         friendRatingSummary: previewCase.friendRatingSummary

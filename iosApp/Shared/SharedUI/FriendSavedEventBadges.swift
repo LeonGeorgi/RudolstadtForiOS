@@ -74,12 +74,17 @@ struct FriendSavedEventBadges: View {
 
     var body: some View {
         if !entries.isEmpty {
-            HStack(spacing: badgeSpacing) {
-                ForEach(visibleEntries) { entry in
-                    FestivalProfileBadgeAvatar(
-                        badge: entry.badge,
-                        diameter: badgeDiameter
-                    )
+            HStack(spacing: isPlainStyle ? 4 : 6) {
+                HStack(spacing: badgeSpacing) {
+                    ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { index, entry in
+                        FriendActivityBadge(
+                            badge: entry.badge,
+                            activity: .savedEvent,
+                            style: style == .capsule ? .capsule : .detailInline,
+                            diameter: badgeDiameter
+                        )
+                        .zIndex(Double(maxVisibleBadges - index))
+                    }
                 }
 
                 if remainingCount > 0 {
@@ -94,7 +99,7 @@ struct FriendSavedEventBadges: View {
                 }
             }
             .modifier(FriendSavedEventBadgesChrome(style: style))
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityText))
             .allowsHitTesting(false)
             .offset(x: placement.xOffset, y: placement.yOffset)
@@ -118,10 +123,8 @@ struct FriendSavedEventBadges: View {
         switch style {
         case .capsule:
             return 6
-        case .plainFooter:
-            return -8
-        case .plainFloating, .plainInline:
-            return -6
+        case .plainFloating, .plainInline, .plainFooter:
+            return -2
         }
     }
 
@@ -137,11 +140,11 @@ struct FriendSavedEventBadges: View {
     }
 
     private var accessibilityText: String {
-        let names = entries.map(\.badge.displayName)
-        if names.count == 1, let firstName = names.first {
-            return "\(firstName) saved this event"
-        }
-        return "\(names.joined(separator: ", ")) saved this event"
+        let names = ListFormatter.localizedString(byJoining: entries.map(\.badge.displayName))
+        return String.localizedStringWithFormat(
+            NSLocalizedString("friends.detail.saved_by", comment: "Friends who saved this event"),
+            names
+        )
     }
 }
 

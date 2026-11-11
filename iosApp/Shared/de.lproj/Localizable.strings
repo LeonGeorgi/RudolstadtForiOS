@@ -270,13 +270,12 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "friends.together.section" = "Gemeinsam";
 "friends.together.no_friends" = "Füge einen Freund hinzu, um Empfehlungen aus Freundesplänen und Bewertungen zu sehen.";
 "friends.together.empty" = "Noch keine gespeicherten Konzerte oder Bewertungen von Freunden.";
-"friends.recommendations.title" = "Freundesempfehlungen";
+"friends.recommendations.title" = "Was deinen Freunden gefällt";
 "friends.recommendations.detail.one" = "%lld Künstler aus Freundesplänen und Bewertungen";
 "friends.recommendations.detail.other" = "%lld Künstler aus Freundesplänen und Bewertungen";
 "friends.recommendations.score" = "Score %lld";
 "friends.recommendations.more" = "Mehr anzeigen";
 "friends.recommendations.reason.saved_event" = "%1$@ möchte am %2$@ um %3$@ zu %4$@";
-"friends.recommendations.reason.saved_event.compact" = "%1$@ möchte %2$@ (%3$@) hin";
 "friends.recommendations.reason.rating.one" = "%1$@ hat %2$lld Herz gegeben";
 "friends.recommendations.reason.rating.other" = "%1$@ hat %2$lld Herzen gegeben";
 "friends.together.friend_picks.title" = "Freundes-Tipps";

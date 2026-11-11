@@ -29,9 +29,9 @@ struct ArtistOverviewGridView: View {
     let artists: [Artist]
     let gridDensity: ArtistGridDensity
     let emptyMessageKey: LocalizedStringKey
-    let imageTransitionNamespace: Namespace.ID
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Namespace private var imageTransitionNamespace
 
     private var gridColumns: [GridItem] {
         ArtistGridLayout.columns(
@@ -51,16 +51,17 @@ struct ArtistOverviewGridView: View {
                     spacing: ArtistGridLayout.rowSpacing
                 ) {
                     ForEach(artists) { artist in
+                        let imageTransition = ArtistImageTransition(id: artist.id, namespace: imageTransitionNamespace)
                         NavigationLink(
                             value: AppNavigationRoute.artist(
                                 id: artist.id,
                                 highlightedEventId: nil,
-                                transitionSourceID: artist.id
+                                imageTransition: imageTransition
                             )
                         ) {
                             ArtistOverviewCell(
                                 artist: artist,
-                                imageTransitionNamespace: imageTransitionNamespace)
+                                imageTransition: imageTransition)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("artist-\(artist.id)")
@@ -77,8 +78,6 @@ struct ArtistOverviewGridView: View {
 #if DEBUG
     @MainActor
     private struct ArtistOverviewGridViewPreview: View {
-        @Namespace private var namespace
-
         private var previewArtists: [Artist] {
             let artists = PreviewMockData.festivalData.artists
                 .filter { artist in
@@ -100,8 +99,7 @@ struct ArtistOverviewGridView: View {
                 ArtistOverviewGridView(
                     artists: previewArtists,
                     gridDensity: .comfortable,
-                    emptyMessageKey: "artists.none-found",
-                    imageTransitionNamespace: namespace
+                    emptyMessageKey: "artists.none-found"
                 )
                 .navigationTitle("artists.title")
                 .navigationDestination(for: AppNavigationRoute.self) { _ in

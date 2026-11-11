@@ -49,8 +49,10 @@ struct FriendArtistRatingsBubble: View {
         HStack(spacing: entrySpacing) {
             ForEach(visibleEntries.indices, id: \.self) { index in
                 let entry = visibleEntries[index]
-                FriendArtistRatingBadge(entry: entry, style: style)
-                    .zIndex(summary.badgeZIndex(at: index))
+                FriendActivityBadge(
+                    badge: entry.badge, activity: .rating(entry.preference), style: style
+                )
+                .zIndex(summary.badgeZIndex(at: index))
             }
 
             if remainingCount > 0 {
@@ -66,10 +68,8 @@ struct FriendArtistRatingsBubble: View {
 
     private var entrySpacing: CGFloat {
         switch style {
-        case .capsule:
-            return -6
-        case .plainInline:
-            return -6
+        case .capsule, .plainInline:
+            return -2
         case .detailInline:
             return -4
         }
@@ -137,12 +137,18 @@ struct FriendArtistRatingsBubble: View {
     }
 }
 
-struct FriendArtistRatingBadge: View {
-    let entry: FriendArtistRatingSummary.Entry
+struct FriendActivityBadge: View {
+    enum Activity {
+        case rating(FestivalArtistPreference)
+        case savedEvent
+    }
+
+    let badge: FestivalProfileBadge
+    let activity: Activity
     let style: FriendArtistRatingsBubble.Style
     var diameter: CGFloat? = nil
     var borderOpacity = 1.0
-    var preferenceOpacity = 1.0
+    var activityOpacity = 1.0
 
     private var badgeDiameter: CGFloat {
         if let diameter { return diameter }
@@ -160,13 +166,35 @@ struct FriendArtistRatingBadge: View {
         style == .detailInline ? 1 : 1.5
     }
 
-    private var preferenceOffset: CGFloat {
+    private var activityOffset: CGFloat {
         style == .detailInline ? 2 : 3
+    }
+
+    private var activityScale: CGFloat {
+        guard badgeDiameter < 24 else { return 1 }
+        return (badgeDiameter / 2) / activityDiameter
+    }
+
+    private var activityVerticalOffset: CGFloat {
+        guard badgeDiameter < 24 else { return activityOffset }
+        // Keep the top of the activity dot below the initials in compact badges.
+        return badgeDiameter / 4
+    }
+
+    private var activityDiameter: CGFloat {
+        switch style {
+        case .capsule:
+            return 14
+        case .plainInline:
+            return 13
+        case .detailInline:
+            return 12
+        }
     }
 
     var body: some View {
         FestivalProfileBadgeAvatar(
-            badge: entry.badge,
+            badge: badge,
             diameter: badgeDiameter
         )
         .overlay {
@@ -175,12 +203,32 @@ struct FriendArtistRatingBadge: View {
                 .opacity(borderOpacity)
         }
         .overlay(alignment: .bottomTrailing) {
-            FriendArtistPreferenceDot(preference: entry.preference, style: style)
-                .opacity(preferenceOpacity)
-                .offset(x: preferenceOffset, y: preferenceOffset)
+            ZStack {
+                Circle()
+                    .fill(Color(.systemBackground))
+                    .overlay {
+                        Circle()
+                            .strokeBorder(Color(.systemBackground), lineWidth: 1)
+                    }
+
+                switch activity {
+                case .rating(let preference):
+                    FriendArtistPreferenceGlyph(preference: preference, style: style)
+                case .savedEvent:
+                    Image(systemName: "bookmark.fill")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                }
+            }
+            .frame(width: activityDiameter, height: activityDiameter)
+            .scaleEffect(activityScale)
+            .frame(width: activityDiameter * activityScale, height: activityDiameter * activityScale)
+            .opacity(activityOpacity)
+            .offset(x: activityOffset, y: activityVerticalOffset)
+            .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(entry.badge.displayName))
+        .accessibilityLabel(Text(badge.displayName))
     }
 }
 
@@ -229,55 +277,25 @@ struct FriendArtistRemainingCountBadge: View {
     }
 }
 
-private struct FriendArtistPreferenceDot: View {
+private struct FriendArtistPreferenceGlyph: View {
     let preference: FestivalArtistPreference
     let style: FriendArtistRatingsBubble.Style
 
     @EnvironmentObject private var settings: UserSettings
 
-    private var dotDiameter: CGFloat {
-        switch style {
-        case .capsule:
-            return 14
-        case .plainInline:
-            return 13
-        case .detailInline:
-            return 12
-        }
-    }
-
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(dotColor)
-                .overlay {
-                    Circle()
-                        .strokeBorder(Color(.systemBackground), lineWidth: 1)
-                }
-
-            if preference.rating > 0 {
-                CompactRatingGlyph(
-                    rating: preference.rating,
-                    iconName: preference.iconName ?? settings.likeIcon,
-                    color: .red,
-                    size: 6.4,
-                    spread: style == .detailInline ? 1.7 : 1.8
-                )
-            } else {
-                Image(systemName: preference.iconName ?? "hand.thumbsdown.fill")
-                    .font(
-                        .system(
-                            size: 6.5,
-                            weight: .heavy
-                        )
-                    )
-                    .foregroundStyle(.secondary)
-            }
+        if preference.rating > 0 {
+            CompactRatingGlyph(
+                rating: preference.rating,
+                iconName: preference.iconName ?? settings.likeIcon,
+                color: .red,
+                size: 6.4,
+                spread: style == .detailInline ? 1.7 : 1.8
+            )
+        } else {
+            Image(systemName: preference.iconName ?? "hand.thumbsdown.fill")
+                .font(.system(size: 6.5, weight: .heavy))
+                .foregroundStyle(.secondary)
         }
-        .frame(width: dotDiameter, height: dotDiameter)
-    }
-
-    private var dotColor: Color {
-        Color(.systemBackground)
     }
 }

@@ -116,13 +116,8 @@ struct ArtistWorldMapView: View {
         }) {
             Group {
                 if let country = sheetNavigation.selection {
-                    NavigationStack {
-                        ArtistCountryListRouteView(
-                            countryCode: country,
-                            imageTransitionNamespace: nil,
-                            showsCountryPreview: false,
-                            onSelectArtist: { sheetNavigation.open($0) }
-                        )
+                    ArtistWorldMapCountrySheet(countryCode: country) { route in
+                        sheetNavigation.open(route)
                     }
                     .id(country)
                 }
@@ -175,6 +170,25 @@ struct ArtistWorldMapView: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+}
+
+private struct ArtistWorldMapCountrySheet: View {
+    let countryCode: String
+    let onSelectArtist: (AppNavigationRoute) -> Void
+    @State private var path: [AppNavigationRoute] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ArtistCountryListRouteView(
+                countryCode: countryCode,
+                showsCountryPreview: false,
+                onSelectArtist: onSelectArtist
+            )
+            .navigationDestination(for: AppNavigationRoute.self) { route in
+                AppNavigationDestination(route: route, navigate: { path.append($0) })
+            }
+        }
     }
 }
 

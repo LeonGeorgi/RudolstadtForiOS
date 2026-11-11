@@ -15,6 +15,7 @@ struct EventAccessories: View {
     let onToggleSaved: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isPresentedInMapSheet) private var isPresentedInMapSheet
 
     private var usesLargeControls: Bool {
         style == .compact && dynamicTypeSize.isAccessibilitySize
@@ -63,7 +64,7 @@ struct EventAccessories: View {
         } else {
             EventSavedIcon(
                 event: event, isSaved: state.isSaved,
-                symbolAlignment: style == .compact ? .trailing : .center,
+                symbolAlignment: style == .compact && !isPresentedInMapSheet ? .trailing : .center,
                 onToggle: onToggleSaved)
         }
     }

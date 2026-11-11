@@ -9,7 +9,6 @@ struct ArtistBrowseView: View {
     let browseGenreOptions: [BrowseTaxonomyEntry]
     let localizedBrowseGenreLabel: (String) -> String
     let navigationTitleKey: LocalizedStringKey
-    let imageTransitionNamespace: Namespace.ID
     let navigate: (AppNavigationRoute) -> Void
 
     var body: some View {
@@ -18,8 +17,7 @@ struct ArtistBrowseView: View {
                 ArtistOverviewGridView(
                     artists: artists,
                     gridDensity: settings.artistGridDensity,
-                    emptyMessageKey: emptyMessageKey,
-                    imageTransitionNamespace: imageTransitionNamespace
+                    emptyMessageKey: emptyMessageKey
                 )
             } else {
                 ArtistOverviewListView(
@@ -53,7 +51,6 @@ struct ArtistBrowseView: View {
     @MainActor
     private struct ArtistBrowseViewPreview: View {
         @StateObject private var state = ArtistOverviewState()
-        @Namespace private var namespace
 
         private var previewArtists: [Artist] {
             Array(
@@ -78,7 +75,6 @@ struct ArtistBrowseView: View {
                     browseGenreOptions: [],
                     localizedBrowseGenreLabel: { $0 },
                     navigationTitleKey: "artists.title",
-                    imageTransitionNamespace: namespace,
                     navigate: { _ in }
                 )
                 .navigationDestination(for: AppNavigationRoute.self) { _ in

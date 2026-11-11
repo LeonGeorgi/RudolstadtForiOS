@@ -60,8 +60,7 @@ struct ArtistEventCell: View {
                             navigate(
                                 .artist(
                                     id: intersectingEvent.artist.id,
-                                    highlightedEventId: event.id,
-                                    transitionSourceID: nil
+                                    highlightedEventId: event.id
                                 )
                             )
                         } else {

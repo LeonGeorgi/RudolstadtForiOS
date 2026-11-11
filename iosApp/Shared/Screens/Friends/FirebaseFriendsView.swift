@@ -5,7 +5,7 @@
     import UIKit
 
     struct FirebaseFriendsView: View {
-        private enum Destination: String, Hashable { case invitation, accept, recommendations, allFriends, accountKey }
+        private enum Destination: String, Hashable { case invitation, accept, accountKey }
 
         private struct ProfileEdit: Identifiable {
             let id: String
@@ -23,6 +23,7 @@
         @EnvironmentObject private var friendProfiles: FriendProfilesStore
         @Environment(\.festivalData) private var festivalData
         @Environment(\.locale) private var locale
+        @Namespace private var recommendationTransitionNamespace
         @State private var destination: Destination?
         @State private var invitationOwner: String?
         @State private var scanning = false
@@ -32,8 +33,9 @@
         @State private var choosingBadgeColor = false
         @State private var deletingAccount = false
         @State private var recommendationsWidth: CGFloat = 0
+        private let onAccountChange: () -> Void
 
-        init(accountProfile: FestivalProfileStore, sync: FirebaseOwnProfileStore) {
+        init(accountProfile: FestivalProfileStore, sync: FirebaseOwnProfileStore, onAccountChange: @escaping () -> Void) {
             let store = accountProfile.firebaseFriends
             self.store = store
             self.accountProfile = accountProfile
@@ -41,6 +43,7 @@
             self.sync = sync
             self.keys = store.keys
             self.deletion = store.deletion
+            self.onAccountChange = onAccountChange
         }
 
         private var busy: Bool { store.state.busy || keys.state.busy || deletion.state.pending || deletion.state.busy }
@@ -75,8 +78,6 @@
                     switch target {
                     case .invitation: FirebaseFriendInvitationView(store: store)
                     case .accept: FirebaseFriendAcceptView(store: store)
-                    case .recommendations: FriendsTogetherListView(kind: .recommendations)
-                    case .allFriends: FirebaseAllFriendsList(store: store)
                     case .accountKey: FirebaseAccountKeyManagementView(store: store)
                     }
                 }
@@ -133,6 +134,7 @@
                 }
             }
             .onChange(of: store.state.uid) { _, _ in
+                onAccountChange()
                 profileEdit = nil
                 setupName = ""
                 setupHue = FestivalProfileBadge.defaultHue
@@ -369,12 +371,11 @@
                     .recommendations(
                         friendProfiles: friendProfiles.state.profiles, savedEventIDs: profile.savedEvents, ratings: profile.ratings)
 
-                    Button {
-                        destination = .recommendations
-                    } label: {
+                    NavigationLink(value: AppNavigationRoute.friendsTogether(kind: .recommendations)) {
                         FriendSectionLinkLabel(title: Text("friends.recommendations.title"))
                     }
                     .buttonStyle(.plain)
+                    .navigationLinkIndicatorVisibility(.hidden)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("friends-recommendations")
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
@@ -387,13 +388,17 @@
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: 12) {
                                 ForEach(recommendations.prefix(12)) { recommendation in
+                                    let imageTransition = ArtistImageTransition(
+                                        id: recommendation.id, namespace: recommendationTransitionNamespace)
                                     NavigationLink(
                                         value: AppNavigationRoute.artist(
                                             id: recommendation.id,
                                             highlightedEventId: recommendation.highlightedEventID,
-                                            transitionSourceID: nil)
+                                            imageTransition: imageTransition)
                                     ) {
-                                        FriendArtistRecommendationTile(recommendation: recommendation).frame(width: 240)
+                                        FriendArtistRecommendationTile(
+                                            recommendation: recommendation, imageTransition: imageTransition)
+                                            .frame(width: 240)
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityIdentifier("friend-recommendation-\(recommendation.id)")
@@ -401,8 +406,9 @@
                             }
                             .scrollTargetLayout()
                             .padding(.trailing, max(0, recommendationsWidth - 240 - 40))
-                            .padding(.bottom, 22)
+                            .padding(.bottom, 12)
                         }
+                        .scrollClipDisabled()
                         .contentMargins(.horizontal, 20, for: .scrollContent)
                         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { recommendationsWidth = $0 }
@@ -414,16 +420,12 @@
                 }
                 .friendsShelfMargins()
                 Section {
-                    Button {
-                        destination = .allFriends
-                    } label: {
-                        FriendSectionLinkLabel(
-                            title: Text("firebase.friends.title"), count: store.state.connections.count
-                        )
+                    NavigationLink(value: AppNavigationRoute.firebaseAllFriends) {
+                        FriendSectionLinkLabel(title: Text("firebase.friends.title"))
                     }
                     .buttonStyle(.plain)
+                    .navigationLinkIndicatorVisibility(.hidden)
                     .accessibilityLabel(Text("friends.ui.all"))
-                    .accessibilityValue(Text(store.state.connections.count, format: .number))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("friends-all")
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
@@ -484,7 +486,7 @@
         }
     }
 
-    private struct FirebaseAllFriendsList: View {
+    struct FirebaseAllFriendsList: View {
         @ObservedObject var store: FirebaseFriendsStore
         @State private var removing: FriendConnection?
 

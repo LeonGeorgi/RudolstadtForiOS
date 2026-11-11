@@ -1,3 +1,4 @@
+import Nuke
 import NukeUI
 import SwiftUI
 #if os(iOS)
@@ -72,7 +73,7 @@ struct ZoomableRemoteImageViewer: View {
     }
 
     private func remoteImage(for imageURL: URL) -> some View {
-        LazyImage(url: imageURL) { state in
+        LazyImage(request: ImageRequest(url: imageURL, options: [.disableMemoryCacheWrites])) { state in
             if let image = state.image {
                 image
                     .resizable()

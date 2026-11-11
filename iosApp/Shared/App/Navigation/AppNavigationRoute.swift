@@ -14,7 +14,7 @@ enum AppNavigationRoute: Hashable {
     case programDiscovery(tagID: String?)
     case artistWorldMap
     case artistCountry(code: String)
-    case artist(id: Int, highlightedEventId: Int?, transitionSourceID: Int?)
+    case artist(id: Int, highlightedEventId: Int?, imageTransition: ArtistImageTransition? = nil)
     case stage(id: FestivalPlaceID, highlightedEventId: Int?)
     case sharedFestivalProfile(profile: SharedFestivalProfile, section: FriendProfileSection? = nil)
     case newsList
@@ -25,6 +25,7 @@ enum AppNavigationRoute: Hashable {
     case syncStatus
     case friends
     #if os(iOS)
+    case firebaseAllFriends
     case firebaseFriend(uid: String, section: FriendProfileSection? = nil)
     #endif
     case friendsTogether(kind: FriendsTogetherListKind)
@@ -35,14 +36,13 @@ extension FestivalData {
         _ event: Event, fallback: AppNavigationRoute? = nil, alwaysShowDetails: Bool = false
     ) -> AppNavigationRoute {
         if features.eventDetails.isSupported || alwaysShowDetails { return .festival(.event(event.id)) }
-        return fallback ?? .artist(id: event.artist.id, highlightedEventId: event.id, transitionSourceID: nil)
+        return fallback ?? .artist(id: event.artist.id, highlightedEventId: event.id)
     }
 }
 
 struct AppNavigationDestination: View {
     let route: AppNavigationRoute
     var navigate: ((AppNavigationRoute) -> Void)? = nil
-    var imageTransitionNamespace: Namespace.ID? = nil
 
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var settings: UserSettings
@@ -61,15 +61,12 @@ struct AppNavigationDestination: View {
         case .artistWorldMap:
             artistWorldMapDestination()
         case .artistCountry(let code):
-            ArtistCountryListRouteView(
-                countryCode: code,
-                imageTransitionNamespace: imageTransitionNamespace
-            )
-        case .artist(let id, let highlightedEventId, let transitionSourceID):
+            ArtistCountryListRouteView(countryCode: code)
+        case .artist(let id, let highlightedEventId, let imageTransition):
             artistDestination(
                 id: id,
                 highlightedEventId: highlightedEventId,
-                transitionSourceID: transitionSourceID
+                imageTransition: imageTransition
             )
         case .stage(let id, let highlightedEventId):
             stageDestination(id: id, highlightedEventId: highlightedEventId)
@@ -90,6 +87,12 @@ struct AppNavigationDestination: View {
         case .friends:
             FriendsView()
         #if os(iOS)
+        case .firebaseAllFriends:
+            if let store = accountProfile?.firebaseFriends {
+                FirebaseAuthenticationGate(store: store) {
+                    FirebaseAllFriendsList(store: store)
+                }
+            }
         case .firebaseFriend(let uid, let section):
             if let store = accountProfile?.firebaseFriends {
                 FirebaseAuthenticationGate(store: store) {
@@ -110,7 +113,7 @@ struct AppNavigationDestination: View {
             let link = ArtistShareLink(year: festivalData.festivalYear, artistID: id, eventID: eventID)
             artistDestination(
                 id: id, highlightedEventId: link.selectedEventID(in: festivalData.events),
-                transitionSourceID: nil, scrollToHighlightedEvent: true)
+                scrollToHighlightedEvent: true)
         case .event(let id):
             if let event = festivalData.events.first(where: { $0.id == id }) {
                 if festivalData.features.eventDetails.isSupported || settings.alwaysShowEventDetails {
@@ -118,7 +121,7 @@ struct AppNavigationDestination: View {
                         event: event,
                         editorialContent: festivalData.features.eventDetails.value?.details(id: Int64(id)))
                 } else {
-                    artistDestination(id: event.artist.id, highlightedEventId: id, transitionSourceID: nil)
+                    artistDestination(id: event.artist.id, highlightedEventId: id)
                 }
             } else { Text("events.loading") }
         case .place(let id):
@@ -145,25 +148,17 @@ struct AppNavigationDestination: View {
     private func artistDestination(
         id: Int,
         highlightedEventId: Int?,
-        transitionSourceID: Int?,
+        imageTransition: ArtistImageTransition? = nil,
         scrollToHighlightedEvent: Bool = false
     ) -> some View {
         if let artist = festivalData.artists.first(where: { $0.id == id }) {
-            let detailView = ArtistDetailView(
+            ArtistDetailView(
                 artist: artist,
                 highlightedEventId: highlightedEventId,
                 scrollToHighlightedEvent: scrollToHighlightedEvent,
                 navigate: navigate
             )
-
-            if let imageTransitionNamespace, let transitionSourceID {
-                detailView.artistImageNavigationTransition(
-                    id: transitionSourceID,
-                    namespace: imageTransitionNamespace
-                )
-            } else {
-                detailView
-            }
+            .artistImageNavigationTransition(imageTransition)
         } else {
             Text("artists.none-found")
         }

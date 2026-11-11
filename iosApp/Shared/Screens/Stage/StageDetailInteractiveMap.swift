@@ -28,6 +28,7 @@ struct StageDetailInteractiveMap: View {
                         Image(systemName: "xmark")
                     }
                     .accessibilityLabel(Text("Close map"))
+                    .accessibilityIdentifier("stage-interactive-map-close")
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {

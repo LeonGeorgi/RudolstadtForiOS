@@ -18,8 +18,7 @@ struct ArtistOverviewListView: View {
                     NavigationLink(
                         value: AppNavigationRoute.artist(
                             id: artist.id,
-                            highlightedEventId: nil,
-                            transitionSourceID: nil
+                            highlightedEventId: nil
                         )
                     ) {
                         ArtistOverviewCell(artist: artist)

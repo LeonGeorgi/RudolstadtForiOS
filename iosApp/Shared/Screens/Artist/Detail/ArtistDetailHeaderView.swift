@@ -226,7 +226,7 @@ struct ArtistDetailImageView: View {
     }
 
     private var roundedImage: some View {
-        imageContent
+        imageContent()
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: Layout.insetCornerRadius,
@@ -251,7 +251,7 @@ struct ArtistDetailImageView: View {
                 ? 0
                 : (minY > 0 ? -minY : -minY * Layout.parallaxFactor)
 
-            imageContent
+            imageContent(decodingSize: CGSize(width: proxy.size.width, height: baseHeight))
                 .frame(
                     width: proxy.size.width,
                     height: baseHeight + stretch
@@ -261,10 +261,10 @@ struct ArtistDetailImageView: View {
         .aspectRatio(Layout.edgeToEdgeAspectRatio, contentMode: .fit)
     }
 
-    private var imageContent: some View {
+    private func imageContent(decodingSize: CGSize? = nil) -> some View {
         Color.secondary.opacity(0.12)
             .overlay {
-                ArtistImageView(artist: artist, fullImage: true)
+                ArtistImageView(artist: artist, fullImage: true, decodingSize: decodingSize)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
             }

@@ -61,7 +61,7 @@ struct ScheduleTimelineEventPresentation {
         self.contextPreviewState = contextPreviewState
         artistName = event.artist.formattedName
         navigationRoute = .artist(
-            id: event.artist.id, highlightedEventId: event.id, transitionSourceID: nil)
+            id: event.artist.id, highlightedEventId: event.id)
         timeText = event.timeAsString
         tagText = event.tag.flatMap { $0.showsOnTimeline ? $0.localizedName(locale: locale) : nil }
         originText = Self.originText(event: event, locale: locale, formatter: countryFormatter)

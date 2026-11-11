@@ -31,7 +31,7 @@ struct FestivalMapSheetTests {
     @Test
     func artistNavigationWaitsForSheetDismissalAndRestoresSelectionOnReturn() {
         var navigation = MapSheetNavigation<Int>()
-        let artist = AppNavigationRoute.artist(id: 5, highlightedEventId: 12, transitionSourceID: nil)
+        let artist = AppNavigationRoute.artist(id: 5, highlightedEventId: 12)
         navigation.select(101)
 
         navigation.open(artist)
@@ -66,7 +66,7 @@ struct FestivalMapSheetTests {
     func removedCountryDoesNotRestoreAnEmptySheetOnReturn() {
         var navigation = MapSheetNavigation<String>()
         navigation.select("DEU")
-        navigation.open(.artist(id: 5, highlightedEventId: nil, transitionSourceID: nil))
+        navigation.open(.artist(id: 5, highlightedEventId: nil))
         _ = navigation.sheetDismissed()
 
         navigation.clearSelection()
@@ -77,17 +77,19 @@ struct FestivalMapSheetTests {
     }
 
     @Test(arguments: [false, true])
-    func placeRoutesOpenTheClassicDetailWithoutASheet(usesFestivalDestination: Bool) async throws {
+    func placeRoutesShowTheDetailWithoutALiveMapOrSheet(usesFestivalDestination: Bool) async throws {
         let stage = TestFixtures.stage(id: 101, stageNumber: 7)
         let settings = TestFixtures.userSettings()
         let profile = FestivalProfileStore(userDefaults: settings.userDefaults, cloudSyncEnabled: false)
         let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(),
             archive: false, includesSupplementaryInformation: false)
         let data = try adapter.prepare(FestivalData(artists: [], areas: [], stages: [stage], events: []), source: .preview)
+        var didShowDetail = false
         let root = NavigationStack {
             AppNavigationDestination(route: usesFestivalDestination
                 ? .festival(.place(stage.id))
                 : .stage(id: stage.id, highlightedEventId: nil))
+                .onAppear { didShowDetail = true }
         }
         .environment(\.festivalData, data)
         .environmentObject(settings)
@@ -108,15 +110,10 @@ struct FestivalMapSheetTests {
             window.rootViewController = nil
         }
 
-        try await waitUntil { findMap(in: host.view) != nil }
-        let preview = try #require(findMap(in: host.view))
-        #expect(preview.accessibilityIdentifier != "festival-map")
+        try await waitUntil { didShowDetail }
+        host.view.layoutIfNeeded()
+        #expect(findMap(in: host.view) == nil)
         #expect(host.presentedViewController == nil)
-        let annotation = try #require(preview.annotations.first { $0 is FestivalMapAnnotation })
-        try await waitUntil { preview.view(for: annotation) is MKMarkerAnnotationView }
-        let marker = try #require(preview.view(for: annotation) as? MKMarkerAnnotationView)
-        #expect(marker.glyphText == "7")
-        #expect(marker.accessibilityIdentifier == "festival-place-\(stage.id)")
     }
 
     @Test

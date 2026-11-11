@@ -260,6 +260,8 @@
 		D20000092FC00001004F9471 /* ArtistOverviewEmptyMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */; };
 		D30000022FBE0001004F9471 /* StageDetailInteractiveMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */; };
 		D30000032FBE0001004F9471 /* StageDetailInteractiveMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */; };
+		D30100022FBE0001004F9471 /* StageMapPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30100012FBE0001004F9471 /* StageMapPreview.swift */; };
+		D30100042FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30100032FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift */; };
 		D71000012FF40001004F9471 /* FriendProfilesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70000012FF40001004F9471 /* FriendProfilesStore.swift */; };
 		D71000022FF40001004F9471 /* NewsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70000022FF40001004F9471 /* NewsStore.swift */; };
 		D71000032FF40001004F9471 /* RecommendationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70000032FF40001004F9471 /* RecommendationStore.swift */; };
@@ -400,6 +402,7 @@
 		FC41000230020001004F9471 /* FriendRecommendationArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC41000130020001004F9471 /* FriendRecommendationArtwork.swift */; };
 		FC41000330020001004F9471 /* FriendRecommendationArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC41000130020001004F9471 /* FriendRecommendationArtwork.swift */; };
 		FC41000530020001004F9471 /* Unit Tests/Presentation/FriendRecommendationArtworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC41000430020001004F9471 /* Unit Tests/Presentation/FriendRecommendationArtworkTests.swift */; };
+		FC42000230020001004F9471 /* Unit Tests/Presentation/RemoteImageRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC42000130020001004F9471 /* Unit Tests/Presentation/RemoteImageRequestTests.swift */; };
 		FC52000230030001004F9471 /* PersonalPlanTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC52000130030001004F9471 /* PersonalPlanTimelineView.swift */; };
 		FC52000330030001004F9471 /* PersonalPlanTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC52000130030001004F9471 /* PersonalPlanTimelineView.swift */; };
 		FCFA00010000000000000001 /* Shared/Data/FantasyFestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFA00010000000000000003 /* Shared/Data/FantasyFestivalDataProvider.swift */; };
@@ -622,6 +625,8 @@
 		D20000052FC00001004F9471 /* ArtistOverviewListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewListView.swift; sourceTree = "<group>"; };
 		D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewEmptyMessage.swift; sourceTree = "<group>"; };
 		D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageDetailInteractiveMap.swift; sourceTree = "<group>"; };
+		D30100012FBE0001004F9471 /* StageMapPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageMapPreview.swift; sourceTree = "<group>"; };
+		D30100032FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/StageMapPreviewRequestTests.swift"; sourceTree = SOURCE_ROOT; };
 		D70000012FF40001004F9471 /* FriendProfilesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendProfilesStore.swift; sourceTree = "<group>"; };
 		D70000022FF40001004F9471 /* NewsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStore.swift; sourceTree = "<group>"; };
 		D70000032FF40001004F9471 /* RecommendationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendationStore.swift; sourceTree = "<group>"; };
@@ -708,6 +713,7 @@
 		FC30000330020001004F9471 /* Unit Tests/Presentation/ArtistMapKitWorldMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/ArtistMapKitWorldMapTests.swift"; sourceTree = SOURCE_ROOT; };
 		FC41000130020001004F9471 /* FriendRecommendationArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendRecommendationArtwork.swift; sourceTree = "<group>"; };
 		FC41000430020001004F9471 /* Unit Tests/Presentation/FriendRecommendationArtworkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/FriendRecommendationArtworkTests.swift"; sourceTree = SOURCE_ROOT; };
+		FC42000130020001004F9471 /* Unit Tests/Presentation/RemoteImageRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/RemoteImageRequestTests.swift"; sourceTree = SOURCE_ROOT; };
 		FC52000130030001004F9471 /* PersonalPlanTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPlanTimelineView.swift; sourceTree = "<group>"; };
 		FCFA00010000000000000003 /* Shared/Data/FantasyFestivalDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Data/FantasyFestivalDataProvider.swift; sourceTree = SOURCE_ROOT; };
 		FCFA00010000000000000005 /* Unit Tests/Domain/FantasyFestivalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Domain/FantasyFestivalTests.swift"; sourceTree = SOURCE_ROOT; };
@@ -795,6 +801,7 @@
 			children = (
 				32A118737B48B6BA52141F0D /* StageDetailView.swift */,
 				D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */,
+				D30100012FBE0001004F9471 /* StageMapPreview.swift */,
 				32A11B0EB895F91CC56EB642 /* StageMapView.swift */,
 				32A11E3751FD81FE837E074B /* StageEventCell.swift */,
 			);
@@ -1322,9 +1329,11 @@
 				FCFA00010000000000000005 /* Unit Tests/Domain/FantasyFestivalTests.swift */,
 				F98000112FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapZoomTests.swift */,
 				F99000112FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapSheetTests.swift */,
+				D30100032FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift */,
 				FC30000330020001004F9471 /* Unit Tests/Presentation/ArtistMapKitWorldMapTests.swift */,
 				FAD100052FFC1001004F9471 /* Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift */,
 				FC41000430020001004F9471 /* Unit Tests/Presentation/FriendRecommendationArtworkTests.swift */,
+				FC42000130020001004F9471 /* Unit Tests/Presentation/RemoteImageRequestTests.swift */,
 				F10000092F990001004F9471 /* FriendArtistRecommendationTests.swift */,
 				F10000062F990001004F9471 /* RecommendationServiceTests.swift */,
 				A700000A2FF20001004F9471 /* ArtistSimilarityTests.swift */,
@@ -1897,6 +1906,7 @@
 				32A11D471C05E7D81DC6B78D /* ArtistImageView.swift in Sources */,
 				32A11C4891712FA79641C202 /* StageDetailView.swift in Sources */,
 				D30000022FBE0001004F9471 /* StageDetailInteractiveMap.swift in Sources */,
+				D30100022FBE0001004F9471 /* StageMapPreview.swift in Sources */,
 				356A65C72BE809360006761D /* DonationView.swift in Sources */,
 				35028CC42805BEA6004F0E3F /* HelperTypes.swift in Sources */,
 				3568C7B029FB59AC00A7AA7D /* ScheduleTimelineEventCell.swift in Sources */,
@@ -2151,9 +2161,11 @@
 				FCFA00010000000000000004 /* Unit Tests/Domain/FantasyFestivalTests.swift in Sources */,
 				F98000122FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapZoomTests.swift in Sources */,
 				F99000122FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapSheetTests.swift in Sources */,
+				D30100042FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift in Sources */,
 				FC30000430020001004F9471 /* Unit Tests/Presentation/ArtistMapKitWorldMapTests.swift in Sources */,
 				FAD100062FFC1001004F9471 /* Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift in Sources */,
 				FC41000530020001004F9471 /* Unit Tests/Presentation/FriendRecommendationArtworkTests.swift in Sources */,
+				FC42000230020001004F9471 /* Unit Tests/Presentation/RemoteImageRequestTests.swift in Sources */,
 				F90000142FF90001004F9471 /* StageLocationTests.swift in Sources */,
 				A71000052FF30001004F9471 /* ArtistShareLinkTests.swift in Sources */,
 				B14400322FE50001004F9471 /* WatchSnapshotTests.swift in Sources */,

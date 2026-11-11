@@ -21,6 +21,7 @@
         @EnvironmentObject private var profile: FestivalProfileStore
         @EnvironmentObject private var friends: FriendProfilesStore
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        @Namespace private var imageTransitionNamespace
 
         var body: some View {
             let recommendations = context.recommendations(
@@ -37,14 +38,17 @@
                         columnCount: dynamicTypeSize.isAccessibilitySize ? 1 : 2
                     ) {
                         ForEach(recommendations) { recommendation in
+                            let imageTransition = ArtistImageTransition(
+                                id: recommendation.id, namespace: imageTransitionNamespace)
                             NavigationLink(
                                 value: AppNavigationRoute.artist(
                                     id: recommendation.artist.id,
                                     highlightedEventId: recommendation.highlightedEventID,
-                                    transitionSourceID: nil
+                                    imageTransition: imageTransition
                                 )
                             ) {
-                                FriendArtistRecommendationCard(recommendation: recommendation)
+                                FriendArtistRecommendationCard(
+                                    recommendation: recommendation, imageTransition: imageTransition)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("friend-recommendation-\(recommendation.id)")

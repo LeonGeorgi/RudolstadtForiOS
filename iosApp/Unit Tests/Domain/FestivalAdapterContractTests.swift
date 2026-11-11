@@ -337,7 +337,7 @@ struct FestivalAdapterContractTests {
         #expect(!output.features.eventDetails.isSupported)
         #expect(output.tags.map(\.id) == ["workshop"])
         #expect(output.eventDestination(output.events[0]) == .artist(
-            id: original.artist.id, highlightedEventId: original.id, transitionSourceID: nil))
+            id: original.artist.id, highlightedEventId: original.id))
         #expect(output.eventDestination(output.events[0], fallback: .stage(
             id: original.stage.id, highlightedEventId: original.id)) == .stage(
                 id: original.stage.id, highlightedEventId: original.id))

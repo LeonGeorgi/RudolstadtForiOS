@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ArtistCountryListRouteView: View {
     let countryCode: String
-    let imageTransitionNamespace: Namespace.ID?
     var showsCountryPreview = true
     var onSelectArtist: ((AppNavigationRoute) -> Void)? = nil
 
@@ -13,7 +12,7 @@ struct ArtistCountryListRouteView: View {
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
     @StateObject private var overlayLoader = GeoJSONCountryOverlayLoader.detailPreviewShared
-    @Namespace private var localImageTransitionNamespace
+    @Namespace private var imageTransitionNamespace
     @State private var layout: ArtistPresentationMode = .grid
 
     private var gridColumns: [GridItem] {
@@ -21,10 +20,6 @@ struct ArtistCountryListRouteView: View {
             for: dynamicTypeSize,
             density: settings.artistGridDensity
         )
-    }
-
-    private var resolvedImageTransitionNamespace: Namespace.ID {
-        imageTransitionNamespace ?? localImageTransitionNamespace
     }
 
     private var navigationTitleText: String {
@@ -98,10 +93,12 @@ struct ArtistCountryListRouteView: View {
                             spacing: ArtistGridLayout.rowSpacing
                         ) {
                             ForEach(artists) { artist in
-                                artistLink(artist, transitionSourceID: artist.id) {
+                                let imageTransition = ArtistImageTransition(
+                                    id: artist.id, namespace: imageTransitionNamespace)
+                                artistLink(artist, imageTransition: imageTransition) {
                                     ArtistGridCell(
                                         artist: artist,
-                                        imageTransitionNamespace: resolvedImageTransitionNamespace,
+                                        imageTransition: imageTransition,
                                         artistRating: profile.rating(for: artist.id),
                                         artistIconName: profile.iconName(forArtistID: artist.id),
                                         friendRatingSummary: friends.friendArtistRatingSummary(for: artist.id)
@@ -124,7 +121,7 @@ struct ArtistCountryListRouteView: View {
                     }
 
                     ForEach(artists) { artist in
-                        artistLink(artist, transitionSourceID: nil) {
+                        artistLink(artist) {
                             ArtistCell(
                                 artist: artist,
                                 artistRating: profile.rating(for: artist.id),
@@ -141,16 +138,23 @@ struct ArtistCountryListRouteView: View {
     }
 
     @ViewBuilder
-    private func artistLink<Label: View>(_ artist: Artist, transitionSourceID: Int?, @ViewBuilder label: () -> Label) -> some View {
-        let route = AppNavigationRoute.artist(
-            id: artist.id,
-            highlightedEventId: nil,
-            transitionSourceID: onSelectArtist == nil ? transitionSourceID : nil
-        )
-        if let onSelectArtist {
-            Button { onSelectArtist(route) } label: { label() }
+    private func artistLink<Label: View>(
+        _ artist: Artist, imageTransition: ArtistImageTransition? = nil, @ViewBuilder label: () -> Label
+    ) -> some View {
+        #if os(iOS)
+        // The grid must stay in the navigation stack for the zoom back to its image.
+        let selectArtist = imageTransition == nil ? onSelectArtist : nil
+        #else
+        let selectArtist = onSelectArtist
+        #endif
+        if let selectArtist {
+            Button { selectArtist(.artist(id: artist.id, highlightedEventId: nil)) } label: { label() }
         } else {
-            NavigationLink(value: route, label: label)
+            NavigationLink(
+                value: AppNavigationRoute.artist(
+                    id: artist.id, highlightedEventId: nil, imageTransition: imageTransition),
+                label: label
+            )
         }
     }
 

@@ -31,7 +31,6 @@ struct RootTabView: View {
         NewsNotificationNavigationController.shared
     @StateObject private var notificationPermissionController =
         NotificationPermissionController.shared
-    @Namespace private var artistImageTransition
     @State private var selectedTab: AppTab = .schedule
     @State private var mapPath = NavigationPath()
     @State private var schedulePath = NavigationPath()
@@ -212,9 +211,7 @@ struct RootTabView: View {
 
     private var artistsTabContent: some View {
         NavigationStack(path: $artistsPath) {
-            ArtistListView(
-                imageTransitionNamespace: artistImageTransition
-            ) { route in
+            ArtistListView { route in
                 artistsPath.append(route)
             }
             .navigationDestination(for: AppNavigationRoute.self) { route in
@@ -222,8 +219,7 @@ struct RootTabView: View {
                     route: route,
                     navigate: { nestedRoute in
                         artistsPath.append(nestedRoute)
-                    },
-                    imageTransitionNamespace: artistImageTransition
+                    }
                 )
             }
         }
@@ -231,7 +227,7 @@ struct RootTabView: View {
 
     private var friendsTabContent: some View {
         NavigationStack(path: $friendsPath) {
-            FriendsView()
+            FriendsView(onAccountChange: { resetNavigation(for: .friends) })
                 .navigationDestination(for: AppNavigationRoute.self) { route in
                     AppNavigationDestination(
                         route: route,

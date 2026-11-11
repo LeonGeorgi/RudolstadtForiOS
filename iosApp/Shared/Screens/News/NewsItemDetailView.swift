@@ -208,7 +208,7 @@ struct NewsItemDetailView: View {
 
     private func handleInlineLink(_ url: URL) -> Bool {
         if let artist = mentionedArtists.first(where: { inlineArtistLinkURL(for: $0) == url }) {
-            navigate?(.artist(id: artist.id, highlightedEventId: nil, transitionSourceID: nil))
+            navigate?(.artist(id: artist.id, highlightedEventId: nil))
             return true
         }
         if let stage = mentionedStages.first(where: { inlineStageLinkURL(for: $0) == url }) {
@@ -247,8 +247,7 @@ struct NewsItemDetailView: View {
         NavigationLink(
             value: AppNavigationRoute.artist(
                 id: artist.id,
-                highlightedEventId: nil,
-                transitionSourceID: nil
+                highlightedEventId: nil
             )
         ) {
             FestivalListRow(hasThirdLine: countryAndFlags != nil && tagsText != nil) {

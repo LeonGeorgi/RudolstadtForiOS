@@ -270,13 +270,12 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "friends.together.section" = "Together";
 "friends.together.no_friends" = "Add a friend to see recommendations from friend plans and ratings here.";
 "friends.together.empty" = "No saved concerts or friend ratings yet.";
-"friends.recommendations.title" = "Friend recommendations";
+"friends.recommendations.title" = "What your friends like";
 "friends.recommendations.detail.one" = "%lld artist from friend plans and ratings";
 "friends.recommendations.detail.other" = "%lld artists from friend plans and ratings";
 "friends.recommendations.score" = "Score %lld";
 "friends.recommendations.more" = "Show more";
 "friends.recommendations.reason.saved_event" = "%1$@ wants to go on %2$@ at %3$@ at %4$@";
-"friends.recommendations.reason.saved_event.compact" = "%1$@ wants to go %2$@ (%3$@)";
 "friends.recommendations.reason.rating.one" = "%1$@ gave %2$lld heart";
 "friends.recommendations.reason.rating.other" = "%1$@ gave %2$lld hearts";
 "friends.together.friend_picks.title" = "Friend picks";

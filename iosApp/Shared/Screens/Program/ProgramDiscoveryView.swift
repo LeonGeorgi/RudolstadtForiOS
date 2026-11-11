@@ -370,7 +370,7 @@ struct ProgramEventDetailView: View {
 
             NavigationLink(
                 value: AppNavigationRoute.artist(
-                    id: event.artist.id, highlightedEventId: event.id, transitionSourceID: nil)
+                    id: event.artist.id, highlightedEventId: event.id)
             ) {
                 HStack(spacing: 10) {
                     ArtistImageView(artist: event.artist, fullImage: false, loadingStyle: .quiet)

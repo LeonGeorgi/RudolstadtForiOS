@@ -38,6 +38,11 @@ const definitions = [
 ];
 
 const demoSharing = () => defaultSharing;
+const alternativeRatingIcons = {
+  anna: "hand.thumbsdown.fill",
+  ben: "zzz",
+  clara: "exclamationmark.triangle.fill",
+};
 const connections = [
   { creator: "anna", recipient: "ben" }, { creator: "ben", recipient: "clara" }, { creator: "clara", recipient: "anna" },
   ...["david", "emilia", "fatima", "jonas", "mila"].map(id => ({ creator: id, recipient: "demo", recipientSharing: demoSharing(id) })),
@@ -57,12 +62,19 @@ async function fixtures() {
   const pool = candidates.filter(event => { if (used.has(event.artist)) return false; used.add(event.artist); return true; }).slice(0,64);
   for (const value of definitions) {
     assert.equal(value.rated.length, value.ratings.length, `Rating count mismatch: ${value.id}`);
+    if (value.ratings.includes(-1)) {
+      assert.ok(alternativeRatingIcons[value.id], `Missing alternative rating icon: ${value.id}`);
+    }
     assert.ok(value.saved.length + value.rated.length + value.notes.length + 1 <= 50);
   }
   return definitions.map(value => ({
     id: value.id, name: value.name, hue: value.hue, sharing: value.sharing, description: value.description,
     savedEventIDs: value.saved.map(index => pool[index].id),
-    artistPreferences: value.rated.map((index, i) => ({ artistID: pool[index].artist, rating: value.ratings[i], iconName: value.ratings[i] === -1 ? "heart.fill" : null })),
+    artistPreferences: value.rated.map((index, i) => ({
+      artistID: pool[index].artist,
+      rating: value.ratings[i],
+      iconName: value.ratings[i] === -1 ? alternativeRatingIcons[value.id] : null,
+    })),
     artistNotes: value.notes.map(([index, noteText]) => ({ artistID: pool[index].artist, noteText })),
   }));
 }

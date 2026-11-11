@@ -69,7 +69,7 @@ struct FriendRecommendationArtworkTests {
     }
 
     @Test(arguments: [1, 2])
-    func cardUsesTwoLinesAndGrowsForAccessibilityText(contributionCount: Int) {
+    func previewTileUsesOneBadgeRowAndGrowsForAccessibilityText(contributionCount: Int) {
         let artist = TestFixtures.artist(id: 42, name: "Duo Ruut")
         let badge = FestivalProfileBadge(displayName: "Anna", hue: 165)
         let event = TestFixtures.event(id: 1, dayInJuly: 3, timeAsString: "18:00",
@@ -133,13 +133,13 @@ struct FriendRecommendationGridTests {
     }
 
     @Test
-    func anotherFriendActivityAddsATextRowRatherThanChangingTheImageSize() {
+    func anotherFriendActivityFitsInTheSameBadgeRow() {
         let oneActivity = measuredCard(contributionCount: 1)
         let twoActivities = measuredCard(contributionCount: 2)
         #expect(abs(oneActivity.width - 175) < 1)
         #expect(abs(twoActivities.width - 175) < 1)
         #expect(oneActivity.height > 175)
-        #expect(abs(twoActivities.height - oneActivity.height - 30) < 1)
+        #expect(abs(twoActivities.height - oneActivity.height) < 1)
     }
 
     @Test

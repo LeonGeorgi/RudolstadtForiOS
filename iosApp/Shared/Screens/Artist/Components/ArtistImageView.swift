@@ -11,17 +11,20 @@ struct ArtistImageView: View {
     let artist: Artist
     let fullImage: Bool
     let loadingStyle: ArtistImageLoadingStyle
+    let decodingSize: CGSize?
     let onImageLoaded: ((PlatformImage) -> Void)?
 
     init(
         artist: Artist,
         fullImage: Bool,
         loadingStyle: ArtistImageLoadingStyle = .standard,
+        decodingSize: CGSize? = nil,
         onImageLoaded: ((PlatformImage) -> Void)? = nil
     ) {
         self.artist = artist
         self.fullImage = fullImage
         self.loadingStyle = loadingStyle
+        self.decodingSize = decodingSize
         self.onImageLoaded = onImageLoaded
     }
 
@@ -41,6 +44,7 @@ struct ArtistImageView: View {
 
     var body: some View {
         RemoteImageView(url: selectedImageURL, loadingStyle: loadingStyle,
+                        decodingSize: decodingSize,
                         identifier: { "artist-image-\($0)-\(artist.id)" },
                         onImageLoaded: onImageLoaded) {
             placeholderImage
@@ -48,25 +52,53 @@ struct ArtistImageView: View {
     }
 }
 
+func displayImageRequest(for url: URL, size: CGSize, scale: CGFloat) -> ImageRequest? {
+    let width = size.width * scale
+    let height = size.height * scale
+    guard width.isFinite, height.isFinite, width > 0, height > 0 else { return nil }
+
+    // Share variants across small layout changes while keeping enough pixels for aspect fill.
+    let step: CGFloat = 64
+    let pixels = CGSize(width: ceil(width / step) * step, height: ceil(height / step) * step)
+    var options = ImageRequest.ThumbnailOptions(size: pixels, unit: .pixels, contentMode: .aspectFill)
+    #if os(iOS)
+    // Nuke 12.9 applies the source orientation when wrapping the thumbnail in a UIImage.
+    options.createThumbnailWithTransform = false
+    #else
+    options.createThumbnailWithTransform = true
+    #endif
+    return ImageRequest(url: url, userInfo: [.thumbnailKey: options])
+}
+
 @MainActor
 func cachedRemoteImage(for url: URL, pipeline: ImagePipeline = .shared) -> PlatformImage? {
-    guard let cached = pipeline.cache[Nuke.ImageRequest(url: url)], !cached.isPreview else { return nil }
+    cachedRemoteImage(for: ImageRequest(url: url), pipeline: pipeline)
+}
+
+@MainActor
+private func cachedRemoteImage(for request: ImageRequest, pipeline: ImagePipeline = .shared) -> PlatformImage? {
+    guard let cached = pipeline.cache[request], !cached.isPreview else { return nil }
     return cached.image
 }
 
 struct RemoteImageView<Placeholder: View>: View {
     let url: URL?
     let loadingStyle: ArtistImageLoadingStyle
+    let decodingSize: CGSize?
     let identifier: (String) -> String
     let onImageLoaded: ((PlatformImage) -> Void)?
     let placeholder: () -> Placeholder
 
+    @Environment(\.displayScale) private var displayScale
+
     init(url: URL?, loadingStyle: ArtistImageLoadingStyle = .standard,
+         decodingSize: CGSize? = nil,
          identifier: @escaping (String) -> String = { "remote-image-\($0)" },
          onImageLoaded: ((PlatformImage) -> Void)? = nil,
          @ViewBuilder placeholder: @escaping () -> Placeholder) {
         self.url = url
         self.loadingStyle = loadingStyle
+        self.decodingSize = decodingSize
         self.identifier = identifier
         self.onImageLoaded = onImageLoaded
         self.placeholder = placeholder
@@ -87,30 +119,51 @@ struct RemoteImageView<Placeholder: View>: View {
 
     var body: some View {
         if let url {
-            if let image = cachedRemoteImage(for: url) {
-                cached(image)
-                    .task(id: ObjectIdentifier(image)) { onImageLoaded?(image) }
-            } else {
-                LazyImage(url: url) { state in
-                    if let image = state.image {
-                        loaded(image)
-                    } else if state.error != nil {
-                        placeholder().accessibilityIdentifier(identifier("failed"))
-                    } else {
-                        RemoteImageLoadingSkeleton(loadingStyle: loadingStyle)
-                            .accessibilityIdentifier(identifier("loading"))
-                    }
+            GeometryReader { geometry in
+                if let request = displayImageRequest(
+                    for: url, size: decodingSize ?? geometry.size, scale: displayScale
+                ) {
+                    image(for: request)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                } else {
+                    skeleton
                 }
-                .priority(.high)
-                .onCompletion { result in
-                    if case .success(let response) = result {
-                        onImageLoaded?(response.image)
-                    }
-                }
-                .transaction { $0.animation = nil }
             }
         } else {
             placeholder().accessibilityIdentifier(identifier("placeholder"))
+        }
+    }
+
+    private var skeleton: some View {
+        RemoteImageLoadingSkeleton(loadingStyle: loadingStyle)
+            .accessibilityIdentifier(identifier("loading"))
+    }
+
+    @ViewBuilder
+    private func image(for request: ImageRequest) -> some View {
+        if let image = cachedRemoteImage(for: request) {
+            cached(image)
+                .task(id: ObjectIdentifier(image)) { onImageLoaded?(image) }
+        } else {
+            LazyImage(request: request) { state in
+                if let image = state.image {
+                    loaded(image)
+                } else if state.error != nil {
+                    placeholder().accessibilityIdentifier(identifier("failed"))
+                } else {
+                    skeleton
+                }
+            }
+            .priority(.high)
+            .onCompletion { result in
+                if case .success(let response) = result {
+                    onImageLoaded?(response.image)
+                }
+            }
+            // LazyImage compares requests without their thumbnail options.
+            .id(ImagePipeline.shared.cache.makeImageCacheKey(for: request))
+            .transaction { $0.animation = nil }
         }
     }
 }

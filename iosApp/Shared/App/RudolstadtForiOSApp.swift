@@ -9,6 +9,7 @@ import BackgroundTasks
 import SwiftUI
 #if os(iOS)
 import GoogleSignIn
+import Nuke
 #endif
 
 @MainActor
@@ -22,6 +23,11 @@ struct RudolstadtForiOSApp: App {
     #endif
 
     init() {
+        #if os(iOS)
+        ImageCache.shared.costLimit = 48 * 1024 * 1024
+        // Let a screen-width detail image use more than the default 10% per entry.
+        ImageCache.shared.entryCostLimit = 0.2
+        #endif
         services = AppServices()
         configureDiscoverabilityTips()
         AppLog.app.info("App initialized for festival year \(DataStore.year)")

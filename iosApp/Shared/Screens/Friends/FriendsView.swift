@@ -2,6 +2,8 @@
 import SwiftUI
 
 struct FriendsView: View {
+    var onAccountChange: () -> Void = {}
+
     @EnvironmentObject private var friends: FriendProfilesStore
     @EnvironmentObject private var profile: FestivalProfileStore
     @Environment(\.firebaseAccountProfile) private var accountProfile
@@ -9,7 +11,11 @@ struct FriendsView: View {
 
     var body: some View {
         if let accountProfile {
-            FirebaseFriendsView(accountProfile: accountProfile, sync: profile.firebaseOwnProfile)
+            FirebaseFriendsView(
+                accountProfile: accountProfile,
+                sync: profile.firebaseOwnProfile,
+                onAccountChange: onAccountChange
+            )
         } else {
             List {
                 if edition.isExperimental {

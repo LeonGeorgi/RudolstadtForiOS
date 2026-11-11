@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ArtistOverviewCell: View {
     let artist: Artist
-    var imageTransitionNamespace: Namespace.ID? = nil
+    var imageTransition: ArtistImageTransition? = nil
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
 
@@ -10,9 +10,9 @@ struct ArtistOverviewCell: View {
         let rating = profile.rating(for: artist.id)
         let icon = profile.iconName(forArtistID: artist.id)
         let summary = friends.friendArtistRatingSummary(for: artist.id)
-        if let imageTransitionNamespace {
+        if let imageTransition {
             ArtistGridCell(
-                artist: artist, imageTransitionNamespace: imageTransitionNamespace,
+                artist: artist, imageTransition: imageTransition,
                 artistRating: rating, artistIconName: icon, friendRatingSummary: summary)
         } else {
             ArtistCell(

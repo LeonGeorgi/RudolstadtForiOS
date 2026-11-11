@@ -3,23 +3,13 @@ import SwiftUI
 
 struct ArtistListView: View {
     let navigate: (AppNavigationRoute) -> Void
-    private let imageTransitionNamespace: Namespace.ID?
 
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var dataStore: DataStore
     @Environment(\.locale) private var locale
-    @Namespace private var localArtistImageTransition
 
-    init(
-        imageTransitionNamespace: Namespace.ID? = nil,
-        navigate: @escaping (AppNavigationRoute) -> Void = { _ in }
-    ) {
-        self.imageTransitionNamespace = imageTransitionNamespace
+    init(navigate: @escaping (AppNavigationRoute) -> Void = { _ in }) {
         self.navigate = navigate
-    }
-
-    private var resolvedImageTransitionNamespace: Namespace.ID {
-        imageTransitionNamespace ?? localArtistImageTransition
     }
 
     var body: some View {
@@ -31,7 +21,7 @@ struct ArtistListView: View {
             index: dataStore.artistOverviewIndex(for: festivalData.artists, locale: locale),
             browseGenreOptions: genres,
             localizedBrowseGenreLabel: dataStore.localizedBrowseGenreLabel,
-            imageTransitionNamespace: resolvedImageTransitionNamespace, navigate: navigate)
+            navigate: navigate)
     }
 }
 
@@ -39,7 +29,6 @@ private struct ArtistFilteredListView: View {
     let index: ArtistOverviewIndex
     let browseGenreOptions: [BrowseTaxonomyEntry]
     let localizedBrowseGenreLabel: (String) -> String
-    let imageTransitionNamespace: Namespace.ID
     let navigate: (AppNavigationRoute) -> Void
     @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
@@ -75,7 +64,6 @@ private struct ArtistFilteredListView: View {
             browseGenreOptions: browseGenreOptions,
             localizedBrowseGenreLabel: localizedBrowseGenreLabel,
             navigationTitleKey: navigationTitleKey,
-            imageTransitionNamespace: imageTransitionNamespace,
             navigate: navigate
         )
         .task {

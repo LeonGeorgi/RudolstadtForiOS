@@ -36,7 +36,12 @@ struct StageDetailView: View {
 private struct StageDetailContent: View {
     private enum Layout {
         static let compactHorizontalMargin: CGFloat = 16
+        #if os(iOS)
+        static let mapAttributionInset = StageMapPreview.attributionInset
+        #else
         static let mapParallaxFactor = 0.25
+        static let mapAttributionInset: CGFloat = 0
+        #endif
     }
 
     fileprivate static let distanceFormatter: MeasurementFormatter = {
@@ -159,17 +164,19 @@ private struct StageDetailContent: View {
         .toolbar {
             if usesCompactHeader {
                 ToolbarItem(placement: .principal) {
+                    let metadata = sheetMetadata
                     HStack(spacing: 8) {
                         StageNumber(stage: stage, size: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(stage.localizedName)
                                 .font(.headline)
-                                .lineLimit(stage.area == nil ? 2 : 1)
-                            if let area = stage.area {
-                                Text(area.localizedName)
+                                .lineLimit(metadata == nil ? 2 : 1)
+                            if let metadata {
+                                Text(metadata)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -279,6 +286,14 @@ private struct StageDetailContent: View {
                 == false
     }
 
+    private var sheetMetadata: String? {
+        let metadata = [stage.area?.localizedName, stage.admissionCategory?.title.resolved()]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        return metadata.isEmpty ? nil : metadata
+    }
+
     private var sheetHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !usesCompactHeader {
@@ -293,18 +308,13 @@ private struct StageDetailContent: View {
                 .onScrollVisibilityChange(threshold: 0.1) { isVisible in
                     isStageTitleVisible = isVisible
                 }
-            }
 
-            let metadata = [
-                usesCompactHeader ? nil : stage.area?.localizedName,
-                stage.admissionCategory?.title.resolved(),
-            ]
-            .compactMap { $0 }.joined(separator: " · ")
-            if !metadata.isEmpty {
-                Text(metadata)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let metadata = sheetMetadata {
+                    Text(metadata)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             if stage.locationIsApproximate {
@@ -419,41 +429,45 @@ private struct StageDetailContent: View {
     private var edgeToEdgeMapHero: some View {
         GeometryReader { proxy in
             let minY = proxy.frame(in: .scrollView(axis: .vertical)).minY
-            let mapContentOffset =
-                reduceMotion
-                ? 0
-                : max(-minY, 0) * Layout.mapParallaxFactor
-
-            StageMapView(
-                stage: stage,
-                verticalContentOffset: mapContentOffset
-            )
-            .allowsHitTesting(false)
-            .frame(width: proxy.size.width, height: proxy.size.width)
-            .overlay { DetailHeroScrim() }
-            .overlay(alignment: .bottomLeading) {
-                DetailHeroHeader(
-                    title: stage.localizedName,
-                    onTitleVisibilityChange: { isStageTitleVisible = $0 }
-                ) {
-                    stageMetadataTags(appearance: .overImage)
-                }
+            stageMapPreview(scrollOffset: max(-minY, 0))
                 .allowsHitTesting(false)
-                .padding(.horizontal, Layout.compactHorizontalMargin)
-                .padding(.bottom, 20)
-                .modifier(
-                    DetailHeroIdentityFade(scrollOffset: max(-minY, 0), heroHeight: proxy.size.height)
-                )
-            }
+                .frame(width: proxy.size.width, height: proxy.size.width)
+                .overlay {
+                    #if os(iOS)
+                    LinearGradient(
+                        colors: [.clear, .black.opacity(0.68), .clear],
+                        startPoint: .center, endPoint: .bottom
+                    )
+                    .padding(.bottom, Layout.mapAttributionInset)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                    #else
+                    DetailHeroScrim()
+                    #endif
+                }
+                .overlay(alignment: .bottomLeading) {
+                    DetailHeroHeader(
+                        title: stage.localizedName,
+                        onTitleVisibilityChange: { isStageTitleVisible = $0 }
+                    ) {
+                        stageMetadataTags(appearance: .overImage)
+                    }
+                    .allowsHitTesting(false)
+                    .padding(.horizontal, Layout.compactHorizontalMargin)
+                    .padding(.bottom, max(20, Layout.mapAttributionInset + 8))
+                    .modifier(
+                        DetailHeroIdentityFade(scrollOffset: max(-minY, 0), heroHeight: proxy.size.height)
+                    )
+                }
         }
         .aspectRatio(1, contentMode: .fit)
         .contentShape(Rectangle())
     }
 
     private var insetMapPreview: some View {
-        StageMapView(stage: stage)
+        stageMapPreview()
             .allowsHitTesting(false)
-            .aspectRatio(4.0 / 3.0, contentMode: .fill)
+            .aspectRatio(4.0 / 3.0, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay {
@@ -463,6 +477,14 @@ private struct StageDetailContent: View {
             .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 5)
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .padding(.horizontal, 56)
+    }
+
+    private func stageMapPreview(scrollOffset: CGFloat = 0) -> some View {
+        #if os(iOS)
+        StageMapPreview(stage: stage)
+        #else
+        StageMapView(stage: stage, verticalContentOffset: reduceMotion ? 0 : scrollOffset * Layout.mapParallaxFactor)
+        #endif
     }
 
     private var mapPreviewStrokeColor: Color {

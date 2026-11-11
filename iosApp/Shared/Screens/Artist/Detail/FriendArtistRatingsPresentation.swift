@@ -328,12 +328,13 @@ private struct FriendArtistRatingsOverlay: View {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     let start = sourcePoint(index: index, source: source)
                     let progress = Motion.badgeProgress(at: playhead, index: index)
-                    FriendArtistRatingBadge(
-                        entry: entry,
+                    FriendActivityBadge(
+                        badge: entry.badge,
+                        activity: .rating(entry.preference),
                         style: .detailInline,
                         diameter: 24 + 16 * progress,
                         borderOpacity: 1 - Motion.reveal((progress - 0.75) / 0.20),
-                        preferenceOpacity: 1 - Motion.reveal((progress - 0.85) / 0.15)
+                        activityOpacity: 1 - Motion.reveal((progress - 0.85) / 0.15)
                     )
                     .position(Motion.point(
                         from: start,

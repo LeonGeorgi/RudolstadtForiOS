@@ -16,6 +16,9 @@ struct SharedFestivalProfileDetailView: View {
 
     @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 156
     @State private var overviewWidth: CGFloat = 0
+    @Namespace private var discoveryEventTransitionNamespace
+    @Namespace private var discoveryRatingTransitionNamespace
+    @Namespace private var ratingTransitionNamespace
 
     private var artworkSize: CGFloat {
         guard overviewWidth > 40 else { return cardWidth }
@@ -60,8 +63,10 @@ struct SharedFestivalProfileDetailView: View {
                         preview(.discoveries) {
                             carousel {
                                 ForEach(content.discoveries) { event in
-                                    eventLink(event) {
-                                        card(artist: event.artist) {
+                                    let imageTransition = ArtistImageTransition(
+                                        id: event.id, namespace: discoveryEventTransitionNamespace)
+                                    eventLink(event, imageTransition: imageTransition) {
+                                        card(artist: event.artist, imageTransition: imageTransition) {
                                             let subtitle = [shortDay(for: event), event.timeAsString]
                                                 .compactMap { $0 }.joined(separator: " · ")
                                             Text(subtitle)
@@ -69,7 +74,7 @@ struct SharedFestivalProfileDetailView: View {
                                     }
                                 }
                                 ForEach(content.discoveryRatings) { rating in
-                                    ratedArtistCard(rating)
+                                    ratedArtistCard(rating, namespace: discoveryRatingTransitionNamespace)
                                 }
                             }
                         }
@@ -83,7 +88,7 @@ struct SharedFestivalProfileDetailView: View {
                         preview(.ratings) {
                             carousel {
                                 ForEach(content.ratings) { rating in
-                                    ratedArtistCard(rating)
+                                    ratedArtistCard(rating, namespace: ratingTransitionNamespace)
                                 }
                             }
                         }
@@ -207,12 +212,13 @@ struct SharedFestivalProfileDetailView: View {
     }
 
     private func card<Subtitle: View>(
-        artist: Artist, @ViewBuilder subtitle: () -> Subtitle
+        artist: Artist, imageTransition: ArtistImageTransition, @ViewBuilder subtitle: () -> Subtitle
     ) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             ArtistImageView(artist: artist, fullImage: true, loadingStyle: .quiet)
                 .frame(width: artworkSize, height: artworkSize)
                 .clipShape(.rect(cornerRadius: 10))
+                .artistImageTransitionSource(imageTransition)
                 .accessibilityHidden(true)
             Text(artist.formattedName)
                 .font(.subheadline.weight(.medium))
@@ -227,9 +233,10 @@ struct SharedFestivalProfileDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func ratedArtistCard(_ rating: FriendProfileContent.RatedArtist) -> some View {
-        artistLink(rating.artist) {
-            card(artist: rating.artist) {
+    private func ratedArtistCard(_ rating: FriendProfileContent.RatedArtist, namespace: Namespace.ID) -> some View {
+        let imageTransition = ArtistImageTransition(id: rating.id, namespace: namespace)
+        return artistLink(rating.artist, imageTransition: imageTransition) {
+            card(artist: rating.artist, imageTransition: imageTransition) {
                 SharedProfileArtistRatingLabel(preference: rating.preference)
             }
         }
@@ -299,15 +306,23 @@ struct SharedFestivalProfileDetailView: View {
         }
     }
 
-    private func eventLink<Label: View>(_ event: Event, @ViewBuilder label: () -> Label) -> some View {
+    private func eventLink<Label: View>(
+        _ event: Event, imageTransition: ArtistImageTransition? = nil, @ViewBuilder label: () -> Label
+    ) -> some View {
         NavigationLink(
-            value: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails),
+            value: festivalData.eventDestination(
+                event,
+                fallback: .artist(id: event.artist.id, highlightedEventId: event.id, imageTransition: imageTransition),
+                alwaysShowDetails: settings.alwaysShowEventDetails
+            ),
             label: label)
     }
 
-    private func artistLink<Label: View>(_ artist: Artist, @ViewBuilder label: () -> Label) -> some View {
+    private func artistLink<Label: View>(
+        _ artist: Artist, imageTransition: ArtistImageTransition? = nil, @ViewBuilder label: () -> Label
+    ) -> some View {
         NavigationLink(
-            value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil, transitionSourceID: nil),
+            value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil, imageTransition: imageTransition),
             label: label)
     }
 

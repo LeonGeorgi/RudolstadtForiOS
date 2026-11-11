@@ -93,7 +93,7 @@ final class NativeScreenshotTests: XCTestCase {
         text("Close|Schließen").allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
         try wait(identifier("artist-194"))
         try tapID("person.2.fill")
-        let recommendations = text("Friend recommendations|Freundesempfehlungen").firstMatch
+        let recommendations = text("What your friends like|Was deinen Freunden gefällt").firstMatch
         for _ in 0..<8 {
             if recommendations.exists && recommendations.isHittable { break }
             app.swipeUp()
@@ -245,6 +245,9 @@ final class NavigationRegressionTests: XCTestCase {
         require(id("stage-detail-35", in: app))
         require(id("stage-map-preview", in: app))
         snapshot("classic-place-detail")
+        tapID("stage-map-preview", in: app)
+        tapID("stage-interactive-map-close", in: app)
+        requireAbsent(id("stage-interactive-map-close", in: app))
         scrollTo(text("Sat|Sa\\.?", in: app), in: app).tap()
         scrollTo(matchingID("stage-event-.*", in: app), in: app).tap()
         require(matchingID("artist-detail-.*-theme-ready", in: app))
@@ -629,7 +632,7 @@ final class FriendsLayoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Alle Freunde"].waitForExistence(timeout: 10))
     }
 
-    @MainActor func testConnectedFriendLayouts() throws {
+    @MainActor private func openConnectedFriends() throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
@@ -646,6 +649,56 @@ final class FriendsLayoutTests: XCTestCase {
             input.typeText(key)
             tap(app.buttons["Mit Schlüssel anmelden"])
         }
+        return app
+    }
+
+    @MainActor func testFriendDestinationsPreserveTheBackStack() throws {
+        let app = try openConnectedFriends()
+        let friendsBar = app.navigationBars["Freunde"]
+        let allFriendsBar = app.navigationBars["Alle Freunde"]
+
+        openAllFriends(in: app)
+        let friend = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Test · Ben")).firstMatch
+        tap(friend)
+        let friendBar = app.navigationBars["Test · Ben"]
+        XCTAssertTrue(friendBar.waitForExistence(timeout: 15))
+        XCTAssertFalse(allFriendsBar.exists)
+
+        tap(friendBar.buttons.firstMatch)
+        XCTAssertTrue(allFriendsBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(friend.exists)
+        tap(allFriendsBar.buttons.firstMatch)
+        XCTAssertTrue(friendsBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["friends-all"].exists)
+
+        let recommendations = app.buttons["friends-recommendations"]
+        for _ in 0..<3 where !recommendations.isHittable {
+            app.swipeDown()
+        }
+        tap(recommendations)
+        let recommendationsBar = app.navigationBars["Was deinen Freunden gefällt"]
+        XCTAssertTrue(recommendationsBar.waitForExistence(timeout: 10))
+        let recommendationPrefix = "friend-recommendation-"
+        let recommendation = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", recommendationPrefix)).firstMatch
+        XCTAssertTrue(recommendation.waitForExistence(timeout: 30))
+        let artistID = recommendation.identifier.dropFirst(recommendationPrefix.count)
+        tap(recommendation)
+        let artistDetail = app.descendants(matching: .any)
+            .matching(identifier: "artist-detail-\(artistID)-theme-ready").firstMatch
+        XCTAssertTrue(artistDetail.waitForExistence(timeout: 15))
+        XCTAssertFalse(recommendationsBar.exists)
+
+        tap(app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(recommendationsBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(recommendation.exists)
+        tap(recommendationsBar.buttons.firstMatch)
+        XCTAssertTrue(friendsBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(recommendations.exists)
+    }
+
+    @MainActor func testConnectedFriendLayouts() throws {
+        let app = try openConnectedFriends()
         let add = app.buttons["friends-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["friends-all"].waitForExistence(timeout: 45))
@@ -685,7 +738,7 @@ final class FriendsLayoutTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         tap(recommendations)
-        XCTAssertTrue(app.navigationBars["Freundesempfehlungen"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Was deinen Freunden gefällt"].waitForExistence(timeout: 20))
         Thread.sleep(forTimeInterval: 4)
         capture(app, "recommendations")
         tap(app.navigationBars.buttons.firstMatch)

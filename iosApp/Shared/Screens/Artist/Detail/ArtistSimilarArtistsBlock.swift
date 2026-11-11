@@ -16,8 +16,7 @@ struct ArtistSimilarArtistsBlock: View {
                 NavigationLink(
                     value: AppNavigationRoute.artist(
                         id: artist.id,
-                        highlightedEventId: nil,
-                        transitionSourceID: nil
+                        highlightedEventId: nil
                     )
                 ) {
                     FestivalListRow {
