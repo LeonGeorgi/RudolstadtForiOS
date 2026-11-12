@@ -180,6 +180,8 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "schedule.zoom.standard" = "Standard";
 "schedule.zoom.detail" = "Details";
 "schedule.day.picker" = "Day";
+"schedule.event.rating.value" = "Rating: %ld";
+"schedule.event.rating.negative" = "Rated negatively";
 "settings.schedule.day_selection" = "Day selector";
 "settings.schedule.day_selection.toolbar" = "Toolbar menu";
 "settings.schedule.day_selection.tabs" = "Tabs";

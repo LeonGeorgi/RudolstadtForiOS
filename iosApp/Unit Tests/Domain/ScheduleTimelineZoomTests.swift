@@ -325,6 +325,153 @@ struct ScheduleTimelineViewportTests {
     }
 }
 
+struct ScheduleTimelineEventCellLayoutTests {
+    @Test(arguments: [60, 90])
+    func standardZoomShowsTagWithoutOverlappingNameOrStatus(minutes: Int) {
+        let width = ScheduleTimelineZoom.defaultColumnWidth
+        let height = CGFloat(minutes) / 60 * ScheduleTimelineZoom.defaultHeightPerHour - 2
+        for hasRating in [false, true] {
+            for hasFriends in [false, true] {
+                let layout = ScheduleTimelineEventCellLayout(
+                    width: width, height: height, hasRating: hasRating,
+                    hasFriends: hasFriends, hasTag: true)
+                #expect(layout.showsTag)
+                #expect(layout.titleMode != .hidden)
+                #expect(layout.titleFontSize == 11.5)
+                #expect(layout.tagFrame.maxY + 2 <= layout.titleFrame.minY)
+                if hasRating {
+                    #expect(!layout.tagFrame.intersects(layout.ratingFrame))
+                    #expect(!layout.titleFrame.intersects(layout.ratingFrame))
+                }
+                if hasFriends {
+                    #expect(!layout.tagFrame.intersects(layout.friendFrame))
+                    #expect(!layout.titleFrame.intersects(layout.friendFrame))
+                }
+            }
+        }
+    }
+
+    @Test
+    func missingTagsAndTinyCardsDoNotReserveATagRow() {
+        let plain = ScheduleTimelineEventCellLayout(width: 71, height: 58)
+        #expect(!plain.showsTag)
+        #expect(plain.titleFrame.minY == 2)
+        #expect(!ScheduleTimelineEventCellLayout(width: 48, height: 58, hasTag: true).showsTag)
+        #expect(!ScheduleTimelineEventCellLayout(width: 71, height: 53, hasTag: true).showsTag)
+        #expect(!ScheduleTimelineEventCellLayout(width: 142, height: 18, hasTag: true).showsTag)
+    }
+
+    @Test
+    func tinyCellsKeepStatusSignalsAndHideOnlyUnreadableText() {
+        let heights: [CGFloat] = [5, 8, 12, 16, 18]
+        let sizes: [CGFloat] = [4, 6, 8, 12, 12]
+        for (height, size) in zip(heights, sizes) {
+            let layout = ScheduleTimelineEventCellLayout(
+                width: 48, height: height, hasRating: true, hasFriends: true)
+            #expect(layout.indicatorSize == size)
+            #expect(layout.titleMode == .hidden)
+        }
+        #expect(!ScheduleTimelineEventCellLayout(width: 48, height: 12).showsBadgeText)
+        #expect(ScheduleTimelineEventCellLayout(width: 48, height: 16).showsBadgeText)
+    }
+
+    @Test
+    func emptyFortyPointCellsUseTheirRoomForTwoFullSizeTitleLines() {
+        let layout = ScheduleTimelineEventCellLayout(width: 48, height: 40)
+        #expect(layout.titleMode == .stacked)
+        #expect(layout.titleFontSize == 11.5)
+        #expect(layout.titleLineLimit == 2)
+        #expect(layout.titleFrame.width == 44)
+    }
+
+    @Test
+    func emptyTallCellsDoNotKeepAnUnusedFooterOrTwoLineLimit() {
+        let layout = ScheduleTimelineEventCellLayout(width: 48, height: 62)
+        #expect(layout.titleFontSize == 11.5)
+        #expect(layout.titleLineLimit > 2)
+        #expect(layout.titleFrame.maxY > layout.ratingFrame.minY)
+    }
+
+    @Test
+    func smallTextStaysReadableUntilTheMinimumSizeNoLongerFits() {
+        let small = ScheduleTimelineEventCellLayout(width: 48, height: 12)
+        let medium = ScheduleTimelineEventCellLayout(width: 48, height: 14)
+        let regular = ScheduleTimelineEventCellLayout(width: 48, height: 18)
+        #expect(small.titleMode != .hidden && small.titleFontSize == 8)
+        #expect(medium.titleMode != .hidden && medium.titleFontSize == 9.5)
+        #expect(regular.titleMode != .hidden && regular.titleFontSize == 11.5)
+        #expect(ScheduleTimelineEventCellLayout(width: 48, height: 11.9).titleMode == .hidden)
+    }
+
+    @Test
+    func onlyActualIconsReserveHorizontalSpace() {
+        let empty = ScheduleTimelineEventCellLayout(width: 48, height: 18)
+        let rating = ScheduleTimelineEventCellLayout(width: 48, height: 18, hasRating: true)
+        let friend = ScheduleTimelineEventCellLayout(width: 48, height: 18, hasFriends: true)
+        let both = ScheduleTimelineEventCellLayout(
+            width: 48, height: 18, hasRating: true, hasFriends: true)
+        #expect(empty.titleFrame.width > rating.titleFrame.width)
+        #expect(rating.titleMode != .hidden && rating.titleFontSize == 9.5)
+        #expect(friend.titleMode != .hidden && friend.titleFontSize == 9.5)
+        #expect(rating.titleFrame.maxX > rating.friendFrame.minX)
+        #expect(friend.titleFrame.minX < friend.ratingFrame.maxX)
+        #expect(both.titleMode == .hidden)
+    }
+
+    @Test
+    func narrowCardsWithBothIconsUseSmallerTextAboveTheirFooter() {
+        let small = ScheduleTimelineEventCellLayout(
+            width: 48, height: 36, hasRating: true, hasFriends: true)
+        let regular = ScheduleTimelineEventCellLayout(
+            width: 48, height: 40, hasRating: true, hasFriends: true)
+        #expect(small.titleMode != .hidden && small.titleFontSize == 8)
+        #expect(regular.titleMode != .hidden && regular.titleFontSize == 11.5)
+    }
+
+    @Test
+    func tallRatedCardUsesFullWidthAboveTheRatingInsteadOfANarrowSideColumn() {
+        for hasFriends in [false, true] {
+            let layout = ScheduleTimelineEventCellLayout(
+                width: 64, height: 76, hasRating: true, hasFriends: hasFriends)
+            #expect(layout.titleMode == .stacked)
+            #expect(layout.titleFontSize == 11.5)
+            #expect(layout.titleFrame.minX == 2)
+            #expect(layout.titleFrame.width == 60)
+            #expect(layout.titleFrame.maxY < layout.ratingFrame.minY)
+        }
+        let friendsOnly = ScheduleTimelineEventCellLayout(
+            width: 64, height: 76, hasFriends: true)
+        #expect(friendsOnly.titleMode == .stacked)
+        #expect(friendsOnly.titleFrame.width == 60)
+    }
+
+    @Test
+    func statusAndPresentTitleStayInsideCellsForEveryIconCombination() {
+        for hasRating in [false, true] {
+            for hasFriends in [false, true] {
+                for width in stride(from: CGFloat(48), through: 142, by: 2) {
+                    for height in stride(from: CGFloat(0), through: 240, by: 0.5) {
+                        let layout = ScheduleTimelineEventCellLayout(
+                            width: width, height: height, hasRating: hasRating, hasFriends: hasFriends)
+                        for frame in [layout.ratingFrame, layout.friendFrame] {
+                            #expect(frame.minX >= 0 && frame.maxX <= width)
+                            #expect(frame.minY >= 0 && frame.maxY <= height)
+                        }
+                        #expect(layout.ratingFrame.maxX <= layout.friendFrame.minX)
+                        if layout.titleMode != .hidden {
+                            if hasRating { #expect(!layout.titleFrame.intersects(layout.ratingFrame)) }
+                            if hasFriends { #expect(!layout.titleFrame.intersects(layout.friendFrame)) }
+                            #expect(layout.titleFrame.minY >= 0 && layout.titleFrame.maxY <= height)
+                            #expect(layout.titleFrame.minX >= 0 && layout.titleFrame.maxX <= width)
+                            #expect(layout.titleFontSize >= 8 && layout.titleFontSize <= 11.5)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct ScheduleTimelineEventCellDetailLevelTests {
     @Test
     func cardDetailsGrowAcrossFiveSemanticZoomLevels() {
@@ -455,6 +602,8 @@ struct ScheduleTimelineEventPresentationTests {
         #expect(english.tagsText == "Dance • Folk")
         #expect(german.tagText == "Werkstatt")
         #expect(english.tagText == "Workshop")
+        #expect(german.accessibilityValue.contains("Werkstatt"))
+        #expect(english.accessibilityValue.contains("Workshop"))
         #expect(german.timeText == "17:00")
     }
 
@@ -481,7 +630,28 @@ struct ScheduleTimelineEventPresentationTests {
         #expect(light.foregroundColor == .white)
         #expect(dark.foregroundColor == .black)
         #expect(light.backgroundColor != dark.backgroundColor)
-        #expect(prepare(event).ratingHaloColor == .clear)
+    }
+
+    @Test
+    func friendBadgeAggregatesCountWithoutLosingNamesForVoiceOver() {
+        let event = makeEvent(artist: TestFixtures.artist(id: 1))
+        let yuna = SharedFestivalProfile(
+            id: "yuna", title: "Yuna", ownerName: "Yuna", badgeName: "Yuna", badgeHue: 345,
+            festivalYear: DataStore.year, savedEventIDs: [event.id], artistPreferences: [])
+        let sam = SharedFestivalProfile(
+            id: "sam", title: "Sam", ownerName: "Sam", badgeName: "Sam", badgeHue: 165,
+            festivalYear: DataStore.year, savedEventIDs: [event.id], artistPreferences: [])
+        let empty = prepare(event)
+        let single = prepare(event, friends: [yuna])
+        let multiple = prepare(event, friends: [yuna, sam])
+
+        #expect(empty.friendBadgeText == nil)
+        #expect(empty.friendBadgeColor == .clear)
+        #expect(single.friendBadgeText == "YU")
+        #expect(multiple.friendBadgeText == "2")
+        #expect(single.friendBadgeColor == multiple.friendBadgeColor)
+        #expect(multiple.accessibilityValue.contains("Yuna"))
+        #expect(multiple.accessibilityValue.contains("Sam"))
     }
 
     private func makeEvent(artist: Artist) -> Event {
@@ -492,7 +662,7 @@ struct ScheduleTimelineEventPresentationTests {
 
     private func prepare(
         _ event: Event, duration: Int = 60, locale: String = "de_DE", saved: Bool = false, rating: Int = 0,
-        scheme: ColorScheme = .light
+        scheme: ColorScheme = .light, friends: [SharedFestivalProfile] = []
     ) -> ScheduleTimelineEventPresentation {
         let locale = Locale(identifier: locale)
         let formatter = ListFormatter()
@@ -501,7 +671,7 @@ struct ScheduleTimelineEventPresentationTests {
             event: event, duration: duration,
             contextPreviewState: EventContextPreviewState(
                 isSaved: saved, artistRating: rating, artistIconName: nil,
-                friendProfilesWhoSavedEvent: [], artistNote: nil, isArtistSummaryEnabled: true),
+                friendProfilesWhoSavedEvent: friends, artistNote: nil, isArtistSummaryEnabled: true),
             locale: locale, colorScheme: scheme, countryFormatter: formatter)
     }
 }

@@ -127,6 +127,134 @@ final class NativeScreenshotTests: XCTestCase {
 final class NavigationRegressionTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
+    @MainActor func testScheduleDayTabsUseNativeOverflowAndKeepSelection() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Native toolbar priorities require iOS 27") }
+        let app = launch()
+        selectScheduleTabs(in: app)
+
+        let picker = app.navigationBars.segmentedControls["schedule-day-picker"]
+        require(picker)
+        let portraitPickerWidth = picker.frame.width
+        XCTAssertGreaterThanOrEqual(portraitPickerWidth, CGFloat(picker.buttons.count) * 48 - 1)
+        XCTAssertEqual(app.segmentedControls.matching(identifier: "schedule-day-picker").count, 1)
+        for pattern in ["Do\\..*", "Fr\\..*", "Sa\\..*", "So\\..*"] {
+            let day = picker.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
+            require(day)
+            XCTAssertTrue(day.isHittable)
+            XCTAssertGreaterThanOrEqual(day.frame.width, 47)
+            day.tap()
+            XCTAssertTrue(day.isSelected)
+        }
+        let saturday = picker.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sa.")).firstMatch
+        saturday.tap()
+        require(app.navigationBars.buttons["Filtern"])
+        XCTAssertTrue(app.navigationBars.buttons["Filtern"].isHittable)
+        XCTAssertFalse(app.navigationBars.buttons["list.bullet"].exists)
+        snapshot("schedule-native-tabs-timeline")
+
+        tapScheduleAction("Filtern", identifier: "Filtern", in: app)
+        tapText("Alle", in: app)
+        require(picker)
+        openScheduleActions(in: app)
+        require(text("Liste", in: app))
+        require(text("Zoom", in: app))
+        snapshot("schedule-native-actions")
+        tapText("Zoom", in: app)
+        tapText("Details.*", in: app)
+        require(picker)
+        XCTAssertTrue(saturday.isSelected)
+
+        tapScheduleAction("Liste", identifier: "list.bullet", in: app)
+        require(picker)
+        XCTAssertTrue(saturday.isSelected)
+        snapshot("schedule-native-tabs-list")
+        tapScheduleAction("Timeline", identifier: "calendar.day.timeline.left", in: app)
+        XCTAssertTrue(saturday.isSelected)
+
+        tapID("schedule-personal-plan", in: app)
+        require(id("schedule-personal-plan-screen", in: app))
+        let planDay = app.segmentedControls.firstMatch.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Sa.")).firstMatch
+        require(planDay)
+        XCTAssertTrue(planDay.isSelected)
+        back(in: app)
+        require(picker)
+        XCTAssertTrue(saturday.isSelected)
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        require(picker)
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            picker.exists && abs(picker.frame.width - portraitPickerWidth) <= 1
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
+        XCTAssertEqual(picker.frame.width, portraitPickerWidth, accuracy: 1)
+        XCTAssertTrue(saturday.isSelected)
+        require(app.navigationBars.buttons["list.bullet"])
+        require(app.navigationBars.buttons["Filtern"])
+        require(app.navigationBars.buttons["schedule-zoom-menu"])
+        XCTAssertFalse(app.navigationBars.buttons["OverflowBarButtonItem"].exists)
+        snapshot("schedule-native-actions-wide")
+        tapScheduleAction("Liste", identifier: "list.bullet", in: app)
+        require(picker)
+        snapshot("schedule-native-tabs-wide")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor func testScheduleDayTabsFallBackToDropdownAtLargeText() {
+        let app = launch(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        selectScheduleTabs(in: app)
+        XCTAssertFalse(app.navigationBars.segmentedControls.firstMatch.exists)
+        let dayMenu = app.navigationBars.buttons["schedule-day-picker"]
+        require(dayMenu)
+        dayMenu.tap()
+        snapshot("schedule-day-dropdown-large-text-menu")
+        tapText("So\\..*", in: app)
+        require(dayMenu)
+        XCTAssertTrue((dayMenu.label + " " + (dayMenu.value as? String ?? "")).contains("So."))
+        XCTAssertFalse(app.navigationBars.segmentedControls.firstMatch.exists)
+        snapshot("schedule-day-dropdown-large-text")
+    }
+
+    @MainActor private func openScheduleActions(in app: XCUIApplication) {
+        let menu = app.navigationBars.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label MATCHES %@",
+            "OverflowBarButtonItem", "Mehr|Weitere|More")).firstMatch
+        require(menu)
+        menu.tap()
+    }
+
+    @MainActor private func tapScheduleAction(
+        _ pattern: String, identifier: String, in app: XCUIApplication
+    ) {
+        let button = app.navigationBars.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label MATCHES %@", identifier, pattern)).firstMatch
+        if button.exists && button.isHittable {
+            button.tap()
+        } else {
+            openScheduleActions(in: app)
+            tapText(pattern, in: app)
+        }
+    }
+
+    @MainActor private func openScheduleZoom(in app: XCUIApplication) {
+        tapScheduleAction("Zoom", identifier: "schedule-zoom-menu", in: app)
+    }
+
+    @MainActor private func selectScheduleTabs(in app: XCUIApplication) {
+        tapID("ellipsis", in: app)
+        tapText("Settings|Einstellungen", in: app)
+        let setting = id("settings-schedule-day-selection", in: app)
+        scrollTo(setting, in: app).tap()
+        tapText("Tabs", in: app)
+        if !id("calendar", in: app).exists {
+            // Scrolling the settings can minimize the tab bar to its selected tab.
+            let selectedTab = app.tabBars.buttons.firstMatch
+            require(selectedTab)
+            selectedTab.tap()
+        }
+        tapID("calendar", in: app)
+    }
+
     @MainActor func testTimelineHeadersStayAlignedWhenZooming() {
         let app = launch()
         tapText("Do\\..*|Thu.*", in: app)
@@ -152,7 +280,7 @@ final class NavigationRegressionTests: XCTestCase {
         }
         verifyAlignment("standard")
         snapshot("timeline-standard-headers")
-        tapID("schedule-zoom-menu", in: app)
+        openScheduleZoom(in: app)
         tapText("Details.*", in: app)
         snapshot("timeline-detail-headers")
         verifyAlignment("detail preset")
@@ -161,13 +289,13 @@ final class NavigationRegressionTests: XCTestCase {
         concert.pinch(withScale: 0.85, velocity: -0.5)
         snapshot("timeline-pinch-headers")
         verifyAlignment("pinch")
-        tapID("schedule-zoom-menu", in: app)
+        openScheduleZoom(in: app)
         tapText("Standard.*", in: app)
         verifyAlignment("reset")
         app.swipeLeft()
         app.swipeLeft()
         verifyAlignment("scrolled", stageNumber: 19, artist: "Camila Morgenstern")
-        tapID("schedule-zoom-menu", in: app)
+        openScheduleZoom(in: app)
         tapText("Details.*", in: app)
         app.swipeUp()
         snapshot("timeline-scrolled-detail-headers")
@@ -394,10 +522,13 @@ final class NavigationRegressionTests: XCTestCase {
         snapshot("personal-plan-final-english-dark-large-text")
     }
 
-    @MainActor private func launch(seeded: Bool = true) -> XCUIApplication {
+    @MainActor private func launch(seeded: Bool = true, contentSizeCategory: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if seeded { app.launchArguments += ["-screenshotMode", "YES", "-screenshotAppearance", "light"] }
+        if let contentSizeCategory {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSizeCategory]
+        }
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         require(id("schedule-screen", in: app), timeout: 60)

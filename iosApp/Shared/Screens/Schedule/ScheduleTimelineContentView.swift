@@ -559,7 +559,13 @@ private struct ScheduleTimelineScrollView<Content: View, PullContent: View>: Vie
             .scrollDisabled(zoomGestureSession != nil)
             .simultaneousGesture(spatialEventGesture)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { zoomMenu }
+                if #available(iOS 27.0, *) {
+                    ToolbarItem(placement: .topBarTrailing) { zoomMenu }
+                        .visibilityPriority(.low)
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                } else {
+                    ToolbarItem(placement: .secondaryAction) { zoomMenu }
+                }
             }
             .onDisappear {
                 zoomFrameScheduler.cancel()
@@ -583,7 +589,15 @@ private struct ScheduleTimelineScrollView<Content: View, PullContent: View>: Vie
             }
             .background(alignment: .topLeading) { pullContent(dayPull.hint) }
             .toolbar {
-                ToolbarItem { zoomMenu }
+                if #available(macOS 26.1, *) {
+                    ToolbarItem { zoomMenu }
+                        .visibilityPriority(.low)
+                    ToolbarSpacer(.fixed)
+                } else if #available(macOS 13.0, *) {
+                    ToolbarItem(placement: .secondaryAction) { zoomMenu }
+                } else {
+                    ToolbarItem { zoomMenu }
+                }
             }
         #endif
     }

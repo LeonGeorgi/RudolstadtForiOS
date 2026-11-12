@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-11",
+  "document": "design/Rudolstadt.sketch",
+  "page": "Schedule",
+  "pageId": "967264B5-0110-4F90-B922-B32A6987C055",
+  "frames": [
+    {
+      "id": "1CDE389B-C9D4-45D1-85FA-4E0206C75904",
+      "name": "01 · Zoom-Out · Titel, Bewertung und Freunde"
+    },
+    {
+      "id": "C54B73AA-1A1D-4E9D-9C00-705AFFC8D268",
+      "name": "02 · Extremgrößen · Referenz · 142 × 5 und 48 × 5 pt"
+    },
+    {
+      "id": "4AAC15B6-5DDF-497A-A63C-72C037DB7100",
+      "name": "03 · Zustandsmatrix · 7 Zoomstufen × 6 Zustände"
+    },
+    {
+      "id": "F6FE93EC-E67E-43C9-ACD0-4D0FDCD21EA4",
+      "name": "04 · Zoom-Übergänge · 3 Abläufe in 5 Schritten"
+    }
+  ],
+  "matrixSizes": [
+    [
+      48,
+      5
+    ],
+    [
+      142,
+      5
+    ],
+    [
+      48,
+      12
+    ],
+    [
+      48,
+      18
+    ],
+    [
+      142,
+      18
+    ],
+    [
+      48,
+      42
+    ],
+    [
+      48,
+      62
+    ]
+  ],
+  "microWidthsMeasuredAt3x": {
+    "widePixels": 426,
+    "widePoints": 142,
+    "narrowPixels": 144,
+    "narrowPoints": 48
+  },
+  "zoomLimits": {
+    "heightPerHour": [
+      42,
+      120
+    ],
+    "columnWidth": [
+      48,
+      142
+    ]
+  },
+  "references": [
+    {
+      "file": "reference-flat.png",
+      "sha256": "ff2353b5ba8c5f1d8d0b965c2f20cb1d648a375146f4bd14c80597e84f35b9a9"
+    },
+    {
+      "file": "reference-narrow.png",
+      "sha256": "6f9cd210f4a1811c561dac996fb5bdf2f418533ada9054687c60792aaaa40ec6"
+    }
+  ],
+  "matrixVariants": 42,
+  "transitionSteps": 15,
+  "tapOrFocusConceptRemoved": true,
+  "finiteFrames": true,
+  "exports": [
+    "compact-layouts.png",
+    "extreme-sizes.png",
+    "state-matrix.png",
+    "zoom-transitions.png"
+  ]
+}

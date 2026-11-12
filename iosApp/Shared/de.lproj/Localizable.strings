@@ -179,6 +179,8 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "schedule.zoom.standard" = "Standard";
 "schedule.zoom.detail" = "Details";
 "schedule.day.picker" = "Tag";
+"schedule.event.rating.value" = "Bewertung: %ld";
+"schedule.event.rating.negative" = "Negativ bewertet";
 "settings.schedule.day_selection" = "Tagesauswahl";
 "settings.schedule.day_selection.toolbar" = "Toolbar-Menü";
 "settings.schedule.day_selection.tabs" = "Tabs";
