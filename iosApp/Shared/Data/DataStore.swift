@@ -211,8 +211,8 @@ final class DataStore: ObservableObject {
     func refreshRecommendations(now: Date = .now) async {
         let token = recommendationStore.viewModel.beginCalculation(
             hasProgram: loadedFestivalData != nil,
-            planning: automaticPlanning.isSupported ? (automaticPlanning.value == nil ? "unavailable" : "available")
-                : (loadedFestivalData?.metadata == nil ? "available" : "unsupported"))
+            planning: automaticPlanning.isSupported ? (automaticPlanning.value == nil ? .unavailable : .available)
+                : (loadedFestivalData?.metadata == nil ? .available : .unsupported))
         guard let current = token?.int64Value, let data = loadedFestivalData else { return }
         let service = recommendationService
         let saved = festivalProfileStore.savedEvents

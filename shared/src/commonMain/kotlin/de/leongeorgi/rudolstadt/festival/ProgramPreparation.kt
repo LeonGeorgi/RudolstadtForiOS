@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.festival
 
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
+import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import kotlinx.datetime.LocalDate
 
 data class ProgramGroup(val groupID: String, val titles: Map<String, String>)
@@ -124,12 +125,15 @@ object ProgramPreparation {
                             links = artist.content.links + links,
                             previewKind =
                                 when (music.preview) {
-                                    "automatic" -> artist.content.previewKind
-                                    "songURL" -> if (previewURL == null) "disabled" else "songURL"
-                                    else -> "disabled"
+                                    MusicPreviewKind.AUTOMATIC -> artist.content.previewKind
+                                    MusicPreviewKind.SONG_URL ->
+                                        if (previewURL == null) MusicPreviewKind.DISABLED
+                                        else MusicPreviewKind.SONG_URL
+                                    MusicPreviewKind.DISABLED -> MusicPreviewKind.DISABLED
                                 },
                             previewURL =
-                                if (music.preview == "automatic") artist.content.previewURL
+                                if (music.preview == MusicPreviewKind.AUTOMATIC)
+                                    artist.content.previewURL
                                 else previewURL,
                         )
                     }

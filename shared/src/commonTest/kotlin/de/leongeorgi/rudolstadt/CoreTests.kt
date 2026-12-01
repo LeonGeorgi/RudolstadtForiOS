@@ -18,6 +18,7 @@ import de.leongeorgi.rudolstadt.planning.TransferEstimator
 import de.leongeorgi.rudolstadt.planning.TransferPolicy
 import de.leongeorgi.rudolstadt.planning.TransitionEvaluator
 import de.leongeorgi.rudolstadt.planning.TransitionPolicy
+import de.leongeorgi.rudolstadt.planning.TransitionStatus
 import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
 import de.leongeorgi.rudolstadt.profile.ArtistNote
 import de.leongeorgi.rudolstadt.profile.ArtistPreference
@@ -108,12 +109,12 @@ class CoreTests {
         val b = event(2, 3600.0)
         val transfer = Transfer(1000.0, 15, "directCoordinateEstimate")
         assertEquals(
-            "unknown",
+            TransitionStatus.UNKNOWN,
             TransitionEvaluator.assess(a, 60, b, 60, transfer, TransitionPolicy.recommendation)
                 .status,
         )
         assertEquals(
-            "impossible",
+            TransitionStatus.IMPOSSIBLE,
             TransitionEvaluator.assess(a, 60, b, 60, transfer, TransitionPolicy.savedEventWarning)
                 .status,
         )
@@ -122,7 +123,7 @@ class CoreTests {
     @Test
     fun overlapsBlockEvenWithoutKnownTransfer() {
         assertEquals(
-            "impossible",
+            TransitionStatus.IMPOSSIBLE,
             TransitionEvaluator.assess(
                     event(1, 0.0),
                     60,
@@ -140,7 +141,7 @@ class CoreTests {
         val a = event(1, 0.0).copy(dayID = "2026-06-04")
         val b = event(2, 0.0).copy(dayID = "2026-07-04")
         assertEquals(
-            "notApplicable",
+            TransitionStatus.NOT_APPLICABLE,
             TransitionEvaluator.assess(a, 60, b, 60, null, TransitionPolicy.recommendation).status,
         )
     }
@@ -181,8 +182,7 @@ class CoreTests {
                 listOf(ArtistPreference(1, -1, "star")),
                 listOf(ArtistNote(3, "Keep")),
             )
-        val changed =
-            ProfileReducer.apply(original, ProfileMutation.SetArtistRating(1, rating = 2))
+        val changed = ProfileReducer.apply(original, ProfileMutation.SetArtistRating(1, rating = 2))
         assertEquals(listOf(1L, 3L), changed.savedEventIDs)
         assertEquals(listOf(ArtistPreference(1, 2)), changed.artistPreferences)
         assertEquals(original.artistNotes, changed.artistNotes)

@@ -293,7 +293,7 @@ extension WatchSnapshotEnvelope {
             incompleteProgram: payload.hasIncompleteProgram == true, freshness: coreFreshness,
             transitions: payload.planTransitions.map {
                 PlanTransition(
-                    from: Int64($0.fromEventID), to: Int64($0.toEventID), status: $0.status.rawValue
+                    from: Int64($0.fromEventID), to: Int64($0.toEventID), status: $0.status.core
                 )
             },
             conflicts: payload.planOverlaps.map {
@@ -301,6 +301,17 @@ extension WatchSnapshotEnvelope {
                     first: Int64($0.firstEventID), second: Int64($0.secondEventID),
                     minutes: Int32($0.overlapMinutes))
             })
+    }
+}
+
+private extension WatchPlanTransitionStatus {
+    var core: TransitionStatus {
+        switch self {
+        case .comfortable: return .comfortable
+        case .tight: return .tight
+        case .impossible: return .impossible
+        case .unknown: return .unknown
+        }
     }
 }
 

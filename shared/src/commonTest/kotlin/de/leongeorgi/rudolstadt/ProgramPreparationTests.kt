@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
+import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import de.leongeorgi.rudolstadt.festival.*
 import kotlin.test.*
 import kotlinx.serialization.json.*
@@ -42,7 +43,8 @@ class ProgramPreparationTests {
         val prepared = prepare()
         val original = prepared.program
         val artist = original.artists.single()
-        val changedArtist = artist.copy(content = artist.content.copy(previewKind = "disabled"))
+        val changedArtist =
+            artist.copy(content = artist.content.copy(previewKind = MusicPreviewKind.DISABLED))
         val input = original.copy(artists = listOf(changedArtist))
         val changed =
             ProgramPreparation.bindContext(
@@ -53,8 +55,8 @@ class ProgramPreparationTests {
             )
         assertSame(changed.artists.single(), changed.events.first().artist)
         assertSame(changed.places.single(), changed.events.first().stage)
-        assertEquals("disabled", changed.events.first().artist.content.previewKind)
-        assertEquals("automatic", artist.content.previewKind)
+        assertEquals(MusicPreviewKind.DISABLED, changed.events.first().artist.content.previewKind)
+        assertEquals(MusicPreviewKind.AUTOMATIC, artist.content.previewKind)
         assertEquals(original.events.first().tags, changed.events.first().tags)
         val again =
             ProgramPreparation.bindContext(
@@ -214,7 +216,8 @@ class ProgramPreparationTests {
 
     @Test
     fun musicSelectionAndTagRulesAreAppliedWithoutLosingOriginalContent() {
-        val music = CuratedArtistLinks("https://spotify.example/band", "invalid", "disabled")
+        val music =
+            CuratedArtistLinks("https://spotify.example/band", "invalid", MusicPreviewKind.DISABLED)
         val rule =
             ProgramTagPolicy(
                 listOf("Workshop"),
@@ -226,7 +229,7 @@ class ProgramPreparationTests {
         val content = prepared.program.artists.single().content
         assertEquals("Beschreibung", content.descriptions.texts["de"])
         assertEquals("spotify", content.links.single().linkID)
-        assertEquals("disabled", content.previewKind)
+        assertEquals(MusicPreviewKind.DISABLED, content.previewKind)
         assertEquals(listOf("10", "2"), prepared.tags.map { it.tagID })
         assertEquals("Atelier", prepared.tags.first().titles["fr"])
         assertFalse(prepared.tags.last().isDiscoverable)

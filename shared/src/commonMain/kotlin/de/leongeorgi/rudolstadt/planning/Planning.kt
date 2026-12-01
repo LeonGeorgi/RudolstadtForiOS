@@ -2,6 +2,7 @@ package de.leongeorgi.rudolstadt.planning
 
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import kotlin.math.*
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -18,6 +19,15 @@ data class TransitionPolicy(
 }
 
 @Serializable
+enum class TransitionStatus(val priority: Int) {
+    @SerialName("notApplicable") NOT_APPLICABLE(4),
+    @SerialName("comfortable") COMFORTABLE(3),
+    @SerialName("tight") TIGHT(1),
+    @SerialName("impossible") IMPOSSIBLE(0),
+    @SerialName("unknown") UNKNOWN(2),
+}
+
+@Serializable
 data class TransitionAssessment(
     val firstEventID: Long,
     val secondEventID: Long,
@@ -25,10 +35,10 @@ data class TransitionAssessment(
     val availableTransferMinutes: Int? = null,
     val transfer: Transfer? = null,
     val projectedLatenessMinutes: Int? = null,
-    val status: String,
+    val status: TransitionStatus,
 ) {
     val isConflict
-        get() = status == "impossible"
+        get() = status == TransitionStatus.IMPOSSIBLE
 }
 
 object TransitionEvaluator {
@@ -53,9 +63,9 @@ object TransitionEvaluator {
         val da = maxOf(0, if (firstBefore <= 0) firstDuration else secondDuration)
         val db = maxOf(0, if (firstBefore <= 0) secondDuration else firstDuration)
         if (a.start == null || b.start == null)
-            return TransitionAssessment(first.id, second.id, 0, status = "unknown")
+            return TransitionAssessment(first.id, second.id, 0, status = TransitionStatus.UNKNOWN)
         if ((a.dayID ?: a.dayNumber.toString()) != (b.dayID ?: b.dayNumber.toString()))
-            return TransitionAssessment(a.id, b.id, 0, status = "notApplicable")
+            return TransitionAssessment(a.id, b.id, 0, status = TransitionStatus.NOT_APPLICABLE)
         val aEnd = a.start + da * 60
         val bEnd = b.start + db * 60
         val overlap = ceil(maxOf(0.0, minOf(aEnd, bEnd) - maxOf(a.start, b.start)) / 60).toInt()
@@ -64,14 +74,15 @@ object TransitionEvaluator {
         val missed = maxOf(0, policy.maximumMissedMinutes)
         val status =
             when {
-                overlap > missed -> "impossible"
-                transfer == null || lateness == null -> "unknown"
+                overlap > missed -> TransitionStatus.IMPOSSIBLE
+                transfer == null || lateness == null -> TransitionStatus.UNKNOWN
                 lateness > missed ->
-                    if (transfer.isEstimated && !policy.estimatedTransfersCanBlock) "unknown"
-                    else "impossible"
+                    if (transfer.isEstimated && !policy.estimatedTransfersCanBlock)
+                        TransitionStatus.UNKNOWN
+                    else TransitionStatus.IMPOSSIBLE
                 available - transfer.walkingMinutes <=
-                    maxOf(0, policy.tightTransitionThresholdMinutes) -> "tight"
-                else -> "comfortable"
+                    maxOf(0, policy.tightTransitionThresholdMinutes) -> TransitionStatus.TIGHT
+                else -> TransitionStatus.COMFORTABLE
             }
         return TransitionAssessment(a.id, b.id, overlap, available, transfer, lateness, status)
     }
@@ -171,6 +182,6 @@ class RecommendationPlanner(
                 TransitionPolicy.recommendation,
             )
         return assessment.isConflict ||
-            (request.requiresKnownTransfers && assessment.status == "unknown")
+            (request.requiresKnownTransfers && assessment.status == TransitionStatus.UNKNOWN)
     }
 }

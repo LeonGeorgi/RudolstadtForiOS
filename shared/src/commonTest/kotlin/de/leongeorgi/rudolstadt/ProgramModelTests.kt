@@ -1,10 +1,29 @@
 package de.leongeorgi.rudolstadt
 
+import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.interop.CoreBridge
 import kotlin.test.*
 
 class ProgramModelTests {
+    @Test
+    fun previewKindsKeepTheExistingProgramCacheFormat() {
+        val bridge = CoreBridge()
+        for ((kind, wire) in
+            listOf(
+                MusicPreviewKind.AUTOMATIC to "automatic",
+                MusicPreviewKind.DISABLED to "disabled",
+                MusicPreviewKind.SONG_URL to "songURL",
+            )) {
+            val source = program()
+            val artists =
+                source.artists.map { it.copy(content = it.content.copy(previewKind = kind)) }
+            val encoded = bridge.encodeProgram(source.copy(artists = artists))
+            assertTrue("\"previewKind\":\"$wire\"" in encoded)
+            assertEquals(kind, bridge.decodeProgram(encoded).artists.single().content.previewKind)
+        }
+    }
+
     private val largeID = 9_007_199_254_740_993L
 
     private fun program(): FestivalProgram = ProgramModels {
@@ -62,7 +81,7 @@ class ProgramModelTests {
         val old = program.events.single()
         val artist =
             old.artist.withMetadata(
-                old.artist.content.copy(previewKind = "disabled"),
+                old.artist.content.copy(previewKind = MusicPreviewKind.DISABLED),
                 old.artist.groups,
                 old.artist.summaries,
                 "de",
@@ -76,9 +95,9 @@ class ProgramModelTests {
                 old.assignedDay,
                 old.zoneID,
             )
-        assertEquals("automatic", old.artist.content.previewKind)
+        assertEquals(MusicPreviewKind.AUTOMATIC, old.artist.content.previewKind)
         assertNull(old.artist.defaultLanguage)
-        assertEquals("disabled", event.artist.content.previewKind)
+        assertEquals(MusicPreviewKind.DISABLED, event.artist.content.previewKind)
         assertEquals("de", event.artist.defaultLanguage)
     }
 

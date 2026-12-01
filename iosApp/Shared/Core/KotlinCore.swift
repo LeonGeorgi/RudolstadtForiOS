@@ -87,8 +87,8 @@ extension ProgramLink {
 extension ProgramArtistDetails {
     var nativePreview: FestivalMusicPreview {
         switch previewKind {
-        case "disabled": return .disabled
-        case "songURL":
+        case .disabled: return .disabled
+        case .songUrl:
             return previewURL.flatMap(URL.init(string:)).map(FestivalMusicPreview.songURL)
                 ?? .disabled
         default: return .automatic
@@ -232,6 +232,17 @@ extension StageTransferPolicy {
             knownRouteAirDistanceToleranceInMeters: knownRouteAirDistanceToleranceInMeters)
     }
 }
+extension TransitionStatus {
+    var native: ScheduleTransitionStatus {
+        switch self {
+        case .notApplicable: return .notApplicable
+        case .comfortable: return .comfortable
+        case .tight: return .tight
+        case .impossible: return .impossible
+        default: return .unknown
+        }
+    }
+}
 extension ScheduleTransitionPolicy {
     var core: TransitionPolicy {
         TransitionPolicy(
@@ -252,7 +263,7 @@ extension ScheduleTransitionAssessment {
             availableTransferMinutes: value.availableTransferMinutes?.intValue,
             transfer: value.transfer.map(StageTransferEstimate.init),
             projectedLatenessMinutes: value.projectedLatenessMinutes?.intValue,
-            status: ScheduleTransitionStatus(rawValue: value.status) ?? .unknown)
+            status: value.status.native)
     }
 }
 
@@ -302,22 +313,6 @@ extension FestivalSitePlan {
 extension RudolstadtPayload: @unchecked @retroactive Sendable {}
 extension RudolstadtRecords: @unchecked @retroactive Sendable {}
 
-extension FestivalDataSource {
-    var core: String { String(describing: self) }
-    init?(core: String) {
-        switch core {
-        case "remote": self = .remote
-        case "cache": self = .cache
-        case "staleCache": self = .staleCache
-        case "bundledBackup": self = .bundledBackup
-        case "bundledArchive": self = .bundledArchive
-        case "bundledExperiment": self = .bundledExperiment
-        case "preview": self = .preview
-        case "screenshot": self = .screenshot
-        default: return nil
-        }
-    }
-}
 extension Error {
     var appFailure: AppFailure {
         let error = self as? FestivalDataProviderError
@@ -343,19 +338,6 @@ extension AppFailure {
 extension ArtistPreference {
     var native: FestivalArtistPreference {
         FestivalArtistPreference(artistID: Int(artistID), rating: Int(rating), iconName: iconName)
-    }
-}
-
-extension NewsSource {
-    var core: String { String(describing: self) }
-    init?(core: String) {
-        switch core {
-        case "remote": self = .remote
-        case "cache": self = .cache
-        case "bundle", "bundledBackup": self = .bundle
-        case "screenshot": self = .screenshot
-        default: return nil
-        }
     }
 }
 

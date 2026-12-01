@@ -242,7 +242,8 @@ internal fun ScheduleTimeline(
                                 columnWidth - 4,
                                 cellHeight.value - 2,
                                 facts?.transitions?.any {
-                                    it.secondEventID == event.eventID && it.status == "impossible"
+                                    it.secondEventID == event.eventID &&
+                                        it.status == TransitionStatus.IMPOSSIBLE
                                 } == true,
                                 Modifier.offset(
                                         y =

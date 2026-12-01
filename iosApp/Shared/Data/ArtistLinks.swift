@@ -13,19 +13,19 @@ extension CuratedArtistLinks: @unchecked @retroactive Sendable {
         spotifyURL: String? = nil, appleMusicURL: String? = nil,
         appleMusicPreviewSelection: ArtistAppleMusicPreviewSelection
     ) {
-        let preview: String; let url: String?
+        let preview: MusicPreviewKind; let url: String?
         switch appleMusicPreviewSelection {
-        case .automatic: preview = "automatic"; url = nil
-        case .disabled: preview = "disabled"; url = nil
-        case .songURL(let value): preview = "songURL"; url = value
+        case .automatic: preview = .automatic; url = nil
+        case .disabled: preview = .disabled; url = nil
+        case .songURL(let value): preview = .songUrl; url = value
         }
         self.init(
             spotifyURL: spotifyURL, appleMusicURL: appleMusicURL, preview: preview, previewURL: url)
     }
     var appleMusicPreviewSelection: ArtistAppleMusicPreviewSelection {
         switch preview {
-        case "disabled": return .disabled
-        case "songURL":
+        case .disabled: return .disabled
+        case .songUrl:
             return previewURL.map(ArtistAppleMusicPreviewSelection.songURL) ?? .automatic
         default: return .automatic
         }

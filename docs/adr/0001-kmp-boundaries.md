@@ -56,6 +56,13 @@ Rückgaben mit numerischen Schlüsseln werden als typisierte Einträge exportier
 `NSDictionary` kopiert numerische Schlüssel als `NSNumber` und verliert dabei den
 Kotlin-Wrapper. Die Fachmodelle verwenden intern weiterhin normale Kotlin-Maps.
 
+Interne Planungsverfügbarkeit, Übergangsstatus, Musikvorschauwahl sowie
+Nachrichtenquelle und -hinweise sind geschlossene Enums. Swift verwendet die
+Nachrichtenwerte direkt. Der zusätzliche String-Aktionsinterpreter der
+Empfehlungen und doppelte Status-Prioritätstabellen sind entfernt. Die
+serialisierten Status- und Vorschauwerte behalten durch explizite Namen ihr
+bisheriges Format; Watch-Transportwerte bleiben an der nativen Codable-Grenze.
+
 ## Laden und Nebenläufigkeit
 
 Die nativen Stores führen Cache-Ladung, Aktualisierung und gebündelten Fallback

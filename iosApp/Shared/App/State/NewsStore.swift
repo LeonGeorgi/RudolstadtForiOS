@@ -13,8 +13,8 @@ final class NewsStore: ObservableObject {
     @Published private(set) var state = NewsState(phase: .loading, items: [], source: nil, notice: nil, failure: nil)
     private let service: NewsService?
     var isSupported: Bool { service != nil }
-    var source: NewsSource? { state.source.flatMap(NewsSource.init(core:)) }
-    var notice: NewsNotice? { state.notice.flatMap(NewsNotice.init(rawValue:)) }
+    var source: NewsSource? { state.source }
+    var notice: NewsNotice? { state.notice }
 
     init(service: NewsService? = nil) {
         self.service = service

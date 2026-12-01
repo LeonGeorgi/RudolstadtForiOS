@@ -455,11 +455,11 @@ extension ProgramArtistDetails: @unchecked @retroactive Sendable {
         links: [FestivalLink], countryDescription: LocalizedText? = nil,
         keywords: [LanguageTag: [String]] = [:], musicPreview: FestivalMusicPreview = .automatic
     ) {
-        let kind: String; let url: String?
+        let kind: MusicPreviewKind; let url: String?
         switch musicPreview {
-        case .automatic: kind = "automatic"; url = nil
-        case .disabled: kind = "disabled"; url = nil
-        case .songURL(let value): kind = "songURL"; url = value.absoluteString
+        case .automatic: kind = .automatic; url = nil
+        case .disabled: kind = .disabled; url = nil
+        case .songURL(let value): kind = .songUrl; url = value.absoluteString
         }
         self.init(
             descriptions: descriptions, thumbnail: thumbnailURL?.absoluteString,

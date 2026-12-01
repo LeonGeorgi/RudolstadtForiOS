@@ -12,6 +12,12 @@ data class RecommendationState(
     val savedEventIDs: List<Long> = emptyList(),
 )
 
+enum class PlanningAvailability {
+    AVAILABLE,
+    UNSUPPORTED,
+    UNAVAILABLE,
+}
+
 class RecommendationViewModel {
     private val cell = StateCell(RecommendationState())
     val state
@@ -74,28 +80,20 @@ class RecommendationViewModel {
         update(token, result.eventIDs, result.durations, now, savedEventIDs)
     }
 
-    fun beginCalculation(hasProgram: Boolean, planning: String): Long? =
-        when (preparationAction(hasProgram, planning)) {
-            "reset" -> {
+    fun beginCalculation(hasProgram: Boolean, planning: PlanningAvailability): Long? =
+        when {
+            !hasProgram -> {
                 reset()
                 null
             }
-            "disable" -> {
+            planning == PlanningAvailability.UNSUPPORTED -> {
                 disable()
                 null
             }
-            "unavailable" -> {
+            planning == PlanningAvailability.UNAVAILABLE -> {
                 unavailable()
                 null
             }
             else -> beginRefresh()
-        }
-
-    fun preparationAction(hasProgram: Boolean, planning: String): String =
-        when {
-            !hasProgram -> "reset"
-            planning == "unsupported" -> "disable"
-            planning == "unavailable" -> "unavailable"
-            else -> "compute"
         }
 }

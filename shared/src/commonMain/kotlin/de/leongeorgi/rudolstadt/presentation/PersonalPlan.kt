@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.presentation
 
 import de.leongeorgi.rudolstadt.festival.FestivalTime
+import de.leongeorgi.rudolstadt.planning.TransitionStatus
 import kotlinx.datetime.*
 
 data class PlanFreshness(
@@ -89,7 +90,7 @@ data class PlanEvent(
     val friendSaveCount: Int?,
 )
 
-data class PlanTransition(val from: Long, val to: Long, val status: String)
+data class PlanTransition(val from: Long, val to: Long, val status: TransitionStatus)
 
 data class PlanConflict(val first: Long, val second: Long, val minutes: Int)
 
@@ -220,7 +221,6 @@ object PersonalPlan {
         val visibleIDs = visible.map { it.eventID }.toSet()
         val sourceIDs = events.map { it.eventID }.toSet()
         val friends = policy.friendCountsAreFresh(input.freshness, now)
-        val priorities = mapOf("impossible" to 0, "tight" to 1, "unknown" to 2, "comfortable" to 3)
         val rows = visible.map { event ->
             val conflict =
                 input.conflicts
@@ -240,10 +240,10 @@ object PersonalPlan {
                     .filter {
                         it.value.to == event.eventID &&
                             it.value.from in sourceIDs &&
-                            it.value.status != "comfortable"
+                            it.value.status != TransitionStatus.COMFORTABLE
                     }
                     .minWithOrNull(
-                        compareBy<IndexedValue<PlanTransition>> { priorities[it.value.status] ?: 3 }
+                        compareBy<IndexedValue<PlanTransition>> { it.value.status.priority }
                             .thenBy { it.value.from }
                     )
                     ?.index

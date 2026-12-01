@@ -172,16 +172,8 @@ object PlanFactsCalculator {
             )
         val transitions = mutableListOf<TransitionAssessment>()
         val overlaps = mutableListOf<PlanOverlap>()
-        val priority =
-            mapOf(
-                "impossible" to 0,
-                "tight" to 1,
-                "unknown" to 2,
-                "comfortable" to 3,
-                "notApplicable" to 4,
-            )
         val order =
-            compareBy<TransitionAssessment> { priority[it.status] ?: 4 }
+            compareBy<TransitionAssessment> { it.status.priority }
                 .thenByDescending { it.projectedLatenessMinutes ?: -1 }
                 .thenByDescending { it.transfer?.walkingMinutes ?: -1 }
                 .thenBy { it.firstEventID }

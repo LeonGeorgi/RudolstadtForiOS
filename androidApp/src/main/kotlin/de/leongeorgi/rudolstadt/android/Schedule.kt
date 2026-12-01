@@ -276,14 +276,16 @@ internal fun LazyListScope.eventItems(
         if (transition != null) {
             val label =
                 when {
-                    transition.status == "impossible" -> stringResource(R.string.transition_warning)
+                    transition.status == TransitionStatus.IMPOSSIBLE ->
+                        stringResource(R.string.transition_warning)
                     transition.transfer != null ->
                         stringResource(
                             R.string.walking,
                             transition.transfer!!.walkingMinutes,
                             transition.transfer!!.distanceInMeters.roundToInt(),
                         )
-                    transition.status == "unknown" -> stringResource(R.string.walking_unknown)
+                    transition.status == TransitionStatus.UNKNOWN ->
+                        stringResource(R.string.walking_unknown)
                     else -> null
                 }
             if (label != null)
@@ -291,7 +293,8 @@ internal fun LazyListScope.eventItems(
                     label,
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color =
-                        if (transition.status == "impossible") MaterialTheme.colorScheme.error
+                        if (transition.status == TransitionStatus.IMPOSSIBLE)
+                            MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )

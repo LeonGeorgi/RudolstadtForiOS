@@ -56,10 +56,16 @@ class ScreenProjectionTests {
         val artist = url(listOf("de", "artist", "1"))
         val song = url(listOf("de", "song", "2"))
         val links =
-            CuratedArtistLinks(appleMusicURL = "artist", preview = "songURL", previewURL = "song")
+            CuratedArtistLinks(
+                appleMusicURL = "artist",
+                preview = MusicPreviewKind.SONG_URL,
+                previewURL = "song",
+            )
         val parse: (String) -> MediaURLParts? = { if (it == "song") song else artist }
         assertEquals(2L, MediaLinks.previewReference(links, parse)?.catalogID)
-        assertNull(MediaLinks.previewReference(links.copy(preview = "disabled"), parse))
+        assertNull(
+            MediaLinks.previewReference(links.copy(preview = MusicPreviewKind.DISABLED), parse)
+        )
         assertNull(MediaLinks.previewReference(links.copy(previewURL = "artist"), parse))
         assertEquals(
             1L,
@@ -346,7 +352,10 @@ class ScreenProjectionTests {
             plan(events)
                 .copy(
                     transitions =
-                        listOf(PlanTransition(1, 3, "tight"), PlanTransition(2, 3, "unknown")),
+                        listOf(
+                            PlanTransition(1, 3, TransitionStatus.TIGHT),
+                            PlanTransition(2, 3, TransitionStatus.UNKNOWN),
+                        ),
                     conflicts = listOf(PlanConflict(2, 3, 10)),
                 )
         val result = PersonalPlan.day(input, clock, "Europe/Berlin", policy)

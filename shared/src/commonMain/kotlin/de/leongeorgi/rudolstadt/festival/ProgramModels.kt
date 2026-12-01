@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.festival
 
 import de.leongeorgi.rudolstadt.discovery.CountryParser
+import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.EncodeDefault
@@ -67,7 +68,7 @@ data class ProgramArtistDetails(
     val links: List<ProgramLink> = emptyList(),
     val countryDescription: Map<String, String>? = null,
     val keywords: Map<String, List<String>> = emptyMap(),
-    val previewKind: String = "automatic",
+    val previewKind: MusicPreviewKind = MusicPreviewKind.AUTOMATIC,
     val previewURL: String? = null,
 )
 

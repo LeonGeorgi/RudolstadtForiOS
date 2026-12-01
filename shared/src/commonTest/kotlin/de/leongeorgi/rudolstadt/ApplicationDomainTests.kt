@@ -160,13 +160,17 @@ class ApplicationDomainTests {
             }
         assertEquals(listOf(second.eventID), result.eventIDs)
         val model = RecommendationViewModel()
-        val token = model.beginCalculation(true, "available")!!
+        val token = model.beginCalculation(true, PlanningAvailability.AVAILABLE)!!
         model.inputsChanged()
         model.complete(token, result, 0.0)
         assertEquals(LoadPhase.LOADING, model.current.phase)
-        assertNull(model.beginCalculation(true, "unsupported"))
+        assertNull(model.beginCalculation(true, PlanningAvailability.UNSUPPORTED))
         assertEquals(LoadPhase.READY, model.current.phase)
         assertTrue(model.current.eventIDs.isEmpty())
+        assertNull(model.beginCalculation(true, PlanningAvailability.UNAVAILABLE))
+        assertEquals(LoadPhase.FAILED, model.current.phase)
+        assertNull(model.beginCalculation(false, PlanningAvailability.AVAILABLE))
+        assertEquals(LoadPhase.LOADING, model.current.phase)
     }
 
     @Test

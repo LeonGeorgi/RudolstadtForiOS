@@ -2,11 +2,24 @@ package de.leongeorgi.rudolstadt.presentation
 
 import de.leongeorgi.rudolstadt.news.*
 
+enum class NewsSource {
+    REMOTE,
+    CACHE,
+    BUNDLE,
+    SCREENSHOT,
+}
+
+enum class NewsNotice(val localizationKey: String) {
+    REFRESH_FAILED("news.refresh.failed"),
+    STORAGE_FAILED("news.storage.failed"),
+    BUNDLED_AFTER_FAILURE("news.refresh.bundle"),
+}
+
 data class NewsState(
     val phase: LoadPhase = LoadPhase.LOADING,
     val items: List<NewsMessage> = emptyList(),
-    val source: String? = null,
-    val notice: String? = null,
+    val source: NewsSource? = null,
+    val notice: NewsNotice? = null,
     val failure: String? = null,
 )
 
@@ -20,7 +33,12 @@ class NewsViewModel {
 
     fun observe(observer: (NewsState) -> Unit) = cell.observe(observer)
 
-    fun present(items: List<NewsMessage>, source: String?, notice: String?, failure: String?) {
+    fun present(
+        items: List<NewsMessage>,
+        source: NewsSource?,
+        notice: NewsNotice?,
+        failure: String?,
+    ) {
         cell.set(
             NewsState(
                 if (failure == null) LoadPhase.READY else LoadPhase.FAILED,
@@ -74,7 +92,7 @@ class NewsViewModel {
 
     fun hasResult() = current.phase == LoadPhase.READY
 
-    private fun publishService(items: List<NewsMessage>, source: String?, notice: String?) {
+    private fun publishService(items: List<NewsMessage>, source: NewsSource?, notice: NewsNotice?) {
         val unique = unique(items)
         cell.set(
             NewsState(
@@ -87,11 +105,11 @@ class NewsViewModel {
     }
 
     fun cached(items: List<NewsMessage>) {
-        publishService(items, "cache", current.notice)
+        publishService(items, NewsSource.CACHE, current.notice)
     }
 
     fun bundled(items: List<NewsMessage>) {
-        publishService(items, "bundle", current.notice)
+        publishService(items, NewsSource.BUNDLE, current.notice)
     }
 
     fun downloadedRecords(
@@ -120,7 +138,7 @@ class NewsViewModel {
     }
 
     fun downloaded(items: List<NewsMessage>, stored: Boolean) {
-        publishService(items, "remote", if (stored) null else "news.storage.failed")
+        publishService(items, NewsSource.REMOTE, if (stored) null else NewsNotice.STORAGE_FAILED)
     }
 
     fun failed() {
@@ -130,8 +148,8 @@ class NewsViewModel {
                 failure = if (hasResult()) null else "apiNotResponding",
                 notice =
                     if (hasResult())
-                        (if (current.source == "bundle") "news.refresh.bundle"
-                        else "news.refresh.failed")
+                        (if (current.source == NewsSource.BUNDLE) NewsNotice.BUNDLED_AFTER_FAILURE
+                        else NewsNotice.REFRESH_FAILED)
                     else current.notice,
             )
         )

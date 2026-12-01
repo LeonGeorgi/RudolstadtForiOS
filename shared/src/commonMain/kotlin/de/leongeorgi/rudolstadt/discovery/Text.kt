@@ -34,7 +34,7 @@ object TextSearch {
 data class CuratedArtistLinks(
     val spotifyURL: String? = null,
     val appleMusicURL: String? = null,
-    val preview: String = "automatic",
+    val preview: MusicPreviewKind = MusicPreviewKind.AUTOMATIC,
     val previewURL: String? = null,
 )
 
@@ -68,8 +68,9 @@ object CuratedLinks {
                         CuratedArtistLinks(
                             columns[1].trim().takeIf(String::isNotEmpty),
                             columns[2].trim().takeIf(String::isNotEmpty),
-                            if (preview == null) "automatic"
-                            else if (preview.equals("disabled", true)) "disabled" else "songURL",
+                            if (preview == null) MusicPreviewKind.AUTOMATIC
+                            else if (preview.equals("disabled", true)) MusicPreviewKind.DISABLED
+                            else MusicPreviewKind.SONG_URL,
                             preview?.takeUnless { it.equals("disabled", true) },
                         )
                     links[name] = value

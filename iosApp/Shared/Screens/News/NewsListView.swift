@@ -13,7 +13,7 @@ struct NewsListView: View {
     }
 
     private var notices: [LocalizedStringKey] {
-        [openingNotice, newsStore.notice.map { LocalizedStringKey($0.rawValue) }].compactMap { $0 }
+        [openingNotice, newsStore.notice.map { LocalizedStringKey($0.localizationKey) }].compactMap { $0 }
     }
 
     private var visibleItems: [NewsItem] {

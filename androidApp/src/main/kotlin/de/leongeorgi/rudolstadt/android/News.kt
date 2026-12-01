@@ -51,6 +51,7 @@ import de.leongeorgi.rudolstadt.discovery.NewsLinkPreview
 import de.leongeorgi.rudolstadt.discovery.NewsWebLink
 import de.leongeorgi.rudolstadt.discovery.ProgramMentions
 import de.leongeorgi.rudolstadt.discovery.TextSearch
+import de.leongeorgi.rudolstadt.presentation.NewsSource
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -83,8 +84,8 @@ internal fun NewsScreen() {
                         Text(
                             stringResource(
                                 when (news.source) {
-                                    "remote" -> R.string.news_source_remote
-                                    "cache" -> R.string.news_source_cache
+                                    NewsSource.REMOTE -> R.string.news_source_remote
+                                    NewsSource.CACHE -> R.string.news_source_cache
                                     else -> R.string.news_source_bundle
                                 }
                             ),

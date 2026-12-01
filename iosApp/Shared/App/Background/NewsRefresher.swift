@@ -148,15 +148,8 @@ final class UserNotificationNewsNotifier: NewsNotifying {
     }
 }
 
-enum NewsSource {
-    case remote, cache, bundle, screenshot
-}
-
-enum NewsNotice: String {
-    case refreshFailed = "news.refresh.failed"
-    case storageFailed = "news.storage.failed"
-    case bundledAfterFailure = "news.refresh.bundle"
-}
+typealias NewsSource = RudolstadtCore.NewsSource
+typealias NewsNotice = RudolstadtCore.NewsNotice
 
 @MainActor
 final class NewsService {
@@ -201,8 +194,8 @@ final class NewsService {
     }
 
     let viewModel = NewsViewModel()
-    var source: NewsSource? { viewModel.current.source.flatMap(NewsSource.init(core:)) }
-    var notice: NewsNotice? { viewModel.current.notice.flatMap(NewsNotice.init(rawValue:)) }
+    var source: NewsSource? { viewModel.current.source }
+    var notice: NewsNotice? { viewModel.current.notice }
     private var latestResult: LoadingResult<[NewsItem]>? {
         switch viewModel.current.phase {
         case .ready: return .success(viewModel.current.items)
@@ -230,9 +223,9 @@ final class NewsService {
     func loadBundledScreenshotData() {
         switch dataLoader.loadBundledNewsBackup() {
         case .loaded(let items), .stale(let items):
-            viewModel.present(items: uniqueNews(items), source: "screenshot", notice: nil, failure: nil)
+            viewModel.present(items: uniqueNews(items), source: .screenshot, notice: nil, failure: nil)
         case .notFound, .unparsable:
-            viewModel.present(items: [], source: "screenshot", notice: nil, failure: "couldNotLoadFromFile")
+            viewModel.present(items: [], source: .screenshot, notice: nil, failure: "couldNotLoadFromFile")
         }
     }
 

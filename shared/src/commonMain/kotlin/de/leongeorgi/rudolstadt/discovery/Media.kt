@@ -4,6 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+@Serializable
+enum class MusicPreviewKind {
+    @SerialName("automatic") AUTOMATIC,
+    @SerialName("disabled") DISABLED,
+    @SerialName("songURL") SONG_URL,
+}
+
 /** Native URL libraries provide syntax/escaping; media interpretation is platform-independent. */
 data class MediaParameter(val name: String, val value: String?)
 
@@ -64,13 +71,15 @@ object MediaLinks {
     ): MusicReference? {
         val source =
             when (links.preview) {
-                "disabled" -> return null
-                "songURL" -> links.previewURL ?: links.appleMusicURL
-                else -> links.appleMusicURL
+                MusicPreviewKind.DISABLED -> return null
+                MusicPreviewKind.SONG_URL -> links.previewURL ?: links.appleMusicURL
+                MusicPreviewKind.AUTOMATIC -> links.appleMusicURL
             } ?: return null
         val reference = parse(source)?.let(::music) ?: return null
         return reference.takeIf {
-            links.preview != "songURL" || links.previewURL == null || it.kind == MusicKind.SONG
+            links.preview != MusicPreviewKind.SONG_URL ||
+                links.previewURL == null ||
+                it.kind == MusicKind.SONG
         }
     }
 

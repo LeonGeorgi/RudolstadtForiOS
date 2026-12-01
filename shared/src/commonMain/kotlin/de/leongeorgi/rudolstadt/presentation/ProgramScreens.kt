@@ -218,7 +218,7 @@ object ProgramDetails {
                             TransitionPolicy.savedEventWarning,
                             transfer,
                         )
-                        .status == "impossible"
+                        .status == TransitionStatus.IMPOSSIBLE
             },
         )
     }

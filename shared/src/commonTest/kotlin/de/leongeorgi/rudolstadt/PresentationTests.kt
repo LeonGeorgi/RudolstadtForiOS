@@ -186,7 +186,7 @@ class PresentationTests {
         vm.downloaded(listOf(message(1), message(1)), false)
         vm.finished()
         assertEquals(1, vm.current.items.size)
-        assertEquals("news.storage.failed", vm.current.notice)
+        assertEquals(NewsNotice.STORAGE_FAILED, vm.current.notice)
         assertEquals(NewsRefreshAction.AVAILABLE, vm.begin(false, 200.0, false))
         assertTrue(vm.beginDelete())
         assertFalse(vm.beginDelete())

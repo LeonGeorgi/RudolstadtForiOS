@@ -79,7 +79,7 @@ internal class MusicPreviewState(val player: ExoPlayer) {
 internal fun rememberMusicPreview(artist: ProgramArtist): MusicPreviewState? {
     val reference =
         remember(artist) {
-            if (artist.content.previewKind == "disabled") null
+            if (artist.content.previewKind == MusicPreviewKind.DISABLED) null
             else
                 (artist.content.previewURL
                         ?: artist.content.links
