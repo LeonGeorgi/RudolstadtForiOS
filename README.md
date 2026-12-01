@@ -132,8 +132,8 @@ Apple ergänzt Datei- und PDF-Prüfung, native URLs, Formatierung und Lade-Prove
 
 Der gemeinsame Kern ist intern in `festival`, `planning`, `profile`, `discovery`,
 `loading`, `news`, `presentation` und `interop` gegliedert. Die Fach-Packages
-hängen nicht von der Apple-Fassade `interop` ab. `loading` entscheidet über Cache-Gültigkeit und
-Fallbacks sowie darüber, welche Aktualisierung noch schreiben darf. Ktor führt
+hängen nicht von der Apple-Fassade `interop` ab. `loading` enthält die gemeinsame Cache- und HTTP-Regel sowie den Schutz vor
+verspäteten Aktualisierungen. Die nativen Stores führen ihre Ladeabläufe direkt aus. Ktor führt
 HTTP-Abrufe und Parsing in Kotlin zusammen. Apple behält MainActor, native Firebase-SDKs,
 Ressourcenpfade und den bestehenden synchronen Datei- und PropertyList-Cache mit
 atomarem Ersatz. Ein gemeinsamer Abbruch-Token reicht Swift-Task-Abbruch bis zur

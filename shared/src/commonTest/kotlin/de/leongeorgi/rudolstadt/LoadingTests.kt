@@ -8,52 +8,6 @@ import kotlin.test.*
 
 class LoadingTests {
     @Test
-    fun freshCacheFinishesWithoutNetworkOrBundle() {
-        assertEquals(
-            ProgramLoadAction.KEEP_CONFIRMED,
-            ProgramLoadSession(true, false).cacheRead(true, true),
-        )
-    }
-
-    @Test
-    fun staleCacheSurvivesAnOfflineRefresh() {
-        val load = ProgramLoadSession(true, false)
-        assertEquals(ProgramLoadAction.REFRESH, load.cacheRead(true, false))
-        assertEquals(ProgramLoadAction.KEEP_CONFIRMED, load.remoteFailed())
-    }
-
-    @Test
-    fun failedRemoteLoadUsesBackupOnlyWhenNothingWasConfirmed() {
-        val load = ProgramLoadSession(true, false)
-        assertEquals(ProgramLoadAction.REFRESH, load.cacheRead(false, false))
-        assertEquals(ProgramLoadAction.READ_BUNDLE, load.remoteFailed())
-        assertEquals(ProgramLoadAction.FAIL, load.bundleRead(false))
-    }
-
-    @Test
-    fun validBundleResolvesInitialNetworkFailure() {
-        val load = ProgramLoadSession(true, false)
-        load.cacheRead(false, false)
-        load.remoteFailed()
-        assertEquals(ProgramLoadAction.KEEP_CONFIRMED, load.bundleRead(true))
-    }
-
-    @Test
-    fun invalidCacheAndBackupCannotEraseAnAlreadyDisplayedProgram() {
-        val load = ProgramLoadSession(false, true)
-        assertEquals(ProgramLoadAction.READ_BUNDLE, load.cacheRead(false, false))
-        assertEquals(ProgramLoadAction.KEEP_CONFIRMED, load.bundleRead(false))
-    }
-
-    @Test
-    fun archiveNeverRequestsNetworkWhenItsCacheIsAbsent() {
-        assertEquals(
-            ProgramLoadAction.READ_BUNDLE,
-            ProgramLoadSession(false, false).cacheRead(false, false),
-        )
-    }
-
-    @Test
     fun cacheAgeHasTheExistingStrictThreeHourBoundary() {
         assertFalse(CachePolicy.isStale(1.0, 10801.0))
         assertTrue(CachePolicy.isStale(1.0, 10801.001))

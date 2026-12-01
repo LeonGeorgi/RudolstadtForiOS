@@ -1,34 +1,5 @@
 package de.leongeorgi.rudolstadt.loading
 
-/** Effects are executed by platform adapters; all fallback decisions stay shared. */
-enum class ProgramLoadAction {
-    REFRESH,
-    READ_BUNDLE,
-    KEEP_CONFIRMED,
-    FAIL,
-}
-
-class ProgramLoadSession(private val refreshable: Boolean, hasConfirmedProgram: Boolean) {
-    private var hasConfirmedProgram = hasConfirmedProgram
-
-    fun cacheRead(accepted: Boolean, fresh: Boolean): ProgramLoadAction {
-        hasConfirmedProgram = hasConfirmedProgram || accepted
-        return when {
-            accepted && fresh -> ProgramLoadAction.KEEP_CONFIRMED
-            refreshable -> ProgramLoadAction.REFRESH
-            else -> ProgramLoadAction.READ_BUNDLE
-        }
-    }
-
-    fun remoteFailed(): ProgramLoadAction =
-        if (hasConfirmedProgram) ProgramLoadAction.KEEP_CONFIRMED else ProgramLoadAction.READ_BUNDLE
-
-    fun bundleRead(accepted: Boolean): ProgramLoadAction {
-        hasConfirmedProgram = hasConfirmedProgram || accepted
-        return if (hasConfirmedProgram) ProgramLoadAction.KEEP_CONFIRMED else ProgramLoadAction.FAIL
-    }
-}
-
 /** Call from the owning actor/thread. An older refresh may never overwrite newer data. */
 class RefreshGeneration {
     private var generation = 0L

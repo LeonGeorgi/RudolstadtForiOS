@@ -261,7 +261,6 @@ internal class AppModel(application: Application) : AndroidViewModel(application
             mutableState.update {
                 it.copy(refreshing = true, refreshFailed = false, loadFailed = false)
             }
-            val session = ProgramLoadSession(edition.live, mutableState.value.content != null)
             try {
                 var cached: Pair<FestivalContent, Double>? = null
                 if (edition.live && !force) {
@@ -275,11 +274,6 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                         )
                     }
                 }
-                val action =
-                    session.cacheRead(
-                        cached != null,
-                        cached != null && !CachePolicy.isStale(cached.second, now()),
-                    )
                 if (mutableState.value.content == null) {
                     val bundle = recover { repository.bundle(edition) }
                     if (bundle != null) {
@@ -293,10 +287,9 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                             },
                             null,
                         )
-                        session.bundleRead(true)
                     }
                 }
-                if (edition.live && (force || action == ProgramLoadAction.REFRESH)) {
+                if (edition.live && (force || cached == null || CachePolicy.isStale(cached.second, now()))) {
                     try {
                         val (content, time) = repository.refresh(edition)
                         publish(token, content, "remote", time)
@@ -304,7 +297,6 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                         throw cancelled
                     } catch (failure: Exception) {
                         Log.w("FestivalData", "Remote refresh failed", failure)
-                        session.remoteFailed()
                         if (generation.isCurrent(token))
                             mutableState.update { it.copy(refreshFailed = true) }
                     }

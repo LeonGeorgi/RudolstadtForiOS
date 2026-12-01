@@ -2,9 +2,12 @@ package de.leongeorgi.rudolstadt.android.data
 
 import android.content.Context
 import android.util.AtomicFile
+import android.util.Log
 import de.leongeorgi.rudolstadt.loading.RemoteAPI
 import de.leongeorgi.rudolstadt.news.*
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -94,13 +97,14 @@ internal class FestivalRepository(private val context: Context) {
 
     private fun write(name: String, value: CachedDocument) {
         val file = file(name)
-        val output = file.startWrite()
+        var output: FileOutputStream? = null
         try {
+            output = file.startWrite()
             output.write(Json.encodeToString(value).encodeToByteArray())
             file.finishWrite(output)
-        } catch (failure: Exception) {
+        } catch (failure: IOException) {
             file.failWrite(output)
-            throw failure
+            Log.w("FestivalData", "Could not cache $name; keeping downloaded data", failure)
         }
     }
 

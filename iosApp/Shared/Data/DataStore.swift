@@ -128,8 +128,6 @@ final class DataStore: ObservableObject {
     func loadOrRefreshFestivalData() async {
         downloadTask?.cancel()
         let token = generation.begin()
-        let session = ProgramLoadSession(refreshable: adapter.loadingStrategy == .refreshable,
-            hasConfirmedProgram: loadedFestivalData != nil)
         var cached: FestivalData?
         do {
             cached = try await adapter.loadCachedProgram()
@@ -139,16 +137,14 @@ final class DataStore: ObservableObject {
             guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
             cached = nil
         }
-        let action = session.cacheRead(accepted: cached != nil,
-            fresh: cached?.provenance?.source == .cache)
-        if action == .readBundle {
+        if cached?.provenance?.source == .cache { return }
+        if adapter.loadingStrategy == .bundledOnly {
             let loaded = await loadBundle(token: token)
             if !loaded, !Task.isCancelled, generation.isCurrent(token: token), loadedFestivalData == nil {
                 festivalData = .failure(.couldNotLoadFromFile)
             }
             return
         }
-        guard action == .refresh else { return }
         let adapter = self.adapter
         let task = Task { try await adapter.refresh() }
         downloadTask = task
@@ -161,7 +157,7 @@ final class DataStore: ObservableObject {
         } catch {
             guard !Task.isCancelled, generation.isCurrent(token: token), !(error is CancellationError) else { return }
             let failure = error.appFailure
-            if session.remoteFailed() == .readBundle { _ = await loadBundle(token: token) }
+            if loadedFestivalData == nil { _ = await loadBundle(token: token) }
             guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
             if var data = loadedFestivalData {
                 let checkedAt = Date.now

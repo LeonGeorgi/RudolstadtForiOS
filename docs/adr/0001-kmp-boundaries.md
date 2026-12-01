@@ -58,11 +58,13 @@ Kotlin-Wrapper. Die Fachmodelle verwenden intern weiterhin normale Kotlin-Maps.
 
 ## Laden und Nebenläufigkeit
 
-`ProgramLoadSession` entscheidet gemeinsam über frischen/stalen Cache,
-Netzwerkaktualisierung und gebündelten Fallback. Ein bestätigtes Programm bleibt
-bei einem fehlgeschlagenen Ersatz erhalten. Archiv- und Experimentquellen
-benötigen keinen Netzwerkabruf. `CachePolicy` legt die Drei-Stunden-Grenze und
-bestehenden Dateinamen fest; `HttpPolicy` klassifiziert HTTP-Status.
+Die nativen Stores führen Cache-Ladung, Aktualisierung und gebündelten Fallback
+direkt aus. Der frühere `ProgramLoadSession`-Effekt-Interpreter ist entfernt;
+seine Ergebnisse wurden nicht durchgängig ausgeführt. Ein bestätigtes Programm
+bleibt bei einem fehlgeschlagenen Ersatz erhalten. Archiv- und Experimentquellen
+benötigen keinen Netzwerkabruf. Erfolgreiche Downloads bleiben auch bei einem
+Cache-Schreibfehler verwendbar. `CachePolicy` legt gemeinsam die Drei-Stunden-Grenze
+und bestehenden Dateinamen fest; `HttpPolicy` klassifiziert HTTP-Status.
 
 Das gemeinsame Repository führt HTTP-Abrufe und Parsing aus. Apple-Adapter
 übernehmen Systempfade, Ressourcen und synchronen Dateizugriff einschließlich
@@ -205,8 +207,8 @@ Ergebnisse mit einer Generation zurück.
 Programmzustand, Start-/Vordergrund-Tasks und lokale Anzeigepräferenzen gehören
 den nativen Plattformen. Der frühere nur auf Apple verwendete `FestivalViewModel`
 mit Effekt-Interpreter und einer parallelen Kontext-ID-Tabelle ist entfernt.
-`ProgramLoadSession` entscheidet weiterhin gemeinsam über Cache und Fallback;
-Generationen und Task-Abbruch schützen die nativen Aufrufer vor späten Ergebnissen.
+Cache-Alter und HTTP-Status bleiben gemeinsame Regeln. Die nativen Ladeabläufe
+schützen bestätigte Daten durch Generationen und Task-Abbruch vor späten Ergebnissen.
 SwiftUI liest das kanonische `FestivalData` direkt. Der synchrone Cache bleibt vor
 der ersten Darstellung verfügbar. Gespeicherte Filtercodes und die Priorität
 bestehender Festivalauswahl-Schlüssel bleiben kompatibel, ohne zusätzliche
