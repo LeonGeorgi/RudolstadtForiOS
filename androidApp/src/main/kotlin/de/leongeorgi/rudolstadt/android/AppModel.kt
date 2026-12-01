@@ -163,7 +163,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     fun mutate(mutation: ProfileMutation) {
         val edition = mutableState.value.edition
         if (!edition.editable || !mutableState.value.settingsReady) return
-        if (mutation.kind == "setArtistNote" && !edition.notesEditable) return
+        if (mutation is ProfileMutation.SetArtistNote && !edition.notesEditable) return
         if (edition.supportsFirebaseFriends) {
             profileSync(edition).mutate(mutation)
             return
@@ -184,11 +184,11 @@ internal class AppModel(application: Application) : AndroidViewModel(application
             FirebaseOwnProfile(getApplication(), friends, viewModelScope, edition)
         }.controller
 
-    fun saveEvent(id: Long) = mutate(ProfileMutation("toggleSavedEvent", id))
+    fun saveEvent(id: Long) = mutate(ProfileMutation.ToggleSavedEvent(id))
 
-    fun rate(id: Long, rating: Int) = mutate(ProfileMutation("setArtistRating", id, rating))
+    fun rate(id: Long, rating: Int) = mutate(ProfileMutation.SetArtistRating(id, rating))
 
-    fun note(id: Long, text: String) = mutate(ProfileMutation("setArtistNote", id, text = text))
+    fun note(id: Long, text: String) = mutate(ProfileMutation.SetArtistNote(id, text = text))
 
     fun selectEdition(key: String) = changeSettings { it.copy(edition = Edition.find(key).key) }
 

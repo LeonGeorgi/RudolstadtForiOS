@@ -54,7 +54,9 @@ Archivdaten bleiben bei der Ersteinrichtung erhalten. Hochgeladen werden nur neu
 
 `OwnProfileController` besitzt Journal, lokale Übernahme, Kontowechsel, ausstehende
 Änderungen, Wiederholungen und Listener. `OwnProfileTransport` verbindet ausschließlich
-native Speicherung und Firebase. Jede Änderung wird zuerst lokal gesichert.
+native Speicherung und Firebase. Profilaktionen sind geschlossene, typisierte Befehle mit einem gemeinsamen
+Datensatzschlüssel. Sync-Phase und Kontostatus sind Enums; diese internen Werte
+ändern keine gespeicherten oder übertragenen Formate. Jede Änderung wird zuerst lokal gesichert.
 Notizentwürfe werden sofort gespeichert; der Netzwerkversand wartet 600 ms.
 
 Pro Merker, Künstlerbewertung und Notiz gibt es einen versionierten Datensatz;

@@ -174,15 +174,7 @@ object OwnProfileData {
         mutation: ProfileMutation,
         version: ProfileVersion,
     ): OwnProfileRecord {
-        val key =
-            when (mutation.kind) {
-                "toggleSavedEvent" -> "event:${mutation.id}"
-                "setArtistRating",
-                "setArtistIcon" -> "rating:${mutation.id}"
-                "setArtistNote" -> "note:${mutation.id}"
-                "updateBadge" -> "profile"
-                else -> error("Invalid profile mutation")
-            }
+        val key = mutation.key
         return if (key == "profile") badge(profile.badgeName, profile.badgeHue, version)
         else OwnProfileRecord(key, version, requireNotNull(ProfileRecords.value(profile, key)))
     }

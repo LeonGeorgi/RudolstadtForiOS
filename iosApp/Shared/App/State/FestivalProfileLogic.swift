@@ -63,27 +63,20 @@ private func profileContentHash(_ value: String) -> String {
 }
 extension ProfileMutation {
     static func toggleSavedEvent(eventID: Int) -> ProfileMutation {
-        ProfileMutation(
-            kind: "toggleSavedEvent", id: Int64(eventID), rating: 0, text: "", hue: FestivalProfileBadge.defaultHue)
+        ProfileMutation.ToggleSavedEvent(id: Int64(eventID))
     }
     static func updateBadge(name: String, hue: Double) -> ProfileMutation {
-        ProfileMutation(
-            kind: "updateBadge", id: 0, rating: 0,
-            text: FestivalProfileBadge.normalizedName(name) ?? "",
+        ProfileMutation.UpdateBadge(name: FestivalProfileBadge.normalizedName(name) ?? "",
             hue: FestivalProfileBadge.resolvedHue(hue))
     }
     static func setArtistRating(artistID: Int, rating: Int) -> ProfileMutation {
-        ProfileMutation(
-            kind: "setArtistRating", id: Int64(artistID), rating: Int32(rating), text: "", hue: FestivalProfileBadge.defaultHue
-        )
+        ProfileMutation.SetArtistRating(id: Int64(artistID), rating: Int32(rating))
     }
     static func setArtistIcon(artistID: Int, iconName: String) -> ProfileMutation {
-        ProfileMutation(
-            kind: "setArtistIcon", id: Int64(artistID), rating: 0, text: iconName, hue: FestivalProfileBadge.defaultHue)
+        ProfileMutation.SetArtistIcon(id: Int64(artistID), iconName: iconName)
     }
     static func setArtistNote(artistID: Int, noteText: String) -> ProfileMutation {
-        ProfileMutation(
-            kind: "setArtistNote", id: Int64(artistID), rating: 0, text: noteText, hue: FestivalProfileBadge.defaultHue)
+        ProfileMutation.SetArtistNote(id: Int64(artistID), text: noteText)
     }
 }
 

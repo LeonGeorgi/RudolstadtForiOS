@@ -117,9 +117,9 @@ class FestivalContentTest {
         val one =
             ProfileReducer.apply(
                 PersonalProfile(),
-                ProfileMutation("setArtistNote", 123, text = "  演奏 · großartig  "),
+                ProfileMutation.SetArtistNote(123, text = "  演奏 · großartig  "),
             )
-        val two = ProfileReducer.apply(PersonalProfile(), ProfileMutation("toggleSavedEvent", 456))
+        val two = ProfileReducer.apply(PersonalProfile(), ProfileMutation.ToggleSavedEvent(456))
         val settings =
             LocalSettings(
                 profiles = mapOf("rudolstadt/2026" to one, "ludwigsburg/2026" to two),
@@ -181,7 +181,7 @@ class FestivalContentTest {
                                             (settings.edition to
                                                 ProfileReducer.apply(
                                                     settings.profile(),
-                                                    ProfileMutation("toggleSavedEvent", id),
+                                                    ProfileMutation.ToggleSavedEvent(id),
                                                 ))
                                 )
                             }

@@ -38,7 +38,7 @@ class AccountDeletionControllerTests {
     fun deletionKeepsTheSyncedProfileAndOfflineEditsLocallyAcrossRestart() = runTest {
         val device = Device(original)
         val profile = profile(device)
-        profile.mutate(ProfileMutation("setArtistNote", 7, text = "UNSENT PRIVATE EDIT"))
+        profile.mutate(ProfileMutation.SetArtistNote(7, text = "UNSENT PRIVATE EDIT"))
         runCurrent()
         val expected = profile.current.profile
         val deletion = deletion(device, profile)

@@ -62,13 +62,12 @@ class ProfileViewModel(
 
     fun permits(mutation: ProfileMutation, metadataAvailable: Boolean): Boolean =
         !readOnly &&
-            when (mutation.kind) {
-                "toggleSavedEvent" -> savedEditable
-                "updateBadge" -> true
-                "setArtistRating",
-                "setArtistIcon" -> ratingsEditable && metadataAvailable
-                "setArtistNote" -> notesEditable && metadataAvailable
-                else -> false
+            when (mutation) {
+                is ProfileMutation.ToggleSavedEvent -> savedEditable
+                is ProfileMutation.UpdateBadge -> true
+                is ProfileMutation.SetArtistRating,
+                is ProfileMutation.SetArtistIcon -> ratingsEditable && metadataAvailable
+                is ProfileMutation.SetArtistNote -> notesEditable && metadataAvailable
             }
 
     fun mutate(
@@ -81,14 +80,7 @@ class ProfileViewModel(
         val old = current
         val profile = ProfileReducer.apply(old.profile, mutation)
         if (profile == old.profile) return false
-        val key =
-            when (mutation.kind) {
-                "toggleSavedEvent" -> "event:${mutation.id}"
-                "setArtistRating",
-                "setArtistIcon" -> "rating:${mutation.id}"
-                "setArtistNote" -> "note:${mutation.id}"
-                else -> "profile"
-            }
+        val key = mutation.key
         val changes = old.changes.associateBy { it.key }.toMutableMap()
         if (key != "profile") {
             val version =
@@ -98,7 +90,12 @@ class ProfileViewModel(
                     ) / 1000,
                     changeID,
                 )
-            changes[key] = ProfileRecordChange(key, value(profile, key), version)
+            changes[key] =
+                ProfileRecordChange(
+                    key,
+                    requireNotNull(ProfileRecords.value(profile, key)),
+                    version,
+                )
         }
         publish(profile, changes.values.toList(), old.pending + key)
         return true
@@ -123,26 +120,25 @@ class ProfileViewModel(
             )
         )
     }
+}
 
-    private fun value(profile: PersonalProfile, key: String): ProfileRecordValue {
-        val kind = key.substringBefore(':')
-        val id = key.substringAfter(':').toLong()
-        val preference = profile.artistPreferences.firstOrNull { it.artistID == id }
-        return ProfileRecordValue(
-            kind,
-            id,
-            id in profile.savedEventIDs,
-            preference?.rating ?: 0,
-            preference?.iconName,
-            profile.artistNotes.firstOrNull { it.artistID == id }?.noteText.orEmpty(),
-        )
-    }
+enum class SyncAccount {
+    CHECKING,
+    LOCAL,
+    AVAILABLE,
+    UNAVAILABLE,
+}
+
+enum class SyncPhase {
+    IDLE,
+    SYNCING,
+    ERROR,
 }
 
 data class SyncState(
-    val account: String = "checking",
+    val account: SyncAccount = SyncAccount.CHECKING,
     val accountReason: String? = null,
-    val phase: String = "idle",
+    val phase: SyncPhase = SyncPhase.IDLE,
     val message: String? = null,
     val lastError: String? = null,
     val shared: Boolean = false,
@@ -152,7 +148,7 @@ data class SyncState(
     val failureGeneration: Long = 0,
 ) {
     val shouldWarn
-        get() = account == "unavailable" || phase == "error" || lastError != null
+        get() = account == SyncAccount.UNAVAILABLE || phase == SyncPhase.ERROR || lastError != null
 }
 
 class SyncViewModel {
@@ -165,12 +161,12 @@ class SyncViewModel {
 
     fun observe(observer: (SyncState) -> Unit) = cell.observe(observer)
 
-    fun account(status: String, reason: String?) {
+    fun account(status: SyncAccount, reason: String?) {
         cell.set(current.copy(account = status, accountReason = reason))
     }
 
-    fun sync(phase: String, message: String?, pending: Boolean) {
-        if (phase == "error")
+    fun sync(phase: SyncPhase, message: String?, pending: Boolean) {
+        if (phase == SyncPhase.ERROR)
             cell.set(
                 current.copy(
                     phase = phase,
@@ -179,23 +175,23 @@ class SyncViewModel {
                     failureGeneration = current.failureGeneration + 1,
                 )
             )
-        else if (phase == "idle" && current.lastError != null)
-            cell.set(current.copy(phase = "error", message = current.lastError))
+        else if (phase == SyncPhase.IDLE && current.lastError != null)
+            cell.set(current.copy(phase = SyncPhase.ERROR, message = current.lastError))
         else
             cell.set(
                 current.copy(
-                    phase = if (phase == "idle" && pending) "syncing" else phase,
+                    phase = if (phase == SyncPhase.IDLE && pending) SyncPhase.SYNCING else phase,
                     message = message,
                 )
             )
     }
 
-    fun assign(phase: String, message: String?) {
+    fun assign(phase: SyncPhase, message: String?) {
         cell.set(current.copy(phase = phase, message = message))
     }
 
     fun confirmSuccess() {
-        cell.set(current.copy(phase = "idle", message = null, lastError = null))
+        cell.set(current.copy(phase = SyncPhase.IDLE, message = null, lastError = null))
     }
 
     fun sharing(shared: Boolean, preparing: Boolean, participants: Int) {

@@ -52,7 +52,7 @@ class OwnProfileControllerTests {
             )
         device.holdWrites = true
         val controller = controller(device, archiveSharing = true)
-        controller.mutate(ProfileMutation("setArtistRating", 12, 2))
+        controller.mutate(ProfileMutation.SetArtistRating(12, 2))
         runCurrent()
         assertEquals(1, controller.current.pendingCount)
         assertEquals(0, server.writes)
@@ -66,7 +66,7 @@ class OwnProfileControllerTests {
         assertEquals(original.artistNotes, controller.current.profile.artistNotes)
         assertEquals(listOf("rating:12"), server.values.getValue("alice").map { it.key })
 
-        controller.mutate(ProfileMutation("toggleSavedEvent", 50))
+        controller.mutate(ProfileMutation.ToggleSavedEvent(50))
         runCurrent()
         assertEquals(listOf(10L), controller.current.profile.savedEventIDs)
         val removed = server.values.getValue("alice").single { it.key == "event:50" }
@@ -134,7 +134,7 @@ class OwnProfileControllerTests {
         val stored = device.disk
         val writes = server.writes
         device.storageFailure = true
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "UNSAVED PRIVATE"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "UNSAVED PRIVATE"))
         runCurrent()
         assertEquals(OwnProfileProblem.LOCAL_STORAGE, controller.current.problem)
         assertEquals(stored, device.disk)
@@ -156,13 +156,13 @@ class OwnProfileControllerTests {
         val one = Device("one", server, original)
         var first = controller(one)
         one.connected = false
-        first.mutate(ProfileMutation("toggleSavedEvent", 22))
+        first.mutate(ProfileMutation.ToggleSavedEvent(22))
         runCurrent()
         assertTrue(first.current.pendingCount > 0)
         first.close()
         val two = Device("two", server)
         val second = controller(two)
-        second.mutate(ProfileMutation("setArtistNote", 8, text = "OTHER DEVICE NOTE"))
+        second.mutate(ProfileMutation.SetArtistNote(8, text = "OTHER DEVICE NOTE"))
         runCurrent()
         one.connected = true
         first = controller(one)
@@ -184,8 +184,8 @@ class OwnProfileControllerTests {
         val stale = Device("stale", server, original)
         stale.connected = false
         val second = controller(stale)
-        first.mutate(ProfileMutation("setArtistNote", 7, text = ""))
-        first.mutate(ProfileMutation("toggleSavedEvent", 10))
+        first.mutate(ProfileMutation.SetArtistNote(7, text = ""))
+        first.mutate(ProfileMutation.ToggleSavedEvent(10))
         runCurrent()
         stale.connected = true
         second.retry()
@@ -201,7 +201,7 @@ class OwnProfileControllerTests {
         val server = Server()
         val device = Device("phone", server, original)
         val controller = controller(device)
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "ALICE ONLY"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "ALICE ONLY"))
         runCurrent()
         val oldListener = server.listeners.last()
         device.account("bob")
@@ -216,7 +216,7 @@ class OwnProfileControllerTests {
         )
         runCurrent()
         assertTrue(controller.current.profile.artistNotes.isEmpty())
-        controller.mutate(ProfileMutation("setArtistNote", 9, text = "BOB ONLY"))
+        controller.mutate(ProfileMutation.SetArtistNote(9, text = "BOB ONLY"))
         runCurrent()
         device.account("alice")
         runCurrent()
@@ -242,10 +242,10 @@ class OwnProfileControllerTests {
         val device = Device("phone", server, original)
         val controller = controller(device)
         device.holdWrites = true
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "FIRST"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "FIRST"))
         runCurrent()
         val firstRequest = device.pendingWrites.single()
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "SECOND"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "SECOND"))
         runCurrent()
         firstRequest()
         runCurrent()
@@ -256,7 +256,7 @@ class OwnProfileControllerTests {
             "SECOND",
             server.values.getValue("alice").first { it.key == "note:7" }.value?.noteText,
         )
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "ALICE LATE"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "ALICE LATE"))
         runCurrent()
         val delayed = device.pendingWrites.last()
         device.account("bob")
@@ -292,7 +292,7 @@ class OwnProfileControllerTests {
         val device = Device("phone", server, original)
         val controller = controller(device)
         device.connected = false
-        controller.mutate(ProfileMutation("setArtistNote", 7, text = "RETRY PRIVATE"))
+        controller.mutate(ProfileMutation.SetArtistNote(7, text = "RETRY PRIVATE"))
         runCurrent()
         assertEquals(OwnProfileProblem.CONNECTION, controller.current.problem)
         assertEquals(1, device.server.writes)
@@ -342,7 +342,7 @@ class OwnProfileControllerTests {
             Device("phone", server, original.copy(artistNotes = listOf(ArtistNote(7, text))))
         device.connected = false
         val controller = controller(device)
-        for (id in 100L..230L) controller.mutate(ProfileMutation("toggleSavedEvent", id))
+        for (id in 100L..230L) controller.mutate(ProfileMutation.ToggleSavedEvent(id))
         runCurrent()
         device.connected = true
         controller.retry()
@@ -360,7 +360,7 @@ class OwnProfileControllerTests {
         val controller = controller(device, 600)
         val writes = server.writes
         for (text in listOf("F", "FI", "FINAL NOTE")) {
-            controller.mutate(ProfileMutation("setArtistNote", 7, text = text))
+            controller.mutate(ProfileMutation.SetArtistNote(7, text = text))
             runCurrent()
             advanceTimeBy(100)
         }

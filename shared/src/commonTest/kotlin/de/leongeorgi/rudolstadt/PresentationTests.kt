@@ -122,12 +122,12 @@ class PresentationTests {
     @Test
     fun profileMutationsOwnValuesVersionsAndPendingUploads() {
         val vm = profile()
-        assertTrue(vm.mutate(ProfileMutation("toggleSavedEvent", 42), true, 100.0, "first"))
+        assertTrue(vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "first"))
         assertTrue(vm.isSaved(42))
         assertTrue(vm.consumeRecommendationChange())
         assertFalse(vm.consumeRecommendationChange())
         assertEquals(setOf("event:42"), vm.current.pending)
-        vm.mutate(ProfileMutation("toggleSavedEvent", 42), true, 99.0, "second")
+        vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 99.0, "second")
         assertEquals(100.001, vm.current.changes.single().version.modifiedAt, .000001)
         assertFalse(vm.isSaved(42))
     }
@@ -135,33 +135,33 @@ class PresentationTests {
     @Test
     fun profilePermissionsAndMissingMetadataCannotEraseUserValues() {
         val vm = profile()
-        vm.mutate(ProfileMutation("setArtistRating", 7, rating = 3), true, 100.0, "rating")
-        vm.mutate(ProfileMutation("setArtistRating", 8, rating = -1), true, 100.0, "negative")
+        vm.mutate(ProfileMutation.SetArtistRating(7, rating = 3), true, 100.0, "rating")
+        vm.mutate(ProfileMutation.SetArtistRating(8, rating = -1), true, 100.0, "negative")
         assertEquals(setOf(7L), vm.current.positiveArtistIDs)
         assertFalse(
-            vm.mutate(ProfileMutation("setArtistRating", 7, rating = 0), false, 101.0, "bad")
+            vm.mutate(ProfileMutation.SetArtistRating(7, rating = 0), false, 101.0, "bad")
         )
         assertEquals(3, vm.rating(7))
         assertFalse(
-            profile(true).mutate(ProfileMutation("toggleSavedEvent", 42), true, 100.0, "readonly")
+            profile(true).mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "readonly")
         )
         val limited = ProfileViewModel(true, true, false, false)
         assertFalse(
-            limited.mutate(ProfileMutation("setArtistNote", 7, text = "note"), true, 100.0, "note")
+            limited.mutate(ProfileMutation.SetArtistNote(7, text = "note"), true, 100.0, "note")
         )
     }
 
     @Test
     fun syncErrorsRemainVisibleUntilConfirmedSuccess() {
         val vm = SyncViewModel()
-        vm.sync("error", "Offline", false)
-        vm.sync("idle", null, false)
-        assertEquals("error", vm.current.phase)
+        vm.sync(SyncPhase.ERROR, "Offline", false)
+        vm.sync(SyncPhase.IDLE, null, false)
+        assertEquals(SyncPhase.ERROR, vm.current.phase)
         assertTrue(vm.current.shouldWarn)
         vm.confirmSuccess()
         assertFalse(vm.current.shouldWarn)
-        vm.sync("idle", null, true)
-        assertEquals("syncing", vm.current.phase)
+        vm.sync(SyncPhase.IDLE, null, true)
+        assertEquals(SyncPhase.SYNCING, vm.current.phase)
     }
 
     private fun message(id: Long, language: String = "de") =

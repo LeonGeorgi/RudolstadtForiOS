@@ -131,7 +131,7 @@ final class FestivalProfileStore: ObservableObject {
             "Loaded festival profile cache with \(self.savedEvents.count) saved events, \(self.ratings.count) ratings, and \(self.acceptedFriendProfiles.count) shared profiles"
         )
 
-        syncStore.viewModel.account(status: "local", reason: nil)
+        syncStore.viewModel.account(status: .local, reason: nil)
     }
 
     nonisolated static var defaultCloudSyncEnabled: Bool {
@@ -392,12 +392,12 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     func setSyncState(_ newState: FestivalProfileSyncState) {
-        let phase: String
+        let phase: SyncPhase
         let message: String?
         switch newState {
-        case .idle: phase = "idle"; message = nil
-        case .syncing: phase = "syncing"; message = nil
-        case .error(let value): phase = "error"; message = value
+        case .idle: phase = .idle; message = nil
+        case .syncing: phase = .syncing; message = nil
+        case .error(let value): phase = .error; message = value
         }
         syncStore.viewModel.sync(phase: phase, message: message, pending: !pendingProfileRecords.isEmpty)
     }

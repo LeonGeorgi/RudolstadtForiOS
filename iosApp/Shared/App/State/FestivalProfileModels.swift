@@ -142,34 +142,34 @@ final class FestivalProfileSyncStore: KotlinStateStore<SyncState> {
     var accountStatus: FestivalProfileAccountStatus {
         get {
             switch state.account {
-            case "local": return .local
-            case "available": return .available
-            case "unavailable": return .unavailable(state.accountReason ?? "")
+            case .local: return .local
+            case .available: return .available
+            case .unavailable: return .unavailable(state.accountReason ?? "")
             default: return .checking
             }
         }
         set {
             switch newValue {
-            case .local: viewModel.account(status: "local", reason: nil)
-            case .checking: viewModel.account(status: "checking", reason: nil)
-            case .available: viewModel.account(status: "available", reason: nil)
-            case .unavailable(let reason): viewModel.account(status: "unavailable", reason: reason)
+            case .local: viewModel.account(status: .local, reason: nil)
+            case .checking: viewModel.account(status: .checking, reason: nil)
+            case .available: viewModel.account(status: .available, reason: nil)
+            case .unavailable(let reason): viewModel.account(status: .unavailable, reason: reason)
             }
         }
     }
     var syncState: FestivalProfileSyncState {
         get {
             switch viewModel.current.phase {
-            case "syncing": return .syncing
-            case "error": return .error(viewModel.current.message ?? "")
+            case .syncing: return .syncing
+            case .error: return .error(viewModel.current.message ?? "")
             default: return .idle
             }
         }
         set {
             switch newValue {
-            case .idle: viewModel.assign(phase: "idle", message: nil)
-            case .syncing: viewModel.assign(phase: "syncing", message: nil)
-            case .error(let message): viewModel.assign(phase: "error", message: message)
+            case .idle: viewModel.assign(phase: .idle, message: nil)
+            case .syncing: viewModel.assign(phase: .syncing, message: nil)
+            case .error(let message): viewModel.assign(phase: .error, message: message)
             }
         }
     }
@@ -200,7 +200,7 @@ final class FestivalProfileSyncStore: KotlinStateStore<SyncState> {
         viewModel = model
         super.init(current: { model.current }, observe: model.observe)
     }
-    func recordFailure(_ message: String) { viewModel.sync(phase: "error", message: message, pending: false) }
+    func recordFailure(_ message: String) { viewModel.sync(phase: .error, message: message, pending: false) }
     func confirmSuccess() { viewModel.confirmSuccess() }
 }
 

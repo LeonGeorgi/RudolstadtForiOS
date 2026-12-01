@@ -16,14 +16,17 @@ data class PersonalProfile(
     val artistNotes: List<ArtistNote> = emptyList(),
 )
 
-@Serializable
-data class ProfileMutation(
-    val kind: String,
-    val id: Long = 0,
-    val rating: Int = 0,
-    val text: String = "",
-    val hue: Double = ProfileReducer.defaultHue,
-)
+sealed class ProfileMutation(val key: String) {
+    data class ToggleSavedEvent(val id: Long) : ProfileMutation("event:$id")
+
+    data class UpdateBadge(val name: String, val hue: Double) : ProfileMutation("profile")
+
+    data class SetArtistRating(val id: Long, val rating: Int) : ProfileMutation("rating:$id")
+
+    data class SetArtistIcon(val id: Long, val iconName: String) : ProfileMutation("rating:$id")
+
+    data class SetArtistNote(val id: Long, val text: String) : ProfileMutation("note:$id")
+}
 
 object ProfileReducer {
     fun normalize(profile: PersonalProfile): PersonalProfile =
@@ -44,8 +47,8 @@ object ProfileReducer {
         val preferences = profile.artistPreferences.associateBy { it.artistID }.toMutableMap()
         val notes = profile.artistNotes.associateBy { it.artistID }.toMutableMap()
         val changed =
-            when (mutation.kind) {
-                "toggleSavedEvent" ->
+            when (mutation) {
+                is ProfileMutation.ToggleSavedEvent ->
                     profile.copy(
                         savedEventIDs =
                             profile.savedEventIDs
@@ -53,9 +56,9 @@ object ProfileReducer {
                                 .apply { if (!remove(mutation.id)) add(mutation.id) }
                                 .toList()
                     )
-                "updateBadge" ->
-                    profile.copy(badgeName = mutation.text, badgeHue = resolvedHue(mutation.hue))
-                "setArtistRating" -> {
+                is ProfileMutation.UpdateBadge ->
+                    profile.copy(badgeName = mutation.name, badgeHue = resolvedHue(mutation.hue))
+                is ProfileMutation.SetArtistRating -> {
                     if (mutation.rating == 0) preferences.remove(mutation.id)
                     else
                         preferences[mutation.id] =
@@ -67,22 +70,21 @@ object ProfileReducer {
                             )
                     profile.copy(artistPreferences = preferences.values.toList())
                 }
-                "setArtistIcon" ->
+                is ProfileMutation.SetArtistIcon ->
                     profile.copy(
                         artistPreferences =
                             (preferences +
                                     (mutation.id to
-                                        ArtistPreference(mutation.id, -1, mutation.text)))
+                                        ArtistPreference(mutation.id, -1, mutation.iconName)))
                                 .values
                                 .toList()
                     )
-                "setArtistNote" -> {
+                is ProfileMutation.SetArtistNote -> {
                     val text = mutation.text.trim()
                     if (text.isEmpty()) notes.remove(mutation.id)
                     else notes[mutation.id] = ArtistNote(mutation.id, text)
                     profile.copy(artistNotes = notes.values.toList())
                 }
-                else -> error("Unknown profile mutation ${mutation.kind}")
             }
         return normalize(changed)
     }

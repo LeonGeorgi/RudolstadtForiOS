@@ -182,7 +182,7 @@ class CoreTests {
                 listOf(ArtistNote(3, "Keep")),
             )
         val changed =
-            ProfileReducer.apply(original, ProfileMutation("setArtistRating", 1, rating = 2))
+            ProfileReducer.apply(original, ProfileMutation.SetArtistRating(1, rating = 2))
         assertEquals(listOf(1L, 3L), changed.savedEventIDs)
         assertEquals(listOf(ArtistPreference(1, 2)), changed.artistPreferences)
         assertEquals(original.artistNotes, changed.artistNotes)
@@ -193,10 +193,10 @@ class CoreTests {
         val original =
             PersonalProfile(null, 30.0, listOf(2L), artistNotes = listOf(ArtistNote(2, "text")))
         val deleted =
-            ProfileReducer.apply(original, ProfileMutation("setArtistNote", 2, text = "  \n "))
+            ProfileReducer.apply(original, ProfileMutation.SetArtistNote(2, text = "  \n "))
         assertTrue(deleted.artistNotes.isEmpty())
         assertTrue(
-            ProfileReducer.apply(deleted, ProfileMutation("toggleSavedEvent", 2))
+            ProfileReducer.apply(deleted, ProfileMutation.ToggleSavedEvent(2))
                 .savedEventIDs
                 .isEmpty()
         )

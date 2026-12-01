@@ -161,11 +161,11 @@ struct SyncStatusView: View {
 private extension FestivalProfileSyncStore {
     var accountStatusText: String {
         switch state.account {
-        case "local":
+        case .local:
             return syncLocalizedString("profile.sync.signed_out")
-        case "unavailable":
+        case .unavailable:
             return state.accountReason ?? ""
-        case "available":
+        case .available:
             return syncLocalizedString("sync.account.available")
         default:
             return syncLocalizedString("sync.account.checking")
@@ -174,9 +174,9 @@ private extension FestivalProfileSyncStore {
 
     var syncStatusText: String {
         switch state.phase {
-        case "error":
+        case .error:
             return state.message ?? ""
-        case "syncing":
+        case .syncing:
             return syncLocalizedString("sync.status.syncing")
         default:
             return syncLocalizedString("sync.status.up_to_date")

@@ -111,7 +111,7 @@ internal fun RatingSheet(artist: ProgramArtist, dismiss: () -> Unit) {
                     modifier =
                         Modifier.clickable {
                             app.model.mutate(
-                                ProfileMutation("setArtistIcon", artist.artistID, text = symbol)
+                                ProfileMutation.SetArtistIcon(artist.artistID, iconName = symbol)
                             )
                             dismiss()
                         },

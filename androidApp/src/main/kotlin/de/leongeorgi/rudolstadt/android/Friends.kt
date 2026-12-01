@@ -157,7 +157,7 @@ private fun FriendsContent() {
         )
             return
         val selected = accountSync.current.profile.copy(badgeName = name, badgeHue = hue)
-        accountSync.mutate(ProfileMutation("updateBadge", text = name, hue = hue))
+        accountSync.mutate(ProfileMutation.UpdateBadge(name = name, hue = hue))
         service.activate(selected)
     }
     fun scan() {

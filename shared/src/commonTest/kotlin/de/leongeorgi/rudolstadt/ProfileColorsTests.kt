@@ -102,7 +102,7 @@ class ProfileColorsTests {
         val profile =
             ProfileReducer.apply(
                 PersonalProfile(),
-                ProfileMutation("updateBadge", text = "Alex", hue = 210.5),
+                ProfileMutation.UpdateBadge(name = "Alex", hue = 210.5),
             )
         val record =
             OwnProfileData.badge(profile.badgeName, profile.badgeHue, ProfileVersion(1.0, "a"))
