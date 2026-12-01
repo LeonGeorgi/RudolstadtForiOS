@@ -79,7 +79,6 @@ enum ArtistDetailGallery {
             onTitleVisibilityChange: { _ in }, onEditNote: {}) { presentation in
             artwork(presentation, columns: columns, theme: theme)
         } rating: { _ in rating(data) }
-            decorateNote: { $0 }
             links: { links(data, topPadding: $0) }
             events: { events(data, margin: $0) }
             video: {

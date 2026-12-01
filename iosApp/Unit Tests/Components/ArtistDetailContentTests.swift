@@ -17,7 +17,7 @@ struct ArtistDetailContentTests {
             Color.blue.aspectRatio(1, contentMode: .fit)
         } rating: { _ in
             RatingTriggerControlLabel(rating: 2, positiveIcon: "heart.fill", alternativeIcon: nil)
-        } decorateNote: { $0 }
+        }
             links: { _ in links(visible: true) }
             events: { margin in
                 ArtistDetailConcertsContent(events: [.init(id: 1, stage: "Prepared stage", weekday: "Fr", time: "18:30")],

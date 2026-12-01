@@ -21,6 +21,11 @@ Der ursprüngliche iOS-Checkout wird nicht benötigt.
 - `Unit Tests/`, `Tests iOS/`, `Tests macOS/`, `Test Plans/`: Apple-Tests.
 - `RudolstadtForiOS.xcodeproj/`: Targets, Schemes, Ressourcen und Build-Phasen.
 
+Die Detailseiten werden in den eigenständig kompilierbaren Komponenten direkt
+zusammengesetzt. Die Bühnenansicht reicht ihre Veranstaltungen und nahen Orte an
+Zeilen-Builder weiter; zusätzliche Darstellungsmodelle und Rückübersetzungen per
+ID entfallen. App und Vorschau verwenden dieselbe Seitenkomponente.
+
 ## Weltkarte mit lokalen Vektoroverlays
 
 Die Künstler-Weltkarte nutzt unter iOS MapKit mit lokalen Vektoroverlays.

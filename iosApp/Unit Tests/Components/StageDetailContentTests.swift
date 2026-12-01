@@ -14,16 +14,23 @@ struct StageDetailContentTests {
             description: "Prepared location information.")
         let page = StageDetailScreenContent(data: data, usesEdgeToEdgeHero: hero,
             hasEvents: true, days: [.init(id: "fr", label: "Friday")], selectedDay: .constant("fr"),
-            events: [.init(id: 1, artistName: "Prepared artist", time: "18:30")],
-            nearby: [.init(id: "next", title: "Nearby stage", walkTimeAndDistance: "12 minutes · 850 metres",
-                           badge: .init(code: "4", color: .stageType1))],
+            events: [StageDetailDay(id: "1", label: "Prepared artist")],
+            nearby: [StageDetailDay(id: "next", label: "Nearby stage")],
             onTitleVisibilityChange: { _ in }, onOpenMap: {}) { _ in
             StageMapPreviewSurface(state: .unavailable) { EmptyView() }
-        } decorateMap: { $0 }
-            eventArtwork: { _ in Color.blue.frame(width: 56, height: 49) }
-            eventAccessories: { _ in EventSavedControlLabel(isSaved: true) }
-            eventLink: { _, label in Button(action: {}) { label } }
-            nearbyLink: { _, label in Button(action: {}) { label } }
+        } eventLink: { event in
+            Button(action: {}) {
+                StageDetailEventRow(isHighlighted: false) {
+                    StageEventRowContent(artistName: event.label, time: "18:30", tag: nil) {
+                        Color.blue.frame(width: 56, height: 49)
+                    } accessories: { EventSavedControlLabel(isSaved: true) }
+                }
+            }
+        } nearbyLink: { place in
+            Button(action: {}) {
+                StageNearbyRow(title: place.label, walkTimeAndDistance: "12 minutes · 850 metres") { badge }
+            }
+        }
         let size = UIHostingController(rootView: page.frame(width: 390, height: 844))
             .sizeThatFits(in: CGSize(width: 390, height: 844))
         #expect(abs(size.width - 390) < 1)

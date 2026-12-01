@@ -90,18 +90,18 @@ private struct StageGalleryContent: View {
             .init(id: "do", label: "Do"), .init(id: "fr", label: "Fr"),
             .init(id: "sa", label: "Sa"), .init(id: "so", label: "So")]
     }
-    private var events: [StageDetailScreenEvent] {
+    private var events: [PreviewStageEvent] {
         (0..<data.eventCount).map { index in
-            StageDetailScreenEvent(id: index,
+            PreviewStageEvent(id: index,
                 artistName: ["Marla Moya", "La Vespa Cougourdon Ourchestra", "Makatumbe", "Duo Ruut"][index % 4],
                 time: ["17:00", "18:30", "20:00", "21:30"][index % 4],
                 tag: index == 1 ? "WORKSHOP" : nil, isHighlighted: index == 1)
         }
     }
-    private var nearby: [StageDetailScreenNearby] {
+    private var nearby: [PreviewNearbyStage] {
         guard data.showsNearby else { return [] }
         return (0..<3).map { index in
-            StageDetailScreenNearby(id: String(index + 4),
+            PreviewNearbyStage(id: String(index + 4),
                 title: ["Neumarkt", "Theater im Stadthaus", "Konzertbühne Heinepark"][index],
                 walkTimeAndDistance: ["3 Min. · 180 m", "6 Min. · 420 m", "12 Min. · 850 m"][index],
                 badge: .init(code: String(index + 4), color: .stageType2))
@@ -125,18 +125,27 @@ private struct StageGalleryContent: View {
                 hasEvents: data.eventCount > 0, days: days, selectedDay: $selectedDay, events: events, nearby: nearby,
                 onTitleVisibilityChange: { _ in }, onOpenMap: {}) { _ in
                     StageMapPreviewSurface(state: data.mapState) { schematicMap }
-                } decorateMap: { $0 } eventArtwork: { _ in
-                    ArtistPlaceholderImage().frame(width: 56, height: 49).clipShape(RoundedRectangle(cornerRadius: 8))
-                } eventAccessories: { id in
-                    if id == 1 {
-                        CompactRatingGlyph(rating: 2, iconName: "heart.fill", color: .red, size: 13, spread: 4)
-                            .frame(width: 21, height: 21)
+                } eventLink: { event in
+                    Button(action: {}) {
+                        StageDetailEventRow(isHighlighted: event.isHighlighted) {
+                            StageEventRowContent(artistName: event.artistName, time: event.time, tag: event.tag) {
+                                ArtistPlaceholderImage().frame(width: 56, height: 49)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            } accessories: {
+                                if event.id == 1 {
+                                    CompactRatingGlyph(rating: 2, iconName: "heart.fill", color: .red, size: 13, spread: 4)
+                                        .frame(width: 21, height: 21)
+                                }
+                                EventSavedControlLabel(isSaved: event.id % 2 == 0)
+                            }
+                        }
                     }
-                    EventSavedControlLabel(isSaved: id % 2 == 0)
-                } eventLink: { _, label in
-                    Button(action: {}) { label }
-                } nearbyLink: { _, label in
-                    Button(action: {}) { label }
+                } nearbyLink: { place in
+                    Button(action: {}) {
+                        StageNearbyRow(title: place.title, walkTimeAndDistance: place.walkTimeAndDistance) {
+                            place.badge.view(size: 30)
+                        }
+                    }
                 }
         }
         .background(ArtistDetailTheme.fallback(for: dark ? .dark : .light).pageBackground)
@@ -161,4 +170,19 @@ private struct StageGalleryContent: View {
                 .padding(.top, 16)
         }
     }
+}
+
+private struct PreviewStageEvent: Identifiable {
+    let id: Int
+    let artistName: String
+    let time: String
+    var tag: String?
+    var isHighlighted = false
+}
+
+private struct PreviewNearbyStage: Identifiable {
+    let id: String
+    let title: String
+    let walkTimeAndDistance: String
+    let badge: DetailStageBadgeData
 }

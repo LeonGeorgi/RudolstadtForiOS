@@ -165,8 +165,6 @@ struct ArtistDetailView: View {
         } rating: { reservesSpace in
             ArtistRatingPopoverButton(artist: artist, currentTipID: tipSequencer.currentTipID,
                                       reservesSpaceForFriendRatings: reservesSpace)
-        } decorateNote: { note in
-            note.appPopoverTip(DiscoverabilityTips.artistNotes, currentTipID: tipSequencer.currentTipID, arrowEdge: .top)
         } links: { spacing in
             ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) { url in
                 presentedBrowserURL = PresentedBrowserURL(url: url)

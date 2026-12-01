@@ -46,7 +46,7 @@ struct ArtistDetailCountryTags: View {
 
 /// The one page composition used by app and fixtures. Small slots bind images,
 /// media controllers and native navigation without bringing their stores into the renderer.
-struct ArtistDetailScreenContent<Artwork: View, Rating: View, Note: View, Links: View,
+struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
                                  Events: View, Video: View, SimilarArtists: View>: View {
     let data: ArtistDetailScreenData
     var usesEdgeToEdgeHero = false
@@ -60,7 +60,6 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Note: View, Links:
     let onEditNote: () -> Void
     @ViewBuilder let artwork: (ArtistDetailImagePresentation) -> Artwork
     @ViewBuilder let rating: (Bool) -> Rating
-    @ViewBuilder let decorateNote: (ArtistNoteBlock) -> Note
     @ViewBuilder let links: (CGFloat) -> Links
     @ViewBuilder let events: (CGFloat) -> Events
     @ViewBuilder let video: () -> Video
@@ -158,7 +157,7 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Note: View, Links:
 
     @ViewBuilder private var note: some View {
         if data.noteAccess == .editable {
-            decorateNote(ArtistNoteBlock(note: data.note, onEdit: onEditNote))
+            ArtistNoteBlock(note: data.note, onEdit: onEditNote)
         } else if let note = data.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             ArtistNoteBlock(note: note, isReadOnly: true, onEdit: {})
         }

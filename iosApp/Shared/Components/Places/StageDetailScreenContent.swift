@@ -48,37 +48,6 @@ struct StageDetailScreenLabels {
     var date = Text("Date")
 }
 
-struct StageDetailScreenEvent: Identifiable {
-    let id: Int
-    let artistName: String
-    let time: String
-    var tag: String?
-    var isHighlighted = false
-}
-
-struct StageDetailScreenNearby: Identifiable {
-    let id: String
-    let title: String
-    let walkTimeAndDistance: String
-    let badge: DetailStageBadgeData
-    var accessibilityIdentifier: String? = nil
-}
-
-struct StageDetailScreenEventLabel<Artwork: View, Accessories: View>: View {
-    let event: StageDetailScreenEvent
-    let artwork: Artwork
-    let accessories: Accessories
-
-    var body: some View {
-        StageDetailEventRow(isHighlighted: event.isHighlighted) {
-            StageEventRowContent(artistName: event.artistName, time: event.time, tag: event.tag) {
-                artwork
-            } accessories: { accessories }
-            .accessibilityIdentifier("event-\(event.id)")
-        }
-    }
-}
-
 struct StageDetailScreenMap<Preview: View>: View {
     let data: StageDetailScreenData
     let labels: StageDetailScreenLabels
@@ -115,8 +84,7 @@ private struct StageDetailScreenTags: View {
     }
 }
 
-/// Complete stage composition. Inputs contain display values; navigation and map services are supplied by the caller.
-struct StageDetailScreenContent<Map: View, DecoratedMap: View, Artwork: View, Accessories: View,
+struct StageDetailScreenContent<Map: View, EventItem: Identifiable, NearbyItem: Identifiable,
                                 EventLink: View, NearbyLink: View>: View {
     let data: StageDetailScreenData
     var labels = StageDetailScreenLabels()
@@ -129,62 +97,79 @@ struct StageDetailScreenContent<Map: View, DecoratedMap: View, Artwork: View, Ac
     let hasEvents: Bool
     let days: [StageDetailDay]
     @Binding var selectedDay: String
-    let events: [StageDetailScreenEvent]
-    let nearby: [StageDetailScreenNearby]
+    let events: [EventItem]
+    let nearby: [NearbyItem]
     let onTitleVisibilityChange: (Bool) -> Void
     let onOpenMap: () -> Void
     @ViewBuilder let map: (CGFloat) -> Map
-    @ViewBuilder let decorateMap: (StageDetailScreenMap<Map>) -> DecoratedMap
-    @ViewBuilder let eventArtwork: (Int) -> Artwork
-    @ViewBuilder let eventAccessories: (Int) -> Accessories
-    @ViewBuilder let eventLink: (Int, StageDetailScreenEventLabel<Artwork, Accessories>) -> EventLink
-    @ViewBuilder let nearbyLink: (String, StageNearbyRow<StageNumberBadge>) -> NearbyLink
+    @ViewBuilder let eventLink: (EventItem) -> EventLink
+    @ViewBuilder let nearbyLink: (NearbyItem) -> NearbyLink
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var compactHeader: Bool { isPresentedInMapSheet && !dynamicTypeSize.isAccessibilitySize }
-
     var body: some View {
-        StageDetailContent(showsMap: showsMap, hasLocation: data.hasLocation,
-            usesEdgeToEdgeHero: usesEdgeToEdgeHero, isPresentedInMapSheet: isPresentedInMapSheet,
-            hasLocationInfo: data.hasLocationInfo, locationIsApproximate: data.locationIsApproximate,
-            hasEvents: hasEvents, hasNearbyStages: !nearby.isEmpty,
-            isTitleVisible: isTitleVisible, unknownLocationLabel: labels.unknownLocation) {
-            decorateMap(StageDetailScreenMap(data: data, labels: labels, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                mapSection
+                headerSection
+                if hasEvents { eventsSection.padding(.top, isPresentedInMapSheet ? 12 : 18) }
+                if !nearby.isEmpty { nearbySection.padding(.top, 20) }
+            }
+            .padding(.bottom, 28)
+        }
+        .ignoresSafeArea(.container, edges: usesEdgeToEdgeHero ? .top : [])
+        .modifier(DetailTopScrollEdgeEffect(isHidden: usesEdgeToEdgeHero && isTitleVisible))
+    }
+
+    @ViewBuilder private var mapSection: some View {
+        if showsMap && data.hasLocation {
+            StageDetailScreenMap(data: data, labels: labels, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
                 attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
-                onOpenMap: onOpenMap, preview: map))
-        } header: { inline in
-            StageDetailHeader(title: data.title, showsInlineIdentity: inline, onTitleVisibilityChange: onTitleVisibilityChange) {
-                data.badge.view(size: 40)
-            } tags: {
-                StageDetailScreenTags(tags: data.tags, appearance: .inline)
-            } info: { information(approximate: data.locationIsApproximate) }
-        } sheetHeader: {
-            StageDetailSheetHeader(title: data.title, metadata: data.metadata, usesCompactHeader: compactHeader,
+                onOpenMap: onOpenMap, preview: map)
+                .padding(.top, usesEdgeToEdgeHero ? 0 : 16)
+        } else if !data.hasLocation {
+            Label { labels.unknownLocation } icon: { Image(systemName: "mappin.slash") }
+                .foregroundStyle(.secondary).padding()
+        }
+    }
+
+    @ViewBuilder private var headerSection: some View {
+        if isPresentedInMapSheet {
+            StageDetailSheetHeader(title: data.title, metadata: data.metadata,
+                usesCompactHeader: !dynamicTypeSize.isAccessibilitySize,
                 approximateLocationLabel: data.locationIsApproximate ? labels.approximateLocation : nil,
                 hasLocationInfo: data.hasLocationInfo, hasEvents: hasEvents, locationInfoLabel: labels.locationInformation,
                 onTitleVisibilityChange: onTitleVisibilityChange, badge: { data.badge.view(size: 40) },
                 info: { information(approximate: false) }, showsLocationInfo: initiallyExpandedInformation)
-        } events: {
-            StageDetailEventsSection(days: days, selectedDay: $selectedDay, pickerLabel: labels.date) {
-                ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                    VStack(spacing: 0) {
-                        eventLink(event.id, StageDetailScreenEventLabel(event: event,
-                            artwork: eventArtwork(event.id), accessories: eventAccessories(event.id)))
-                            .buttonStyle(.plain).padding(.horizontal, -16)
-                            .accessibilityIdentifier("stage-event-\(event.id)")
-                        if index < events.count - 1 { StageDetailEventSeparator() }
-                    }
+                .padding(.horizontal, 16).padding(.top, 8)
+        } else if !usesEdgeToEdgeHero || data.hasLocationInfo || data.locationIsApproximate {
+            StageDetailHeader(title: data.title, showsInlineIdentity: !usesEdgeToEdgeHero,
+                onTitleVisibilityChange: onTitleVisibilityChange) {
+                data.badge.view(size: 40)
+            } tags: {
+                StageDetailScreenTags(tags: data.tags, appearance: .inline)
+            } info: { information(approximate: data.locationIsApproximate) }
+            .padding(.horizontal, 16).padding(.top, usesEdgeToEdgeHero ? 16 : 20)
+        }
+    }
+
+    private var eventsSection: some View {
+        StageDetailEventsSection(days: days, selectedDay: $selectedDay, pickerLabel: labels.date) {
+            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                VStack(spacing: 0) {
+                    eventLink(event).buttonStyle(.plain).padding(.horizontal, -16)
+                        .accessibilityIdentifier("stage-event-\(event.id)")
+                    if index < events.count - 1 { StageDetailEventSeparator() }
                 }
             }
-        } nearby: {
-            StageNearbySection(title: labels.nearby) {
-                ForEach(Array(nearby.enumerated()), id: \.element.id) { index, place in
-                    nearbyLink(place.id, StageNearbyRow(title: place.title, walkTimeAndDistance: place.walkTimeAndDistance) {
-                        place.badge.view(size: 30)
-                    })
-                    .buttonStyle(.plain).accessibilityIdentifier(place.accessibilityIdentifier ?? "stage-nearby-\(place.id)")
-                    if index < nearby.count - 1 { Divider().padding(.leading, 42) }
-                }
+        }
+    }
+
+    private var nearbySection: some View {
+        StageNearbySection(title: labels.nearby) {
+            ForEach(Array(nearby.enumerated()), id: \.element.id) { index, place in
+                nearbyLink(place).buttonStyle(.plain)
+                    .accessibilityIdentifier("stage-nearby-\(place.id)")
+                if index < nearby.count - 1 { Divider().padding(.leading, 42) }
             }
         }
     }

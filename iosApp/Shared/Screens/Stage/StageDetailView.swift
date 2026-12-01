@@ -113,46 +113,25 @@ private struct StageDetailAdapter: View {
 
     var body: some View {
         let selectedEvents = eventsByDay[selectedDay.wrappedValue] ?? []
-        let events = Dictionary(uniqueKeysWithValues: selectedEvents.map { ($0.id, $0) })
-        let nearby = Dictionary(uniqueKeysWithValues: stageDistances.map { ($0.stage.id.coreID, $0) })
         StageDetailScreenContent(data: screenData, showsMap: showsMap,
             usesEdgeToEdgeHero: usesEdgeToEdgeHero, isPresentedInMapSheet: isPresentedInMapSheet,
             attributionInset: Layout.mapAttributionInset, isTitleVisible: isStageTitleVisible,
             hasEvents: hasEvents, days: days.map { StageDetailDay(id: $0, label: dayLabel($0)) },
-            selectedDay: selectedDay, events: selectedEvents.map {
-                StageDetailScreenEvent(id: $0.id, artistName: $0.artist.formattedName, time: $0.timeAsString,
-                    tag: $0.tag?.localizedName.uppercased(), isHighlighted: highlightedEventId == $0.id)
-            }, nearby: stageDistances.map {
-                StageDetailScreenNearby(id: $0.stage.id.coreID, title: $0.stage.localizedName,
-                    walkTimeAndDistance: $0.walkTimeAndDistanceText, badge: badgeData($0.stage),
-                    accessibilityIdentifier: "stage-nearby-\($0.stage.id)")
-            }, onTitleVisibilityChange: { isStageTitleVisible = $0 },
+            selectedDay: selectedDay, events: selectedEvents, nearby: stageDistances,
+            onTitleVisibilityChange: { isStageTitleVisible = $0 },
             onOpenMap: { isShowingInteractiveMap = true }) { offset in
                 stageMapPreview(scrollOffset: offset)
-            } decorateMap: { map in
-                map.appPopoverTip(DiscoverabilityTips.stageMapPreview,
-                    currentTipID: tipSequencer.currentTipID, arrowEdge: .bottom)
-            } eventArtwork: { id in
-                if let event = events[id] { ArtistListRowImage(artist: event.artist) }
-            } eventAccessories: { id in
-                if let event = events[id] {
-                    EventAccessories(event: event, state: contextState(event), style: .compact,
-                        onToggleSaved: { profile.toggleSavedEvent(event) })
+            } eventLink: { event in
+                navigationLink(route: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)) {
+                    eventLabel(event)
                 }
-            } eventLink: { id, label in
-                if let event = events[id] {
-                    navigationLink(route: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)) {
-                        label.eventContextMenu(event: event, state: contextState(event),
-                            onToggleSaved: { profile.toggleSavedEvent(event) })
+            } nearbyLink: { place in
+                navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) {
+                    StageNearbyRow(title: place.stage.localizedName, walkTimeAndDistance: place.walkTimeAndDistanceText) {
+                        badgeData(place.stage).view(size: 30)
                     }
                 }
-            } nearbyLink: { id, label in
-                if let place = nearby[id] {
-                    navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) { label }
-                }
             }
-        .accessibilityIdentifier("stage-detail-\(stage.id)")
-        .modifier(MapSheetNavigationBackground())
         .navigationTitle(usesCompactHeader || !isStageTitleVisible ? stage.localizedName : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(
@@ -189,6 +168,21 @@ private struct StageDetailAdapter: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    private func eventLabel(_ event: Event) -> some View {
+        let state = contextState(event)
+        return StageDetailEventRow(isHighlighted: highlightedEventId == event.id) {
+            StageEventRowContent(artistName: event.artist.formattedName, time: event.timeAsString,
+                tag: event.tag?.localizedName.uppercased()) {
+                ArtistListRowImage(artist: event.artist)
+            } accessories: {
+                EventAccessories(event: event, state: state, style: .compact,
+                    onToggleSaved: { profile.toggleSavedEvent(event) })
+            }
+            .accessibilityIdentifier("event-\(event.id)")
+        }
+        .eventContextMenu(event: event, state: state, onToggleSaved: { profile.toggleSavedEvent(event) })
     }
 
     private func initialSelectedDay() -> String {
