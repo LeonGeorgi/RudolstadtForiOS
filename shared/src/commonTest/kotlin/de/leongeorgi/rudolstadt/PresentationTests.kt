@@ -124,8 +124,6 @@ class PresentationTests {
         val vm = profile()
         assertTrue(vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "first"))
         assertTrue(vm.isSaved(42))
-        assertTrue(vm.consumeRecommendationChange())
-        assertFalse(vm.consumeRecommendationChange())
         assertEquals(setOf("event:42"), vm.current.pending)
         vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 99.0, "second")
         assertEquals(100.001, vm.current.changes.single().version.modifiedAt, .000001)

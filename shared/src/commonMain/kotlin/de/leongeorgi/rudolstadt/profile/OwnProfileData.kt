@@ -69,8 +69,6 @@ object OwnProfileData {
         ignoreUnknownKeys = true
     }
 
-    fun encodeProfile(profile: PersonalProfile): String = json.encodeToString(profile)
-
     @Throws(Exception::class)
     fun encodeLocal(
         journal: String?,

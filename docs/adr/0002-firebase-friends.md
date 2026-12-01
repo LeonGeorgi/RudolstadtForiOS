@@ -75,9 +75,12 @@ Nichtleere Notizversionen werden unter `noteVersions` archiviert, auch wenn sie
 einen Konflikt verlieren. Wiederholungen sind anhand der Versions-ID idempotent.
 Ein Auftrag enthält höchstens 50 Datensätze. Größere Queues werden geteilt.
 
-Der frühere Merge-/Upload-Ablauf in `FestivalProfileStore` und `ProfileViewModel`
-ist entfernt. Der native Store projiziert das Ergebnis des `OwnProfileController`;
-Decoder und Versionsimport erhalten weiterhin die bestehenden lokalen Formate.
+Der native Store liest die unveränderlichen Profilselektionen des
+`OwnProfileController` direkt. Er kopiert sie weder in ein zweites ViewModel noch
+zurück in den alten Profilcache. Auch Android schreibt ausschließlich das Journal;
+aktuelle und archivierte Ausgaben übernehmen dieselben Controller-Snapshots.
+Alte Profilformate bleiben als Importquelle und unverändertes Backup lesbar.
+Reiner lokaler Betrieb ohne Firebase verwendet weiterhin die native Persistenz.
 
 ## Gemeinsame Freunde und getrennte Freigabe
 

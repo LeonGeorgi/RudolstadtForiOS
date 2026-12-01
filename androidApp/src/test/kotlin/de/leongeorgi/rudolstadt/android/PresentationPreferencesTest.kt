@@ -2,6 +2,8 @@ package de.leongeorgi.rudolstadt.android
 
 import de.leongeorgi.rudolstadt.android.data.LocalSettings
 import de.leongeorgi.rudolstadt.android.data.SettingsSerializer
+import de.leongeorgi.rudolstadt.presentation.ProfileState
+import de.leongeorgi.rudolstadt.profile.PersonalProfile
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
@@ -9,6 +11,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PresentationPreferencesTest {
+    @Test
+    fun controllerSnapshotsOverrideLegacyProfilesForCurrentAndArchivedEditions() {
+        val selections = ProfileState(PersonalProfile(savedEventIDs = listOf(42)))
+        for (edition in listOf("rudolstadt/2026", "rudolstadt/2025")) {
+            val settings =
+                LocalSettings(
+                    edition = edition,
+                    profiles = mapOf(edition to PersonalProfile(savedEventIDs = listOf(1))),
+                )
+            val state = AppState(settings = settings, syncedProfiles = mapOf(edition to selections))
+            assertSame(selections, state.profile)
+            assertEquals(listOf(42L), state.profile.profile.savedEventIDs)
+            assertEquals(listOf(1L), settings.profile().savedEventIDs)
+        }
+    }
+
     @Test
     fun existingSettingsRemainReadableAfterAddingGridDensityAndEditionFilters() = runBlocking {
         val old =

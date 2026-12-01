@@ -1,5 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
+import de.leongeorgi.rudolstadt.presentation.ProfileState
 import de.leongeorgi.rudolstadt.presentation.StateCell
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -36,7 +37,9 @@ data class OwnProfileSyncState(
     val migrationComplete: Boolean = false,
     val lastSyncedAt: Double? = null,
     val deletingAccount: Boolean = false,
-)
+) {
+    val selections = ProfileState(profile)
+}
 
 /** Durable, account-scoped replicas. Only a persisted queue is allowed to reach Firebase. */
 class OwnProfileController
@@ -306,18 +309,13 @@ internal constructor(
         }
     }
 
-    /** Native persistence must save the journal and the projected profile together. */
+    /** The journal is the only writable local replica. */
     private suspend fun save(next: OwnProfileJournal) {
         journal = next
         durable = false
         emit()
         awaitResult<Unit> { done ->
-            transport.saveLocal(
-                OwnProfileData.encodeJournal(next),
-                OwnProfileData.encodeProfile(OwnProfileData.profile(next.replica().records)),
-            ) {
-                done(Unit, it)
-            }
+            transport.saveLocal(OwnProfileData.encodeJournal(next)) { done(Unit, it) }
         }
         durable = true
         emit()

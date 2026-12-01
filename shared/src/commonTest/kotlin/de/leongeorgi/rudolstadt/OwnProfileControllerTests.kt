@@ -207,7 +207,7 @@ class OwnProfileControllerTests {
         device.account("bob")
         runCurrent()
         assertEquals("bob", controller.current.uid)
-        assertTrue(controller.current.profile.artistNotes.isEmpty())
+        assertTrue(controller.current.selections.notes.isEmpty())
         assertTrue(server.values["bob"].orEmpty().isEmpty())
         oldListener.callback(
             OwnProfileData.encodeRecords(listOf(note("LATE ALICE", 9e9))),
@@ -215,16 +215,16 @@ class OwnProfileControllerTests {
             null,
         )
         runCurrent()
-        assertTrue(controller.current.profile.artistNotes.isEmpty())
+        assertTrue(controller.current.selections.notes.isEmpty())
         controller.mutate(ProfileMutation.SetArtistNote(9, text = "BOB ONLY"))
         runCurrent()
         device.account("alice")
         runCurrent()
-        assertEquals("ALICE ONLY", controller.current.profile.artistNotes.single().noteText)
+        assertEquals("ALICE ONLY", controller.current.selections.notes["7"])
         assertFalse(server.values.getValue("alice").any { it.value?.noteText == "BOB ONLY" })
         device.account("bob")
         runCurrent()
-        assertEquals("BOB ONLY", controller.current.profile.artistNotes.single().noteText)
+        assertEquals("BOB ONLY", controller.current.selections.notes["9"])
     }
 
     @Test
@@ -264,7 +264,7 @@ class OwnProfileControllerTests {
         delayed()
         runCurrent()
         assertEquals("bob", controller.current.uid)
-        assertTrue(controller.current.profile.artistNotes.isEmpty())
+        assertTrue(controller.current.selections.notes.isEmpty())
     }
 
     @Test
@@ -281,7 +281,7 @@ class OwnProfileControllerTests {
                 )
             )
         val controller = controller(device)
-        assertTrue(controller.current.profile.artistNotes.isEmpty())
+        assertTrue(controller.current.selections.notes.isEmpty())
         assertEquals(listOf(10L), controller.current.profile.savedEventIDs)
         assertTrue(server.noteHistory.any { it.value?.noteText == "OLD REMOTE NOTE" })
     }
@@ -469,7 +469,6 @@ class OwnProfileControllerTests {
 
         override fun saveLocal(
             journal: String,
-            profile: String,
             completed: (FriendsTransportError?) -> Unit,
         ) {
             if (storageFailure) completed(FriendsTransportError.FAILED)

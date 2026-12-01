@@ -23,18 +23,13 @@ internal data class AppState(
     val source: String = "bundledBackup",
     val updatedAt: Double? = null,
     val newsRefreshing: Boolean = false,
-    val syncedProfile: PersonalProfile? = null,
+    val syncedProfiles: Map<String, ProfileState> = emptyMap(),
 ) {
     val edition
         get() = Edition.find(settings.edition)
 
-    val profile
-        get() =
-            ProfileState(
-                if (edition.key == Edition.current.key)
-                    syncedProfile ?: settings.profile(edition.key)
-                else settings.profile(edition.key)
-            )
+    val profile: ProfileState
+        get() = syncedProfiles[edition.key] ?: ProfileState(settings.profile(edition.key))
 }
 
 internal class AppModel(application: Application) : AndroidViewModel(application) {
@@ -70,34 +65,37 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     private val generation = RefreshGeneration()
     private var checkedAt = 0.0
     private var newsCheckedAt = 0.0
-    val ownProfile = FirebaseOwnProfile(application, friends, viewModelScope)
+    val ownProfile =
+        FirebaseOwnProfile(application, friends, viewModelScope) {
+            profileChanged(Edition.current, it)
+        }
     private val archiveProfiles = mutableMapOf<String, FirebaseOwnProfile>()
     val accountDeletion =
         AccountDeletionController(friends, ownProfile.controller, friends.accountActions)
-    private val ownProfileObservation =
-        ownProfile.controller.observe { value ->
-            if (value.initialized) {
-                val changed = mutableState.value.syncedProfile != value.profile
-                mutableState.update { it.copy(syncedProfile = value.profile) }
-                friends.controller.syncProfile(
-                    value.profile,
-                    value.uid,
-                    value.phase == OwnProfilePhase.READY,
-                )
-                if (changed && mutableState.value.content != null) recalculate()
-            }
-        }
 
     init {
         readSettings()
-        val initialOwn = ownProfile.controller.current
-        if (initialOwn.initialized) {
-            mutableState.update { it.copy(syncedProfile = initialOwn.profile) }
+    }
+
+    private fun profileChanged(edition: Edition, value: OwnProfileSyncState) {
+        if (!value.initialized) return
+        val old = mutableState.value.syncedProfiles[edition.key]
+        mutableState.update {
+            it.copy(syncedProfiles = it.syncedProfiles + (edition.key to value.selections))
+        }
+        if (edition == Edition.current) {
             friends.controller.syncProfile(
-                initialOwn.profile,
-                initialOwn.uid,
-                initialOwn.phase == OwnProfilePhase.READY,
+                value.profile,
+                value.uid,
+                value.phase == OwnProfilePhase.READY,
             )
+        }
+        if (
+            edition == state.value.edition &&
+                old?.profile != value.profile &&
+                state.value.content != null
+        ) {
+            recalculate()
         }
     }
 
@@ -180,9 +178,14 @@ internal class AppModel(application: Application) : AndroidViewModel(application
 
     fun profileSync(edition: Edition): OwnProfileController =
         if (edition == Edition.current) ownProfile.controller
-        else archiveProfiles.getOrPut(edition.key) {
-            FirebaseOwnProfile(getApplication(), friends, viewModelScope, edition)
-        }.controller
+        else
+            archiveProfiles
+                .getOrPut(edition.key) {
+                    FirebaseOwnProfile(getApplication(), friends, viewModelScope, edition) {
+                        profileChanged(edition, it)
+                    }
+                }
+                .controller
 
     fun saveEvent(id: Long) = mutate(ProfileMutation.ToggleSavedEvent(id))
 
@@ -416,7 +419,6 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     override fun onCleared() {
         accountDeletion.close()
         friends.close()
-        ownProfileObservation.cancel()
         ownProfile.close()
         archiveProfiles.values.forEach { it.close() }
         cityMap?.close()

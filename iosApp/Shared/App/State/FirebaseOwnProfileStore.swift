@@ -18,9 +18,12 @@ final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
         self.transport = transport
         self.controller = controller
         super.init(current: { controller.current }, observe: controller.observe)
+        var previous = profile.state
+        profile.bindFirebaseProfile(controller)
         projection = controller.observe { [weak profile] value in
             guard let profile, value.initialized else { return }
-            profile.applyFirebaseProfile(value.profile)
+            profile.profileChanged(from: previous, to: value.selections)
+            previous = value.selections
             profile.syncStore.viewModel.account(status: value.uid == nil ? .local : .available, reason: nil)
             if let problem = value.problem {
                 profile.syncStore.viewModel.sync(phase: .error, message: NSLocalizedString(problem.localizationKey, comment: ""), pending: value.pendingCount > 0)
@@ -31,7 +34,10 @@ final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
             }
             if let date = value.lastSyncedAt { profile.syncStore.viewModel.refreshed(at: date) }
         }
-        if controller.current.initialized { profile.applyFirebaseProfile(controller.current.profile) }
+        if controller.current.initialized {
+            profile.profileChanged(from: previous, to: controller.current.selections)
+            previous = controller.current.selections
+        }
     }
 
     nonisolated static func journalKey(year: Int) -> String { "firebase-own-profile-\(year)-v1" }
@@ -79,7 +85,7 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
                 profile: source.currentProfile.domainProfile, changes: source.currentProfile.domainChanges), nil)
         } catch { completed(nil, .failed) }
     }
-    func saveLocal(journal: String, profile: String, completed: @escaping (FriendsTransportError?) -> Void) {
+    func saveLocal(journal: String, completed: @escaping (FriendsTransportError?) -> Void) {
         // The single journal contains every account, version, queue and full profile projection.
         let data = Data(journal.utf8)
         defaults.set(data, forKey: key)

@@ -16,7 +16,7 @@ enum TestFixtures {
                 savedEventIDs: KotlinCore.ids(saved),
                 artistPreferences: positive.map {
                     ArtistPreference(artistID: Int64($0), rating: 1, iconName: nil)
-                }, artistNotes: []), changes: [], pending: [], recommendationRevision: 0)
+                }, artistNotes: []), changes: [], pending: [])
     }
 
     static var festivalCalendar: Calendar {

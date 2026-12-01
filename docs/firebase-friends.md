@@ -196,7 +196,8 @@ Vor dem ersten Netzwerkschreiben sichert die App Originaldaten und ausstehende
 Änderungen. iOS speichert das Journal pro Jahr unter
 `firebase-own-profile-<Jahr>-v1` und sichert den ursprünglichen Cache mit dem
 Suffix `-legacy-backup`. Android persistiert das Journal pro Ausgabe in
-`ownProfileSync` zusammen mit der lokalen Profilprojektion. Diese Sicherungen
+`ownProfileSync`. Die früheren Profilcaches dienen nur noch dem Import; aktuelle
+Werte werden ausschließlich im Journal gespeichert. Diese Sicherungen
 bei der Fehlersuche erhalten. Die erste Anmeldung bindet die lokalen Altdaten an
 das Konto. Andere Konten verwenden getrennte Repliken. Der Abgleich wiederholt
 ausstehende Änderungen nach Neustart oder Wiederverbindung. Die Übernahme ist

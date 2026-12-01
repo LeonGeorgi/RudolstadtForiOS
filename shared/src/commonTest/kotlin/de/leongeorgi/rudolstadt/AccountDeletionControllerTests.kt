@@ -250,7 +250,6 @@ class AccountDeletionControllerTests {
 
         override fun saveLocal(
             journal: String,
-            profile: String,
             completed: (FriendsTransportError?) -> Unit,
         ) {
             if (storageFailure) completed(FriendsTransportError.FAILED)

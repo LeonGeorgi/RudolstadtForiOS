@@ -8,7 +8,6 @@ import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.Json
 import org.json.JSONArray
 
 /** Only Firebase, DataStore and JSON boundaries; replica and migration rules are shared. */
@@ -17,12 +16,22 @@ internal class FirebaseOwnProfile(
     private val account: FirebaseFriends,
     private val ioScope: CoroutineScope,
     edition: Edition = Edition.current,
+    changed: (OwnProfileSyncState) -> Unit,
 ) : OwnProfileTransport {
     private val store = context.localSettings
     private val editionKey = edition.key
     val controller = OwnProfileController(editionKey, this, archiveSharing = edition.archive)
 
-    fun close() = controller.close()
+    private val observation = controller.observe(changed)
+
+    init {
+        changed(controller.current)
+    }
+
+    fun close() {
+        observation.cancel()
+        controller.close()
+    }
 
     override fun checkAccountDeleted(owner: String, completed: (Boolean) -> Unit) {
         account.call(
@@ -70,17 +79,12 @@ internal class FirebaseOwnProfile(
 
     override fun saveLocal(
         journal: String,
-        profile: String,
         completed: (FriendsTransportError?) -> Unit,
     ) {
         ioScope.launch {
             try {
-                val value = Json.decodeFromString<PersonalProfile>(profile)
                 store.updateData {
-                    it.copy(
-                        ownProfileSync = it.ownProfileSync + (editionKey to journal),
-                        profiles = it.profiles + (editionKey to value),
-                    )
+                    it.copy(ownProfileSync = it.ownProfileSync + (editionKey to journal))
                 }
                 completed(null)
             } catch (cancelled: CancellationException) {

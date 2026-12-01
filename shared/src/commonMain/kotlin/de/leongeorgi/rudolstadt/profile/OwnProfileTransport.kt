@@ -14,7 +14,7 @@ interface OwnProfileTransport {
 
     fun loadLocal(completed: (String?, FriendsTransportError?) -> Unit)
 
-    fun saveLocal(journal: String, profile: String, completed: (FriendsTransportError?) -> Unit)
+    fun saveLocal(journal: String, completed: (FriendsTransportError?) -> Unit)
 
     fun observeRecords(
         edition: String,

@@ -115,6 +115,11 @@ nimmt `RecommendationState` und `ProfileState` direkt entgegen, einschließlich
 geteilter Mengen gespeicherter Events und positiv bewerteter Künstler. SwiftUI-
 Layout und View-Hierarchie bleiben erhalten; angepasst werden die Datenzugriffe.
 
+Im Firebase-Betrieb liest der native Profilstore die indizierten Selektionen des
+`OwnProfileController` direkt. Das lokale `ProfileViewModel` dient nur dem Betrieb
+ohne Firebase und der Darstellung vor abgeschlossener Journal-Ladung. Das Journal
+ist danach die einzige beschriebene Profilreplik.
+
 Die nativen Persistenzstrukturen lesen bestehende UserDefaults-Formate. Die alten
 CloudKit-Systemfelder dienen dabei als opake Bytes für den Import und das
 Originalbackup. JSON-Preview-Seeds verwenden dieselben DTOs am Decoder-Eingang und

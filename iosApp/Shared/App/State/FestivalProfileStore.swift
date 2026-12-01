@@ -34,7 +34,13 @@ final class FestivalProfileStore: ObservableObject {
         }
     }
 
-    var state: ProfileState { viewModel.current }
+    var state: ProfileState {
+        if let ownProfileController, ownProfileController.current.initialized {
+            return ownProfileController.current.selections
+        }
+        return viewModel.current
+    }
+    private var ownProfileController: OwnProfileController?
     // Foundation values are produced only for persistence and native service boundaries.
     var savedEvents: [Int] { state.profile.savedEventIDs.map(\.intValue) }
     var ratings: [String: Int] { state.ratings.mapValues(\.intValue) }
@@ -116,13 +122,12 @@ final class FestivalProfileStore: ObservableObject {
             ratingsEditable: self.userDataPolicy.artistRatings == .editable,
             notesEditable: self.userDataPolicy.artistNotes == .editable, readOnly: self.isReadOnly)
         restoreDomainProfile()
-        var previous = viewModel.current.profile
+        var previous = viewModel.current
         profileObservation = viewModel.observe { [weak self] value in
-            defer { previous = value.profile }
-            if previous != value.profile { self?.objectWillChange.send() }
+            defer { previous = value }
+            self?.profileChanged(from: previous, to: value)
         }
         observeSyncStore()
-        applyCurrentProfile(cache.currentProfile)
         applyAcceptedFriendProfiles()
         syncStore.lastSuccessfulRefreshDate = cache.lastSuccessfulRefreshDate
         syncStore.shareState = .notShared
@@ -185,15 +190,15 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     func isEventSaved(_ eventID: Int) -> Bool {
-        viewModel.isSaved(id: Int64(eventID))
+        state.saved.contains(KotlinLong(value: Int64(eventID)))
     }
 
     func rating(for artistID: Int) -> Int {
-        Int(viewModel.rating(id: Int64(artistID)))
+        state.ratings[String(artistID)]?.intValue ?? 0
     }
 
     func iconName(forArtistID artistID: Int) -> String? {
-        viewModel.icon(id: Int64(artistID))
+        state.icons[String(artistID)]
     }
 
     var acceptedFriendProfiles: [SharedFestivalProfile] {
@@ -244,7 +249,7 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     func noteText(for artist: Artist) -> String? {
-        viewModel.note(id: artist.artistID)
+        state.notes[String(artist.id)]
     }
 
     func setArtistNote(for artist: Artist, note: String) {
@@ -312,7 +317,6 @@ final class FestivalProfileStore: ObservableObject {
                 changeID: UUID().uuidString)
         else { return }
         storeDomainProfile()
-        applyCurrentProfile(cache.currentProfile)
         persistCache()
     }
 
@@ -323,25 +327,21 @@ final class FestivalProfileStore: ObservableObject {
             })
     }
 
-    private func applyCurrentProfile(_ profile: CachedOwnerFestivalProfile) {
-        if viewModel.consumeRecommendationChange() {
+    func bindFirebaseProfile(_ controller: OwnProfileController) {
+        ownProfileController = controller
+    }
+
+    func profileChanged(from previous: ProfileState, to current: ProfileState) {
+        guard previous.profile != current.profile else { return }
+        objectWillChange.send()
+        if previous.saved != current.saved || previous.ratings != current.ratings {
             listeners[.recommendationInputs]?.forEach { $0() }
             listeners[.watchSnapshotInputs]?.forEach { $0() }
         }
     }
 
-    #if os(iOS)
-        func applyFirebaseProfile(_ profile: PersonalProfile) {
-            guard usesFirebaseSync else { return }
-            viewModel.restore(profile: profile, changes: [], pending: [])
-            cache.currentProfile.applyDomainProfile(profile)
-            applyCurrentProfile(cache.currentProfile)
-            persistCache()
-        }
-    #endif
-
     func persistCache(immediately: Bool = false) {
-        guard !isReadOnly else { return }
+        guard !isReadOnly, !usesFirebaseSync else { return }
         let cacheSnapshot = cache
         pendingPersistTask?.cancel()
         pendingPersistTask = Task { [persistence, waitBeforePersisting] in

@@ -6,7 +6,6 @@ data class ProfileState(
     val profile: PersonalProfile = PersonalProfile(),
     val changes: List<ProfileRecordChange> = emptyList(),
     val pending: Set<String> = emptySet(),
-    val recommendationRevision: Long = 0,
 ) {
     val saved: Set<Long> = profile.savedEventIDs.toSet()
     val positiveArtistIDs: Set<Long> =
@@ -42,14 +41,6 @@ class ProfileViewModel(
         pending: Set<String>,
     ) {
         publish(profile, changes, pending)
-    }
-
-    private var deliveredRecommendationRevision = 0L
-
-    fun consumeRecommendationChange(): Boolean {
-        val changed = current.recommendationRevision != deliveredRecommendationRevision
-        deliveredRecommendationRevision = current.recommendationRevision
-        return changed
     }
 
     fun isSaved(id: Long) = id in current.saved
@@ -106,19 +97,7 @@ class ProfileViewModel(
         changes: List<ProfileRecordChange>,
         pending: Set<String>,
     ) {
-        val old = current
-        val inputsChanged =
-            old.profile.savedEventIDs != profile.savedEventIDs ||
-                old.profile.artistPreferences.associate { it.artistID to it.rating } !=
-                    profile.artistPreferences.associate { it.artistID to it.rating }
-        cell.set(
-            ProfileState(
-                profile,
-                changes,
-                pending,
-                old.recommendationRevision + if (inputsChanged) 1 else 0,
-            )
-        )
+        cell.set(ProfileState(profile, changes, pending))
     }
 }
 
