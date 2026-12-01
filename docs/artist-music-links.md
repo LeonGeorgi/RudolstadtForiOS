@@ -98,4 +98,4 @@ Programm nennen oder mehrere beteiligte Musiker bestätigen.
   Künstlerprofil für ein Projekt führt, etwa bei Bille oder Bentu.
 
 Die aufbereiteten Künstler tragen ihre Musiklinks direkt. Die Detailansicht liest
-sie am Künstler; sie rekonstruiert keinen namensbasierten Katalog im App-Store.
+sie am Künstler; sie rekonstruiert keinen namensbasierten Katalog im `DataStore`.

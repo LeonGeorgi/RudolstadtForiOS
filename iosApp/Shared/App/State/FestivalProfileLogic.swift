@@ -50,13 +50,6 @@ extension ProfileRecordValue: @unchecked @retroactive Sendable {
             kind: "note", id: Int64(value.artistID), isSaved: false, rating: 0, iconName: nil,
             noteText: value.noteText)
     }
-    var record: FestivalProfileSyncRecord {
-        guard let value = FestivalProfileSyncRecord(key: key) else {
-            preconditionFailure("Invalid shared record key")
-        }
-        return value
-    }
-    var legacyChangeID: String { "legacy:" + profileContentHash(legacyContent) }
 }
 private func profileContentHash(_ value: String) -> String {
     SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -107,9 +100,6 @@ enum FestivalProfileSyncRecord: Codable, Equatable, Hashable, Sendable {
         }
     }
 
-    func value(in profile: CachedOwnerFestivalProfile) -> FestivalProfileRecordValue? {
-        ProfileRecords.shared.value(profile: profile.domainProfile, key: key)
-    }
 }
 
 extension CachedOwnerFestivalProfile {
@@ -134,15 +124,6 @@ extension CachedOwnerFestivalProfile {
                 ProfileRecordVersion(key: $0.key, version: $0.value.core)
             },
             legacyDate: Date.distantPast.timeIntervalSince1970, hash: profileContentHash)
-    }
-    var syncRecords: Set<FestivalProfileSyncRecord> {
-        Set(
-            ProfileRecords.shared.keys(
-                profile: domainProfile, versionKeys: Set((changeVersions ?? [:]).keys)
-            ).compactMap(FestivalProfileSyncRecord.init(key:)))
-    }
-    func change(for record: FestivalProfileSyncRecord) -> FestivalProfileChange? {
-        domainChanges.first { $0.key == record.key }
     }
 }
 extension CachedSharedFestivalProfile {

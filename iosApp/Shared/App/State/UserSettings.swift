@@ -105,7 +105,7 @@ final class UserPreferencesStore: ObservableObject {
     var festivalEdition: FestivalEdition {
         get { selectedEdition }
         set {
-            selectedEdition = newValue
+            selectedEdition = FestivalEdition.availableEditions.contains(newValue) ? newValue : .current
             do {
                 selectedFestivalIdentity = try JSONEncoder().encode(newValue.identity)
                 selectedFestivalEditionID = newValue.legacySelectionID

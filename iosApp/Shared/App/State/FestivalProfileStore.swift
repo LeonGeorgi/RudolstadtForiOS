@@ -276,14 +276,6 @@ final class FestivalProfileStore: ObservableObject {
         restoreDomainProfile()
     }
 
-    func publishOwnerProfile() {
-        applyCurrentProfile(cache.currentProfile)
-    }
-
-    func publishSharedProfiles() {
-        applyAcceptedFriendProfiles()
-    }
-
     private func restoreDomainProfile() {
         let profile = cache.currentProfile
         viewModel.restore(
@@ -381,25 +373,4 @@ final class FestivalProfileStore: ObservableObject {
             )
         }
     }
-
-    func setAccountStatus(_ newStatus: FestivalProfileAccountStatus) {
-        if syncStore.accountStatus != newStatus {
-            syncStore.accountStatus = newStatus
-            AppLog.sync.info(
-                "Account status changed to \(newStatus.logDescription, privacy: .public)"
-            )
-        }
-    }
-
-    func setSyncState(_ newState: FestivalProfileSyncState) {
-        let phase: SyncPhase
-        let message: String?
-        switch newState {
-        case .idle: phase = .idle; message = nil
-        case .syncing: phase = .syncing; message = nil
-        case .error(let value): phase = .error; message = value
-        }
-        syncStore.viewModel.sync(phase: phase, message: message, pending: !pendingProfileRecords.isEmpty)
-    }
-
 }

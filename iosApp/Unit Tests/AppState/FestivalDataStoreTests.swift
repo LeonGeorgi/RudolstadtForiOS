@@ -503,6 +503,21 @@ struct FestivalDataStoreTests {
     }
 
     @Test
+    func deletedCacheDateStaysClearedAfterFailedRefreshWhileProgramRemainsVisible() async {
+        let store = makeStore(fetcher: FestivalDataFetcherStub(error: StubError.unexpectedFetch),
+            cache: FestivalDataCacheStub(loadResult: .notFound))
+        var data = TestFixtures.festivalData(events: [fixtureEvent(id: 43)])
+        data.provenance = FestivalDataProvenance(source: .remote,
+            dataUpdatedAt: Date(timeIntervalSince1970: 1_700_000_000), refreshCheckedAt: nil)
+        store.festivalData = .success(data)
+        #expect(store.festivalDataLastDownloadDate != nil)
+        #expect(await store.deleteCachedFestivalData())
+        await store.loadOrRefreshFestivalData()
+        #expect(successfulEventIDs(in: store) == [43])
+        #expect(store.festivalDataLastDownloadDate == nil)
+    }
+
+    @Test
     func cacheWriteFailureDoesNotDiscardDownloadedData() async {
         let cache = FestivalDataCacheStub(loadResult: .notFound, storeResult: false)
         let store = makeStore(

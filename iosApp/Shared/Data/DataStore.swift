@@ -29,7 +29,6 @@ final class DataStore: ObservableObject {
 
     @Published var festivalData: LoadingEntity<FestivalData> = .loading {
         didSet {
-            if case .success = festivalData { cacheWasDeleted = false }
             onWatchSnapshotInputsChange?()
         }
     }
@@ -204,6 +203,7 @@ final class DataStore: ObservableObject {
         var data = try input.prepared(using: metadata)
         data.detailCatalog = data.makeDetailCatalog()
         festivalDataFallbackStatus = nil
+        cacheWasDeleted = false
         festivalData = .success(data)
     }
 
