@@ -46,6 +46,7 @@ struct AppNavigationDestination: View {
 
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var settings: UserSettings
+    @EnvironmentObject private var newsStore: NewsStore
     #if os(iOS)
     @Environment(\.firebaseAccountProfile) private var accountProfile
     #endif
@@ -73,7 +74,7 @@ struct AppNavigationDestination: View {
         case .sharedFestivalProfile(let profile, let section):
             SharedFestivalProfileDetailView(profile: profile, section: section)
         case .newsList:
-            FestivalNewsListView()
+            NewsListView().task { await newsStore.refreshNewsIfNecessary() }
         case .news(let id):
             NewsNavigationDestination(id: id, navigate: navigate)
         case .about:

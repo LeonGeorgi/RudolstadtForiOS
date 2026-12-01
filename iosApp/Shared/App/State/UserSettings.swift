@@ -323,37 +323,6 @@ extension UserPreferencesStore {
 
 
 extension UserPreferencesStore {
-    private func restoreFestivalNewsHistory(_ identity: FestivalIdentity) -> String {
-        let key = "festival/\(identity.storageKey)/read-news/v1"
-        if !newsHistory.hasFestivalHistory(scope: key) {
-            newsHistory.restoreFestivalHistory(
-                scope: key, ids: Set(userDefaults.stringArray(forKey: key) ?? []))
-        }
-        return key
-    }
-
-    func isFestivalNewsRead(_ id: String, identity: FestivalIdentity) -> Bool {
-        newsHistory.isArticleRead(
-            id: id, scope: restoreFestivalNewsHistory(identity),
-            legacy: identity == FestivalEdition.current.identity)
-    }
-
-    func markFestivalNewsRead(_ id: String, identity: FestivalIdentity) {
-        let key = restoreFestivalNewsHistory(identity)
-        switch newsHistory.markArticleRead(
-            id: id, scope: key, legacy: identity == FestivalEdition.current.identity)
-        {
-        case .storeLegacy: persistNewsHistory(change: .newsReadState)
-        case .storeFestival:
-            userDefaults.set(newsHistory.festivalReadIDs(scope: key), forKey: key)
-            objectWillChange.send()
-        default: break
-        }
-    }
-}
-
-
-extension UserPreferencesStore {
     func mapVisibility(for identity: FestivalIdentity) -> (categories: Set<String>, legend: Bool)? {
         let key = "festival/\(identity.storageKey)/map-visibility/v1"
         guard let value = userDefaults.dictionary(forKey: key), let categories = value["categories"] as? [String] else { return nil }

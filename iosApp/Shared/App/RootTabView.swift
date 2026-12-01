@@ -95,19 +95,9 @@ struct RootTabView: View {
         }
     }
 
-    private var unreadFestivalNews: [FestivalNewsItem] {
-        guard !newsStore.usesLegacyPresentation, let snapshot = newsStore.snapshot else { return [] }
-        return snapshot.items.filter { !userSettings.isFestivalNewsRead($0.id, identity: snapshot.identity) }
-    }
-
-    var unreadNewsCount: Int {
-        newsStore.usesLegacyPresentation ? unreadNewsItems.count : unreadFestivalNews.count
-    }
+    var unreadNewsCount: Int { unreadNewsItems.count }
 
     private var unreadNewsAccessoryContent: [UnreadNewsAccessoryContent] {
-        if !newsStore.usesLegacyPresentation {
-            return unreadFestivalNews.map { UnreadNewsAccessoryContent(title: $0.title.resolved(), subtitle: $0.summary?.resolved() ?? "") }
-        }
         return unreadNewsItems.map { newsItem in
             UnreadNewsAccessoryContent(
                 title: newsItem.formattedShortDescription,

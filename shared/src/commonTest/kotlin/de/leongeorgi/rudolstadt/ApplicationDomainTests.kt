@@ -29,31 +29,6 @@ class ApplicationDomainTests {
     }
 
     @Test
-    fun canonicalNewsRetainsTextIDsLinksAndLanguageFallback() {
-        val article =
-            NewsArticle(
-                "opening",
-                mapOf("fr" to "Bonjour"),
-                mapOf("en" to "Summary"),
-                ProgramContent(mapOf("en" to "Body")),
-                null,
-                image = "https://example.com/image",
-                articleLinks =
-                    listOf(ProgramLink("source", mapOf("en" to "Source"), "https://example.com")),
-                destinations = listOf(ContentDestination("artist", "4294967297")),
-            )
-        val snapshot = NewsSnapshot("test", "2027", listOf(article), snapshotSource = "cache")
-        val model = NewsViewModel("test", "2027")
-        model.applySnapshot(snapshot)
-        assertSame(snapshot, model.current.snapshot)
-        assertSame(article, model.current.snapshot!!.articles.single())
-        assertTrue(model.current.items.isEmpty()) // text IDs stay in the canonical article list
-        val translated = snapshot.copy(articles = listOf(article.copy(articleID = "12")))
-        assertEquals("Summary", NewsSnapshots.messages(translated).single().longDescription)
-        assertEquals("Body", NewsSnapshots.messages(translated).single().content)
-    }
-
-    @Test
     fun profileImportRetainsVersionedDeletions() {
         val profile =
             PersonalProfile(

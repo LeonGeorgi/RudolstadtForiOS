@@ -49,8 +49,7 @@ class NewsWorker(context: Context, parameters: WorkerParameters) :
                         settings.newsBaseline,
                     )
                 }
-            val snapshot = repository.refreshNews().first
-            val items = de.leongeorgi.rudolstadt.news.NewsSnapshots.messages(snapshot)
+            val items = repository.refreshNews().first
             val baseline = history.initialize(items)
             val language =
                 if (applicationContext.resources.configuration.locales[0].language == "de") "de"

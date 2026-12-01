@@ -40,8 +40,7 @@ final class AppServices {
         let base = festivalAdapter ?? FestivalRegistry.catalog.adapter(for: FestivalEdition.current.identity)
         let currentAdapter: (any FestivalAdapter)?
         if festivalAdapter == nil, var programAdapter = base as? FestivalSourceAdapter {
-            programAdapter.services = FestivalServices(news: .available(RudolstadtNewsAdapter(service: newsService,
-                loader: DataStore.makeDefaultDataLoader(), identity: programAdapter.metadata.identity)),
+            programAdapter.services = FestivalServices(news: newsService,
                 publicLinks: programAdapter.services.publicLinks)
             currentAdapter = programAdapter
         } else { currentAdapter = base }

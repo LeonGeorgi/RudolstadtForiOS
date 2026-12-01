@@ -146,14 +146,14 @@ Der normalisierte Cache migriert frühere Inhalte am Auftritt explizit in diesen
 Feature-Block und prüft eindeutige, bestehende Veranstaltungsreferenzen.
 
 
-Die kanonischen News-Modelle, ihre Wire-Formate und Konvertierungen liegen in
-`news`; `presentation` besitzt deren State und Aktualisierungsentscheidungen.
-Repository und Darstellung verwenden getrennte Controller-Instanzen mit denselben
-gemeinsamen Modelltypen. Das erhält den Vertrag, dass das Löschen eines Caches
-dessen Arbeitsspeicher zurücksetzt, bereits dargestellte Inhalte aber bis zur
-nächsten Aktualisierung bestehen bleiben. Die Auslieferungsplanung berücksichtigt
-Baseline, Vordergrund und Sprache gemeinsam, bevor Apple Benachrichtigungen
-übergibt. Der frühere Kotlin→Swift→Kotlin-Snapshot-Rückweg entfällt.
+Die Nachrichten verwenden `NewsMessage` und den unveränderlichen `NewsState` aus
+Kotlin direkt. `NewsService` besitzt Abruf, Cache und Auslieferungsplanung;
+`NewsStore` hält den zuletzt dargestellten Zustand derselben Instanz als Snapshot.
+Cache-Löschung setzt nur den Service zurück, bereits angezeigte Inhalte bleiben
+bis zur nächsten Aktualisierung erhalten. Der zusätzliche generische Artikelpfad,
+dessen Adapter und die Konvertierungen zwischen Artikeln und Nachrichten sind
+entfernt. Nur die aktuelle Rudolstadt-Ausgabe bietet Nachrichten an. Baseline,
+Vordergrund und Sprache werden vor der nativen Benachrichtigungsübergabe geprüft.
 
 `profile` liefert Änderungswerte, Versionen und Uploadpläne. An der lokalen
 Speichergrenze erhält `CachedProfileChangeVersion` das vorhandene Foundation-

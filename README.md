@@ -187,8 +187,8 @@ Ladezustände des Zeitplans, `PlanFactsCalculator` dessen Überschneidungen und
 Swift-Projektor und die alte Generator-Aufrufkette sind entfernt.
 
 `news` besitzt Wire-Parsing, Quellzeitzonen, Cache-Serialisierung und kanonische
-Nachrichten-Snapshots. Darstellung und Repository verwenden eigene gemeinsame
-Controller-Instanzen, damit Cache-Löschung nicht bereits sichtbare Inhalte löscht.
+Nachrichtenzustände. Der native Store übernimmt den unveränderlichen
+Service-Zustand direkt, damit Cache-Löschung nicht bereits sichtbare Inhalte löscht.
 `NewsHistoryViewModel` und die gemeinsame Auslieferungsplanung entscheiden über
 Baseline, Sprache und Benachrichtigungsberechtigung; Apple führt die Systemübergabe
 und Hintergrundtasks aus. Swift erzeugt keine zusätzliche Nachrichtenhierarchie.

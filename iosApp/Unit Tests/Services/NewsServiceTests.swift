@@ -468,26 +468,16 @@ struct NewsConcurrencyTests {
 @MainActor
 struct NewsNotificationContractTests {
     @Test
-    func sourceAdapterRetainsItsEditionAndLocalizedStorageNotice() async throws {
+    func storePublishesTheServiceStateWithoutRebuildingMessages() async throws {
         let context = NewsTestContext()
         context.api.newsToReturn = [TestFixtures.apiNewsItem(id: 42, language: "en")]
         context.cache.storeSucceeds = false
-        let identity = FestivalIdentity(festivalID: "rudolstadt", editionID: "2025")
-        let adapter = RudolstadtNewsAdapter(
-            service: context.service, loader: FestivalDataCacheStub(), identity: identity)
-
-        let snapshot = try await adapter.refreshNews()
-
-        #expect(snapshot.identity == identity)
-        #expect(snapshot.items.map(\.id) == ["42"])
-        #expect(snapshot.provenance.source == .remote)
-        let notice = try #require(snapshot.notice)
-        for language in ["de", "en"] {
-            #expect(
-                notice.text(in: LanguageTag(language))
-                    == String(
-                        localized: "news.storage.failed", locale: Locale(identifier: language)))
-        }
+        let store = NewsStore(service: context.service)
+        await store.refreshNewsIfNecessary()
+        #expect(store.state === context.service.viewModel.current)
+        #expect(store.state.items.map(\.id) == [42])
+        #expect(store.source == .remote)
+        #expect(store.notice == .storageFailed)
     }
 
     @Test(arguments: ["de", "en", "fr", "ja"], ["de", "en", "unknown", ""])
@@ -553,7 +543,7 @@ struct NewsNotificationContractTests {
     func deletingRepositoryCacheKeepsTheAlreadyPresentedNewsVisible() async {
         let context = NewsTestContext()
         context.api.newsToReturn = [TestFixtures.apiNewsItem(id: 42, language: "en")]
-        let store = NewsStore(service: context.service, bundledNewsLoader: FestivalDataCacheStub())
+        let store = NewsStore(service: context.service)
         await store.refreshNewsIfNecessary()
         let presented = store.state
         context.cache.deleteSucceeds = true
@@ -566,7 +556,7 @@ struct NewsNotificationContractTests {
     func notificationDestinationWaitsForRefreshThenShowsItemOrList() async {
         let context = NewsTestContext()
         context.api.newsToReturn = [TestFixtures.apiNewsItem(id: 42, language: "en")]
-        let store = NewsStore(service: context.service, bundledNewsLoader: FestivalDataCacheStub())
+        let store = NewsStore(service: context.service)
         guard case .loading = store.notificationDestination(id: 42, hasRefreshed: false) else {
             Issue.record("Missing notification target must wait for the refresh")
             return
@@ -591,7 +581,7 @@ struct NewsNotificationContractTests {
         let context = NewsTestContext()
         context.api.error = URLError(.notConnectedToInternet)
         context.cache.bundledResult = .loaded([TestFixtures.newsItem(id: 1, languageCode: "en")])
-        let store = NewsStore(service: context.service, bundledNewsLoader: FestivalDataCacheStub())
+        let store = NewsStore(service: context.service)
         await store.refreshNewsIfNecessary()
         guard case .list = store.notificationDestination(id: 99, hasRefreshed: true) else {
             Issue.record("Missing target should offer the available list even on refresh failure")

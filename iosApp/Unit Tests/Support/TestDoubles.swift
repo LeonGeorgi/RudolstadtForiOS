@@ -78,9 +78,7 @@ final class FestivalDataFetcherStub: @unchecked Sendable, FestivalDataFetching {
     }
 }
 
-final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching,
-    BundledNewsLoading
-{
+final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
     private let lock = NSLock()
     private var loadResult: FileLoadingResult<FestivalData>
     private let bundledFestivalResult: FileLoadingResult<FestivalData>

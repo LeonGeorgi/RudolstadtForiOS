@@ -367,17 +367,17 @@ internal class AppModel(application: Application) : AndroidViewModel(application
         val editionKey = state.value.edition.key
         newsJob = viewModelScope.launch {
             mutableState.update { it.copy(newsRefreshing = true) }
-            val request = news.beginRefresh()
             try {
                 if (!force && news.current.items.isEmpty()) {
                     val cache = recover { repository.cachedNews() }
-                    if (cache != null) news.applySnapshot(cache.first)
-                    else recover { repository.bundledNews() }?.let(news::applySnapshot)
+                    if (cache != null) news.cached(cache.first)
+                    else recover { repository.bundledNews() }?.let(news::bundled)
                 }
                 try {
-                    val (snapshot, _) = repository.refreshNews()
-                    if (news.isCurrent(request.generation)) {
-                        news.applySnapshot(snapshot)
+                    val (items, _) = repository.refreshNews()
+                    ensureActive()
+                    if (state.value.edition.key == editionKey) {
+                        news.downloaded(items, true)
                         changeSettings {
                             it.copy(
                                 knownNews =
@@ -390,10 +390,9 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                     throw cancelled
                 } catch (failure: Exception) {
                     Log.w("FestivalNews", "News refresh failed", failure)
-                    news.refreshFailed(request.generation)
                     if (news.current.items.isEmpty())
-                        recover { repository.bundledNews() }?.let(news::applySnapshot)
-                    news.bundleFinished(request.generation)
+                        recover { repository.bundledNews() }?.let(news::bundled)
+                    news.failed()
                 }
             } finally {
                 if (state.value.edition.key == editionKey) {

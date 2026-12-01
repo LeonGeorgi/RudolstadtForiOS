@@ -200,9 +200,7 @@ final class NewsService {
         )
     }
 
-    let viewModel = NewsViewModel(
-        festivalID: FestivalEdition.current.identity.festivalID,
-        editionID: FestivalEdition.current.identity.editionID)
+    let viewModel = NewsViewModel()
     var source: NewsSource? { viewModel.current.source.flatMap(NewsSource.init(core:)) }
     var notice: NewsNotice? { viewModel.current.notice.flatMap(NewsNotice.init(rawValue:)) }
     private var latestResult: LoadingResult<[NewsItem]>? {
@@ -226,6 +224,15 @@ final class NewsService {
             return items
         case .notFound, .unparsable:
             return nil
+        }
+    }
+
+    func loadBundledScreenshotData() {
+        switch dataLoader.loadBundledNewsBackup() {
+        case .loaded(let items), .stale(let items):
+            viewModel.present(items: uniqueNews(items), source: "screenshot", notice: nil, failure: nil)
+        case .notFound, .unparsable:
+            viewModel.present(items: [], source: "screenshot", notice: nil, failure: "couldNotLoadFromFile")
         }
     }
 

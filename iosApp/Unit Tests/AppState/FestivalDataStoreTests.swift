@@ -642,8 +642,7 @@ struct FestivalDataStoreTests {
         let festivalObservation = store.objectWillChange.sink { festivalChanges += 1 }
         let recommendationObservation = store.recommendationStore.objectWillChange
             .sink { recommendationChanges += 1 }
-        let newsObservation = store.newsStore.objectWillChange.sink {
-            let state = store.newsStore.state
+        let newsObservation = store.newsStore.$state.dropFirst().sink { state in
             if state.phase == .ready { publishedNewsIDs.append(state.items.map(\.id)) }
         }
         defer {
@@ -661,7 +660,7 @@ struct FestivalDataStoreTests {
 
     private func makeStore(
         fetcher: any FestivalDataFetching,
-        cache: any FestivalDataCaching & BundledNewsLoading,
+        cache: any FestivalDataCaching,
         newsCache: NewsCacheStub = NewsCacheStub(loadResult: .notFound),
         newsAPI: NewsAPIStub = NewsAPIStub(),
         loadInitialData: Bool = false,
@@ -683,7 +682,6 @@ struct FestivalDataStoreTests {
                 source: RudolstadtFestivalDataProvider(
                     fetcher: fetcher, cache: cache, extraData: extraData
                 ), archive: false, includesSupplementaryInformation: false),
-            bundledNewsLoader: cache,
             loadInitialData: loadInitialData
         )
     }
@@ -863,7 +861,6 @@ extension FestivalDataStoreTests {
                 apiClient: NewsAPIStub(), userSettings: settings, notifier: NewsNotifierStub()
             ),
             festivalAdapter: FestivalRegistry.rudolstadt(year: 2026, source: provider, archive: false, includesSupplementaryInformation: false),
-            bundledNewsLoader: FestivalDataCacheStub(),
             loadInitialData: loadInitialData
         )
     }

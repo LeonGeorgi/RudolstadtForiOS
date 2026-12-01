@@ -55,51 +55,15 @@ struct FestivalInformationView: View {
     }
 }
 
-struct FestivalNewsListView: View {
-    @EnvironmentObject private var newsStore: NewsStore
-    @EnvironmentObject private var settings: UserSettings
-    var body: some View {
-        Group {
-            if newsStore.usesLegacyPresentation {
-                NewsListView()
-            } else if let snapshot = newsStore.snapshot {
-                List(snapshot.items) { item in
-                    NavigationLink(value: AppNavigationRoute.festival(.news(item.id))) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.title.resolved()).font(.headline)
-                            if let summary = item.summary { Text(formatString(summary.resolved())).foregroundStyle(.secondary) }
-                        }
-                    }
-                }
-            } else if newsStore.state.phase == .failed {
-                Text("news.notification.unavailable")
-            } else { ProgressView() }
-        }
-        .navigationTitle("news.long")
-        .task { await newsStore.refreshNewsIfNecessary() }
-        .refreshable { await newsStore.refreshNewsIfNecessary() }
-    }
-}
-
 struct FestivalNewsDetailView: View {
     let id: String
     var navigate: ((AppNavigationRoute) -> Void)? = nil
     @EnvironmentObject private var newsStore: NewsStore
-    @EnvironmentObject private var settings: UserSettings
     var body: some View {
         Group {
-            if newsStore.usesLegacyPresentation, newsStore.state.phase == .ready,
+            if newsStore.state.phase == .ready,
                let legacyID = Int(id), let item = newsStore.state.items.first(where: { $0.id == legacyID && $0.isInCurrentLanguage }) {
                 NewsItemDetailView(newsItem: item, navigate: navigate)
-            } else if let snapshot = newsStore.snapshot, let item = snapshot.items.first(where: { $0.id == id }) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(item.title.resolved()).font(.title.bold())
-                        Text(item.body.format == .html ? formatString(item.body.text.resolved()) : item.body.text.resolved())
-                        ForEach(item.links) { link in Link(link.title.resolved(), destination: link.destination) }
-                    }.padding()
-                }
-                .onAppear { settings.markFestivalNewsRead(id, identity: snapshot.identity) }
             } else { Text("news.notification.unavailable") }
         }
         .task { await newsStore.refreshNewsIfNecessary() }

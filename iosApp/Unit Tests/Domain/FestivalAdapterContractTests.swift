@@ -209,25 +209,6 @@ struct FestivalAdapterContractTests {
     }
 
     @Test
-    func genericNewsRetainsTextIDsAndDoesNotShareReadStateAcrossFestivals() async throws {
-        let fixture = try fixture()
-        let item = FestivalNewsItem(id: "opening", title: text("Actualités"), summary: nil,
-            body: FestivalContent(text: text("Bonjour"), format: .plainText), imageURL: nil,
-            publishedAt: nil, updatedAt: nil, sourceURL: nil, links: [], relatedDestinations: [])
-        let snapshot = FestivalNewsSnapshot(identity: fixture.metadata.identity, items: [item],
-            provenance: try #require(fixture.snapshot.provenance))
-        let store = NewsStore(feature: .available(ContractNewsProvider(value: snapshot)), identity: fixture.metadata.identity)
-        await store.refreshNewsIfNecessary()
-        #expect(store.snapshot?.items.first?.id == "opening")
-        #expect(!store.usesLegacyPresentation)
-        let settings = UserSettings(userDefaults: TestFixtures.isolatedUserDefaults())
-        settings.markFestivalNewsRead("opening", identity: fixture.metadata.identity)
-        #expect(settings.isFestivalNewsRead("opening", identity: fixture.metadata.identity))
-        #expect(!settings.isFestivalNewsRead("opening", identity: FestivalEdition.current.identity))
-        #expect(settings.readNews.isEmpty)
-    }
-
-    @Test
     func preparingProgramRetainsLocalizedContentTagsAndLinkedArtist() throws {
         let fixture = try fixture()
         var data = fixture.snapshot
@@ -454,13 +435,5 @@ private struct ContractAdapter: FestivalAdapter {
     func loadCachedProgram() async throws -> FestivalData? { nil }
     func loadBundledProgram() async throws -> FestivalData? { value }
     func refresh() async throws -> FestivalData { value }
-    func deleteCache() async throws { }
-}
-
-private struct ContractNewsProvider: FestivalNewsProviding {
-    let value: FestivalNewsSnapshot
-    func loadCachedNews() async throws -> FestivalNewsSnapshot? { nil }
-    func loadBundledNews() async throws -> FestivalNewsSnapshot? { nil }
-    func refreshNews() async throws -> FestivalNewsSnapshot { value }
     func deleteCache() async throws { }
 }

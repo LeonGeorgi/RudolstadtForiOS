@@ -138,9 +138,7 @@ class PresentationTests {
         vm.mutate(ProfileMutation.SetArtistRating(7, rating = 3), true, 100.0, "rating")
         vm.mutate(ProfileMutation.SetArtistRating(8, rating = -1), true, 100.0, "negative")
         assertEquals(setOf(7L), vm.current.positiveArtistIDs)
-        assertFalse(
-            vm.mutate(ProfileMutation.SetArtistRating(7, rating = 0), false, 101.0, "bad")
-        )
+        assertFalse(vm.mutate(ProfileMutation.SetArtistRating(7, rating = 0), false, 101.0, "bad"))
         assertEquals(3, vm.rating(7))
         assertFalse(
             profile(true).mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "readonly")
@@ -182,29 +180,8 @@ class PresentationTests {
     }
 
     @Test
-    fun articleReadStateSupportsTextIDsAndIsIsolatedByFestival() {
-        val history = NewsHistoryViewModel()
-        history.restoreFestivalHistory("festival/a", setOf("existing"))
-        history.restoreFestivalHistory("festival/a", emptySet())
-        assertTrue(history.isArticleRead("existing", "festival/a", false))
-        assertEquals(
-            NewsReadEffect.STORE_FESTIVAL,
-            history.markArticleRead("opening", "festival/a", false),
-        )
-        assertFalse(history.isArticleRead("opening", "festival/b", false))
-        assertEquals(NewsReadEffect.NONE, history.markArticleRead("opening", "festival/a", false))
-        assertEquals(NewsReadEffect.STORE_LEGACY, history.markArticleRead("42", "current", true))
-        assertEquals(listOf(42L), history.current.read)
-        assertFalse(history.isArticleRead("42", "festival/a", false))
-        assertEquals(
-            NewsReadEffect.STORE_FESTIVAL,
-            history.markArticleRead("text-id", "current", true),
-        )
-    }
-
-    @Test
     fun newsRefreshDeduplicationThrottleAndDeletionAreShared() {
-        val vm = NewsServiceViewModel()
+        val vm = NewsViewModel()
         assertEquals(NewsRefreshAction.FETCH, vm.begin(true, 100.0, false))
         assertEquals(NewsRefreshAction.REUSE, vm.begin(false, 101.0, false))
         assertTrue(vm.foregroundRequested)
@@ -217,18 +194,5 @@ class PresentationTests {
         assertFalse(vm.beginDelete())
         vm.endDelete(true)
         assertEquals(NewsRefreshAction.FETCH, vm.begin(false, 201.0, false))
-    }
-
-    @Test
-    fun newsRejectsWrongFestivalAndRetainsAnExistingSnapshotAfterFailure() {
-        val vm = NewsViewModel("festival", "2026")
-        val snapshot = NewsSnapshot("festival", "2026", emptyList(), 1)
-        assertFails { vm.apply(snapshot.copy(festivalID = "other"), emptyList(), "cache", null) }
-        vm.apply(snapshot, listOf(message(1)), "cache", null)
-        val request = vm.beginRefresh()
-        assertEquals(NewsEffect.NONE, vm.refreshFailed(request.generation).effect)
-        assertSame(snapshot, vm.current.snapshot)
-        assertEquals("news.refresh.failed", vm.current.notice)
-        assertEquals("item", vm.notificationDestination(1, false))
     }
 }

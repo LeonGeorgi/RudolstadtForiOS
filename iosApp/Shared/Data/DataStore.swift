@@ -51,7 +51,6 @@ final class DataStore: ObservableObject {
     nonisolated static let year = FestivalConfiguration.year
     var onWatchSnapshotInputsChange: (() -> Void)?
     private var pendingRecommendationRefreshTask: Task<Void, Never>?
-    private var initialNewsTask: Task<Void, Never>?
     private var newsRefreshTask: Task<Void, Never>?
     private var downloadTask: Task<FestivalData, Error>?
 
@@ -76,7 +75,7 @@ final class DataStore: ObservableObject {
     init(festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
         newsService: NewsService? = nil, recommendationService: RecommendationProviding? = nil,
         edition: FestivalEdition = .current, festivalAdapter: (any FestivalAdapter)? = nil,
-         bundledNewsLoader: (any BundledNewsLoading)? = nil, loadInitialData: Bool = true) {
+         loadInitialData: Bool = true) {
         let settings = userSettings ?? UserSettings()
         let resolvedAdapter: any FestivalAdapter
         if let festivalAdapter { resolvedAdapter = festivalAdapter }
@@ -93,11 +92,7 @@ final class DataStore: ObservableObject {
         precondition(declared.savedEvents != .readOnly || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
-        if let newsService {
-            self.newsStore = NewsStore(service: newsService, bundledNewsLoader: bundledNewsLoader ?? Self.makeDefaultDataLoader())
-        } else {
-            self.newsStore = NewsStore(feature: resolvedAdapter.services.news, identity: resolvedAdapter.metadata.identity)
-        }
+        self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
         self.recommendationService = recommendationService ?? RecommendationService(calendar: resolvedAdapter.metadata.calendar)
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
@@ -113,8 +108,6 @@ final class DataStore: ObservableObject {
                         "Cannot restore initial program cache: \(error.localizedDescription)")
                 }
                 newsStore.loadCachedNewsIfAvailable()
-                let news = newsStore
-                initialNewsTask = Task { await news.loadCachedSnapshot() }
             }
         }
     }
@@ -128,7 +121,6 @@ final class DataStore: ObservableObject {
 
     deinit {
         pendingRecommendationRefreshTask?.cancel()
-        initialNewsTask?.cancel()
         newsRefreshTask?.cancel()
         downloadTask?.cancel()
     }

@@ -42,10 +42,6 @@ private struct ConvertedFestivalCache: Codable {
     let programJSON: Data
 }
 
-protocol BundledNewsLoading: Sendable {
-    func loadBundledNewsBackup() -> FileLoadingResult<[NewsItem]>
-}
-
 final class DataLoader: @unchecked Sendable {
     private static let convertedCacheName = "program-v2.plist"
     // Conversion changes, including local development builds, invalidate derived data.
@@ -296,4 +292,4 @@ final class DataLoader: @unchecked Sendable {
     }
 }
 
-extension DataLoader: FestivalDataCaching, BundledNewsLoading {}
+extension DataLoader: FestivalDataCaching {}

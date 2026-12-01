@@ -384,7 +384,7 @@ enum FestivalDestination: Hashable, Codable, Sendable {
     case event(Event.ID)
     case place(FestivalPlaceID)
     case information(FestivalInformationPage.ID)
-    case news(FestivalNewsItem.ID)
+    case news(String)
 }
 
 struct FestivalRoute: Hashable, Codable, Sendable {
@@ -397,19 +397,12 @@ protocol FestivalPublicLinksProviding: Sendable {
     func destination(for url: URL) -> FestivalDestination?
 }
 
-protocol FestivalNewsProviding: Sendable {
-    func loadCachedNews() async throws -> FestivalNewsSnapshot?
-    func loadBundledNews() async throws -> FestivalNewsSnapshot?
-    func refreshNews() async throws -> FestivalNewsSnapshot
-    func deleteCache() async throws
-}
-
 struct FestivalServices: Sendable {
-    let news: FeatureAvailability<any FestivalNewsProviding>
+    let news: NewsService?
     let publicLinks: FeatureAvailability<any FestivalPublicLinksProviding>
 
     init(
-        news: FeatureAvailability<any FestivalNewsProviding> = .unsupported,
+        news: NewsService? = nil,
         publicLinks: FeatureAvailability<any FestivalPublicLinksProviding> = .unsupported
     ) {
         self.news = news
@@ -605,97 +598,4 @@ extension ProgramAdmission: @unchecked @retroactive Sendable {
         self.init(categoryIDs: categoryIDs, notes: note?.core)
     }
     var note: LocalizedText? { notes.map(LocalizedText.init(core:)) }
-}
-
-typealias FestivalNewsItem = NewsArticle
-typealias FestivalNewsSnapshot = NewsSnapshot
-extension NewsArticle: @retroactive Identifiable, @unchecked @retroactive Sendable {
-    public var id: String { articleID }
-    var title: LocalizedText { LocalizedText(core: titles) }
-    var summary: LocalizedText? { summaries.map(LocalizedText.init(core:)) }
-    var imageURL: URL? { image.flatMap(URL.init(string:)) }
-    var updatedAt: Date? { updatedTimestamp?.date }
-    var sourceURL: URL? { sourceURLString.flatMap(URL.init(string:)) }
-    var links: [FestivalLink] { articleLinks.compactMap(\.native) }
-    var relatedDestinations: [FestivalDestination] { destinations.compactMap(\.native) }
-    convenience init(
-        id: String, title: LocalizedText, summary: LocalizedText?, body: FestivalContent,
-        imageURL: URL?, publishedAt: Date?, updatedAt: Date?, sourceURL: URL?,
-        links: [FestivalLink],
-        relatedDestinations: [FestivalDestination]
-    ) {
-        self.init(
-            articleID: id, titles: title.core, summaries: summary?.core, body: body,
-            publishedAt: publishedAt.map { KotlinDouble(value: $0.timeIntervalSince1970) },
-            image: imageURL?.absoluteString,
-            updatedTimestamp: updatedAt.map { KotlinDouble(value: $0.timeIntervalSince1970) },
-            sourceURLString: sourceURL?.absoluteString,
-            articleLinks: links.map(\.core), destinations: relatedDestinations.map(\.core))
-    }
-}
-extension NewsSnapshot: @unchecked @retroactive Sendable {
-    var identity: FestivalIdentity {
-        FestivalIdentity(festivalID: festivalID, editionID: editionID)
-    }
-    var items: [FestivalNewsItem] { articles }
-    var provenance: FestivalDataProvenance {
-        FestivalDataProvenance(
-            source: snapshotSource.flatMap(FestivalDataSource.init(core:)) ?? .cache,
-            dataUpdatedAt: dataUpdatedAt?.date, refreshCheckedAt: refreshCheckedAt?.date)
-    }
-    var notice: LocalizedText? {
-        if let noticeTexts { return LocalizedText(core: noticeTexts) }
-        guard let noticeKey else { return nil }
-        return LocalizedText(
-            values: Dictionary(
-                uniqueKeysWithValues: ["de", "en"].map {
-                    (
-                        LanguageTag($0),
-                        String(
-                            localized: String.LocalizationValue(noticeKey),
-                            locale: Locale(identifier: $0))
-                    )
-                }))
-    }
-    convenience init(
-        identity: FestivalIdentity, items: [FestivalNewsItem], provenance: FestivalDataProvenance
-    ) {
-        self.init(
-            festivalID: identity.festivalID, editionID: identity.editionID, articles: items,
-            contextID: 0,
-            snapshotSource: provenance.source.core,
-            dataUpdatedAt: provenance.dataUpdatedAt.map {
-                KotlinDouble(value: $0.timeIntervalSince1970)
-            },
-            refreshCheckedAt: provenance.refreshCheckedAt.map {
-                KotlinDouble(value: $0.timeIntervalSince1970)
-            }, noticeTexts: nil, noticeKey: nil)
-    }
-}
-extension FestivalDestination {
-    var core: ContentDestination {
-        let kind: String; let id: String?
-        switch self {
-        case .overview: kind = "overview"; id = nil
-        case .artist(let value, _): kind = "artist"; id = String(value)
-        case .event(let value): kind = "event"; id = String(value)
-        case .place(let value): kind = "place"; id = value.coreID
-        case .information(let value): kind = "information"; id = value
-        case .news(let value): kind = "news"; id = value
-        }
-        return ContentDestination(kind: kind, id: id)
-    }
-}
-extension ContentDestination {
-    var native: FestivalDestination? {
-        switch kind {
-        case "overview": return .overview
-        case "artist": return id.flatMap(Int.init).map { .artist($0) }
-        case "event": return id.flatMap(Int.init).map(FestivalDestination.event)
-        case "place": return id.map { .place(FestivalPlaceID(coreID: $0)) }
-        case "information": return id.map(FestivalDestination.information)
-        case "news": return id.map(FestivalDestination.news)
-        default: return nil
-        }
-    }
 }

@@ -74,6 +74,3 @@ fun FestivalDefinition.programMetadata(): ProgramMetadata {
         UserDataPolicy(access, access, notes),
     )
 }
-
-/** Content references are independent of native navigation. */
-data class ContentDestination(val kind: String, val id: String?)

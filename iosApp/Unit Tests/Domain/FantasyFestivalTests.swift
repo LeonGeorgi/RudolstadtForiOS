@@ -82,7 +82,7 @@ struct FantasyFestivalTests {
         #expect(program.artists.contains { ($0.descriptionGerman?.count ?? 0) > 3000 })
         #expect(program.artists.contains { ($0.descriptionEnglish?.count ?? 0) > 3000 })
         #expect(program.artists.contains { $0.name == "Michael Jackson" })
-        #expect(!adapter.services.news.isSupported)
+        #expect(adapter.services.news == nil)
         #expect(!adapter.services.publicLinks.isSupported)
     }
 

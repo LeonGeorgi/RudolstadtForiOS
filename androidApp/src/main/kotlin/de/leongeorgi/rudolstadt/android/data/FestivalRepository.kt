@@ -63,38 +63,26 @@ internal class FestivalRepository(private val context: Context) {
             content to now
         }
 
-    suspend fun bundledNews(): NewsSnapshot =
+    suspend fun bundledNews(): List<NewsMessage> =
         withContext(Dispatchers.IO) {
-            snapshot(
-                NewsWire.decode(resourceText("FestivalBackup/2026_news.json")),
-                "bundledBackup",
-            )
+            NewsWire.decodeMessages(resourceText("FestivalBackup/2026_news.json"))
         }
 
-    suspend fun cachedNews(): Pair<NewsSnapshot, Double>? =
+    suspend fun cachedNews(): Pair<List<NewsMessage>, Double>? =
         withContext(Dispatchers.IO) {
             read("news-2026")?.let {
-                snapshot(NewsWire.decode(it.content), "cache") to it.timestamp
+                NewsWire.decodeMessages(it.content) to it.timestamp
             }
         }
 
-    suspend fun refreshNews(): Pair<NewsSnapshot, Double> =
+    suspend fun refreshNews(): Pair<List<NewsMessage>, Double> =
         withContext(Dispatchers.IO) {
             val records = remote.news(API)
             val now = System.currentTimeMillis() / 1000.0
-            val snapshot = snapshot(records, "remote")
+            val items = records.map { it.message() }
             write("news-2026", CachedDocument(now, NewsWire.encode(records)))
-            snapshot to now
+            items to now
         }
-
-    private fun snapshot(records: List<NewsRecord>, source: String) =
-        NewsSnapshots.fromMessages(
-            records.map { it.message() },
-            "rudolstadt",
-            "2026",
-            source,
-            null,
-        )
 
     private fun file(name: String) = AtomicFile(File(context.cacheDir, "$name.json"))
 
