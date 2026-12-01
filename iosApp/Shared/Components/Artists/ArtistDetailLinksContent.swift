@@ -6,90 +6,6 @@ enum ArtistDetailLinkLayout {
     static let spacing: CGFloat = 8
 }
 
-struct ArtistDetailLinksContent<Music: View, Links: View>: View {
-    let hasLinks: Bool
-    let hasMusicButtons: Bool
-    let showsAttribution: Bool
-    let attribution: Text
-    let topPadding: CGFloat
-    @ViewBuilder let music: () -> Music
-    @ViewBuilder let links: () -> Links
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var linkButtonGrid: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(
-                    .adaptive(
-                        minimum: ArtistDetailLinkLayout.buttonSize,
-                        maximum: ArtistDetailLinkLayout.buttonSize
-                    ),
-                    spacing: ArtistDetailLinkLayout.spacing
-                )
-            ],
-            alignment: .leading,
-            spacing: ArtistDetailLinkLayout.spacing
-        ) {
-            links()
-        }
-    }
-
-    @ViewBuilder
-    private var artistActionsView: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) {
-                if hasMusicButtons {
-                    music()
-                }
-                linkButtonGrid
-            }
-        } else if #available(iOS 16.0, macOS 13.0, *) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: ArtistDetailLinkLayout.spacing) {
-                    if hasMusicButtons {
-                        music()
-                    }
-                    links()
-                }
-
-                VStack(
-                    alignment: .leading,
-                    spacing: ArtistDetailLinkLayout.spacing
-                ) {
-                    if hasMusicButtons {
-                        music()
-                    }
-                    linkButtonGrid
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) {
-                if hasMusicButtons { music() }
-                linkButtonGrid
-            }
-        }
-    }
-
-    var body: some View {
-        Group {
-            if hasLinks {
-                VStack(alignment: .leading, spacing: 5) {
-                    artistActionsView
-
-                    if showsAttribution {
-                        attribution
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 2)
-                .padding(.top, topPadding)
-            }
-        }
-    }
-}
-
 struct ArtistDetailLinkIcon: View {
     let icon: Image
     let scale: CGFloat
@@ -170,15 +86,49 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
     @ViewBuilder let preview: () -> Preview
     let onOpenLink: (String) -> Void
 
-    var body: some View {
-        ArtistDetailLinksContent(hasLinks: hasLinks, hasMusicButtons: showsPreview || appleMusic != nil,
-            showsAttribution: showsPreview, attribution: attribution, topPadding: topPadding) {
-            HStack(spacing: ArtistDetailLinkLayout.spacing) {
-                if showsPreview { preview().fixedSize(horizontal: true, vertical: false) }
-                if let appleMusic { button(appleMusic) }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var hasMusicButtons: Bool { showsPreview || appleMusic != nil }
+
+    private var musicButtons: some View {
+        HStack(spacing: ArtistDetailLinkLayout.spacing) {
+            if showsPreview { preview().fixedSize(horizontal: true, vertical: false) }
+            if let appleMusic { button(appleMusic) }
+        }
+    }
+
+    private var linkButtons: some View { ForEach(links) { button($0) } }
+
+    private var stackedButtons: some View {
+        VStack(alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) {
+            if hasMusicButtons { musicButtons }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: ArtistDetailLinkLayout.buttonSize,
+                maximum: ArtistDetailLinkLayout.buttonSize), spacing: ArtistDetailLinkLayout.spacing)],
+                alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) { linkButtons }
+        }
+    }
+
+    @ViewBuilder private var actionButtons: some View {
+        if dynamicTypeSize.isAccessibilitySize { stackedButtons }
+        else if #available(iOS 16.0, macOS 13.0, *) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: ArtistDetailLinkLayout.spacing) {
+                    if hasMusicButtons { musicButtons }
+                    linkButtons
+                }
+                stackedButtons
             }
-        } links: {
-            ForEach(links) { button($0) }
+        } else { stackedButtons }
+    }
+
+    var body: some View {
+        if hasLinks {
+            VStack(alignment: .leading, spacing: 5) {
+                actionButtons
+                if showsPreview { attribution.font(.caption2).foregroundStyle(.tertiary) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+            .padding(.top, topPadding)
         }
     }
 

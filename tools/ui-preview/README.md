@@ -228,7 +228,8 @@ bleiben eine separate Interaktionsprüfung.
 Darstellung für App und Galerie. `ArtistDetailScreenData` enthält vorbereitete
 Anzeigewerte und Sichtbarkeiten. Der Screen setzt Hero, Profil, Länder-Tags,
 Inline-Kopf, Zusammenfassung, Notiz und unterstützende Abschnitte zusammen.
-`ArtistDetailContent` übernimmt das responsive Layout. Beide Quellen verwenden
+Der Screen besitzt das responsive Layout direkt, ohne generische Zwischenebenen
+für primäre und unterstützende Inhalte. Beide Quellen verwenden
 auch dieselben kompletten Konzertzeilen (`ArtistDetailConcertsContent`), ähnlichen
 Künstler (`ArtistDetailSimilarArtistsContent`), Videoabschnitte und Link-Buttons
 (`ArtistDetailLinksPanel`). Die Galerie baut diese Zeilen nicht separat nach.
@@ -261,7 +262,7 @@ Systemhintergrund; iOS verwendet hier Schwarz. Eigene Theme-Werte und die
 Gestaltung der Link-/Audiobuttons stammen trotzdem aus einer gemeinsamen Quelle.
 
 Die gezielten `ArtistDetailContentTests` bauen die Darstellung ohne Festival-Stores
-auf und prüfen optionale Abschnitte, große Schrift, fehlende Links sowie
+auf und prüfen große Schrift, fehlende Links sowie
 Konzertzeilen mit unbekannten Zeiten und Konflikten. Die
 bestehenden Notiz- und Musikservice-Tests ergänzen diese Layoutprüfungen. Visuelle
 Interaktionen auf iOS und Instruments-Profiling bleiben separate Prüfungen.

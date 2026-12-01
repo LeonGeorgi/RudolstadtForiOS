@@ -27,7 +27,7 @@ struct DataConverterTests {
         let locale = Locale(identifier: "de_DE")
         let formatter = ListFormatter()
         formatter.locale = locale
-        let columns = timeline.nativeColumns(locale: locale) { event in
+        let columns = timeline.nativeColumns(locale: locale, colorScheme: .light) { event in
             ScheduleTimelineEventPresentation(
                 event: event, duration: 60,
                 contextPreviewState: EventContextPreviewState(

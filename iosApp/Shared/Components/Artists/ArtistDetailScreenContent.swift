@@ -67,34 +67,89 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Note: View, Links:
     @ViewBuilder let similarArtists: () -> SimilarArtists
     @Environment(\.artistDetailTheme) private var theme
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var minimumInformationWidth: CGFloat = 360
+    private var sectionSpacing: CGFloat { dynamicTypeSize.isAccessibilitySize ? 24 : 20 }
+
     var body: some View {
-        ArtistDetailContent(usesEdgeToEdgeHero: usesEdgeToEdgeHero, allowsColumns: allowsColumns,
-            horizontalMargin: horizontalMargin, backgroundColor: theme.pageBackground,
-            isTitleVisible: isTitleVisible, scrollRequestID: scrollRequestID, scrollTargetID: scrollTargetID,
-            onProfileAppear: { onTitleVisibilityChange(true) }) {
-            ArtistDetailHero(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange) {
-                artwork(.edgeToEdgeParallax)
-            } tags: { tags(.overImage) } rating: { rating(false) }
-        } profile: {
-            ArtistDetailProfileContent(title: data.title) { artwork(.column) }
-                tags: { tags(.inline) } rating: { rating(true) }
-                .accessibilityIdentifier(data.profileAccessibilityIdentifier)
-        } primary: { layout in
-            ArtistDetailPrimaryContent(layout: layout, hasEvents: data.hasEvents, hasVideo: data.hasVideo) {
-                ArtistDetailInlineHeader(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange) {
-                    artwork(.inset)
-                } tags: { tags(.inline) } rating: { rating(false) }
-            } intro: {
-                ArtistDetailIntroContent(summary: data.summary, topPadding: layout.introTopPadding) { note }
-                    .disabled(!data.isMetadataAvailable)
-            } links: { links(layout.sectionSpacing) }
-                events: { events(layout.horizontalMargin) }
-                video: { video() }
-        } supporting: { spacing in
-            ArtistDetailSupportingContent(description: data.description, hasSimilarArtists: data.hasSimilarArtists,
-                sectionSpacing: spacing, similarArtists: similarArtists)
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            if #available(iOS 16.0, macOS 13.0, *), allowsColumns,
+                !dynamicTypeSize.isAccessibilitySize,
+                width >= 220 + minimumInformationWidth + 3 * horizontalMargin {
+                ViewThatFits(in: .vertical) {
+                    HStack(alignment: .top, spacing: 0) {
+                        ArtistDetailProfileContent(title: data.title) { artwork(.column) }
+                            tags: { tags(.inline) } rating: { rating(true) }
+                            .accessibilityIdentifier(data.profileAccessibilityIdentifier)
+                            .frame(width: min(320, max(220, width / 3)))
+                            .padding(.leading, horizontalMargin)
+                            .padding(.vertical, 12)
+                            .onAppear { onTitleVisibilityChange(true) }
+                        detailScrollView(showsProfile: false).frame(idealHeight: 0)
+                    }
+                    detailScrollView(showsProfile: true)
+                }
+            } else {
+                detailScrollView(showsProfile: true)
+            }
         }
         .background(theme.pageBackground)
+    }
+
+    private func column<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content().frame(maxWidth: 720, alignment: .leading)
+            .padding(.horizontal, horizontalMargin)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(theme.pageBackground)
+    }
+
+    private func detailScrollView(showsProfile: Bool) -> some View {
+        let showsHero = usesEdgeToEdgeHero && showsProfile && !dynamicTypeSize.isAccessibilitySize
+        let showsInlineIdentity = showsProfile && !showsHero
+        return ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if showsHero {
+                        ArtistDetailHero(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange) {
+                            artwork(.edgeToEdgeParallax)
+                        } tags: { tags(.overImage) } rating: { rating(false) }
+                    }
+                    column {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            if showsInlineIdentity {
+                                ArtistDetailInlineHeader(title: data.title,
+                                    onTitleVisibilityChange: onTitleVisibilityChange) { artwork(.inset) }
+                                    tags: { tags(.inline) } rating: { rating(false) }
+                            }
+                            ArtistDetailIntroContent(summary: data.summary,
+                                topPadding: showsInlineIdentity ? sectionSpacing : 12) { note }
+                                .disabled(!data.isMetadataAvailable)
+                            links(sectionSpacing)
+                            if data.hasEvents { events(horizontalMargin).padding(.top, sectionSpacing) }
+                            if data.hasVideo { video().padding(.top, sectionSpacing) }
+                        }
+                        .padding(.top, showsInlineIdentity ? 8 : 0)
+                    }
+                    column {
+                        VStack(spacing: 0) {
+                            ArtistDescriptionBlock(description: data.description)
+                                .padding(.top, dynamicTypeSize.isAccessibilitySize ? 28 : 24)
+                            if data.hasSimilarArtists { similarArtists().padding(.top, sectionSpacing) }
+                        }
+                        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 24 : 20)
+                    }
+                }
+            }
+            .task(id: scrollRequestID) {
+                guard let scrollTargetID else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                reader.scrollTo(scrollTargetID, anchor: .center)
+            }
+        }
+        .ignoresSafeArea(.container, edges: showsHero ? .top : [])
+        .modifier(DetailTopScrollEdgeEffect(isHidden: showsHero && isTitleVisible))
     }
 
     private func tags(_ appearance: DetailTag.Appearance) -> some View {

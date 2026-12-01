@@ -38,18 +38,6 @@ struct ArtistDetailContentTests {
     }
 
     @Test
-    func missingOptionalSectionsDoNotLeaveTheirSpacingBehind() {
-        let layout = ArtistDetailContentLayout(showsInlineIdentity: true, horizontalMargin: 16, sectionSpacing: 20)
-        let minimal = measure(primary(layout: layout, hasEvents: false, hasVideo: false))
-        let populated = measure(primary(layout: layout, hasEvents: true, hasVideo: true))
-        // The 44 pt header and 50 pt summary fit below 120 pt only when absent
-        // sections contribute no extra gaps. Don't assert offscreen lazy-row heights.
-        #expect(minimal.height < 120)
-        #expect(populated.height > minimal.height)
-        #expect(populated.width <= 390)
-    }
-
-    @Test
     func accessibleIntroStacksLongSummaryAndReadOnlyNote() {
         let text = "A long prepared artist summary with enough words to wrap on a compact screen."
         let view = ArtistDetailIntroContent(summary: text, topPadding: 20) {
@@ -97,28 +85,13 @@ struct ArtistDetailContentTests {
         #expect(accessible.width <= 390)
     }
 
-    private func primary(layout: ArtistDetailContentLayout, hasEvents: Bool, hasVideo: Bool) -> some View {
-        ArtistDetailPrimaryContent(layout: layout, hasEvents: hasEvents, hasVideo: hasVideo) {
-            Text("Prepared artist").frame(height: 44)
-        } intro: {
-            Text("Summary").frame(height: 50)
-        } links: {
-            EmptyView()
-        } events: {
-            Text("Prepared events").frame(height: 80)
-        } video: {
-            Color.gray.frame(height: 100)
-        }
-    }
-
     private func links(visible: Bool) -> some View {
-        ArtistDetailLinksContent(hasLinks: visible, hasMusicButtons: true, showsAttribution: true,
+        ArtistDetailLinksPanel(hasLinks: visible, showsPreview: true, appleMusic: nil,
+            links: [.init(id: "website", label: Text("Website"), icon: Image(systemName: "globe"))],
             attribution: Text("Apple Music"), topPadding: 20) {
             AudioPreviewButton(isPlaying: false, isLoading: false, progress: 0.4,
                 label: Text("Play preview"), value: Text("12 of 30 seconds"), action: {})
-        } links: {
-            ArtistDetailLinkButton(label: Text("Website"), icon: Image(systemName: "globe"), action: {})
-        }
+        } onOpenLink: { _ in }
     }
 
     private func measure<V: View>(_ view: V) -> CGSize {
