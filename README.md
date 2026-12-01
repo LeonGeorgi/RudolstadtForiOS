@@ -139,14 +139,12 @@ Ressourcenpfade und den bestehenden synchronen Datei- und PropertyList-Cache mit
 atomarem Ersatz. Ein gemeinsamer Abbruch-Token reicht Swift-Task-Abbruch bis zur
 Kotlin-Anfrage weiter. Der Cache-Startpfad startet weder Ktor noch Coroutines.
 
-`presentation` hält Festival-, Empfehlungs-, Profil-, Sync-, Freundes- und
-Nachrichtenzustand, Lesehistorie, Künstler- und Zeitplanfilter sowie Festivalauswahl
-in gemeinsamen ViewModels mit `StateFlow`. SwiftUI liest die gemeinsamen Snapshots direkt.
-`KotlinStateStore` meldet Änderungen an SwiftUI und liefert den aktuellen Kotlin-
-State; separate Swift-State-Kopien entfallen. Freundesprofile sind ebenfalls
-unveränderliche Kotlin-Objekte. Lokale Darstellungszustände, Navigation,
-Systemberechtigungen und Apple-Dienste bleiben nativ. Die Anbindung benötigt
-keinen zusätzlichen Start-Task; Abonnements und native Tasks enden mit ihrem Besitzer.
+`presentation` hält gemeinsame Empfehlungs-, Profil-, Sync-, Freundes- und
+Nachrichtenzustände sowie Suche und Lesehistorie in `StateFlow`.
+`KotlinStateStore` verbindet diese Zustände mit SwiftUI. Programmzustand,
+Start-/Vordergrund-Tasks, lokale Anzeigepräferenzen, Navigation und Apple-Dienste
+bleiben nativ. `DataStore` hält das kanonische Programm direkt; eine zusätzliche
+Kotlin-Zustandskopie und Kontext-ID-Tabelle entfallen.
 Details: [Architekturentscheidung](docs/adr/0001-kmp-boundaries.md).
 
 Die Zeitplan-Timeline zeigt jeweils einen Festivaltag in einer nativen SwiftUI-

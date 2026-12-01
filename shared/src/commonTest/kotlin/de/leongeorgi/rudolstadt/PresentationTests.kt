@@ -8,105 +8,7 @@ import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
 
 class PresentationTests {
-    private val program =
-        FestivalProgram(emptyList(), emptyList(), emptyList(), emptyList(), 0, 2026)
-
-    private fun snapshot(id: Long = 1, source: String = "cache") =
-        FestivalSnapshot(program, emptyList(), id, source, 100.0, null, "available")
-
     private val failure = AppFailure("apiNotResponding", "connection")
-
-    @Test
-    fun cachedProgramAndObservationAreSynchronousWithoutCollectionOrModelCopies() {
-        val vm = FestivalViewModel(true)
-        var observed: FestivalState? = null
-        val subscription = vm.observe { observed = it }
-        vm.restoreInitial(snapshot(), 100.0)
-        assertEquals(LoadPhase.READY, vm.state.value.phase)
-        assertSame(program, vm.state.value.snapshot!!.program)
-        assertSame(vm.current, observed)
-        assertFalse(vm.launchPlan(101.0, false).effects.contains(AppEffect.LOAD_PROGRAM))
-        val previous = observed
-        subscription.cancel()
-        vm.clear("noConnection")
-        assertSame(previous, observed)
-        assertEquals(LoadPhase.FAILED, vm.state.value.phase)
-    }
-
-    @Test
-    fun staleCacheStaysVisibleDuringRefreshAndFailure() {
-        val vm = FestivalViewModel(true)
-        val request = vm.beginLoad()
-        assertEquals(
-            FestivalEffect.REFRESH,
-            vm.cacheReceived(request.generation, snapshot(source = "staleCache"), false).effect,
-        )
-        assertEquals(LoadPhase.READY, vm.current.phase)
-        assertEquals(
-            FestivalEffect.NONE,
-            vm.remoteFailed(request.generation, failure, 200.0).effect,
-        )
-        assertSame(program, vm.current.snapshot!!.program)
-        assertEquals("staleCache", vm.current.fallback!!.source)
-        assertEquals(200.0, vm.current.snapshot!!.checkedAt)
-        assertEquals(100.0, vm.current.lastDownload)
-        vm.cacheDeleted()
-        assertNull(vm.current.lastDownload)
-        assertSame(program, vm.current.snapshot!!.program)
-    }
-
-    @Test
-    fun onlyLatestGenerationMayReplaceTheProgramOrItsFailure() {
-        val vm = FestivalViewModel(true)
-        val first = vm.beginLoad()
-        val second = vm.beginLoad()
-        vm.cacheReceived(second.generation, snapshot(2), false)
-        vm.remoteReceived(first.generation, snapshot(1))
-        vm.remoteFailed(first.generation, failure, 300.0)
-        assertEquals(2, vm.current.snapshot!!.contextID)
-        assertNull(vm.current.fallback)
-    }
-
-    @Test
-    fun bundleFallbackAndFailureOwnershipAreShared() {
-        val vm = FestivalViewModel(true)
-        val request = vm.beginLoad()
-        vm.cacheReceived(request.generation, null, true)
-        assertEquals(
-            FestivalEffect.READ_BUNDLE,
-            vm.remoteFailed(request.generation, failure, 200.0).effect,
-        )
-        vm.bundleReceived(request.generation, snapshot(source = "bundledBackup"))
-        assertEquals("connection", vm.current.fallback!!.failure.owner)
-        val missing = FestivalViewModel(false)
-        val read = missing.beginLoad()
-        assertEquals(
-            FestivalEffect.READ_BUNDLE,
-            missing.cacheReceived(read.generation, null, false).effect,
-        )
-        missing.bundleReceived(read.generation, null)
-        assertEquals("couldNotLoadFromFile", missing.current.failure)
-    }
-
-    @Test
-    fun launchAndForegroundPlansPreserveTheFastCachePathAndThrottle() {
-        val vm = FestivalViewModel(true)
-        vm.restoreInitial(snapshot(), 100.0)
-        val launch = vm.launchPlan(101.0, false)
-        assertEquals(
-            listOf(AppEffect.REFRESH_RECOMMENDATIONS, AppEffect.DEFER_NEWS),
-            launch.effects,
-        )
-        vm.completePlan(launch, 101.0)
-        val active = vm.activePlan(102.0, false)
-        assertEquals(
-            listOf(AppEffect.REFRESH_NEWS, AppEffect.REFRESH_RECOMMENDATIONS),
-            active.effects,
-        )
-        assertFalse(vm.activePlan(102.0, false).accepted)
-        vm.completePlan(active, 102.0)
-        assertEquals(AppEffect.LOAD_PROGRAM, vm.activePlan(123.0, false).effects.first())
-    }
 
     @Test
     fun staleRecommendationCannotPublishDuringTheNextInputsDebounce() {
@@ -197,23 +99,6 @@ class PresentationTests {
         assertFalse(vm.current.hasActiveFilters)
         assertEquals("Folk", vm.current.search)
         assertTrue(vm.current.favoritesOnly)
-    }
-
-    @Test
-    fun festivalSelectionPreservesLegacyPrecedenceAndRejectsRemovedEditions() {
-        val current = FestivalIdentity("rudolstadt", "2026")
-        val archive = FestivalIdentity("rudolstadt", "2025")
-        val registered = setOf(current, archive)
-        val removedLegacy =
-            FestivalSelectionViewModel(registered, current, null, null, archive, true)
-        assertEquals(current, removedLegacy.current.identity)
-        val legacyYear = FestivalSelectionViewModel(registered, current, null, null, archive, false)
-        assertEquals(archive, legacyYear.current.identity)
-        val preferred =
-            FestivalSelectionViewModel(registered, current, archive, current, null, true)
-        assertEquals(archive, preferred.current.identity)
-        preferred.select(FestivalIdentity("unknown", "2027"))
-        assertEquals(current, preferred.current.identity)
     }
 
     @Test

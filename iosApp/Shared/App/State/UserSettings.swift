@@ -92,30 +92,20 @@ final class UserPreferencesStore: ObservableObject {
     @UserDefault(key: "festival/selectedIdentity/v2", defaultValue: Data())
     private var selectedFestivalIdentity: Data
 
-    private var selectionObservation: StateSubscription?
-    private lazy var selection: FestivalSelectionViewModel = {
+    private lazy var selectedEdition: FestivalEdition = {
         let stored = try? JSONDecoder().decode(FestivalIdentity.self, from: selectedFestivalIdentity)
-        let legacy =
-            selectedFestivalEditionID.isEmpty ? nil : FestivalEdition(id: selectedFestivalEditionID)?.identity
-        let year =
-            userDefaults.object(forKey: "festival/selectedYear/v1") == nil
-            ? nil : FestivalEdition(year: selectedFestivalYear)?.identity
-        let model = FestivalSelectionViewModel(
-            registered: Set(FestivalEdition.availableEditions.map { $0.identity.core }),
-            defaultIdentity: FestivalRegistry.catalog.defaultIdentity.core, preferred: stored?.core,
-            legacy: legacy?.core, legacyYear: year?.core, legacyPresent: !selectedFestivalEditionID.isEmpty)
-        selectionObservation = model.observe { [weak self] _ in self?.objectWillChange.send() }
-        return model
+        let legacy = selectedFestivalEditionID.isEmpty
+            ? (userDefaults.object(forKey: "festival/selectedYear/v1") == nil
+                ? nil : FestivalEdition(year: selectedFestivalYear)?.identity)
+            : FestivalEdition(id: selectedFestivalEditionID)?.identity
+        let registered = Set(FestivalEdition.availableEditions.map(\.identity))
+        return [stored, legacy].compactMap { $0 }.first(where: registered.contains)
+            .map(FestivalEdition.init(identity:)) ?? .current
     }()
     var festivalEdition: FestivalEdition {
-        get {
-            FestivalEdition(
-                identity: FestivalIdentity(
-                    festivalID: selection.current.identity.festivalID,
-                    editionID: selection.current.identity.editionID))
-        }
+        get { selectedEdition }
         set {
-            selection.select(identity: newValue.identity.core)
+            selectedEdition = newValue
             do {
                 selectedFestivalIdentity = try JSONEncoder().encode(newValue.identity)
                 selectedFestivalEditionID = newValue.legacySelectionID
@@ -222,26 +212,8 @@ final class UserPreferencesStore: ObservableObject {
         }
     }
 
-    // 0 - All
-    // 1 - Favorites
-    // 2 - Optimal
-    // 3 - Saved
-    private let schedulePreferences = SchedulePreferencesViewModel()
-    var scheduleFilterType: Int {
-        get {
-            let scope = FestivalEdition.current.identity.storageKey
-            schedulePreferences.restore(
-                scope: scope,
-                code: Int32(clamping: userDefaults.integer(forKey: "view/schedule/filtertype")))
-            return Int(schedulePreferences.storedCode(scope: scope))
-        }
-        set {
-            objectWillChange.send()
-            schedulePreferences.restore(
-                scope: FestivalEdition.current.identity.storageKey, code: Int32(clamping: newValue))
-            userDefaults.set(newValue, forKey: "view/schedule/filtertype")
-        }
-    }
+    @UserDefault(key: "view/schedule/filtertype", defaultValue: 0)
+    var scheduleFilterType: Int
 
     @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true)
     var aiSummaryEnabled: Bool
@@ -257,7 +229,6 @@ final class UserPreferencesStore: ObservableObject {
             initialized: userDefaults.bool(forKey: "\(DataStore.year)/newsBaselineInitialized"))
     }
 
-    deinit { selectionObservation?.cancel() }
 
     fileprivate func notifySettingsDidChange(forKey key: String) {
         guard let change = changeType(forKey: key) else {
@@ -297,10 +268,10 @@ final class UserPreferencesStore: ObservableObject {
     }
 
     func setScheduleFilterType(type: ScheduleFilter) {
-        scheduleFilterType = Int(schedulePreferences.codeForName(name: type.rawValue))
+        scheduleFilterType = type.storedCode
     }
     func getScheduleFilterType(_ type: Int) -> ScheduleFilter {
-        ScheduleFilter(rawValue: schedulePreferences.name(code: Int32(clamping: type))) ?? .all
+        ScheduleFilter(storedCode: type)
     }
 
     func onChange(of change: UserSettingsChange, perform listener: @escaping () -> Void) {
@@ -331,16 +302,12 @@ extension UserPreferencesStore {
     func scheduleFilter(for identity: FestivalIdentity) -> ScheduleFilter {
         if identity == FestivalEdition.current.identity { return getScheduleFilterType(scheduleFilterType) }
         let key = "festival/\(identity.storageKey)/schedule-filter/v1"
-        schedulePreferences.restore(
-            scope: identity.storageKey, code: Int32(clamping: userDefaults.integer(forKey: key)))
-        return getScheduleFilterType(
-            Int(schedulePreferences.storedCode(scope: identity.storageKey)))
+        return ScheduleFilter(storedCode: userDefaults.integer(forKey: key))
     }
 
     func setScheduleFilter(_ filter: ScheduleFilter, for identity: FestivalIdentity) {
         if identity == FestivalEdition.current.identity { setScheduleFilterType(type: filter); return }
-        let raw = schedulePreferences.select(scope: identity.storageKey, name: filter.rawValue)
-        userDefaults.set(Int(raw), forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
+        userDefaults.set(filter.storedCode, forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
         objectWillChange.send()
     }
 }

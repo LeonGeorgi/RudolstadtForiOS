@@ -149,6 +149,23 @@ struct ScheduleScreen: View {
 
 enum ScheduleFilter: String, Equatable {
     case saved, optimal, interesting, all
+
+    var storedCode: Int {
+        switch self {
+        case .all: return 0
+        case .interesting: return 1
+        case .optimal: return 2
+        case .saved: return 3
+        }
+    }
+    init(storedCode: Int) {
+        switch storedCode {
+        case 1: self = .interesting
+        case 2: self = .optimal
+        case 3: self = .saved
+        default: self = .all
+        }
+    }
 }
 
 #if DEBUG

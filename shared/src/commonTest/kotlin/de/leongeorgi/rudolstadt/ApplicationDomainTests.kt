@@ -134,20 +134,6 @@ class ApplicationDomainTests {
         }
     }
 
-    @Test
-    fun schedulePreferencesKeepFestivalScopesAndLegacyFallbacksSeparate() {
-        val model = SchedulePreferencesViewModel()
-        model.restore("2026", 3)
-        val initial = model.current
-        assertEquals(1, model.select("2025", "interesting"))
-        assertEquals(3, model.storedCode("2026"))
-        assertEquals(1, model.storedCode("2025"))
-        assertFalse("2025" in initial.codes)
-        model.restore("2027", 99)
-        assertEquals("all", model.name(model.storedCode("2027")))
-        assertEquals(99, model.storedCode("2027"))
-    }
-
     private val place =
         ProgramPlace("n:1", mapOf("de" to "Bühne"), latitude = 50.7, longitude = 11.3, typeCode = 1)
 

@@ -9,11 +9,12 @@ extension StringProtocol {
 
 @MainActor
 final class DataStore: ObservableObject {
-    private let viewModel: FestivalViewModel
-    private var observation: StateSubscription?
-    // Platform services and presentation projections are keyed by the shared snapshot.
-    private var nativeContexts: [Int64: FestivalData] = [:]
-    private var contextSequence: Int64 = 0
+    private let generation = RefreshGeneration()
+    private var initialCacheRestored = false
+    private var launchLoaded = false
+    private var activeRefresh = false
+    private var lastActive: Date?
+    private var cacheWasDeleted = false
     private var artistIndex: (artists: [ObjectIdentifier], localeID: String, value: ArtistOverviewIndex)?
 
     func artistOverviewIndex(for artists: [Artist], locale: Locale) -> ArtistOverviewIndex {
@@ -26,32 +27,10 @@ final class DataStore: ObservableObject {
         return index
     }
 
-    var festivalData: LoadingEntity<FestivalData> {
-        get {
-            let state = viewModel.current
-            if state.phase == .ready, let snapshot = state.snapshot,
-                var data = nativeContexts[snapshot.contextID]
-            {
-                if let source = snapshot.source.flatMap(FestivalDataSource.init(core:)) {
-                    data.provenance = FestivalDataProvenance(
-                        source: source,
-                        dataUpdatedAt: nativeDate(
-                            snapshot.updatedAt, preserving: data.provenance?.dataUpdatedAt),
-                        refreshCheckedAt: nativeDate(
-                            snapshot.checkedAt, preserving: data.provenance?.refreshCheckedAt),
-                        omittedRecordCount: data.omittedRecordCount)
-                }
-                return .success(data)
-            }
-            return state.phase == .failed
-                ? .failure(FailureReason(rawValue: state.failure ?? "") ?? .apiNotResponding) : .loading
-        }
-        set {
-            switch newValue {
-            case .success(let data): viewModel.present(snapshot: register(data))
-            case .loading: viewModel.clear(failure: nil)
-            case .failure(let reason): viewModel.clear(failure: reason.rawValue)
-            }
+    @Published var festivalData: LoadingEntity<FestivalData> = .loading {
+        didSet {
+            if case .success = festivalData { cacheWasDeleted = false }
+            onWatchSnapshotInputsChange?()
         }
     }
     var loadedFestivalData: FestivalData? {
@@ -60,24 +39,10 @@ final class DataStore: ObservableObject {
     }
     var festivalDataProvenance: FestivalDataProvenance? { loadedFestivalData?.provenance }
     var festivalDataLastDownloadDate: Date? {
-        let state = viewModel.current
-        let original = state.snapshot.flatMap { nativeContexts[$0.contextID]?.provenance?.dataUpdatedAt }
-        return nativeDate(state.lastDownload, preserving: original)
-    }
-
-    // Keep Date's sub-microsecond precision when projecting an unchanged Unix timestamp.
-    private func nativeDate(_ timestamp: KotlinDouble?, preserving original: Date?) -> Date? {
-        guard let timestamp else { return nil }
-        if let original, original.timeIntervalSince1970 == timestamp.doubleValue { return original }
-        return Date(timeIntervalSince1970: timestamp.doubleValue)
+        cacheWasDeleted ? nil : festivalDataProvenance?.dataUpdatedAt
     }
     var isUsingBundledFestivalDataBackup: Bool { festivalDataProvenance?.source == .bundledBackup }
-    var festivalDataFallbackStatus: FestivalDataFallbackStatus? {
-        guard let value = viewModel.current.fallback else { return nil }
-        return FestivalDataFallbackStatus(
-            source: value.source == "bundledBackup" ? .bundledBackup : .staleCache,
-            failure: value.failure.native, checkedAt: Date(timeIntervalSince1970: value.checkedAt))
-    }
+    @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
     let recommendationStore = RecommendationStore()
     let edition: FestivalEdition
@@ -96,7 +61,8 @@ final class DataStore: ObservableObject {
     var hasNews: Bool { newsStore.isSupported }
     var automaticPlanning: FeatureAvailability<any FestivalAutomaticPlanningProviding> { features.automaticPlanning }
     var isFestivalDataCacheStale: Bool {
-        viewModel.isCacheStale()
+        guard let source = festivalDataProvenance?.source else { return true }
+        return source == .staleCache || source == .bundledBackup
     }
     var artistLinks: [String: ArtistLinks]? {
         guard case .success(let data) = festivalData else { return nil }
@@ -141,7 +107,6 @@ final class DataStore: ObservableObject {
         let resolvedEdition = FestivalEdition(metadata: resolvedAdapter.metadata)
         self.edition = resolvedEdition
         self.adapter = resolvedAdapter
-        self.viewModel = FestivalViewModel(refreshable: resolvedAdapter.loadingStrategy == .refreshable)
         if let festivalProfileStore { self.festivalProfileStore = festivalProfileStore }
         else {
             self.festivalProfileStore = FestivalRegistry.makeProfileStore(metadata: resolvedAdapter.metadata, defaults: settings.userDefaults)
@@ -156,22 +121,14 @@ final class DataStore: ObservableObject {
             self.newsStore = NewsStore(feature: resolvedAdapter.services.news, identity: resolvedAdapter.metadata.identity)
         }
         self.recommendationService = recommendationService ?? RecommendationService(calendar: resolvedAdapter.metadata.calendar)
-        observation = viewModel.observe { [weak self] _ in
-            guard let self else { return }
-            self.objectWillChange.send()
-            if let id = self.viewModel.current.snapshot?.contextID {
-                self.nativeContexts = self.nativeContexts.filter { $0.key == id }
-            }
-            self.onWatchSnapshotInputsChange?()
-        }
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
             else {
                 do {
                     if let cached = try resolvedAdapter.loadInitialCachedProgram() {
-                        let prepared = try cached.prepared(using: metadata)
-                        viewModel.restoreInitial(
-                            snapshot: register(prepared), now: Date.now.timeIntervalSince1970)
+                        try install(cached)
+                        initialCacheRestored = true
+                        lastActive = .now
                     }
                 } catch {
                     AppLog.data.error(
@@ -192,92 +149,91 @@ final class DataStore: ObservableObject {
     }
 
     deinit {
-        observation?.cancel()
         pendingRecommendationRefreshTask?.cancel()
         initialNewsTask?.cancel()
         newsRefreshTask?.cancel()
         downloadTask?.cancel()
     }
 
-    private func register(_ data: FestivalData) -> FestivalSnapshot {
-        var data = data
-        data.detailCatalog = data.makeDetailCatalog()
-        contextSequence += 1
-        nativeContexts[contextSequence] = data
-        let planning: String
-        switch data.features.automaticPlanning {
-        case .unsupported: planning = data.metadata == nil ? "available" : "unsupported"
-        case .unavailable: planning = "unavailable"
-        case .available: planning = "available"
-        }
-        return FestivalSnapshot(
-            program: data.coreProgram, days: data.days.map(\.core), contextID: contextSequence,
-            source: data.provenance?.source.core,
-            updatedAt: data.provenance?.dataUpdatedAt.map { KotlinDouble(value: $0.timeIntervalSince1970) },
-            checkedAt: data.provenance?.refreshCheckedAt.map {
-                KotlinDouble(value: $0.timeIntervalSince1970)
-            }, planning: planning)
-    }
-
-    // Executes platform effects; ordering, fallback and stale-result decisions belong to Kotlin.
     func loadOrRefreshFestivalData() async {
         downloadTask?.cancel()
-        var request = viewModel.beginLoad()
-        while request.effect != .none {
-            let token = request.generation
-            guard !Task.isCancelled, viewModel.isCurrent(token: token) else { return }
-            do {
-                let data: FestivalData?
-                switch request.effect {
-                case .readCache: data = try await adapter.loadCachedProgram()
-                case .readBundle: data = try await adapter.loadBundledProgram()
-                case .refresh:
-                    let adapter = self.adapter
-                    let task = Task { try await adapter.refresh() }
-                    downloadTask = task
-                    defer { if viewModel.isCurrent(token: token) { downloadTask = nil } }
-                    data = try await withTaskCancellationHandler {
-                        try await task.value
-                    } onCancel: {
-                        task.cancel()
-                    }
-                default: return
+        let token = generation.begin()
+        let session = ProgramLoadSession(refreshable: adapter.loadingStrategy == .refreshable,
+            hasConfirmedProgram: loadedFestivalData != nil)
+        var cached: FestivalData?
+        do {
+            cached = try await adapter.loadCachedProgram()
+            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+            if let cached { try install(cached) }
+        } catch {
+            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+            cached = nil
+        }
+        let action = session.cacheRead(accepted: cached != nil,
+            fresh: cached?.provenance?.source == .cache)
+        if action == .readBundle {
+            let loaded = await loadBundle(token: token)
+            if !loaded, !Task.isCancelled, generation.isCurrent(token: token), loadedFestivalData == nil {
+                festivalData = .failure(.couldNotLoadFromFile)
+            }
+            return
+        }
+        guard action == .refresh else { return }
+        let adapter = self.adapter
+        let task = Task { try await adapter.refresh() }
+        downloadTask = task
+        defer { if generation.isCurrent(token: token) { downloadTask = nil } }
+        do {
+            let data = try await withTaskCancellationHandler { try await task.value }
+                onCancel: { task.cancel() }
+            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+            try install(data)
+        } catch {
+            guard !Task.isCancelled, generation.isCurrent(token: token), !(error is CancellationError) else { return }
+            let failure = error.appFailure
+            if session.remoteFailed() == .readBundle { _ = await loadBundle(token: token) }
+            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+            if var data = loadedFestivalData {
+                let checkedAt = Date.now
+                if let provenance = data.provenance {
+                    data.provenance = FestivalDataProvenance(source: provenance.source,
+                        dataUpdatedAt: provenance.dataUpdatedAt, refreshCheckedAt: checkedAt,
+                        omittedRecordCount: provenance.omittedRecordCount)
                 }
-                guard !Task.isCancelled, viewModel.isCurrent(token: token) else { return }
-                let snapshot = try data.map { register(try $0.prepared(using: metadata)) }
-                switch request.effect {
-                case .readCache:
-                    request = viewModel.cacheReceived(token: token, snapshot: snapshot, failed: false)
-                case .readBundle: request = viewModel.bundleReceived(token: token, snapshot: snapshot)
-                case .refresh:
-                    guard let snapshot else { return }
-                    request = viewModel.remoteReceived(token: token, snapshot: snapshot)
-                default: return
+                festivalData = .success(data)
+                if data.provenance?.source == .staleCache || data.provenance?.source == .bundledBackup {
+                    festivalDataFallbackStatus = FestivalDataFallbackStatus(
+                        source: data.provenance?.source == .bundledBackup ? .bundledBackup : .staleCache,
+                        failure: failure.native, checkedAt: checkedAt)
                 }
-            } catch {
-                guard !Task.isCancelled, viewModel.isCurrent(token: token), !(error is CancellationError)
-                else { return }
-                switch request.effect {
-                case .readCache: request = viewModel.cacheReceived(token: token, snapshot: nil, failed: true)
-                case .readBundle: request = viewModel.bundleReceived(token: token, snapshot: nil)
-                case .refresh:
-                    request = viewModel.remoteFailed(
-                        token: token, failure: error.appFailure,
-                        now: Date.now.timeIntervalSince1970)
-                default: return
-                }
+            } else {
+                festivalData = .failure(FailureReason(rawValue: failure.reason) ?? .apiNotResponding)
             }
         }
     }
 
-    func install(_ data: FestivalData) throws {
-        viewModel.present(snapshot: register(try data.prepared(using: metadata)))
+    private func loadBundle(token: Int64) async -> Bool {
+        do {
+            guard let data = try await adapter.loadBundledProgram(),
+                !Task.isCancelled, generation.isCurrent(token: token) else { return false }
+            try install(data)
+            return true
+        } catch { return false }
+    }
+
+    func install(_ input: FestivalData) throws {
+        var data = try input.prepared(using: metadata)
+        data.detailCatalog = data.makeDetailCatalog()
+        festivalDataFallbackStatus = nil
+        festivalData = .success(data)
     }
 
     func deleteCachedFestivalData() async -> Bool {
         do {
             try await adapter.deleteCache()
-            viewModel.cacheDeleted()
+            initialCacheRestored = false
+            objectWillChange.send()
+            cacheWasDeleted = true
             return true
         } catch {
             AppLog.data.error("Cannot delete festival cache: \(error.localizedDescription)")
@@ -288,7 +244,8 @@ final class DataStore: ObservableObject {
     func refreshRecommendations(now: Date = .now) async {
         let token = recommendationStore.viewModel.beginCalculation(
             hasProgram: loadedFestivalData != nil,
-            planning: viewModel.current.snapshot?.planning ?? "available")
+            planning: automaticPlanning.isSupported ? (automaticPlanning.value == nil ? "unavailable" : "available")
+                : (loadedFestivalData?.metadata == nil ? "available" : "unsupported"))
         guard let current = token?.int64Value, let data = loadedFestivalData else { return }
         let service = recommendationService
         let saved = festivalProfileStore.savedEvents
@@ -309,42 +266,41 @@ final class DataStore: ObservableObject {
         guard loadedFestivalData?.metadata == nil || automaticPlanning.value != nil else { return }
         pendingRecommendationRefreshTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .milliseconds(self?.viewModel.recommendationDebounceMillis ?? 180))
+                try await Task.sleep(for: .milliseconds(180))
             } catch { return }
             await self?.refreshRecommendations(now: now)
         }
     }
 
     func refreshOnAppActive(now: Date = .now) async {
-        await execute(
-            viewModel.activePlan(now: now.timeIntervalSince1970, screenshot: ScreenshotRuntime.isEnabled),
-            now: now)
-    }
-    func loadFestivalContentForAppLaunch(now: Date = .now) async {
-        await execute(
-            viewModel.launchPlan(now: now.timeIntervalSince1970, screenshot: ScreenshotRuntime.isEnabled),
-            now: now)
-    }
-    private func execute(_ plan: AppRefreshPlan, now: Date) async {
-        guard plan.accepted else { return }
-        defer { viewModel.completePlan(plan: plan, now: now.timeIntervalSince1970) }
-        for effect in plan.effects {
-            guard !Task.isCancelled else { return }
-            switch effect {
-            case .loadProgram: await loadOrRefreshFestivalData()
-            case .refreshRecommendations:
-                await refreshRecommendations(
-                    now: ScreenshotRuntime.isEnabled ? ScreenshotRuntime.referenceDate : now)
-            case .refreshNews: await newsStore.refreshNewsIfNecessary()
-            case .deferNews:
-                newsRefreshTask?.cancel()
-                let delay = viewModel.newsDelayMillis
-                newsRefreshTask = Task { [weak self] in
-                    do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
-                    await self?.newsStore.refreshNewsIfNecessary()
-                }
-            default: break
+        guard !activeRefresh else { return }
+        activeRefresh = true
+        defer { activeRefresh = false; lastActive = now }
+        if !ScreenshotRuntime.isEnabled {
+            if loadedFestivalData == nil || (adapter.loadingStrategy == .refreshable &&
+                (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20)) {
+                await loadOrRefreshFestivalData()
             }
+            guard !Task.isCancelled else { return }
+            await newsStore.refreshNewsIfNecessary()
+        }
+        guard !Task.isCancelled else { return }
+        await refreshRecommendations(now: ScreenshotRuntime.isEnabled ? ScreenshotRuntime.referenceDate : now)
+    }
+
+    func loadFestivalContentForAppLaunch(now: Date = .now) async {
+        if launchLoaded { await refreshOnAppActive(now: now); return }
+        defer { initialCacheRestored = false; launchLoaded = loadedFestivalData != nil }
+        if !ScreenshotRuntime.isEnabled && (!initialCacheRestored || isFestivalDataCacheStale) {
+            await loadOrRefreshFestivalData()
+        }
+        guard !Task.isCancelled else { return }
+        await refreshRecommendations(now: ScreenshotRuntime.isEnabled ? ScreenshotRuntime.referenceDate : now)
+        guard !Task.isCancelled else { return }
+        newsRefreshTask?.cancel()
+        newsRefreshTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            await self?.newsStore.refreshNewsIfNecessary()
         }
     }
 

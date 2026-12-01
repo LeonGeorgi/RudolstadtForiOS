@@ -91,8 +91,6 @@ Cache einmalig über den bestehenden Ladepfad.
 `presentation` besitzt den veränderlichen Anwendungszustand als unveränderliche
 Snapshots in `StateFlow`:
 
-- `FestivalViewModel`: Programm, Lade-/Fehlerzustand, Herkunft, Fallback,
-  Download-Zeitpunkt sowie Start- und Vordergrund-Aktualisierungen.
 - `RecommendationViewModel`: kohärentes Ergebnis aus Event-IDs, Dauern und
   Berechnungszeitpunkt; neue Eingaben entwerten alte Berechnungen schon während
   des Debounce.
@@ -102,8 +100,7 @@ Snapshots in `StateFlow`:
 - `NewsViewModel` und `NewsHistoryViewModel`: Inhalt,
   Lade-/Fallbackzustand, parallele Anfragen, Aktualisierungsgrenzen, gelesene und
   bekannte Nachrichten sowie Benachrichtigungsberechtigung auf Inhaltsebene.
-- `DiscoveryViewModel`, `SchedulePreferencesViewModel` und
-  `FestivalSelectionViewModel`: Suche und Filter sowie Festivalauswahl mit kompatibler Priorität der bisherigen gespeicherten Schlüssel.
+- `DiscoveryViewModel`: gemeinsame Suche und Filter.
 
 SwiftUI liest die aktuellen Kotlin-Snapshots direkt. `KotlinStateStore` verbindet
 synchron beobachtete Änderungen mit `objectWillChange`; sein `state`-Getter liest
@@ -200,12 +197,15 @@ UI-Threads sicher. Alle Mutationen und Rückrufe erfolgen auf dem besitzenden
 UI-Thread; die Transport- und Plattformadapter führen I/O und asynchrone Tasks aus und melden deren
 Ergebnisse mit einer Generation zurück.
 
-Die Cache-Wiederherstellung läuft unverändert synchron vor der ersten Darstellung.
-Dafür werden weder Flow-Collector noch ein neuer Coroutine-Scope, Main-Thread-Hop
-oder eine weitere Modellkonvertierung gestartet. Native Kontext-IDs verknüpfen
-optionale Apple-Dienste mit einem gemeinsamen Snapshot; Programmobjekte werden
-weiter direkt verwendet. Sheets, Navigation, Animationen, native Anzeigepräferenzen
-und Systemberechtigungen bleiben in SwiftUI beziehungsweise den Apple-Adaptern.
+Programmzustand, Start-/Vordergrund-Tasks und lokale Anzeigepräferenzen gehören
+den nativen Plattformen. Der frühere nur auf Apple verwendete `FestivalViewModel`
+mit Effekt-Interpreter und einer parallelen Kontext-ID-Tabelle ist entfernt.
+`ProgramLoadSession` entscheidet weiterhin gemeinsam über Cache und Fallback;
+Generationen und Task-Abbruch schützen die nativen Aufrufer vor späten Ergebnissen.
+SwiftUI liest das kanonische `FestivalData` direkt. Der synchrone Cache bleibt vor
+der ersten Darstellung verfügbar. Gespeicherte Filtercodes und die Priorität
+bestehender Festivalauswahl-Schlüssel bleiben kompatibel, ohne zusätzliche
+Kotlin-ViewModels für UserDefaults-Werte.
 
 ## Quellen und Programmaufbereitung
 
