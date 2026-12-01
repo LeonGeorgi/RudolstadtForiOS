@@ -81,47 +81,9 @@ extension FestivalData {
         do { try validateMaps() } catch {
             data.features = features.replacingMap(.unavailable(.invalidData))
         }
-        var coordinates = [FestivalPlaceID: FestivalCoordinate]()
-        for map in data.features.map.value?.maps ?? [] {
-            if case .geographic(let values) = map.content { coordinates.merge(values) { first, _ in first } }
-        }
-        let artists = artists.map { artist in
-            let catalog = (features.artistDetails.value as? FestivalArtistCatalog)?.artist(
-                id: artist.artistID)
-            let groupingCatalog = (features.groupings.value as? FestivalArtistCatalog)?.artist(
-                id: artist.artistID)
-            let summaryCatalog = (features.summaries.value as? FestivalArtistCatalog)?.artist(
-                id: artist.artistID)
-            return ArtistMetadata(artistID: artist.artistID,
-                content: catalog?.content ?? features.artistDetails.value?.details(for: artist.id)?.core,
-                groups: groupingCatalog?.groups ?? features.groupings.value.map { provider in
-                    Dictionary(uniqueKeysWithValues: provider.groupings.map {
-                                ($0.id, provider.groupIDs(for: artist.id, in: $0.id).sorted())
-                            })
-                    },
-                summaries: summaryCatalog?.summaries ?? features.summaries.value.map { provider in
-                    provider.availableLanguages(for: artist.id).sorted { $0.identifier < $1.identifier }
-                        .compactMap { provider.summary(for: artist.id, language: $0)?.core }
-                    })
-        }
-        let places = stages.map { place in
-            let admission = features.admission.value
-            let categories = admission?.admission(for: place.id)?.categoryIDs ?? []
-            let areas = features.areas.value
-            let areaIDs = areas?.areaIDs(for: place.id) ?? []
-            return PlaceMetadata(placeKey: place.placeKey,
-                descriptions: features.placeDetails.value?.details(for: place.id)?.content?.core,
-                coordinate: coordinates[place.id]?.core,
-                area: areas?.areas.first { areaIDs.contains($0.id) },
-                admission: admission?.categories.first { categories.contains($0.id) }?.core,
-                mapCategory: data.features.map.value?.category(for: place.id)?.core)
-        }
-        let program = try ProgramPreparation.shared.enrich(input: coreProgram,
+        let program = try ProgramPreparation.shared.bindContext(input: coreProgram,
             days: days.map(\.core), zone: metadata.timeZone.identifier,
-            defaultLanguage: metadata.defaultContentLanguage.identifier,
-            artistMetadata: artists, placeMetadata: places,
-            eventMetadata: [],
-            areas: features.areas.value?.areas ?? [])
+            defaultLanguage: metadata.defaultContentLanguage.identifier)
         data.artists = program.artists
         data.stages = program.places
         data.events = program.events

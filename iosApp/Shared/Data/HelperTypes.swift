@@ -366,7 +366,7 @@ extension FestivalData {
         if let source = artistSimilarities, source.festivalYear != festivalYear {
             similarities = nil
         } else if metadata != nil {
-            similarities = features.similarities.value as? ProgramSimilarityCatalog
+            similarities = features.similarities.value
         } else {
             similarities = artistSimilarities?.coreCatalog(for: festivalYear)
         }

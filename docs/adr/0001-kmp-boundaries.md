@@ -229,10 +229,10 @@ Cache bleibt normalisiert und wird bei einem neuen Build aus den vorhandenen
 Rohdaten neu erzeugt. Seine Wiederherstellung benötigt kein API-Parsing.
 
 `ProgramPreparation` erzeugt Tageszuordnungen, Dauern, Musiklinks, Gruppen,
-Tag-Regeln, Eintrittskategorien, zusätzliche Orte und Karten-Zuordnungen. Auch die
-Anreicherung durch native Feature-Provider läuft als typisierte Stapeloperation im
-gemeinsamen Kern. Dabei werden Objekte ersetzt und Veranstaltungsreferenzen mit
-den neuen Katalogobjekten verknüpft; bereits vorhandene Programme bleiben intakt.
+Tag-Regeln, Eintrittskategorien, zusätzliche Orte und Karten-Zuordnungen. Die aufbereiteten Modelle sind die kanonische Quelle für Künstler- und Ortsmetadaten.
+Native Feature-Provider zerlegen sie nicht erneut zur Anreicherung. Der App-Eingang
+bindet einmal Katalogreferenzen, Festivaltage und Anzeigekontext; bestehende Programme
+bleiben intakt.
 Die native Schicht ergänzt Herkunft und Systemdienste. PDFKit-Prüfung, Dateizugriff,
 native URL-Auswertung sowie Lokalisierung von Systemtexten bleiben auf Apple.
 

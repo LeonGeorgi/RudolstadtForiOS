@@ -195,34 +195,15 @@ class ProgramEditorialContentTests {
     }
 
     @Test
-    fun metadataEnrichmentPreservesTheFeatureAndNeverEnablesItForTags() {
+    fun contextBindingPreservesConcertDetailsAndTags() {
         val original = program()
-        val enriched =
-            ProgramPreparation.enrich(
-                original,
-                emptyList(),
-                "Europe/Berlin",
-                "en",
-                emptyList(),
-                emptyList(),
-                listOf(EventMetadata(4, emptyList())),
-                emptyList(),
-            )
-        assertSame(original.eventDetails, enriched.eventDetails)
-        assertTrue(enriched.events.single().tags.isEmpty())
-        assertTrue(original.events.single().tags.isNotEmpty())
-        val disabled =
-            ProgramPreparation.enrich(
-                program(null),
-                emptyList(),
-                "Europe/Berlin",
-                "en",
-                emptyList(),
-                emptyList(),
-                listOf(EventMetadata(4, original.events.single().tags)),
-                emptyList(),
-            )
-        assertNull(disabled.eventDetails)
+        val bound = ProgramPreparation.bindContext(original, emptyList(), "Europe/Berlin", "en")
+        assertSame(original.eventDetails, bound.eventDetails)
+        assertEquals(original.events.single().tags, bound.events.single().tags)
+        assertNull(
+            ProgramPreparation.bindContext(program(null), emptyList(), "Europe/Berlin", "en")
+                .eventDetails
+        )
     }
 
     @Test

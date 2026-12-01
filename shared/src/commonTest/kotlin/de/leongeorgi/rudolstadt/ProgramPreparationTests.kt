@@ -38,49 +38,32 @@ class ProgramPreparationTests {
     }
 
     @Test
-    fun batchedEnrichmentRetargetsEventsWithoutMutatingExistingObjects() {
+    fun contextBindingRetargetsEventsWithoutMutatingExistingObjects() {
         val prepared = prepare()
         val original = prepared.program
         val artist = original.artists.single()
-        val place = original.places.single()
-        val content = artist.content.copy(previewKind = "disabled")
+        val changedArtist = artist.copy(content = artist.content.copy(previewKind = "disabled"))
+        val input = original.copy(artists = listOf(changedArtist))
         val changed =
-            ProgramPreparation.enrich(
-                original,
+            ProgramPreparation.bindContext(
+                input,
                 prepared.days.map { OccurrenceDay(it) },
                 "Europe/Berlin",
                 "fr",
-                listOf(
-                    ArtistMetadata(
-                        artist.artistID,
-                        content,
-                        mapOf("custom" to listOf("folk")),
-                        emptyList(),
-                    )
-                ),
-                listOf(
-                    PlaceMetadata(
-                        place.placeKey,
-                        ProgramContent(mapOf("fr" to "Cour")),
-                        null,
-                        null,
-                        null,
-                        null,
-                    )
-                ),
-                listOf(EventMetadata(original.events.first().eventID, emptyList())),
-                emptyList(),
             )
         assertSame(changed.artists.single(), changed.events.first().artist)
         assertSame(changed.places.single(), changed.events.first().stage)
-        assertEquals("Cour", changed.events.first().stage.descriptions?.texts?.get("fr"))
         assertEquals("disabled", changed.events.first().artist.content.previewKind)
-        assertTrue(changed.events.first().tags.isEmpty())
-        assertNull(changed.places.single().admission)
-        assertNull(changed.places.single().area)
         assertEquals("automatic", artist.content.previewKind)
-        assertEquals("de", place.defaultLanguage)
-        assertTrue(original.events.first().tags.isNotEmpty())
+        assertEquals(original.events.first().tags, changed.events.first().tags)
+        val again =
+            ProgramPreparation.bindContext(
+                changed,
+                prepared.days.map { OccurrenceDay(it) },
+                "Europe/Berlin",
+                "fr",
+            )
+        assertSame(changed.events.first(), again.events.first())
     }
 
     private val empty = "{\"areas\":[],\"artists\":[],\"events\":[],\"stages\":[],\"tags\":[]}"

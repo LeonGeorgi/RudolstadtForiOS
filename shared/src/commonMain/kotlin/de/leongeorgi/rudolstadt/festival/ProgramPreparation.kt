@@ -3,27 +3,6 @@ package de.leongeorgi.rudolstadt.festival
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
 import kotlinx.datetime.LocalDate
 
-data class ArtistMetadata(
-    val artistID: Long,
-    val content: ProgramArtistDetails?,
-    val groups: Map<String, List<String>>?,
-    val summaries: List<ProgramSummary>?,
-)
-
-data class PlaceMetadata(
-    val placeKey: String,
-    val descriptions: ProgramContent?,
-    val coordinate: PlanCoordinate?,
-    val area: ProgramArea?,
-    val admission: ProgramCategory?,
-    val mapCategory: ProgramCategory?,
-)
-
-data class EventMetadata(
-    val eventID: Long,
-    val tags: List<ProgramTag>?,
-)
-
 data class ProgramGroup(val groupID: String, val titles: Map<String, String>)
 
 data class ProgramGrouping(
@@ -62,91 +41,48 @@ data class PreparedProgram(
 
 /** One common preparation path for remote data, old caches, archives and experiments. */
 object ProgramPreparation {
-    /** Resolve native feature-provider projections in one batch, retaining the canonical graph. */
+    /**
+     * Bind canonical catalog references and display context without rebuilding metadata providers.
+     */
     @Throws(Exception::class)
-    fun enrich(
+    fun bindContext(
         input: FestivalProgram,
         days: List<OccurrenceDay>,
         zone: String,
         defaultLanguage: String,
-        artistMetadata: List<ArtistMetadata>,
-        placeMetadata: List<PlaceMetadata>,
-        eventMetadata: List<EventMetadata>,
-        areas: List<ProgramArea>,
     ): FestivalProgram {
         require(valid(input, days.map { it.date })) { "Invalid festival snapshot" }
-        val artistOverrides = artistMetadata.associateBy { it.artistID }
-        val placeOverrides = placeMetadata.associateBy { it.placeKey }
-        val eventOverrides = eventMetadata.associateBy { it.eventID }
         val artists =
-            input.artists.map { original ->
-                val metadata = artistOverrides[original.artistID]
-                val value =
-                    original.copy(
-                        content = metadata?.content ?: original.content,
-                        groups = metadata?.groups ?: original.groups,
-                        summaries = metadata?.summaries ?: original.summaries,
-                        defaultLanguage = defaultLanguage,
-                    )
-                if (value == original) original else value
+            input.artists.map {
+                if (it.defaultLanguage == defaultLanguage) it
+                else it.copy(defaultLanguage = defaultLanguage)
             }
         val places =
-            input.places.map { original ->
-                val metadata = placeOverrides[original.placeKey]
-                val value =
-                    original.copy(
-                        descriptions = metadata?.descriptions ?: original.descriptions,
-                        latitude = metadata?.coordinate?.latitude ?: original.latitude,
-                        longitude = metadata?.coordinate?.longitude ?: original.longitude,
-                        locationIsApproximate =
-                            metadata?.coordinate?.isApproximate ?: original.locationIsApproximate,
-                        area = metadata?.area,
-                        admission = metadata?.admission,
-                        mapGrouping = metadata?.mapCategory,
-                        defaultLanguage = defaultLanguage,
-                    )
-                // Place equality intentionally compares identity only, not enriched metadata.
-                if (
-                    value.descriptions == original.descriptions &&
-                        value.latitude.toBits() == original.latitude.toBits() &&
-                        value.longitude.toBits() == original.longitude.toBits() &&
-                        value.locationIsApproximate == original.locationIsApproximate &&
-                        value.area == original.area &&
-                        value.admission == original.admission &&
-                        value.mapGrouping == original.mapGrouping &&
-                        value.defaultLanguage == original.defaultLanguage
-                )
-                    original
-                else value
+            input.places.map {
+                if (it.defaultLanguage == defaultLanguage) it
+                else it.copy(defaultLanguage = defaultLanguage)
             }
         val artistsByID = artists.associateBy { it.artistID }
         val placesByID = places.associateBy { it.placeKey }
         val daysByID = days.associateBy { it.date.id }
         val events =
             input.events.map { original ->
-                val value =
-                    original.copy(
-                        artist = artistsByID.getValue(original.artist.artistID),
-                        stage = placesByID[original.stage.placeKey] ?: original.stage,
-                        tags = eventOverrides[original.eventID]?.tags ?: original.tags,
-                        assignedDay = original.assignedDay?.date?.id?.let { daysByID[it] },
-                        zoneID = zone,
-                    )
+                val artist = artistsByID.getValue(original.artist.artistID)
+                val stage = placesByID[original.stage.placeKey] ?: original.stage
+                val day = original.assignedDay?.date?.id?.let { daysByID[it] }
                 if (
-                    value.artist === original.artist &&
-                        value.stage === original.stage &&
-                        value.tags === original.tags &&
-                        value.assignedDay == original.assignedDay &&
-                        value.zoneID == original.zoneID
+                    artist === original.artist &&
+                        stage === original.stage &&
+                        day == original.assignedDay &&
+                        zone == original.zoneID
                 )
                     original
-                else value
+                else original.copy(artist = artist, stage = stage, assignedDay = day, zoneID = zone)
             }
         return input.copy(
             artists = artists,
             places = places,
             events = events,
-            areas = areas,
             year = days.firstOrNull()?.date?.year ?: input.year,
         )
     }

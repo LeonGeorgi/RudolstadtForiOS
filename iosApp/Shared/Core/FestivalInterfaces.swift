@@ -146,14 +146,14 @@ extension FestivalAdapter {
 
 struct FestivalFeatures: Sendable {
     let information: FeatureAvailability<any FestivalInformationProviding>
-    let artistDetails: FeatureAvailability<any ArtistDetailsProviding>
-    let placeDetails: FeatureAvailability<any FestivalPlaceDetailsProviding>
+    let artistDetails: FeatureAvailability<ProgramArtistCatalog>
+    let placeDetails: FeatureAvailability<ProgramPlaceCatalog>
     let eventDetails: FeatureAvailability<EventDetailsFeature>
-    let admission: FeatureAvailability<any FestivalAdmissionProviding>
-    let summaries: FeatureAvailability<any ArtistSummariesProviding>
-    let groupings: FeatureAvailability<any ArtistGroupingsProviding>
-    let similarities: FeatureAvailability<any ArtistSimilaritiesProviding>
-    let areas: FeatureAvailability<any FestivalAreasProviding>
+    let admission: FeatureAvailability<ProgramPlaceCatalog>
+    let summaries: FeatureAvailability<ProgramArtistCatalog>
+    let groupings: FeatureAvailability<ProgramArtistCatalog>
+    let similarities: FeatureAvailability<ProgramSimilarityCatalog>
+    let areas: FeatureAvailability<ProgramPlaceCatalog>
     let map: FeatureAvailability<any FestivalMapProviding>
     let sitePlan: FeatureAvailability<any FestivalSitePlanProviding>
     let distances: FeatureAvailability<any FestivalDistancesProviding>
@@ -161,14 +161,14 @@ struct FestivalFeatures: Sendable {
 
     init(
         information: FeatureAvailability<any FestivalInformationProviding> = .unsupported,
-        artistDetails: FeatureAvailability<any ArtistDetailsProviding> = .unsupported,
-        placeDetails: FeatureAvailability<any FestivalPlaceDetailsProviding> = .unsupported,
+        artistDetails: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
+        placeDetails: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
         eventDetails: FeatureAvailability<EventDetailsFeature> = .unsupported,
-        admission: FeatureAvailability<any FestivalAdmissionProviding> = .unsupported,
-        summaries: FeatureAvailability<any ArtistSummariesProviding> = .unsupported,
-        groupings: FeatureAvailability<any ArtistGroupingsProviding> = .unsupported,
-        similarities: FeatureAvailability<any ArtistSimilaritiesProviding> = .unsupported,
-        areas: FeatureAvailability<any FestivalAreasProviding> = .unsupported,
+        admission: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
+        summaries: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
+        groupings: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
+        similarities: FeatureAvailability<ProgramSimilarityCatalog> = .unsupported,
+        areas: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
         map: FeatureAvailability<any FestivalMapProviding> = .unsupported,
         sitePlan: FeatureAvailability<any FestivalSitePlanProviding> = .unsupported,
         distances: FeatureAvailability<any FestivalDistancesProviding> = .unsupported,
@@ -250,60 +250,19 @@ enum FestivalMusicPreview: Sendable {
     case songURL(URL)
 }
 
-protocol ArtistDetailsProviding: Sendable {
-    func details(for artistID: Artist.ID) -> ArtistDetails?
-}
 
-protocol FestivalPlaceDetailsProviding: Sendable {
-    func details(for placeID: FestivalPlaceID) -> FestivalPlaceDetails?
-}
 
-protocol FestivalAdmissionProviding: Sendable {
-    var categories: [FestivalAdmissionCategory] { get }
 
-    func admission(for placeID: FestivalPlaceID) -> FestivalAdmission?
-    func admission(for eventID: Event.ID) -> FestivalAdmission?
-}
 
 enum SummaryOrigin: Sendable {
     case editorial
     case aiGenerated
 }
 
-protocol ArtistSummariesProviding: Sendable {
-    func availableLanguages(
-        for artistID: Artist.ID
-    ) -> Set<LanguageTag>
 
-    func summary(
-        for artistID: Artist.ID,
-        language: LanguageTag
-    ) -> ArtistSummary?
-}
 
-protocol ArtistGroupingsProviding: Sendable {
-    var groupings: [ArtistGrouping] { get }
 
-    func groupIDs(
-        for artistID: Artist.ID,
-        in groupingID: ArtistGrouping.ID
-    ) -> Set<ArtistGroup.ID>
-}
 
-protocol ArtistSimilaritiesProviding: Sendable {
-    func similarArtistIDs(
-        to artistID: Artist.ID,
-        limit: Int
-    ) -> [Artist.ID]
-}
-
-protocol FestivalAreasProviding: Sendable {
-    var areas: [Area] { get }
-
-    func areaIDs(
-        for placeID: FestivalPlaceID
-    ) -> Set<Area.ID>
-}
 
 struct FestivalCoordinate: Codable, Equatable, Sendable {
     let latitude: Double

@@ -6,8 +6,7 @@ typealias FestivalPlaceCatalog = ProgramPlaceCatalog
 typealias FestivalSimilarityProvider = ProgramSimilarityCatalog
 typealias FestivalDistanceCatalog = ProgramDistanceCatalog
 
-extension ProgramArtistCatalog: ArtistDetailsProviding, ArtistSummariesProviding,
-    ArtistGroupingsProviding, @unchecked @retroactive Sendable
+extension ProgramArtistCatalog: @unchecked @retroactive Sendable
 {
     convenience init(artists: [Int: Artist], groupings: [ArtistGrouping]) {
         self.init(values: Array(artists.values), groupings: groupings)
@@ -23,8 +22,7 @@ extension ProgramArtistCatalog: ArtistDetailsProviding, ArtistSummariesProviding
         groupIDs(id: Int64(artistID), grouping: groupingID)
     }
 }
-extension ProgramPlaceCatalog: FestivalPlaceDetailsProviding, FestivalAreasProviding,
-    FestivalAdmissionProviding, @unchecked @retroactive Sendable
+extension ProgramPlaceCatalog: @unchecked @retroactive Sendable
 {
     func details(for placeID: FestivalPlaceID) -> FestivalPlaceDetails? {
         details(id: placeID.coreID)
@@ -37,7 +35,7 @@ extension ProgramPlaceCatalog: FestivalPlaceDetailsProviding, FestivalAreasProvi
     }
     func admission(for eventID: Int) -> FestivalAdmission? { eventAdmission(id: Int64(eventID)) }
 }
-extension ProgramSimilarityCatalog: ArtistSimilaritiesProviding, @unchecked @retroactive Sendable {
+extension ProgramSimilarityCatalog: @unchecked @retroactive Sendable {
     convenience init(values: [Int: [Int]]) {
         self.init(
             values: values.map {

@@ -125,9 +125,9 @@ hält die geprüften Quelldaten und verworfenen Datensätze; Swift baut keine
 API-Künstler, -Bühnen oder -Veranstaltungen mehr auf und codiert sie nicht erneut.
 Zusatzdaten und Genre-Taxonomie werden ebenfalls im gemeinsamen Kern eingelesen.
 `ProgramPreparation` verknüpft das vollständige Programm mit Festivaltagen, Dauern,
-Musiklinks, Tags, Gruppen, Eintrittskategorien und Karten-Zuordnungen. Native
-Feature-Provider liefern bei Bedarf typisierte Metadaten in einem gemeinsamen
-Aufruf; Kotlin ersetzt die Objekte und stellt ihre Referenzen wieder her.
+Musiklinks, Tags, Gruppen, Eintrittskategorien und Karten-Zuordnungen. Die kanonischen Programmmodelle behalten ihre Metadaten direkt. Native Adapter
+ergänzen Systemdienste; der App-Eingang bindet Katalogreferenzen und Anzeigekontext
+einmalig.
 Apple ergänzt Datei- und PDF-Prüfung, native URLs, Formatierung und Lade-Provenienz.
 
 Der gemeinsame Kern ist intern in `festival`, `planning`, `profile`, `discovery`,

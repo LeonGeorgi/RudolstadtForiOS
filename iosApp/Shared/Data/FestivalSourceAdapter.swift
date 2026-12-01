@@ -216,7 +216,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             omittedRecordCount: data.omittedRecordCount)
         preparedData.stages = places
         preparedData.events = events
-        return try preparedData.prepared(using: metadata)
+        return preparedData
     }
 }
 
