@@ -749,7 +749,8 @@ extension FestivalDataStoreTests {
         #expect(store.features.artistDetails.value?.details(for: data.artists[0].id)?.links.contains {
                 $0.linkID == "spotify" && $0.destination == links.spotifyURL
             } == true)
-        #expect(store.artistLinks?[data.artists[0].name]?.spotifyURL == links.spotifyURL)
+        #expect(loaded.artists[0].musicLinks?.spotifyURL == links.spotifyURL)
+        #expect(loaded.artists[0].musicLinks?.appleMusicPreviewSelection == .disabled)
         #expect(store.festivalDataProvenance?.source == .cache)
         #expect(store.festivalDataLastDownloadDate == date)
         #expect(!store.isFestivalDataCacheStale)

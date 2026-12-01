@@ -64,27 +64,6 @@ final class DataStore: ObservableObject {
         guard let source = festivalDataProvenance?.source else { return true }
         return source == .staleCache || source == .bundledBackup
     }
-    var artistLinks: [String: ArtistLinks]? {
-        guard case .success(let data) = festivalData else { return nil }
-        var result = [String: ArtistLinks]()
-        for artist in data.artists {
-            let links = artist.additionalLinks
-            let spotify = links.first { $0.id == "spotify" }?.destination.absoluteString
-            let apple = links.first { $0.id == "appleMusic" }?.destination.absoluteString
-            guard spotify != nil || apple != nil else { continue }
-            let preview: ArtistAppleMusicPreviewSelection
-            switch artist.musicPreview {
-            case .automatic: preview = .automatic
-            case .disabled: preview = .disabled
-            case .songURL(let url): preview = .songURL(url.absoluteString)
-            }
-            let value = ArtistLinks(spotifyURL: spotify, appleMusicURL: apple, appleMusicPreviewSelection: preview)
-            result[artist.name] = value
-            result[normalizeArtistLinkKey(artist.name)] = value
-        }
-        return result
-    }
-
     var browseTaxonomy: [BrowseTaxonomyEntry] {
         (features.groupings.value?.groupings.first { $0.id == "genre" }?.groups ?? []).map {
             BrowseTaxonomyEntry(id: $0.id, labelDE: $0.title.resolved(locale: Locale(identifier: "de")),

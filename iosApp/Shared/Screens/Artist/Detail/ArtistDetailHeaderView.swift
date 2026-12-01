@@ -64,23 +64,12 @@ struct ArtistDetailLinksView: View {
         self.openURL = openURL
     }
 
-    @EnvironmentObject var dataStore: DataStore
-
-    private var artistLinks: ArtistLinks? {
-        if let exact = dataStore.artistLinks?[artist.name] {
-            return exact
-        }
-
-        let normalizedName = normalizeArtistLinkKey(artist.name)
-        return dataStore.artistLinks?[normalizedName]
-    }
-
     private var hasArtistLinks: Bool {
-        artistLinks?.hasLinks ?? false
+        artist.musicLinks?.hasLinks ?? false
     }
 
     private var appleMusicReference: AppleMusicCatalogReference? {
-        artistLinks?.appleMusicPreviewReference
+        artist.musicLinks?.appleMusicPreviewReference
     }
 
     private var showsPreviewButton: Bool {
@@ -88,7 +77,7 @@ struct ArtistDetailLinksView: View {
     }
 
     private var appleMusicLinkURL: URL? {
-        guard let appleMusicURL = artistLinks?.appleMusicURL else {
+        guard let appleMusicURL = artist.musicLinks?.appleMusicURL else {
             return nil
         }
         return URL(string: appleMusicURL)
@@ -124,7 +113,7 @@ struct ArtistDetailLinksView: View {
         if let url = artist.instagramUrl {
             result.append((.init(id: "instagram", label: Text("Instagram"), icon: Image("instagram")), url, true))
         }
-        if let value = artistLinks?.spotifyURL, let url = URL(string: value) {
+        if let value = artist.musicLinks?.spotifyURL, let url = URL(string: value) {
             result.append((.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15), url, true))
         }
         return result

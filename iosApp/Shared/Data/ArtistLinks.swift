@@ -44,6 +44,17 @@ extension CuratedArtistLinks: @unchecked @retroactive Sendable {
     }
 }
 
+extension ProgramArtist {
+    var musicLinks: ArtistLinks? {
+        let links = additionalLinks
+        let spotify = links.first { $0.id == "spotify" }?.destination.absoluteString
+        let apple = links.first { $0.id == "appleMusic" }?.destination.absoluteString
+        guard spotify != nil || apple != nil else { return nil }
+        return ArtistLinks(spotifyURL: spotify, appleMusicURL: apple,
+            preview: content.previewKind, previewURL: content.previewURL)
+    }
+}
+
 func normalizeArtistLinkKey(_ input: String) -> String {
     input
         .replacingOccurrences(of: "&#34;", with: "\"")
