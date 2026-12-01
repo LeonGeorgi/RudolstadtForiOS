@@ -14,13 +14,11 @@ struct ScheduleContentView: View {
     @State private var isShowingUnplacedEvents = false
     @State private var unplacedNavigationPath = [AppNavigationRoute]()
 
-    @EnvironmentObject private var profile: FestivalProfileStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let events: [Event]
     let displayMode: ScheduleDisplayMode
     @Binding var selectedDay: String?
-    let currentTipID: String?
     var showsPlanTransitions = false
 
     private var sections: ScheduleEventSections {
@@ -38,15 +36,6 @@ struct ScheduleContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !showsPlanTransitions && profile.userDataPolicy.savedEvents == .editable {
-                AppInlineTipView(
-                    tip: DiscoverabilityTips.eventQuickActions,
-                    currentTipID: currentTipID,
-                    arrowEdge: .bottom
-                )
-                .padding(.top, 8)
-            }
-
             if !showsPlanTransitions && !unplacedEvents.isEmpty {
                 Button {
                     unplacedNavigationPath.removeAll()

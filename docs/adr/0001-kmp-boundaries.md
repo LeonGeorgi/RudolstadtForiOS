@@ -21,7 +21,7 @@ Speicherung in den jeweiligen Plattformadaptern.
 
 Die Fach-Packages heißen `festival`, `planning`, `profile`, `discovery`,
 `loading` und `news`. Das Package `presentation` besitzt ViewModels und App-State.
-`interop` ist die Apple-Fassade über diesen APIs. Fachcode importiert keine
+`interop` ist die auf produktive Aufrufer begrenzte Apple-Fassade über diesen APIs. Fachcode importiert keine
 Interop-Klassen. Ein zusätzliches Gradle-Modul wird erst bei einer echten
 unabhängigen Build- oder Abhängigkeitsgrenze benötigt.
 

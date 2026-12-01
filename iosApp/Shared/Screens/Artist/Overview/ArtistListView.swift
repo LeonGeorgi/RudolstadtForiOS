@@ -33,7 +33,6 @@ private struct ArtistFilteredListView: View {
     @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
     @StateObject private var overviewState = ArtistOverviewState()
-    @StateObject private var tipSequencer = TipSequencer(DiscoverabilityTipSequences.artistScreen)
 
     private var navigationTitleKey: LocalizedStringKey {
         overviewState.favoriteArtistsOnly
@@ -59,7 +58,6 @@ private struct ArtistFilteredListView: View {
         ArtistBrowseView(
             artists: artists,
             state: overviewState,
-            currentTipID: tipSequencer.currentTipID,
             emptyMessageKey: emptyMessageKey,
             browseGenreOptions: browseGenreOptions,
             localizedBrowseGenreLabel: localizedBrowseGenreLabel,

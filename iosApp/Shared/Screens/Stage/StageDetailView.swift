@@ -77,9 +77,6 @@ private struct StageDetailAdapter: View {
     @State private var isStageTitleVisible = true
     @State private var localSelectedDay = ""
     @State private var isShowingInteractiveMap = false
-    @StateObject private var tipSequencer = TipSequencer(
-        DiscoverabilityTipSequences.stageDetailScreen
-    )
 
     let eventsByDay: [String: [Event]]
     let days: [String]
@@ -243,7 +240,6 @@ private struct StageDetailAdapter: View {
             NavigationLink(value: route, label: label)
         }
     }
-
 
 }
 

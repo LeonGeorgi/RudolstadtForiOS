@@ -13,7 +13,7 @@ struct FriendArtistRatingsMotionTests {
         let profile = TestFixtures.festivalProfileStore()
         let artist = TestFixtures.artist(id: 1)
         let friends = FriendProfilesStore()
-        let button = ArtistRatingPopoverButton(artist: artist, currentTipID: nil)
+        let button = ArtistRatingPopoverButton(artist: artist)
             .environmentObject(settings)
             .environmentObject(profile)
             .environmentObject(friends)

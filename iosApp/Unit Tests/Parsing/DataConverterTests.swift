@@ -43,10 +43,9 @@ struct DataConverterTests {
 
     @Test
     func stageConversionFallsBackWhenAreaIsMissing() throws {
-        let stage = try KotlinCore.bridge.convertPlace(
-            sourceJSON: #"{"id":44,"title":"Lutherkirche","title_en":"Lutherkirche","lat":50.719038,"lon":11.327535,"area":0,"category":"comboticket","map_number":8}"#,
-            year: 2026, areas: [Area(id: 2, germanName: "Heinepark", englishName: "Heinepark"),
-                               Area(id: 3, germanName: "Innenstadt", englishName: "Inner City")])
+        let payload = try TestFixtures.sourcePayload(Data(#"{"areas":[{"id":2,"title":"Heinepark","title_en":"Heinepark"},{"id":3,"title":"Innenstadt","title_en":"Inner City"}],"artists":[],"events":[],"stages":[{"id":44,"title":"Lutherkirche","title_en":"Lutherkirche","lat":50.719038,"lon":11.327535,"area":0,"category":"comboticket","map_number":8}],"tags":[]}"#.utf8))
+        let program = try convertFestivalSourceToProgram(apiData: payload, extraData: .empty())
+        let stage = try #require(program.places.first)
 
         #expect(stage.area?.id == 0)
         #expect(stage.area?.germanName == "Sonstige Orte")
@@ -228,10 +227,9 @@ struct DataConverterTests {
 
     @Test
     func artistConversionParsesStructuredCountryCodes() throws {
-        let artist = try KotlinCore.bridge.convertArtist(
-            sourceJSON: #"{"id":10,"name":"Test Artist","category":"concert","country":"Côte d’Ivoire / France"}"#,
-            extraJSON: "{}", tagsJSON: "[]", eventsJSON: "[]", year: 2026,
-            fold: KotlinCore.foldProgramText)
+        let payload = try TestFixtures.sourcePayload(Data(#"{"areas":[],"artists":[{"id":10,"name":"Test Artist","category":"concert","country":"Côte d’Ivoire / France"}],"events":[],"stages":[],"tags":[]}"#.utf8))
+        let program = try convertFestivalSourceToProgram(apiData: payload, extraData: .empty())
+        let artist = try #require(program.artists.first)
 
         #expect(artist.countryCodes == ["CIV", "FRA"])
     }
@@ -716,7 +714,7 @@ struct CoreBoundaryContractTests {
     @Test
     func malformedSourceThrowsAcrossTheKotlinBoundary() {
         #expect(throws: (any Error).self) {
-            _ = try KotlinCore.bridge.convertRudolstadt(sourceJSON: "{", extraJSON: "{}", year: 2026, fold: KotlinCore.foldProgramText)
+            _ = try KotlinCore.bridge.decodeRudolstadtPayload(sourceJSON: "{")
         }
     }
 
@@ -724,13 +722,6 @@ struct CoreBoundaryContractTests {
     func malformedProgramCacheThrowsAcrossTheKotlinBoundary() {
         #expect(throws: (any Error).self) {
             _ = try KotlinCore.bridge.decodeProgram(cacheJSON: "{\"artists\":null}")
-        }
-    }
-
-    @Test
-    func invalidDayAssignmentThrowsInsteadOfEscapingToSwift() {
-        #expect(throws: (any Error).self) {
-            _ = try KotlinCore.bridge.assignDays(events: [], zone: "Invalid/Zone", boundaryHour: 5, earliestDate: nil)
         }
     }
 
@@ -744,17 +735,19 @@ struct CoreBoundaryContractTests {
 
 extension CoreBoundaryContractTests {
     @Test
-    func typedDurationAndDayEntriesSurviveTheObjectiveCBridge() throws {
+    func typedDurationsAndPreparedDaysSurviveTheObjectiveCBridge() throws {
         let id = 136107827955517
         let event = TestFixtures.event(id: id, dayInJuly: 3, timeAsString: "20:00",
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 2))
         let resolved = FestivalDurationResolver.resolve([event])
         #expect(resolved.first?.id == id)
         #expect(resolved.first?.duration?.minutes == 60)
-        let assignment = try KotlinCore.bridge.assignDays(
-            events: [CoreEvent(event).core],
-            zone: "Europe/Berlin", boundaryHour: 5, earliestDate: nil)
-        #expect(assignment.eventDays.first { $0.eventID == id }?.dayID == "2026-07-03")
+        let adapter = FestivalRegistry.rudolstadt(year: 2026,
+            source: RudolstadtArchiveDataProvider(year: 2026), archive: true,
+            includesSupplementaryInformation: false)
+        let prepared = try adapter.prepare(TestFixtures.festivalData(events: [event]), source: .preview)
+        #expect(prepared.events.first?.id == id)
+        #expect(prepared.events.first?.assignedDay?.date.id == "2026-07-03")
     }
 }
 

@@ -19,8 +19,6 @@ struct MapOverview: View {
     @State private var enabledCategories: Set<String> = []
     @State private var selectedProgramDay = ""
     @State private var sheetDetent: PresentationDetent = .medium
-    @StateObject private var tipSequencer = TipSequencer(
-        DiscoverabilityTipSequences.locationsScreen)
     @State private var showsUserLocation = false
     @State private var followsUserLocation = false
     @State private var showsLocationPermissionAlert = false
@@ -220,9 +218,6 @@ struct MapOverview: View {
                 .accessibilityLabel("list.title")
                 .disabled(data.stages.isEmpty)
                 .accessibilityIdentifier("locations-view-mode-toggle")
-                .appPopoverTip(
-                    DiscoverabilityTips.locationsViewMode,
-                    currentTipID: tipSequencer.currentTipID, arrowEdge: .top)
             }
         }
     }
@@ -277,9 +272,6 @@ struct MapOverview: View {
             .foregroundStyle(.primary)
             .accessibilityLabel("map.festival_area")
             .accessibilityIdentifier("festival-map-recenter")
-            .appPopoverTip(
-                DiscoverabilityTips.mapRecenter,
-                currentTipID: tipSequencer.currentTipID, arrowEdge: .leading)
 
             if isGeographicMap {
                 Button(action: locateUser) {
@@ -354,9 +346,6 @@ struct MapOverview: View {
 
     private var legend: some View {
         VStack(spacing: 8) {
-            AppInlineTipView(
-                tip: DiscoverabilityTips.mapLegend,
-                currentTipID: tipSequencer.currentTipID, arrowEdge: .bottom)
             if let provider, !provider.categories.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {

@@ -4,7 +4,6 @@ struct ArtistBrowseView: View {
     let artists: [Artist]
     @ObservedObject var state: ArtistOverviewState
     @EnvironmentObject private var settings: UserSettings
-    let currentTipID: String?
     let emptyMessageKey: LocalizedStringKey
     let browseGenreOptions: [BrowseTaxonomyEntry]
     let localizedBrowseGenreLabel: (String) -> String
@@ -24,8 +23,7 @@ struct ArtistBrowseView: View {
             }
         } link: { id, grid, label in rows.link(id: id, grid: grid, label: label) }
             toolbar: {
-                ArtistListToolbar(state: state, currentTipID: currentTipID,
-                    browseGenreOptions: browseGenreOptions, localizedBrowseGenreLabel: localizedBrowseGenreLabel,
+                ArtistListToolbar(state: state, browseGenreOptions: browseGenreOptions, localizedBrowseGenreLabel: localizedBrowseGenreLabel,
                     showWorldMap: showWorldMap)
             }
     }
@@ -58,7 +56,6 @@ struct ArtistBrowseView: View {
                         ratings: [:]
                     ),
                     state: state,
-                    currentTipID: nil,
                     emptyMessageKey: "artists.none-found",
                     browseGenreOptions: [],
                     localizedBrowseGenreLabel: { $0 },

@@ -6,7 +6,6 @@ struct NewsListView: View {
 
     @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject private var newsStore: NewsStore
-    @StateObject private var tipSequencer = TipSequencer(DiscoverabilityTipSequences.newsScreen)
 
     init(allowsPullToRefresh: Bool = true, openingNotice: LocalizedStringKey? = nil) {
         self.allowsPullToRefresh = allowsPullToRefresh
@@ -40,13 +39,7 @@ struct NewsListView: View {
             onRefresh: { await newsStore.refreshNewsIfNecessary() },
             onToggleRead: { settings.toggleReadState(for: $0) },
             onMarkAllRead: { settings.markNewsAsRead(visibleItems.filter { !isRead($0) }) }
-        ) {
-            AppInlineTipView(
-                tip: DiscoverabilityTips.newsSwipeReadState,
-                currentTipID: tipSequencer.currentTipID,
-                arrowEdge: .bottom
-            )
-        } row: { newsItem in
+        ) { newsItem in
             NewsItemCell(newsItem: newsItem)
         }
     }

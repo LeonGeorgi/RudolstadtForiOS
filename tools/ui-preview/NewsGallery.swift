@@ -81,9 +81,7 @@ private struct NewsListGalleryScreen: View {
                 if case .ready(let items) = state {
                     readIDs.formUnion(items.map(\.id))
                 }
-            }) {
-            EmptyView()
-        } row: { item in
+            }) { item in
             NewsListItemLink(id: item.id) {
                 NavigationLink(value: item) {
                     NewsRowContent(title: item.title, summary: item.summary, timestamp: item.timestamp,

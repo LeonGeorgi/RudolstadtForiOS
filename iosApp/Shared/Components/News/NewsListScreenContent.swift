@@ -7,7 +7,7 @@ enum NewsListDisplayState<Item> {
     case unavailable
 }
 
-struct NewsListScreenContent<Item: Identifiable, Tip: View, Row: View>: View {
+struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
     let state: NewsListDisplayState<Item>
     var notices: [LocalizedStringKey] = []
     var allowsPullToRefresh = true
@@ -16,7 +16,6 @@ struct NewsListScreenContent<Item: Identifiable, Tip: View, Row: View>: View {
     let onRefresh: () async -> Void
     let onToggleRead: (Item) -> Void
     let onMarkAllRead: () -> Void
-    @ViewBuilder let tip: () -> Tip
     @ViewBuilder let row: (Item) -> Row
 
     @State private var isRefreshing = false
@@ -124,7 +123,6 @@ struct NewsListScreenContent<Item: Identifiable, Tip: View, Row: View>: View {
 
     private func list(_ items: [Item]) -> some View {
         List {
-            listTip
             ForEach(items) { item in
                 row(item)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -140,14 +138,6 @@ struct NewsListScreenContent<Item: Identifiable, Tip: View, Row: View>: View {
         .listStyle(.plain)
     }
 
-    @ViewBuilder private var listTip: some View {
-        let row = tip().listRowInsets(.init(top: 8, leading: 0, bottom: 8, trailing: 0))
-        if #available(macOS 13.0, *) {
-            row.listRowSeparator(.hidden)
-        } else {
-            row
-        }
-    }
 }
 
 struct NewsListItemLink<Link: View>: View {

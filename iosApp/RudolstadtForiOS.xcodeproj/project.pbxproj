@@ -188,8 +188,6 @@
 		A1B2C3D82FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_news.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3DC2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_news.json */; };
 		A1B2C3D92FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_rudolstadt_data.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3DB2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_rudolstadt_data.json */; };
 		A1B2C3DA2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_news.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3DC2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_news.json */; };
-		A20000022FA20001004F9471 /* DiscoverabilityTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000012FA20001004F9471 /* DiscoverabilityTips.swift */; };
-		A20000032FA20001004F9471 /* DiscoverabilityTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000012FA20001004F9471 /* DiscoverabilityTips.swift */; };
 		A70000022FF20001004F9471 /* ArtistSimilarityCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A70000012FF20001004F9471 /* ArtistSimilarityCatalog.swift */; };
 		A70000032FF20001004F9471 /* ArtistSimilarityCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A70000012FF20001004F9471 /* ArtistSimilarityCatalog.swift */; };
 		A70000052FF20001004F9471 /* ArtistSimilarArtistsBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A70000042FF20001004F9471 /* ArtistSimilarArtistsBlock.swift */; };
@@ -580,7 +578,6 @@
 		A1B2C3D62F9A0001004F9471 /* Rudolstadt.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Rudolstadt.icon; sourceTree = "<group>"; };
 		A1B2C3DB2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_rudolstadt_data.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2026_rudolstadt_data.json; sourceTree = SOURCE_ROOT; };
 		A1B2C3DC2FA90001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2026_news.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2026_news.json; sourceTree = SOURCE_ROOT; };
-		A20000012FA20001004F9471 /* DiscoverabilityTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverabilityTips.swift; sourceTree = "<group>"; };
 		A70000012FF20001004F9471 /* ArtistSimilarityCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistSimilarityCatalog.swift; sourceTree = "<group>"; };
 		A70000042FF20001004F9471 /* ArtistSimilarArtistsBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistSimilarArtistsBlock.swift; sourceTree = "<group>"; };
 		A70000072FF20001004F9471 /* ../shared/src/commonMain/resources/2026_artist_similarities.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/2026_artist_similarities.json; sourceTree = SOURCE_ROOT; };
@@ -811,7 +808,6 @@
 		32A1139B0A5731511CC06981 /* SharedUI */ = {
 			isa = PBXGroup;
 			children = (
-				A20000012FA20001004F9471 /* DiscoverabilityTips.swift */,
 				32A11C3491E3EF12BFE1CC75 /* RatingSymbol.swift */,
 				F9A000012FFC0001004F9471 /* MapSheetPresentation.swift */,
 				D10000032FD10001004F9471 /* EventTimeBadge.swift */,
@@ -1960,7 +1956,6 @@
 				D10000072FD10001004F9471 /* SharedFestivalProfileRows.swift in Sources */,
 				3568C7AD29F968DE00A7AA7D /* ScheduleContentView.swift in Sources */,
 				350573372854FA4C008932A9 /* EventSavedIcon.swift in Sources */,
-				A20000022FA20001004F9471 /* DiscoverabilityTips.swift in Sources */,
 				35143AC52F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */,
 				E20000022FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000052FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
@@ -2081,7 +2076,6 @@
 				32A1173EE6141DB87056E57E /* StageEventCell.swift in Sources */,
 				35D0A4932A0754CE004C506D /* StagePreview.swift in Sources */,
 				350573382854FA4C008932A9 /* EventSavedIcon.swift in Sources */,
-				A20000032FA20001004F9471 /* DiscoverabilityTips.swift in Sources */,
 				32A116285B893A6CED1CAB9D /* ArtistRatingSymbol.swift in Sources */,
 				32A1138E193F6CB4137516BE /* TimeProgramEventCell.swift in Sources */,
 				FB71000330010001004F9471 /* ProgramDiscoveryView.swift in Sources */,

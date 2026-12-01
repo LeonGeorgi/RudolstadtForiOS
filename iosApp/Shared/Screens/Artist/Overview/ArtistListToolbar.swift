@@ -3,7 +3,6 @@ import SwiftUI
 struct ArtistListToolbar: ToolbarContent {
     @Environment(\.festivalData) private var festivalData
     @ObservedObject var state: ArtistOverviewState
-    let currentTipID: String?
     let browseGenreOptions: [BrowseTaxonomyEntry]
     let localizedBrowseGenreLabel: (String) -> String
     let showWorldMap: () -> Void
@@ -16,14 +15,11 @@ struct ArtistListToolbar: ToolbarContent {
             }
         } presentation: {
             ArtistOverviewPresentationMenu(selection: layoutSelection)
-                .appPopoverTip(DiscoverabilityTips.artistViewMode, currentTipID: currentTipID, arrowEdge: .top)
         } favorites: {
             ArtistOverviewFavoritesButton(favoritesOnly: $state.favoriteArtistsOnly)
-                .appPopoverTip(DiscoverabilityTips.artistFavorites, currentTipID: currentTipID, arrowEdge: .top)
         } filters: {
             ArtistOverviewFilterMenu(groups: filterGroups, hasActiveFilters: state.hasActiveFilters,
                 selectedGroups: $state.selectedGroups, onClear: state.clearFilters)
-                .appPopoverTip(DiscoverabilityTips.artistFilters, currentTipID: currentTipID, arrowEdge: .top)
         }
     }
 

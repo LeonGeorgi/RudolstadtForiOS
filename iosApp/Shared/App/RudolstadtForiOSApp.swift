@@ -29,7 +29,6 @@ struct RudolstadtForiOSApp: App {
         ImageCache.shared.entryCostLimit = 0.2
         #endif
         services = AppServices()
-        configureDiscoverabilityTips()
         AppLog.app.info("App initialized for festival year \(DataStore.year)")
     }
 

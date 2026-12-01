@@ -4,7 +4,6 @@ import RudolstadtCore
 struct ArtistEventsBlock: View {
     let artistEvents: [Event]
     let highlightedEventId: Int?
-    let currentTipID: String?
     let navigate: ((AppNavigationRoute) -> Void)?
     let horizontalHighlightBleed: CGFloat
 
@@ -88,7 +87,6 @@ struct ArtistEventsBlock_Previews: PreviewProvider {
                 ArtistEventsBlock(
                     artistEvents: artistEvents,
                     highlightedEventId: artistEvents.first?.id,
-                    currentTipID: nil,
                     navigate: nil,
                     horizontalHighlightBleed: 16
                 )

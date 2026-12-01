@@ -17,7 +17,6 @@ struct ArtistDetailView: View {
     let scrollToHighlightedEvent: Bool
     let navigate: ((AppNavigationRoute) -> Void)?
 
-    @Environment(\.festivalEdition) private var edition
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.festivalData) private var festivalData
@@ -35,9 +34,6 @@ struct ArtistDetailView: View {
     @State private var collisionDestination: AppNavigationRoute?
     @State private var isArtistTitleVisible = true
     @StateObject private var playback = ArtistDetailPlaybackSession()
-    @StateObject private var tipSequencer = TipSequencer(
-        DiscoverabilityTipSequences.artistDetailScreen
-    )
 
     init(
         artist: Artist,
@@ -163,15 +159,14 @@ struct ArtistDetailView: View {
             onEditNote: presentNoteEditor) { presentation in
             ArtistDetailImageView(artist: artist, presentation: presentation)
         } rating: { reservesSpace in
-            ArtistRatingPopoverButton(artist: artist, currentTipID: tipSequencer.currentTipID,
-                                      reservesSpaceForFriendRatings: reservesSpace)
+            ArtistRatingPopoverButton(artist: artist, reservesSpaceForFriendRatings: reservesSpace)
         } links: { spacing in
             ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) { url in
                 presentedBrowserURL = PresentedBrowserURL(url: url)
             }
         } events: { margin in
             ArtistEventsBlock(artistEvents: events, highlightedEventId: highlightedEventId,
-                currentTipID: tipSequencer.currentTipID, navigate: navigateToCollision, horizontalHighlightBleed: margin)
+                navigate: navigateToCollision, horizontalHighlightBleed: margin)
         } video: {
             if let url = artist.videoUrl, let id = extractYouTubeVideoID(from: url) {
                 ArtistYouTubeVideoView(videoID: id, videoURL: url)

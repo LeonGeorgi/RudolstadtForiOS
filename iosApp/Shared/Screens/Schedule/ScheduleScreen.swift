@@ -4,7 +4,6 @@ struct ScheduleScreen: View {
 
     private let isPersonalPlan: Bool
 
-    @Environment(\.festivalEdition) private var edition
     @Environment(\.festivalData) private var festivalData
     @Environment(\.locale) private var locale
     @EnvironmentObject var recommendations: RecommendationStore
@@ -14,9 +13,6 @@ struct ScheduleScreen: View {
     @State private var selectedDay: String?
     @State private var personalPlanFilter: ScheduleFilter = .saved
     @EnvironmentObject private var dataStore: DataStore
-    @StateObject private var tipSequencer = TipSequencer(
-        DiscoverabilityTipSequences.scheduleScreen
-    )
 
     init(isPersonalPlan: Bool = false, selectedDay: String? = nil) {
         self.isPersonalPlan = isPersonalPlan
@@ -73,7 +69,6 @@ struct ScheduleScreen: View {
                     events: events,
                     displayMode: isPersonalPlan ? .list : settings.scheduleDisplayMode,
                     selectedDay: $selectedDay,
-                    currentTipID: isPersonalPlan ? nil : tipSequencer.currentTipID,
                     showsPlanTransitions: isPersonalPlan
                 )
             }
@@ -85,11 +80,6 @@ struct ScheduleScreen: View {
             ScheduleDisplayControl(showsTimeline: settings.scheduleDisplayMode == .timeline) {
                 settings.toggleScheduleDisplayMode()
             }
-            .appPopoverTip(
-                DiscoverabilityTips.scheduleViewMode,
-                currentTipID: tipSequencer.currentTipID,
-                arrowEdge: .top
-            )
         } filterControl: {
             filterMenu
         }
@@ -130,11 +120,6 @@ struct ScheduleScreen: View {
                 }
             }
         }
-        .appPopoverTip(
-            DiscoverabilityTips.scheduleFilters,
-            currentTipID: isPersonalPlan ? nil : tipSequencer.currentTipID,
-            arrowEdge: .top
-        )
     }
 
     private func ensureSelectedDay() {

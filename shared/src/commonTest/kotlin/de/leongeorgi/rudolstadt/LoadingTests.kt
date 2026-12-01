@@ -40,9 +40,8 @@ class LoadingTests {
     @Test
     fun malformedSourceIsAnErrorAndNeverAFabricatedProgram() {
         assertFailsWith<IllegalArgumentException> {
-            CoreBridge().convertRudolstadt("{", "{}", 2026)
+            CoreBridge().decodeRudolstadtPayload("{")
         }
-        assertFailsWith<IllegalArgumentException> { CoreBridge().validSitePlan("{}", "[]") }
     }
 
     @Test
@@ -51,15 +50,13 @@ class LoadingTests {
     }
 
     @Test
-    fun nativeEntriesRetain64BitIDsWithoutNumericDictionaryKeys() {
+    fun durationEntriesRetain64BitIDsWithoutNumericDictionaryKeys() {
         val id = 136107827955517L
         val bridge = CoreBridge()
         val event = ProgramEvent(id, 1L, "n:1", 1783108800.0, duration = 45)
         val duration = bridge.durations(listOf(event)).single()
         assertEquals(id, duration.eventID)
         assertEquals(45, duration.duration.minutes)
-        val assignment = bridge.assignDays(listOf(event), "Europe/Berlin", 5, null)
-        assertEquals(id, assignment.eventDays.single().eventID)
-        assertEquals(assignment.days.single().id, assignment.eventDays.single().dayID)
+
     }
 }

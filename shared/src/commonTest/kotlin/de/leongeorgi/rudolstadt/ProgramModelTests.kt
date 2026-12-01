@@ -126,9 +126,8 @@ class ProgramModelTests {
         val first = program().events.single().copy(eventID = 101, zoneID = "Invalid/Zone")
         val second = first.copy(eventID = 202, artist = first.artist.copy(artistID = 9))
         val events = listOf(second, first)
-        val bridge = CoreBridge()
         fun filtered(filter: String) =
-            bridge.filterOccurrences(
+            de.leongeorgi.rudolstadt.discovery.ScheduleFilter.occurrences(
                 events,
                 filter,
                 saved = setOf(101),

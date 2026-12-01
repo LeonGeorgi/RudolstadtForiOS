@@ -63,7 +63,6 @@ struct ArtistRatingPopoverButton: View {
     }
 
     let artist: Artist
-    let currentTipID: String?
     var reservesSpaceForFriendRatings = false
 
     @EnvironmentObject private var settings: UserSettings
@@ -141,11 +140,6 @@ struct ArtistRatingPopoverButton: View {
         .disabled(!artist.isMetadataAvailable)
         .accessibilityLabel(Text("artist.rating.menu"))
         .accessibilityValue(Text(triggerAccessibilityValue))
-        .appPopoverTip(
-            DiscoverabilityTips.artistRating,
-            currentTipID: currentTipID,
-            arrowEdge: .bottom
-        )
         .popover(isPresented: $isShowingRatingPalette) {
             ArtistRatingPalette(artist: artist) {
                 #if os(iOS)
@@ -230,8 +224,7 @@ private struct ArtistRatingPalette: View {
 
 #Preview {
     ArtistRatingPopoverButton(
-        artist: .example,
-        currentTipID: nil
+        artist: .example
     )
     .environmentObject(UserSettings())
     .environmentObject(FestivalProfileStore(cloudSyncEnabled: false))
