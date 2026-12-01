@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { profilePayload } from "../src/protocol.js";
-import { permissions, validateGlobalInvite } from "../src/global-friends.js";
+import { defaultPermissions, validateGlobalInvite } from "../src/global-friends.js";
 
 test("only intended profile fields are published", () => {
   assert.deepEqual(profilePayload({
@@ -23,9 +23,12 @@ test("global invitations reject legacy, self, expired, consumed and revoked toke
   for (const [value, uid, now] of [[invite, "alice", 99], [invite, "bob", 100], [{ ...invite, usedBy: "carol" }, "bob", 99], [{ ...invite, revoked: true }, "bob", 99], [{ ...invite, version: 1 }, "bob", 99], [undefined, "bob", 99]])
     assert.throws(() => validateGlobalInvite(value, uid, now));
 });
-test("per-friend permissions allow only explicit boolean concert, rating and note choices", () => {
-  assert.deepEqual(permissions({ savedEvents: false, ratings: true, notes: true }), { savedEvents: false, ratings: true, notes: true });
-  for (const value of [null, {}, { savedEvents: "yes", ratings: true }, { savedEvents: true }, { savedEvents: true, ratings: true, notes: "yes" }]) assert.throws(() => permissions(value));
+test("new friendships use the fixed concert and rating grant without notes", () => {
+  const all = { savedEvents: true, ratings: true, notes: false };
+  assert.deepEqual(defaultPermissions(all), all);
+  assert.deepEqual(defaultPermissions({ savedEvents: true, ratings: true }), all);
+  for (const value of [null, {}, { ...all, savedEvents: false }, { ...all, ratings: false },
+    { ...all, notes: true }, { ...all, notes: "yes" }]) assert.throws(() => defaultPermissions(value));
 });
 
 test("profile colors store only a finite OKHSL hue in degrees", () => {

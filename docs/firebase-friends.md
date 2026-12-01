@@ -184,11 +184,13 @@ Version je Datensatz. Fehlende Dokumente sind keine Löschungen.
 vorbehalten. Die Regeln erlauben keine direkten Client-Schreibzugriffe.
 
 Für Freundschaftsdaten gelten die [Zugriffsgrenzen aus ADR 0003](adr/0003-global-friendships.md#server-und-zugriffsgrenzen).
-Der Backendvertrag unterstützt weiterhin ausdrücklich gesetzte Freigaben für
-aktuelle Notizen. Der gemeinsame Controller verwendet beim Einladen und Annehmen
-die feste App-Vorgabe `{ savedEvents: true, ratings: true, notes: false }` und
-lädt keine Freundesnotizen. Ein Widerruf sperrt weitere Serverzugriffe und
-entfernt die Inhalte in der App, sobald das Gerät den Widerruf empfängt.
+Neue Einladungen verwenden ausschließlich `{ savedEvents: true, ratings: true,
+notes: false }`. Die Bearbeitung einzelner Freigaben und der Endpunkt
+`updateFriendSharing` sind entfernt. Private Notizen samt Verlauf bleiben im
+Backend für Freunde gesperrt, auch bei historischen Notizfreigaben. Bestehende
+Einschränkungen für Konzertmarkierungen und Bewertungen bleiben wirksam.
+Ein Widerruf sperrt weitere Serverzugriffe und entfernt die Inhalte in der App,
+sobald das Gerät den Widerruf empfängt.
 
 Vor dem ersten Netzwerkschreiben sichert die App Originaldaten und ausstehende
 Änderungen. iOS speichert das Journal pro Jahr unter

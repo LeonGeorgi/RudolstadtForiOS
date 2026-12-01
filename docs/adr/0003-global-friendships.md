@@ -18,11 +18,11 @@ die Person. Es gibt keine Auswahl oder Bearbeitung von Freigaben im Frontend.
 sie ohne native Konfigurationslogik. Der gemeinsame Controller lädt keine
 Freundesnotizen, auch wenn ältere Datensätze eine Notizfreigabe enthalten.
 
-Die Backend-Schnittstellen, Berechtigungsfelder und Regeln bleiben für eine spätere
-Rückkehr zu individuellen Freigaben bestehen. Ihre Modelldefaults bleiben sicher
-auf `false`; die feste App-Vorgabe ist ein eigener, expliziter Wert. Bestehende
-Freundschaften und Einladungen im Entwicklungsprojekt werden auf diese Vorgabe
-angepasst. Eigene Notizen und ihre Synchronisierung bleiben erhalten.
+Individuelle Freigabebearbeitung, der zugehörige Function-Endpunkt und die
+Freigabe privater Notizen sind entfernt. Neue Einladungen akzeptieren ausschließlich
+die feste Vorgabe. Historische Berechtigungsfelder bleiben lesbar, damit bestehende
+Einschränkungen beim Wiederverbinden erhalten bleiben. Alte Einladungen mit anderen
+Freigaben müssen durch eine neue Einladung ersetzt werden.
 
 Einladungen bleiben sieben Tage und einmalig gültig; eine neue ersetzt die
 vorherige. Eine erneute Verbindung bereits befreundeter Konten erstellt keine
@@ -54,19 +54,15 @@ der Profilabgleich einer Festivalausgabe kann den Anzeigenamen nicht überschrei
   Darstellungskonstanten in Multiplatform. Einzelzugriff
   erfolgt durch Eigentümer und verbundene Freunde, keine öffentliche Suche.
 - `friendships/{uid}/friends/{other}` enthält `uid`, `sharing` und gespiegeltes
-  `receiving`. Erstellen, Freigabeänderungen und Beenden schreiben beide Richtungen
+  `receiving`. Erstellen und Beenden schreiben beide Richtungen
   atomar. Clients können nur ihre eigene Liste lesen, niemals selbst schreiben.
 - `friendProfileEditions/{edition}/profiles/{uid}/categories/savedEvents` und
   `ratings` enthalten getrennte Daten ohne Notiztext. Regeln prüfen für jeden Zugriff
   die jeweilige ausgehende Berechtigung des Eigentümers. Feldverstecken im Client
   ersetzt keine Zugriffskontrolle.
-- Das Backend unterstützt die gesonderte Freigabe `sharing.notes == true`.
-  Sie erlaubt nur aktuelle Notizdatensätze unter
-  `users/{uid}/profileEditions/{edition}/records`. Listenabfragen müssen
-  `value.kind == "note"` filtern. Andere private Datensätze und `noteVersions`
-  bleiben dem Eigentümer vorbehalten. Die aktuellen Apps setzen `sharing.notes`
-  beim Einladen und Annehmen auf `false`. Es gibt dafür keinen Schalter.
-- `friendInvitesV2/{sha256}` enthält eine globale Einladung und ihre Freigabeauswahl,
+- Private Datensätze und `noteVersions` sind ausschließlich für den Eigentümer
+  lesbar, auch wenn ein historischer Freundschaftsdatensatz `sharing.notes` enthält.
+- `friendInvitesV2/{sha256}` enthält eine globale Einladung mit der festen Freigabe,
   keine Festivalausgabe. Der Link ist versioniert mit `v=2`. Alte Links und alte
   ausgabenbezogene Datenpfade geben keinen Zugang zum neuen Modell.
 
@@ -81,8 +77,7 @@ werden. Sobald das Gerät den Widerruf empfängt, werden sie in der App ausgeble
 
 ## Verifikation
 
-Gemeinsame Tests und echte Auth-/Functions-/Firestore-Emulatortests prüfen unabhängige
-Freigaben, mehrere Festivals ohne erneute Verbindung, Widerruf und verspätete
-Callbacks, explizite aktuelle Notizen bei gesperrtem Verlauf, alte Einladungen,
+Gemeinsame Tests und echte Auth-/Functions-/Firestore-Emulatortests prüfen feste neue Freigaben, historische Einschränkungen, mehrere Festivals ohne erneute Verbindung, Widerruf und verspätete
+Callbacks, private Notizen und deren Verlauf, alte Einladungen,
 Kontowechsel und vollständige Kontolöschung. Manuelle Oberflächenprüfungen bleiben
 auf Nutzerwunsch separat.

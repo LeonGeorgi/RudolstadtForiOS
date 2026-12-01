@@ -6,6 +6,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+// Legacy membership grants remain readable; new connections use the fixed default.
 @Serializable
 data class FriendPermissions(
     val savedEvents: Boolean = false,
@@ -28,7 +29,6 @@ data class FriendConnection(
     val receiving: FriendPermissions,
     val name: String? = null,
     val hue: Double = ProfileReducer.defaultHue,
-    val notes: List<ArtistNote> = emptyList(),
 )
 
 /** Both categories are required for publication, including when a category is cleared. */
@@ -67,15 +67,6 @@ object FriendSharing {
     fun identity(value: String): FriendIdentity = json.decodeFromString(value)
 
     fun data(value: String): FriendShareProfile = json.decodeFromString(value)
-
-    fun notes(value: String): List<ArtistNote> =
-        OwnProfileData.decodeRecords(value)
-            .mapNotNull {
-                it.value
-                    ?.takeIf { value -> value.kind == "note" && value.noteText.isNotEmpty() }
-                    ?.let { value -> ArtistNote(value.id, value.noteText) }
-            }
-            .sortedBy { it.artistID }
 
     fun profile(
         uid: String,

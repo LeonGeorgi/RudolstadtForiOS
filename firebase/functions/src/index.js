@@ -14,7 +14,7 @@ const options = { region: "europe-west3", maxInstances: 3 };
 
 export const { createKeyAccount, signInWithAccountKey, accountKeyStatus, replaceAccountKey } =
   accountKeyFunctions(db, getAuth(), options);
-export const { setFriendIdentity, publishFriendProfile, createFriendInvite, previewFriendInvite, acceptFriendInvite, updateFriendSharing, friendConnectionStatus, removeFriend } = globalFriendFunctions(db, options);
+export const { setFriendIdentity, publishFriendProfile, createFriendInvite, previewFriendInvite, acceptFriendInvite, friendConnectionStatus, removeFriend } = globalFriendFunctions(db, options);
 export const { deleteAccount, accountDeletionStatus, eraseDeletedAccount, finishAccountDeletions } = accountDeletionFunctions(db, options);
 
 function callable(handler) {

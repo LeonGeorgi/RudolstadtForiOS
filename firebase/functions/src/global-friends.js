@@ -4,11 +4,10 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FriendError, requireValue, profilePayload } from "./protocol.js";
 import { requireLiveAccount } from "./account-deletion.js";
 
-export function permissions(value) {
-  requireValue(value && typeof value.savedEvents === "boolean" && typeof value.ratings === "boolean" && (value.notes === undefined || typeof value.notes === "boolean"));
-  return { savedEvents: value.savedEvents, ratings: value.ratings, notes: value.notes === true };
+export function defaultPermissions(value) {
+  requireValue(value && value.savedEvents === true && value.ratings === true && (value.notes === undefined || value.notes === false));
+  return { savedEvents: true, ratings: true, notes: false };
 }
-const noSharing = { savedEvents: false, ratings: false, notes: false };
 const validUID = value => typeof value === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(value);
 export function validateGlobalInvite(value, uid, now) {
   requireValue(value && value.version === 2, "not-found");
@@ -62,7 +61,7 @@ export function globalFriendFunctions(db, options) {
       return { published: true };
     }),
     createFriendInvite: handler(async (uid, data) => {
-      const sharing = permissions(data.sharing), token = randomBytes(32).toString("base64url"), ref = inviteRef(token), now = Date.now();
+      const sharing = defaultPermissions(data.sharing), token = randomBytes(32).toString("base64url"), ref = inviteRef(token), now = Date.now();
       await db.runTransaction(async tx => {
         await requireLiveAccount(tx, db, uid);
         const [person, metadata] = await Promise.all([tx.get(identity(uid)), tx.get(member(uid))]);
@@ -80,10 +79,10 @@ export function globalFriendFunctions(db, options) {
       requireValue(!(await db.collection("accountDeletions").doc(invite.owner).get()).exists, "not-found");
       const person = await identity(invite.owner).get();
       requireValue(person.exists, "not-found");
-      return { name: person.get("name"), sharing: permissions(invite.sharing) };
+      return { name: person.get("name"), sharing: defaultPermissions(invite.sharing) };
     }),
     acceptFriendInvite: handler(async (uid, data) => {
-      const sharing = permissions(data.sharing), ref = inviteRef(data.token);
+      const sharing = defaultPermissions(data.sharing), ref = inviteRef(data.token);
       await db.runTransaction(async tx => {
         await requireLiveAccount(tx, db, uid);
         const invite = (await tx.get(ref)).data();
@@ -95,25 +94,13 @@ export function globalFriendFunctions(db, options) {
         requireValue(own.exists && other.exists, "failed-precondition", "identity-required");
         requireValue(existing.exists === reverse.exists, "failed-precondition");
         if (!existing.exists) {
-          const receiving = permissions(invite.sharing);
+          const receiving = defaultPermissions(invite.sharing);
           tx.set(friend(uid, invite.owner), { uid: invite.owner, sharing, receiving });
           tx.set(friend(invite.owner, uid), { uid, sharing: receiving, receiving: sharing });
         }
         tx.update(ref, { usedBy: uid });
       });
       return { accepted: true };
-    }),
-    updateFriendSharing: handler(async (uid, data) => {
-      requireValue(validUID(data.uid) && data.uid !== uid);
-      const sharing = permissions(data.sharing);
-      const connection = await db.runTransaction(async tx => {
-        await requireLiveAccount(tx, db, uid); await requireLiveAccount(tx, db, data.uid);
-        const [before, reverse] = await Promise.all([tx.get(friend(uid, data.uid)), tx.get(friend(data.uid, uid))]);
-        requireValue(before.exists && reverse.exists, "not-found");
-        tx.update(before.ref, { sharing }); tx.update(reverse.ref, { receiving: sharing });
-        return { uid: data.uid, sharing, receiving: permissions(before.get("receiving") ?? noSharing) };
-      });
-      return { connection };
     }),
     friendConnectionStatus: handler(async (uid, data) => {
       requireValue(validUID(data.uid) && data.uid !== uid);

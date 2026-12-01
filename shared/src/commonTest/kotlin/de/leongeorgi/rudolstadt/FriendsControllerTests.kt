@@ -442,45 +442,6 @@ class FriendsControllerTests {
     }
 
     @Test
-    fun changingOutgoingPermissionsDoesNotRestartOrWidenIncomingData() = runTest {
-        val device = Device().apply { identities["bob"] = bob }
-        val controller = active(device)
-        device.emit(listOf(FriendshipRecord("bob", none, FriendPermissions(true, false))))
-        runCurrent()
-        val count = device.watches.size
-        controller.setFriendSharing("bob", true, true)
-        runCurrent()
-        assertEquals(count, device.watches.size)
-        assertEquals(all, controller.current.connections.single().sharing)
-        assertEquals(
-            FriendPermissions(true, false),
-            controller.current.connections.single().receiving,
-        )
-        assertTrue(controller.current.friends.single().preferences.isEmpty())
-    }
-
-    @Test
-    fun aLateOutgoingUpdateCannotRestoreAnIncomingGrantThatWasRevokedMeanwhile() = runTest {
-        val device =
-            Device().apply {
-                identities["bob"] = bob
-                held += "updateFriendSharing"
-            }
-        val controller = active(device)
-        device.emit(listOf(FriendshipRecord("bob", none, all)))
-        runCurrent()
-        controller.setFriendSharing("bob", true, true)
-        runCurrent()
-        val response = device.calls.last()
-        device.emit(listOf(FriendshipRecord("bob", all, none)))
-        runCurrent()
-        response.complete()
-        runCurrent()
-        assertEquals(none, controller.current.connections.single().receiving)
-        assertTrue(controller.current.friends.single().saved.isEmpty())
-    }
-
-    @Test
     fun changingAccountsAndClosingInvalidateOldListenersAndPendingResponses() = runTest {
         val device =
             Device().apply {
@@ -582,7 +543,6 @@ class FriendsControllerTests {
             listOf("identity", "savedEvents", "ratings"),
             device.watches.filter { it.uid == "bob" && !it.cancelled }.map { it.kind },
         )
-        assertTrue(controller.current.connections.single().notes.isEmpty())
         assertEquals(listOf(42L), controller.current.friends.single().saved)
         assertEquals(
             listOf(ArtistPreference(7, 3)),
@@ -590,7 +550,6 @@ class FriendsControllerTests {
         )
         device.emit(listOf(FriendshipRecord("bob", all, FriendPermissions(notes = true))))
         runCurrent()
-        assertTrue(controller.current.connections.single().notes.isEmpty())
         assertTrue(controller.current.friends.single().saved.isEmpty())
         assertTrue(controller.current.friends.single().preferences.isEmpty())
         assertTrue(device.watches.none { it.kind == "notes" })
@@ -721,19 +680,6 @@ class FriendsControllerTests {
                             put(
                                 "connection",
                                 status?.let { Json.encodeToJsonElement(it) } ?: JsonNull,
-                            )
-                        }
-                            .toString()
-                    "updateFriendSharing" -> buildJsonObject {
-                            put(
-                                "connection",
-                                Json.encodeToJsonElement(
-                                    FriendshipRecord(
-                                        body.getValue("uid").jsonPrimitive.content,
-                                        Json.decodeFromJsonElement(body.getValue("sharing")),
-                                        records.firstOrNull()?.receiving ?: FriendPermissions(),
-                                    )
-                                ),
                             )
                         }
                             .toString()

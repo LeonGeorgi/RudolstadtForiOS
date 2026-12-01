@@ -296,28 +296,6 @@ internal constructor(
         )
     }
 
-    fun setFriendSharing(
-        uid: String,
-        savedEvents: Boolean,
-        ratings: Boolean,
-        notes: Boolean = false,
-    ) = action { expected ->
-        val result =
-            call(
-                "updateFriendSharing",
-                expected,
-                buildJsonObject {
-                    put("uid", uid)
-                    put(
-                        "sharing",
-                        Json.encodeToJsonElement(FriendPermissions(savedEvents, ratings, notes)),
-                    )
-                },
-            )
-        val updated = FriendSharing.membership(result.getValue("connection").toString())
-        connections[uid]?.let { applyConnection(updated.copy(receiving = it.receiving), expected) }
-    }
-
     fun invalidLink() = update { it.copy(error = FriendsError.INVALID_LINK) }
 
     fun activate(profile: PersonalProfile) = action { expected ->

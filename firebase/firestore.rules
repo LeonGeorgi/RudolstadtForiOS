@@ -5,14 +5,9 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/accountDeletions/$(owner));
     }
     function signedIn() { return request.auth != null && live(request.auth.uid); }
-    function notesShared(owner) {
-      return exists(/databases/$(database)/documents/friendships/$(owner)/friends/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/friendships/$(owner)/friends/$(request.auth.uid)).data.sharing.get('notes', false) == true;
-    }
     match /users/{owner}/profileEditions/{edition}/{collection}/{record} {
-      allow read: if signedIn() && live(owner) &&
-        ((request.auth.uid == owner && collection in ['records', 'noteVersions']) ||
-         (collection == 'records' && notesShared(owner) && resource.data.value.kind == 'note'));
+      allow read: if signedIn() && live(owner) && request.auth.uid == owner &&
+        collection in ['records', 'noteVersions'];
       allow write: if false;
     }
     match /friendIdentities/{owner} {
