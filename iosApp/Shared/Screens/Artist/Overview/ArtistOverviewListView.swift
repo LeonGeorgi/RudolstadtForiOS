@@ -4,33 +4,18 @@ struct ArtistOverviewListView: View {
     let artists: [Artist]
     let emptyMessageKey: LocalizedStringKey
 
+    @Environment(\.locale) private var locale
+    @Namespace private var imageTransitionNamespace
+
     var body: some View {
-        List {
-            if artists.isEmpty {
-                ArtistOverviewEmptyMessage(emptyMessageKey)
-                    .frame(maxWidth: .infinity, minHeight: 240)
-                    .listRowInsets(
-                        .init(top: 20, leading: 24, bottom: 20, trailing: 24)
-                    )
-                    .listRowSeparator(.hidden)
-            } else {
-                ForEach(artists) { artist in
-                    NavigationLink(
-                        value: AppNavigationRoute.artist(
-                            id: artist.id,
-                            highlightedEventId: nil
-                        )
-                    ) {
-                        ArtistOverviewCell(artist: artist)
-                    }
-                    .accessibilityIdentifier("artist-\(artist.id)")
-                    .listRowInsets(
-                        .init(top: 0, leading: 0, bottom: 0, trailing: 16)
-                    )
-                }
+        let rows = ArtistOverviewRows(artists: artists, locale: locale, imageTransitionNamespace: imageTransitionNamespace)
+        let byID = rows.byID
+        ArtistOverviewItemsContent(entries: rows.entries, layout: .list,
+            emptyMessageKey: emptyMessageKey) { item, grid in
+            if let artist = byID[item.id] {
+                ArtistOverviewCell(artist: artist, imageTransition: rows.transition(id: item.id, grid: grid))
             }
-        }
-        .listStyle(.plain)
+        } link: { id, grid, label in rows.link(id: id, grid: grid, label: label) }
     }
 }
 

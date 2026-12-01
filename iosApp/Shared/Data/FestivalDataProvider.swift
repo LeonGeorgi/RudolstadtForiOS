@@ -12,8 +12,7 @@ protocol FestivalDataProviding: Sendable {
     func loadCachedData() -> FileLoadingResult<FestivalData>
     func loadInitialCachedData() -> FileLoadingResult<FestivalData>
     func loadBundledData() -> FileLoadingResult<FestivalData>
-    /// Returns downloaded data even if caching fails. Older concurrent refreshes
-    /// and cancelled tasks must not overwrite a newer cached result.
+    /// Returns downloaded data even if caching fails.
     func refresh() async throws -> FestivalData
     func deleteCache() -> Bool
     func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry]
@@ -32,7 +31,6 @@ struct FestivalDataProviderError: LocalizedError {
     var errorDescription: String? { underlyingError.localizedDescription }
 }
 
-/// Keeps Rudolstadt's wire format and existing cache files behind the provider.
 actor RudolstadtFestivalDataProvider: FestivalDataProviding {
     private nonisolated let cache: any FestivalDataCaching
     private let fetcher: any FestivalDataFetching

@@ -36,64 +36,6 @@ struct RatingSymbol: View {
     }
 }
 
-/// Shared count, heart selection and placement; callers retain their original symbol styling.
-struct RatingGlyphs<Heart: View, Symbol: View>: View {
-    let rating: Int
-    let iconName: String
-    let spread: CGFloat
-    let heart: (Int) -> Heart
-    let symbol: (Int) -> Symbol
-
-    private var visibleRating: Int { min(max(rating, 0), 3) }
-
-    var body: some View {
-        Group {
-            if iconName == "heart.fill", visibleRating > 0 {
-                heart(visibleRating)
-            } else {
-                ZStack {
-                    ForEach(0..<visibleRating, id: \.self) { index in
-                        symbol(visibleRating)
-                            .offset(offset(for: index))
-                            .zIndex(Double(index))
-                    }
-                }
-            }
-        }
-    }
-
-    private func offset(for index: Int) -> CGSize {
-        guard visibleRating > 1 else { return .zero }
-        let angle = angle(for: index) * .pi / 180
-        return CGSize(width: cos(angle) * spread, height: sin(angle) * spread)
-    }
-
-    private func angle(for index: Int) -> CGFloat {
-        switch visibleRating {
-        case 2: return [210, 30][index]
-        case 3: return [135, 255, 15][index]
-        default: return 0
-        }
-    }
-}
-
-struct RatingHeartGlyph: View {
-    let rating: Int
-    let color: Color
-
-    private var assetName: String {
-        "rating-heart-\(min(max(rating, 1), 3))"
-    }
-
-    var body: some View {
-        Image(assetName)
-            .resizable()
-            .renderingMode(.template)
-            .scaledToFit()
-            .foregroundStyle(color)
-    }
-}
-
 private struct RatingSymbolGlyph: View {
     let systemName: String
 

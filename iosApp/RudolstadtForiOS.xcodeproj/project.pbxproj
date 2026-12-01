@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 55;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -97,6 +97,13 @@
 		353596FA2F92464800723570 /* ../shared/src/commonMain/resources/2026_artist_urls.csv in Resources */ = {isa = PBXBuildFile; fileRef = 353596F92F92464800723570 /* ../shared/src/commonMain/resources/2026_artist_urls.csv */; };
 		353596FC2F9324F800723570 /* ../shared/src/commonMain/resources/stage_walk_distances.json in Resources */ = {isa = PBXBuildFile; fileRef = 353596FB2F9324F800723570 /* ../shared/src/commonMain/resources/stage_walk_distances.json */; };
 		354B96772BE798D100F58179 /* ArtistLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354B96762BE798D100F58179 /* ArtistLinks.swift */; };
+		354EAFF130A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EAFF030A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift */; };
+		354EAFF230A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EAFF030A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift */; };
+		354EB00E30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB00D30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift */; };
+		354EB02630A5CCFE00DEDFDE /* StageDetailContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB02530A5CCFE00DEDFDE /* StageDetailContentTests.swift */; };
+		354EB1FC30A6F6A500DEDFDE /* ArtistOverviewRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB1FB30A6F6A500DEDFDE /* ArtistOverviewRows.swift */; };
+		354EB1FD30A6F6A500DEDFDE /* ArtistOverviewRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB1FB30A6F6A500DEDFDE /* ArtistOverviewRows.swift */; };
+		354EB1FF30A6F91900DEDFDE /* ArtistOverviewContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB1FE30A6F91900DEDFDE /* ArtistOverviewContentTests.swift */; };
 		35514C402DD0DFF30004137D /* APIModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C3F2DD0DFEE0004137D /* APIModel.swift */; };
 		35514C452DD0E2A20004137D /* DataConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C442DD0E2960004137D /* DataConverter.swift */; };
 		35514C4B2DD0EBB40004137D /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C4A2DD0EBB00004137D /* APIService.swift */; };
@@ -256,8 +263,6 @@
 		D20000032FC00001004F9471 /* ArtistOverviewGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000022FC00001004F9471 /* ArtistOverviewGridView.swift */; };
 		D20000042FC00001004F9471 /* ArtistOverviewListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000052FC00001004F9471 /* ArtistOverviewListView.swift */; };
 		D20000062FC00001004F9471 /* ArtistOverviewListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000052FC00001004F9471 /* ArtistOverviewListView.swift */; };
-		D20000072FC00001004F9471 /* ArtistOverviewEmptyMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */; };
-		D20000092FC00001004F9471 /* ArtistOverviewEmptyMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */; };
 		D30000022FBE0001004F9471 /* StageDetailInteractiveMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */; };
 		D30000032FBE0001004F9471 /* StageDetailInteractiveMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */; };
 		D30100022FBE0001004F9471 /* StageMapPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30100012FBE0001004F9471 /* StageMapPreview.swift */; };
@@ -288,16 +293,10 @@
 		E20000022FE10001004F9471 /* ArtistEventsBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000032FE10001004F9471 /* ArtistEventsBlock.swift */; };
 		E20000042FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000C2FE10001004F9471 /* ArtistDetailIntroView.swift */; };
 		E20000052FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000C2FE10001004F9471 /* ArtistDetailIntroView.swift */; };
-		E20000062FE10001004F9471 /* ArtistNoteBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000D2FE10001004F9471 /* ArtistNoteBlock.swift */; };
-		E20000072FE10001004F9471 /* ArtistNoteBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000D2FE10001004F9471 /* ArtistNoteBlock.swift */; };
-		E20000082FE10001004F9471 /* ArtistDescriptionBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000E2FE10001004F9471 /* ArtistDescriptionBlock.swift */; };
-		E20000092FE10001004F9471 /* ArtistDescriptionBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000E2FE10001004F9471 /* ArtistDescriptionBlock.swift */; };
+		E20000082FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000E2FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift */; };
+		E20000092FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000E2FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift */; };
 		E200000A2FE10001004F9471 /* ArtistBrowseGenresBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000F2FE10001004F9471 /* ArtistBrowseGenresBlock.swift */; };
 		E200000B2FE10001004F9471 /* ArtistBrowseGenresBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E200000F2FE10001004F9471 /* ArtistBrowseGenresBlock.swift */; };
-		E40000022FE30001004F9471 /* ScheduleTimelineZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40000012FE30001004F9471 /* ScheduleTimelineZoom.swift */; };
-		E40000032FE30001004F9471 /* ScheduleTimelineZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40000012FE30001004F9471 /* ScheduleTimelineZoom.swift */; };
-		E50000022FE30001004F9471 /* ScheduleTimelineDaySnap.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000012FE30001004F9471 /* ScheduleTimelineDaySnap.swift */; };
-		E50000032FE30001004F9471 /* ScheduleTimelineDaySnap.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000012FE30001004F9471 /* ScheduleTimelineDaySnap.swift */; };
 		E50000052F990001004F9471 /* ScheduleTimelineDaySnapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000042F990001004F9471 /* ScheduleTimelineDaySnapTests.swift */; };
 		F10001012F990001004F9471 /* NotificationPermissionPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000012F990001004F9471 /* NotificationPermissionPresentationTests.swift */; };
 		F10001022F990001004F9471 /* DataConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000022F990001004F9471 /* DataConverterTests.swift */; };
@@ -338,8 +337,8 @@
 		F60000022FF10001004F9471 /* PatrickHand-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F60000012FF10001004F9471 /* PatrickHand-Regular.ttf */; };
 		F60000032FF10001004F9471 /* PatrickHand-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F60000012FF10001004F9471 /* PatrickHand-Regular.ttf */; };
 		F61000022FF10001004F9471 /* GoogleSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F61000012FF10001004F9471 /* GoogleSans-Medium.ttf */; };
-		F61000022FFF0001004F9471 /* FestivalListRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61000012FFF0001004F9471 /* FestivalListRow.swift */; };
-		F61000032FFF0001004F9471 /* FestivalListRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61000012FFF0001004F9471 /* FestivalListRow.swift */; };
+		F61000022FFF0001004F9471 /* ArtistListRowImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61000012FFF0001004F9471 /* ArtistListRowImage.swift */; };
+		F61000032FFF0001004F9471 /* ArtistListRowImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61000012FFF0001004F9471 /* ArtistListRowImage.swift */; };
 		F61000042FF10001004F9471 /* GoogleSans-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = F61000032FF10001004F9471 /* GoogleSans-OFL.txt */; };
 		F90000142FF90001004F9471 /* StageLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90000042FF90001004F9471 /* StageLocationTests.swift */; };
 		F93000022FFB0001004F9471 /* FestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93000012FFB0001004F9471 /* FestivalDataProvider.swift */; };
@@ -374,12 +373,8 @@
 		F99000122FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F99000112FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapSheetTests.swift */; };
 		F9A000022FFC0001004F9471 /* MapSheetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9A000012FFC0001004F9471 /* MapSheetPresentation.swift */; };
 		F9A000032FFC0001004F9471 /* MapSheetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9A000012FFC0001004F9471 /* MapSheetPresentation.swift */; };
-		FA1000022FFD0001004F9471 /* DetailTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1000012FFD0001004F9471 /* DetailTags.swift */; };
-		FA1000032FFD0001004F9471 /* DetailTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1000012FFD0001004F9471 /* DetailTags.swift */; };
 		FA1100010000000000000002 /* FirebaseAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1100010000000000000001 /* FirebaseAccountView.swift */; };
 		FA1100020000000000000002 /* FirebaseLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1100020000000000000001 /* FirebaseLoginView.swift */; };
-		FA2000022FFD0001004F9471 /* DetailHeroHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA2000012FFD0001004F9471 /* DetailHeroHeader.swift */; };
-		FA2000032FFD0001004F9471 /* DetailHeroHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA2000012FFD0001004F9471 /* DetailHeroHeader.swift */; };
 		FA3000022FFD0001004F9471 /* EventAccessories.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3000012FFD0001004F9471 /* EventAccessories.swift */; };
 		FA3000032FFD0001004F9471 /* EventAccessories.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3000012FFD0001004F9471 /* EventAccessories.swift */; };
 		FAD100022FFC1001004F9471 /* FriendArtistRatingsMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD100012FFC1001004F9471 /* FriendArtistRatingsMotion.swift */; };
@@ -387,6 +382,7 @@
 		FAD100062FFC1001004F9471 /* Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD100052FFC1001004F9471 /* Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift */; };
 		FB1000000000000000000002 /* FirebaseFriendsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1000000000000000000001 /* FirebaseFriendsStore.swift */; };
 		FB1000010000000000000002 /* FirebaseFriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1000010000000000000001 /* FirebaseFriendsView.swift */; };
+		DDB676F32A2D48FC921C3A01 /* FriendsEmptyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB676F32A2D48FC921C3A02 /* FriendsEmptyView.swift */; };
 		FB1000020000000000000002 /* FirebaseOwnProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1000020000000000000001 /* FirebaseOwnProfileStore.swift */; };
 		FB1000030000000000000002 /* FirebaseOwnProfileStatusSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1000030000000000000001 /* FirebaseOwnProfileStatusSection.swift */; };
 		FB1000040000000000000002 /* AppNotificationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1000040000000000000001 /* AppNotificationDelegate.swift */; };
@@ -524,6 +520,11 @@
 		353596F92F92464800723570 /* ../shared/src/commonMain/resources/2026_artist_urls.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = ../shared/src/commonMain/resources/2026_artist_urls.csv; sourceTree = SOURCE_ROOT; };
 		353596FB2F9324F800723570 /* ../shared/src/commonMain/resources/stage_walk_distances.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/stage_walk_distances.json; sourceTree = SOURCE_ROOT; };
 		354B96762BE798D100F58179 /* ArtistLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistLinks.swift; sourceTree = "<group>"; };
+		354EAFF030A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsRecommendationsSection.swift; sourceTree = "<group>"; };
+		354EB00D30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDetailContentTests.swift; sourceTree = "<group>"; };
+		354EB02530A5CCFE00DEDFDE /* StageDetailContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageDetailContentTests.swift; sourceTree = "<group>"; };
+		354EB1FB30A6F6A500DEDFDE /* ArtistOverviewRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewRows.swift; sourceTree = "<group>"; };
+		354EB1FE30A6F91900DEDFDE /* ArtistOverviewContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewContentTests.swift; sourceTree = "<group>"; };
 		35514C3F2DD0DFEE0004137D /* APIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIModel.swift; sourceTree = "<group>"; };
 		35514C442DD0E2960004137D /* DataConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataConverter.swift; sourceTree = "<group>"; };
 		35514C4A2DD0EBB00004137D /* APIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIService.swift; sourceTree = "<group>"; };
@@ -623,7 +624,6 @@
 		D10000152FD10001004F9471 /* FriendSavedEventBadges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendSavedEventBadges.swift; sourceTree = "<group>"; };
 		D20000022FC00001004F9471 /* ArtistOverviewGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewGridView.swift; sourceTree = "<group>"; };
 		D20000052FC00001004F9471 /* ArtistOverviewListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewListView.swift; sourceTree = "<group>"; };
-		D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewEmptyMessage.swift; sourceTree = "<group>"; };
 		D30000012FBE0001004F9471 /* StageDetailInteractiveMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageDetailInteractiveMap.swift; sourceTree = "<group>"; };
 		D30100012FBE0001004F9471 /* StageMapPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageMapPreview.swift; sourceTree = "<group>"; };
 		D30100032FBE0001004F9471 /* Unit Tests/Presentation/StageMapPreviewRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/StageMapPreviewRequestTests.swift"; sourceTree = SOURCE_ROOT; };
@@ -640,11 +640,8 @@
 		E100000C2FE00001004F9471 /* SharedFestivalProfileDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFestivalProfileDetailView.swift; sourceTree = "<group>"; };
 		E20000032FE10001004F9471 /* ArtistEventsBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistEventsBlock.swift; sourceTree = "<group>"; };
 		E200000C2FE10001004F9471 /* ArtistDetailIntroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDetailIntroView.swift; sourceTree = "<group>"; };
-		E200000D2FE10001004F9471 /* ArtistNoteBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistNoteBlock.swift; sourceTree = "<group>"; };
-		E200000E2FE10001004F9471 /* ArtistDescriptionBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDescriptionBlock.swift; sourceTree = "<group>"; };
+		E200000E2FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDescriptionBlockPreviews.swift; sourceTree = "<group>"; };
 		E200000F2FE10001004F9471 /* ArtistBrowseGenresBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistBrowseGenresBlock.swift; sourceTree = "<group>"; };
-		E40000012FE30001004F9471 /* ScheduleTimelineZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTimelineZoom.swift; sourceTree = "<group>"; };
-		E50000012FE30001004F9471 /* ScheduleTimelineDaySnap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTimelineDaySnap.swift; sourceTree = "<group>"; };
 		E50000042F990001004F9471 /* ScheduleTimelineDaySnapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTimelineDaySnapTests.swift; sourceTree = "<group>"; };
 		EEEAAB47D3D8E82F6B770A81 /* Shared/Core/FestivalInterfaceUtilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Core/FestivalInterfaceUtilities.swift; sourceTree = SOURCE_ROOT; };
 		F10000012F990001004F9471 /* NotificationPermissionPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionPresentationTests.swift; sourceTree = "<group>"; };
@@ -675,7 +672,7 @@
 		F50000092FE40001004F9471 /* FestivalSchedulePlanningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalSchedulePlanningTests.swift; sourceTree = "<group>"; };
 		F60000012FF10001004F9471 /* PatrickHand-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file.ttf; path = "PatrickHand-Regular.ttf"; sourceTree = "<group>"; };
 		F61000012FF10001004F9471 /* GoogleSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file.ttf; path = "GoogleSans-Medium.ttf"; sourceTree = "<group>"; };
-		F61000012FFF0001004F9471 /* FestivalListRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalListRow.swift; sourceTree = "<group>"; };
+		F61000012FFF0001004F9471 /* ArtistListRowImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistListRowImage.swift; sourceTree = "<group>"; };
 		F61000032FF10001004F9471 /* GoogleSans-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "GoogleSans-OFL.txt"; sourceTree = "<group>"; };
 		F90000042FF90001004F9471 /* StageLocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageLocationTests.swift; sourceTree = "<group>"; };
 		F93000012FFB0001004F9471 /* FestivalDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalDataProvider.swift; sourceTree = "<group>"; };
@@ -695,16 +692,15 @@
 		F98000112FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/FestivalMapZoomTests.swift"; sourceTree = SOURCE_ROOT; };
 		F99000112FFC0001004F9471 /* Unit Tests/Presentation/FestivalMapSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/FestivalMapSheetTests.swift"; sourceTree = SOURCE_ROOT; };
 		F9A000012FFC0001004F9471 /* MapSheetPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSheetPresentation.swift; sourceTree = "<group>"; };
-		FA1000012FFD0001004F9471 /* DetailTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailTags.swift; sourceTree = "<group>"; };
 		FA1100010000000000000001 /* FirebaseAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAccountView.swift; sourceTree = "<group>"; };
 		FA1100020000000000000001 /* FirebaseLoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseLoginView.swift; sourceTree = "<group>"; };
-		FA2000012FFD0001004F9471 /* DetailHeroHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailHeroHeader.swift; sourceTree = "<group>"; };
 		FA3000012FFD0001004F9471 /* EventAccessories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAccessories.swift; sourceTree = "<group>"; };
 		FAD100012FFC1001004F9471 /* FriendArtistRatingsMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendArtistRatingsMotion.swift; sourceTree = "<group>"; };
 		FAD100032FFC1001004F9471 /* FriendArtistRatingsPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendArtistRatingsPresentation.swift; sourceTree = "<group>"; };
 		FAD100052FFC1001004F9471 /* Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Presentation/FriendArtistRatingsMotionTests.swift"; sourceTree = SOURCE_ROOT; };
 		FB1000000000000000000001 /* FirebaseFriendsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseFriendsStore.swift; sourceTree = "<group>"; };
 		FB1000010000000000000001 /* FirebaseFriendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseFriendsView.swift; sourceTree = "<group>"; };
+		DDB676F32A2D48FC921C3A02 /* FriendsEmptyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsEmptyView.swift; sourceTree = "<group>"; };
 		FB1000020000000000000001 /* FirebaseOwnProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseOwnProfileStore.swift; sourceTree = "<group>"; };
 		FB1000030000000000000001 /* FirebaseOwnProfileStatusSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseOwnProfileStatusSection.swift; sourceTree = "<group>"; };
 		FB1000040000000000000001 /* AppNotificationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNotificationDelegate.swift; sourceTree = "<group>"; };
@@ -718,6 +714,10 @@
 		FCFA00010000000000000003 /* Shared/Data/FantasyFestivalDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Data/FantasyFestivalDataProvider.swift; sourceTree = SOURCE_ROOT; };
 		FCFA00010000000000000005 /* Unit Tests/Domain/FantasyFestivalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Unit Tests/Domain/FantasyFestivalTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		354EAF8930A57D7500DEDFDE /* Components */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Components; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		3551CC4528043624004F9471 /* Frameworks */ = {
@@ -814,10 +814,8 @@
 				A20000012FA20001004F9471 /* DiscoverabilityTips.swift */,
 				32A11C3491E3EF12BFE1CC75 /* RatingSymbol.swift */,
 				F9A000012FFC0001004F9471 /* MapSheetPresentation.swift */,
-				FA1000012FFD0001004F9471 /* DetailTags.swift */,
-				FA2000012FFD0001004F9471 /* DetailHeroHeader.swift */,
 				D10000032FD10001004F9471 /* EventTimeBadge.swift */,
-				F61000012FFF0001004F9471 /* FestivalListRow.swift */,
+				F61000012FFF0001004F9471 /* ArtistListRowImage.swift */,
 				D10000152FD10001004F9471 /* FriendSavedEventBadges.swift */,
 				A10000272FA10001004F9471 /* EventActions */,
 			);
@@ -858,13 +856,12 @@
 				F40000052FE20001004F9471 /* ArtistYouTubeVideoView.swift */,
 				E200000C2FE10001004F9471 /* ArtistDetailIntroView.swift */,
 				E200000F2FE10001004F9471 /* ArtistBrowseGenresBlock.swift */,
-				E200000E2FE10001004F9471 /* ArtistDescriptionBlock.swift */,
+				E200000E2FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift */,
 				A70000042FF20001004F9471 /* ArtistSimilarArtistsBlock.swift */,
 				35143AC02F8E7094006DA6B7 /* ArtistDetailHeaderView.swift */,
 				35143AC32F8E71AE006DA6B7 /* ArtistDetailSections.swift */,
 				32A11EB2094A0029C6472DB7 /* ArtistEventCell.swift */,
 				E20000032FE10001004F9471 /* ArtistEventsBlock.swift */,
-				E200000D2FE10001004F9471 /* ArtistNoteBlock.swift */,
 				351359AF2BE7A9D0007C0480 /* ArtistRatingView.swift */,
 				D10000122FD10001004F9471 /* FriendArtistRatingSummary.swift */,
 				FAD100032FFC1001004F9471 /* FriendArtistRatingsPresentation.swift */,
@@ -890,7 +887,6 @@
 				A10000102FA00001004F9471 /* ArtistNameNormalization.swift */,
 				D20000022FC00001004F9471 /* ArtistOverviewGridView.swift */,
 				D20000052FC00001004F9471 /* ArtistOverviewListView.swift */,
-				D20000082FC00001004F9471 /* ArtistOverviewEmptyMessage.swift */,
 				A10000312FB00001004F9471 /* ArtistMapOverviewView.swift */,
 				A10000332FB10001004F9471 /* ArtistOverviewState.swift */,
 				A10000352FB10001004F9471 /* ArtistBrowseView.swift */,
@@ -903,6 +899,7 @@
 				A100000D2F9A1001004F9471 /* ArtistWorldMapView.swift */,
 				FC30000130020001004F9471 /* ArtistMapKitWorldMap.swift */,
 				35143AB42F8E2510006DA6B7 /* ArtistImageNavigationTransition.swift */,
+				354EB1FB30A6F6A500DEDFDE /* ArtistOverviewRows.swift */,
 			);
 			path = Overview;
 			sourceTree = "<group>";
@@ -963,8 +960,6 @@
 				3568726529C0239300520EC5 /* ScheduleTimelineView.swift */,
 				3568C7A929F93B6700A7AA7D /* ScheduleTimelineContentView.swift */,
 				3568C7AF29FB59AC00A7AA7D /* ScheduleTimelineEventCell.swift */,
-				E40000012FE30001004F9471 /* ScheduleTimelineZoom.swift */,
-				E50000012FE30001004F9471 /* ScheduleTimelineDaySnap.swift */,
 			);
 			path = Schedule;
 			sourceTree = "<group>";
@@ -1036,6 +1031,16 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		354EB00C30A5BEB800DEDFDE /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				354EB00D30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift */,
+				354EB02530A5CCFE00DEDFDE /* StageDetailContentTests.swift */,
+				354EB1FE30A6F91900DEDFDE /* ArtistOverviewContentTests.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
 		35514C432DD0E26E0004137D /* API */ = {
 			isa = PBXGroup;
 			children = (
@@ -1079,6 +1084,7 @@
 				32A1139B0A5731511CC06981 /* SharedUI */,
 				32A11D64F476FFB4DA9968D7 /* en.lproj */,
 				32A11762C36E75B5B5A648F7 /* de.lproj */,
+				354EAF8930A57D7500DEDFDE /* Components */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -1156,6 +1162,7 @@
 				F10000132F990001004F9471 /* Persistence */,
 				F10000122F990001004F9471 /* Services */,
 				F10000162F990001004F9471 /* Support */,
+				354EB00C30A5BEB800DEDFDE /* Components */,
 			);
 			path = "Unit Tests";
 			sourceTree = "<group>";
@@ -1306,6 +1313,7 @@
 			children = (
 				E10000032FE00001004F9471 /* FriendsView.swift */,
 				FB1000010000000000000001 /* FirebaseFriendsView.swift */,
+				DDB676F32A2D48FC921C3A02 /* FriendsEmptyView.swift */,
 				FA1100020000000000000001 /* FirebaseLoginView.swift */,
 				FA1100010000000000000001 /* FirebaseAccountView.swift */,
 				E10000052FE00001004F9471 /* FriendsLocalization.swift */,
@@ -1315,6 +1323,7 @@
 				FC41000130020001004F9471 /* FriendRecommendationArtwork.swift */,
 				E100000B2FE00001004F9471 /* FriendsQRCodeViews.swift */,
 				E100000C2FE00001004F9471 /* SharedFestivalProfileDetailView.swift */,
+				354EAFF030A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift */,
 			);
 			path = Friends;
 			sourceTree = "<group>";
@@ -1422,6 +1431,9 @@
 			dependencies = (
 				B14400412FE50001004F9471 /* PBXTargetDependency */,
 			);
+			fileSystemSynchronizedGroups = (
+				354EAF8930A57D7500DEDFDE /* Components */,
+			);
 			name = "RudolstadtForiOS (iOS)";
 			packageProductDependencies = (
 				FB1000220000000000000001 /* FirebaseFunctions */,
@@ -1451,6 +1463,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				354EAF8930A57D7500DEDFDE /* Components */,
 			);
 			name = "RudolstadtForiOS (macOS)";
 			packageProductDependencies = (
@@ -1844,6 +1859,7 @@
 				FB1000030000000000000002 /* FirebaseOwnProfileStatusSection.swift in Sources */,
 				FB1000020000000000000002 /* FirebaseOwnProfileStore.swift in Sources */,
 				FB1000010000000000000002 /* FirebaseFriendsView.swift in Sources */,
+				DDB676F32A2D48FC921C3A01 /* FriendsEmptyView.swift in Sources */,
 				FA1100020000000000000002 /* FirebaseLoginView.swift in Sources */,
 				FA1100010000000000000002 /* FirebaseAccountView.swift in Sources */,
 				FB1000000000000000000002 /* FirebaseFriendsStore.swift in Sources */,
@@ -1878,8 +1894,6 @@
 				F97000022FFC0001004F9471 /* FestivalSitePlanView.swift in Sources */,
 				F98000022FFC0001004F9471 /* FestivalZoomableMap.swift in Sources */,
 				F9A000022FFC0001004F9471 /* MapSheetPresentation.swift in Sources */,
-				FA1000022FFD0001004F9471 /* DetailTags.swift in Sources */,
-				FA2000022FFD0001004F9471 /* DetailHeroHeader.swift in Sources */,
 				FA3000022FFD0001004F9471 /* EventAccessories.swift in Sources */,
 				C20000012FE00001004F9471 /* AppLog.swift in Sources */,
 				F50000012FE40001004F9471 /* StageTransferEstimator.swift in Sources */,
@@ -1919,11 +1933,12 @@
 				32A118A07CA6F813F4380570 /* FestivalDateUtilities.swift in Sources */,
 				A71000022FF30001004F9471 /* Shared/Data/RudolstadtShareLink.swift in Sources */,
 				D10000012FD10001004F9471 /* EventTimeBadge.swift in Sources */,
-				F61000022FFF0001004F9471 /* FestivalListRow.swift in Sources */,
+				F61000022FFF0001004F9471 /* ArtistListRowImage.swift in Sources */,
 				D10000132FD10001004F9471 /* FriendSavedEventBadges.swift in Sources */,
 				A10000292FA10001004F9471 /* TextFormatting.swift in Sources */,
 				32A11EF0FC00667B09CA5D0A /* StageEventCell.swift in Sources */,
 				D10000102FD10001004F9471 /* FriendArtistRatingSummary.swift in Sources */,
+				354EB1FC30A6F6A500DEDFDE /* ArtistOverviewRows.swift in Sources */,
 				FAD100042FFC1001004F9471 /* FriendArtistRatingsPresentation.swift in Sources */,
 				FAD100022FFC1001004F9471 /* FriendArtistRatingsMotion.swift in Sources */,
 				35D0A4922A0754CE004C506D /* StagePreview.swift in Sources */,
@@ -1949,8 +1964,7 @@
 				35143AC52F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */,
 				E20000022FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000052FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
-				E20000072FE10001004F9471 /* ArtistNoteBlock.swift in Sources */,
-				E20000092FE10001004F9471 /* ArtistDescriptionBlock.swift in Sources */,
+				E20000092FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */,
 				A70000062FF20001004F9471 /* ArtistSimilarArtistsBlock.swift in Sources */,
 				E200000B2FE10001004F9471 /* ArtistBrowseGenresBlock.swift in Sources */,
 				32A116961BFEAF82D52B6574 /* MoreView.swift in Sources */,
@@ -1960,6 +1974,7 @@
 				E10000132FE00001004F9471 /* FriendsTogetherHelpers.swift in Sources */,
 				E10000152FE00001004F9471 /* FriendsTogetherListView.swift in Sources */,
 				E10000172FE00001004F9471 /* FriendsInsightRows.swift in Sources */,
+				354EAFF230A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift in Sources */,
 				FC41000330020001004F9471 /* FriendRecommendationArtwork.swift in Sources */,
 				E100001D2FE00001004F9471 /* FriendsQRCodeViews.swift in Sources */,
 				E100001F2FE00001004F9471 /* SharedFestivalProfileDetailView.swift in Sources */,
@@ -1967,7 +1982,6 @@
 				A10000172FA00001004F9471 /* ArtistNameNormalization.swift in Sources */,
 				D20000032FC00001004F9471 /* ArtistOverviewGridView.swift in Sources */,
 				D20000062FC00001004F9471 /* ArtistOverviewListView.swift in Sources */,
-				D20000092FC00001004F9471 /* ArtistOverviewEmptyMessage.swift in Sources */,
 				A10000322FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */,
 				A100003A2FB10001004F9471 /* ArtistOverviewState.swift in Sources */,
 				A100003C2FB10001004F9471 /* ArtistBrowseView.swift in Sources */,
@@ -1992,8 +2006,6 @@
 				32A115136B1411327F87FCFF /* DataLoader.swift in Sources */,
 				35143AB32F8E21FC006DA6B7 /* ArtistGridCell.swift in Sources */,
 				3568C7AA29F93B6700A7AA7D /* ScheduleTimelineContentView.swift in Sources */,
-				E40000022FE30001004F9471 /* ScheduleTimelineZoom.swift in Sources */,
-				E50000022FE30001004F9471 /* ScheduleTimelineDaySnap.swift in Sources */,
 				35514C402DD0DFF30004137D /* APIModel.swift in Sources */,
 				32A111B567F87F1627C561FF /* StageNumber.swift in Sources */,
 			);
@@ -2021,6 +2033,7 @@
 				3551CC6A28043624004F9471 /* RudolstadtForiOSApp.swift in Sources */,
 				C20000022FE00001004F9471 /* AppLog.swift in Sources */,
 				F50000022FE40001004F9471 /* StageTransferEstimator.swift in Sources */,
+				354EAFF130A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift in Sources */,
 				F50000052FE40001004F9471 /* SchedulePlanning.swift in Sources */,
 				F50000082FE40001004F9471 /* StageWalkingDistanceProvider.swift in Sources */,
 				A70000032FF20001004F9471 /* ArtistSimilarityCatalog.swift in Sources */,
@@ -2029,8 +2042,7 @@
 				35143AC42F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */,
 				E20000012FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000042FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
-				E20000062FE10001004F9471 /* ArtistNoteBlock.swift in Sources */,
-				E20000082FE10001004F9471 /* ArtistDescriptionBlock.swift in Sources */,
+				E20000082FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */,
 				A70000052FF20001004F9471 /* ArtistSimilarArtistsBlock.swift in Sources */,
 				E200000A2FE10001004F9471 /* ArtistBrowseGenresBlock.swift in Sources */,
 				350573352854F73C008932A9 /* AboutView.swift in Sources */,
@@ -2059,7 +2071,7 @@
 				32A111D06B3F187ED5308393 /* FestivalDateUtilities.swift in Sources */,
 				A71000032FF30001004F9471 /* Shared/Data/RudolstadtShareLink.swift in Sources */,
 				D10000022FD10001004F9471 /* EventTimeBadge.swift in Sources */,
-				F61000032FFF0001004F9471 /* FestivalListRow.swift in Sources */,
+				F61000032FFF0001004F9471 /* ArtistListRowImage.swift in Sources */,
 				D10000142FD10001004F9471 /* FriendSavedEventBadges.swift in Sources */,
 				A100002C2FA10001004F9471 /* TextFormatting.swift in Sources */,
 				3505733B2855B2C3008932A9 /* ContextCopyButton.swift in Sources */,
@@ -2079,8 +2091,6 @@
 				FC52000230030001004F9471 /* PersonalPlanTimelineView.swift in Sources */,
 				32A119B72F0FE2BE1FCF50FB /* ScheduleRecommendationGenerator.swift in Sources */,
 				3568C7AB29F93B6700A7AA7D /* ScheduleTimelineContentView.swift in Sources */,
-				E40000032FE30001004F9471 /* ScheduleTimelineZoom.swift in Sources */,
-				E50000032FE30001004F9471 /* ScheduleTimelineDaySnap.swift in Sources */,
 				32A110C0A5FA7EA77076DEA5 /* ScheduleEventCell.swift in Sources */,
 				3568C7B129FB59AC00A7AA7D /* ScheduleTimelineEventCell.swift in Sources */,
 				32A11F1703B29A8DBE6E672B /* MoreView.swift in Sources */,
@@ -2097,7 +2107,7 @@
 				A100000F2FA00001004F9471 /* ArtistNameNormalization.swift in Sources */,
 				D20000012FC00001004F9471 /* ArtistOverviewGridView.swift in Sources */,
 				D20000042FC00001004F9471 /* ArtistOverviewListView.swift in Sources */,
-				D20000072FC00001004F9471 /* ArtistOverviewEmptyMessage.swift in Sources */,
+				354EB1FD30A6F6A500DEDFDE /* ArtistOverviewRows.swift in Sources */,
 				A10000302FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */,
 				A10000342FB10001004F9471 /* ArtistOverviewState.swift in Sources */,
 				A10000362FB10001004F9471 /* ArtistBrowseView.swift in Sources */,
@@ -2126,8 +2136,6 @@
 				F97000032FFC0001004F9471 /* FestivalSitePlanView.swift in Sources */,
 				F98000032FFC0001004F9471 /* FestivalZoomableMap.swift in Sources */,
 				F9A000032FFC0001004F9471 /* MapSheetPresentation.swift in Sources */,
-				FA1000032FFD0001004F9471 /* DetailTags.swift in Sources */,
-				FA2000032FFD0001004F9471 /* DetailHeroHeader.swift in Sources */,
 				FA3000032FFD0001004F9471 /* EventAccessories.swift in Sources */,
 				353596F62F921E2900723570 /* OKHSLColorConverter.swift in Sources */,
 				35143AC82F8E793E006DA6B7 /* AppNavigationRoute.swift in Sources */,
@@ -2174,6 +2182,7 @@
 				F10001022F990001004F9471 /* DataConverterTests.swift in Sources */,
 				F10001032F990001004F9471 /* NewsMentionMatchingTests.swift in Sources */,
 				F10001042F990001004F9471 /* NewsServiceTests.swift in Sources */,
+				354EB00E30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift in Sources */,
 				F10001052F990001004F9471 /* DataLoaderCacheMetadataTests.swift in Sources */,
 				F10001062F990001004F9471 /* RecommendationServiceTests.swift in Sources */,
 				A700000B2FF20001004F9471 /* ArtistSimilarityTests.swift in Sources */,
@@ -2181,6 +2190,8 @@
 				F10001072F990001004F9471 /* SchedulePresenterTests.swift in Sources */,
 				F10001112F990001004F9471 /* ScheduleTimelineZoomTests.swift in Sources */,
 				E50000052F990001004F9471 /* ScheduleTimelineDaySnapTests.swift in Sources */,
+				354EB02630A5CCFE00DEDFDE /* StageDetailContentTests.swift in Sources */,
+				354EB1FF30A6F91900DEDFDE /* ArtistOverviewContentTests.swift in Sources */,
 				F10001082F990001004F9471 /* RecommendationDataStoreTests.swift in Sources */,
 				F10001092F990001004F9471 /* FriendArtistRecommendationTests.swift in Sources */,
 				F100010A2F990001004F9471 /* FestivalProfileStoreTests.swift in Sources */,

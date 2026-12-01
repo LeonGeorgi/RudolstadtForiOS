@@ -178,4 +178,57 @@ struct FriendRecommendationGridTests {
         )
     }
 }
+@MainActor
+struct FriendRecommendationsContentTests {
+    private struct Item: Identifiable {
+        let id: Int
+        let title: String
+    }
+
+    @Test
+    func completeAreaRendersWithoutFestivalStoresAndUsesAnEmptyState() {
+        let empty = measure(count: 0)
+        let populated = measure(count: 1)
+        #expect(empty.height > 44)
+        #expect(populated.height > empty.height)
+        #expect(populated.width <= 390)
+        #expect(populated.height.isFinite)
+    }
+
+    @Test
+    func manyRecommendationsStayInsideTheViewportAndKeepOneShelfRow() {
+        let one = measure(count: 1)
+        let many = measure(count: 16)
+        #expect(abs(one.height - many.height) < 1)
+        #expect(many.width <= 390)
+    }
+
+    @Test
+    func largeTextGrowsTheAreaWithoutWideningTheViewport() {
+        let name = "Ein sehr langer Künstlername mit besonderen Gästen"
+        let regular = measure(count: 1, name: name)
+        let accessible = measure(count: 1, name: name, typeSize: .accessibility5)
+        #expect(accessible.height > regular.height)
+        #expect(accessible.width <= 390)
+    }
+
+    private func measure(count: Int, name: String = "Duo Ruut", typeSize: DynamicTypeSize = .large) -> CGSize {
+        let items = (0..<count).map { Item(id: $0, title: name) }
+        let content = FriendRecommendationsContent(items: items,
+            emptyMessage: Text("Noch keine passenden Empfehlungen von deinen Freunden.")) {
+            FriendSectionLinkLabel(title: Text("Empfehlungen von Freunden"))
+        } tile: { item in
+            RecommendationTile(title: item.title) {
+                Color.indigo
+            } activity: {
+                Text("MA").font(.caption).foregroundStyle(.white).frame(height: 24)
+            }
+        }
+        .dynamicTypeSize(typeSize)
+        // List rows request their content's intrinsic vertical size.
+        .fixedSize(horizontal: false, vertical: true)
+        return UIHostingController(rootView: content).sizeThatFits(in: CGSize(width: 390, height: 2_000))
+    }
+}
+
 #endif

@@ -304,8 +304,9 @@ final class NavigationRegressionTests: XCTestCase {
 
     @MainActor func testFestivalSelectionKeepsEveryTabUsable() {
         let app = launch(seeded: false)
-        selectFestival("Rudolstadt 2026", in: app)
-        selectFestival("Straßenmusikfestival Ludwigsburg 2026", in: app)
+        selectFestivalSetting("Rudolstadt", pickerID: "festival-picker", in: app)
+        selectFestivalSetting("2026", pickerID: "festival-year-picker", in: app)
+        selectFestivalSetting("Straßenmusikfestival Ludwigsburg", pickerID: "festival-picker", in: app)
         tapID("ellipsis", in: app)
         require(text("Settings|Einstellungen", in: app))
         tapID("theatermasks.fill", in: app)
@@ -316,10 +317,14 @@ final class NavigationRegressionTests: XCTestCase {
         require(text("Shared plans and sharing are unavailable.*|Gemeinsame Pläne und Freigaben sind.*", in: app))
         tapID("calendar", in: app)
         require(id("schedule-screen", in: app))
-        selectFestival("Rudolstadt 2024", in: app)
+        openFestivalSettings(in: app)
+        require(id("festival-year-value", in: app))
+        XCTAssertFalse(id("festival-year-picker", in: app).exists)
+        selectFestivalSetting("Rudolstadt", pickerID: "festival-picker", in: app)
+        selectFestivalSetting("2024", pickerID: "festival-year-picker", in: app)
         tapID("ellipsis", in: app)
         require(text("Settings|Einstellungen", in: app))
-        selectFestival("Rudolstadt 2026", in: app)
+        selectFestivalSetting("2026", pickerID: "festival-year-picker", in: app)
         tapID("ellipsis", in: app)
         require(text("Settings|Einstellungen", in: app))
     }
@@ -577,23 +582,26 @@ final class NavigationRegressionTests: XCTestCase {
         return element
     }
 
-    @MainActor private func selectFestival(_ name: String, in app: XCUIApplication) {
+    @MainActor private func openFestivalSettings(in app: XCUIApplication) {
+        if id("festival-picker", in: app).exists { return }
         tapID("ellipsis", in: app)
-        if !id("festival-year-picker", in: app).exists {
+        if !id("festival-picker", in: app).exists {
             tapText("Settings|Einstellungen", in: app)
         }
-        let picker = id("festival-year-picker", in: app)
+        require(id("festival-picker", in: app))
+    }
+
+    @MainActor private func selectFestivalSetting(_ name: String, pickerID: String, in app: XCUIApplication) {
+        openFestivalSettings(in: app)
+        let picker = id(pickerID, in: app)
         require(picker)
-        picker.staticTexts.firstMatch.tap()
-        let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
-        require(option)
-        option.tap()
-        if !id("schedule-screen", in: app).waitForExistence(timeout: 3) {
-            // Selecting the already active edition keeps the settings screen open.
-            let picker = id("festival-year-picker", in: app)
-            require(picker)
-            XCTAssertTrue(picker.label.hasSuffix(name), "Festival selection did not change to \(name)")
+        if picker.value as? String == name || picker.label.hasSuffix(name) {
             tapID("calendar", in: app)
+        } else {
+            picker.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            require(option)
+            option.tap()
         }
         require(id("schedule-screen", in: app), timeout: 60)
     }

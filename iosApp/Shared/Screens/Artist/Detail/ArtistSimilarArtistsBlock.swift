@@ -2,54 +2,20 @@ import SwiftUI
 
 struct ArtistSimilarArtistsBlock: View {
     let artists: [Artist]
-
     @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("artist.similar-artists")
-                .font(.title2.bold())
-                .accessibilityHeading(.h2)
-
-            ForEach(artists) { artist in
-                NavigationLink(
-                    value: AppNavigationRoute.artist(
-                        id: artist.id,
-                        highlightedEventId: nil
-                    )
-                ) {
-                    FestivalListRow {
-                        ArtistListRowImage(artist: artist, loadingStyle: .quiet)
-                    } content: {
-                        FestivalListRowTitle(artist.formattedName)
-                        if let countries = localizedArtistCountryDescription(
-                            rawValue: artist.countries,
-                            countryCodes: artist.countryCodes,
-                            locale: locale
-                        ) {
-                            Text(countries)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    } accessories: {
-                        ArtistRatingListSlot(
-                            rating: profile.rating(for: artist.id),
-                            iconName: profile.iconName(forArtistID: artist.id),
-                            reservesSpace: false
-                        )
-
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("similar-artist-\(artist.id)")
-            }
+        let byID = Dictionary(uniqueKeysWithValues: artists.map { ($0.id, $0) })
+        ArtistDetailSimilarArtistsContent(title: Text("artist.similar-artists"), artists: artists.map {
+            ArtistDetailSimilarData(id: $0.id, title: $0.formattedName,
+                countries: localizedArtistCountryDescription(rawValue: $0.countries, countryCodes: $0.countryCodes, locale: locale))
+        }) { id in
+            if let artist = byID[id] { ArtistListRowImage(artist: artist, loadingStyle: .quiet) }
+        } rating: { id in
+            ArtistRatingListSlot(rating: profile.rating(for: id), iconName: profile.iconName(forArtistID: id), reservesSpace: false)
+        } link: { id, label in
+            NavigationLink(value: AppNavigationRoute.artist(id: id, highlightedEventId: nil)) { label }
         }
     }
 }

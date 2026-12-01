@@ -77,18 +77,13 @@ struct StageMapPreview: View {
                 stage: selectedStage, size: geometry.size, scale: displayScale, colorScheme: colorScheme
             )
 
-            ZStack {
-                Rectangle().fill(.quaternary)
-                if let loaded, loaded.request == request {
+            let state: StageMapPreviewState =
+                loaded != nil && loaded?.request == request ? .ready
+                : request == nil ? .empty
+                : failedRequest == request ? .unavailable : .loading
+            StageMapPreviewSurface(state: state) {
+                if let loaded {
                     map(loaded.snapshot, size: geometry.size, selectedStage: selectedStage)
-                } else if let request {
-                    if failedRequest == request {
-                        Image(systemName: "map")
-                            .font(.title2)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ProgressView()
-                    }
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)

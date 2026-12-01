@@ -3,9 +3,12 @@
 
 "news.short" = "News";
 "news.long" = "News";
+"news.empty" = "There’s no news yet.";
+"news.error" = "News couldn’t be loaded.";
 "news.refresh.title" = "Refresh";
 "news.actions.title" = "News Actions";
 "news.featured_artists" = "Featured artists";
+"news.featured_stages" = "Stages";
 "news.unread.count.one" = "%lld unread item";
 "news.unread.count.other" = "%lld unread items";
 "news.unread.accessibility" = "News, %@";
@@ -795,7 +798,7 @@ I built this app in my spare time because I wanted a more convenient way to use 
 
 "account.key.standalone_only" = "Account keys are available only for standalone key accounts.";
 
-"friends.global.sharing_summary" = "Ratings and saved events are shared with your friends across all festivals. Notes stay private.";
+"friends.global.sharing_summary" = "Friends can see your saved concerts and artist ratings across festivals. Your personal notes stay private.";
 
 "friends.ui.profile" = "My profile";
 "friends.ui.setup" = "Set up profile";

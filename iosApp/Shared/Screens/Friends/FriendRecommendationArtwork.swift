@@ -97,64 +97,14 @@ struct FriendRecommendationArtwork: View {
     @State private var colors: FriendRecommendationArtworkColors?
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let height = geometry.size.height
-            ZStack(alignment: .top) {
-                surface
-                    .frame(height: max(0, height - width * 0.9) * 16 / 13)
-                    .offset(y: width * 0.9)
-
-                ArtistImageView(artist: artist, fullImage: true, onImageLoaded: { image in
-                    colors = FriendRecommendationArtworkColors(image: image)
-                })
-                .frame(width: width, height: width)
-                .clipped()
-                .mask {
-                    LinearGradient(stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.9),
-                        .init(color: .clear, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-
-                LinearGradient(stops: Self.readabilityStops,
-                               startPoint: .top, endPoint: .bottom)
-                .frame(height: max(0, height - width * 5 / 6))
-                .offset(y: width * 5 / 6)
-            }
-            .frame(width: width, height: height, alignment: .top)
-            .clipped()
+        RecommendationArtwork(
+            upperColors: colors?.upper.map { Color(red: $0.x, green: $0.y, blue: $0.z) },
+            lowerColors: colors?.lower.map { Color(red: $0.x, green: $0.y, blue: $0.z) }
+        ) {
+            ArtistImageView(artist: artist, fullImage: true, onImageLoaded: { image in
+                colors = FriendRecommendationArtworkColors(image: image)
+            })
         }
-        .accessibilityHidden(true)
-    }
-
-    private static let readabilityStops: [Gradient.Stop] = [
-        0, 6, 13, 19, 25, 23, 26, 29, 32, 36, 39, 42, 45, 49, 52, 55,
-        57, 60, 62, 64, 66, 68, 70, 72, 73, 74, 75, 75, 75, 75, 75
-    ].enumerated().map { index, alpha in
-        .init(color: .black.opacity(Double(alpha) / 255), location: Double(index) / 30)
-    }
-
-    @ViewBuilder
-    private var surface: some View {
-        if let colors {
-            horizontalGradient(colors.lower)
-                .overlay {
-                    horizontalGradient(colors.upper)
-                        .mask {
-                            LinearGradient(colors: [.black, .clear],
-                                           startPoint: .top, endPoint: .bottom)
-                        }
-                }
-        } else {
-            Color(white: 0.4)
-        }
-    }
-
-    private func horizontalGradient(_ colors: [SIMD3<Double>]) -> LinearGradient {
-        LinearGradient(colors: colors.map { Color(red: $0.x, green: $0.y, blue: $0.z) },
-                       startPoint: .leading, endPoint: .trailing)
     }
 }
 #endif

@@ -118,8 +118,7 @@ Quellenkonvertierung, Suche, Profile, Planung, Wegzeiten und Validierung verwend
 typisierte Kotlin-Rückgaben. Der JSON-Rückweg über Swift-Zwischenmodelle entfällt.
 JSON bleibt für externe Quellen und den Festplatten-Cache. Fehler werden
 weitergereicht und ersetzen kein bestätigtes Programm durch leere Daten.
-Rohdaten-Cache, bisherige lokale Profile und Watch behalten ihre lesbaren Formate.
-CloudKit ist entfernt; lokale Altdaten werden in Firebase übernommen.
+Rohdaten-Cache, lokale Profile und Watch-Snapshots behalten ihre lesbaren Formate.
 
 Auch die Festival-API-Antworten gehen direkt als JSON an Kotlin. `RudolstadtPayload`
 hält die geprüften Quelldaten und verworfenen Datensätze; Swift baut keine
@@ -288,6 +287,7 @@ Simulator mit `xcrun simctl list devices available` auswählen und gezielt teste
 cd iosApp
 xcodebuild test -project RudolstadtForiOS.xcodeproj -scheme 'Unit Tests' \
   -testPlan 'Fast Tests' -destination 'platform=iOS Simulator,id=SIMULATOR_ID' \
+  -derivedDataPath /tmp/RudolstadtKMPStandaloneDerivedData \
   '-only-testing:Unit Tests/RecommendationServiceTests'
 ```
 
@@ -326,13 +326,12 @@ Doppelte oder verworfene Datensätze werden gezählt. Remote-, Cache-, Backup-, 
 Preview- und Screenshot-Provenienz bleiben unterscheidbar. Stabile Entity-IDs werden
 in Kotlin als `Long` geführt, auch für die großen Ludwigsburg-Event-IDs.
 
-Die App übernimmt vorhandene lokale persönliche Daten einschließlich privater Notizen.
-`OwnProfileController` hält Journal, Versionen, Tombstones, Kontotrennung und
-Wiederholungen in Multiplatform. `FriendsController` steuert die getrennte Freigabe
-an Freunde ohne Notizen. Native Firebase- und Speicheradapter verbinden beide Apps.
-CloudKit ist vollständig entfernt; entfernte Altdaten werden ignoriert.
-Einrichtung und Abnahme: [Firebase](docs/firebase-friends.md),
-[Architekturentscheidung](docs/adr/0002-firebase-friends.md).
+Der Firebase-Abgleich auf iOS und Android kann vorhandene lokale Profile
+einschließlich privater Notizen übernehmen. Freundschaften gelten über
+Festivalausgaben hinweg. Die Apps teilen Konzertmerker und Bewertungen mit Freunden,
+während Notizen privat bleiben. Details stehen in der [Firebase-Anleitung](docs/firebase-friends.md)
+und den Entscheidungen zur [lokalen Übernahme](docs/adr/0002-firebase-friends.md)
+und zum [Freundschaftsmodell](docs/adr/0003-global-friendships.md).
 
 ## Verifikation
 

@@ -3,9 +3,12 @@
 
 "news.short" = "News";
 "news.long" = "Neuigkeiten";
+"news.empty" = "Es gibt noch keine Neuigkeiten.";
+"news.error" = "Die Neuigkeiten konnten nicht geladen werden.";
 "news.refresh.title" = "Aktualisieren";
 "news.actions.title" = "Neuigkeiten-Aktionen";
 "news.featured_artists" = "Vorgestellte Künstler";
+"news.featured_stages" = "Bühnen";
 "news.unread.count.one" = "%lld ungelesene Mitteilung";
 "news.unread.count.other" = "%lld ungelesene Mitteilungen";
 "news.unread.accessibility" = "Neuigkeiten, %@";
@@ -794,7 +797,7 @@ Ich habe diese App in meiner Freizeit gebaut, weil ich das Festivalprogramm bequ
 
 "account.key.standalone_only" = "Zugangsschlüssel sind ausschließlich für eigenständige Schlüssel-Konten verfügbar.";
 
-"friends.global.sharing_summary" = "Bewertungen und Markierungen werden bei allen Festivals mit deinen Freunden geteilt. Notizen bleiben privat.";
+"friends.global.sharing_summary" = "Deine Freunde sehen bei allen Festivals deine gemerkten Konzerte und Künstlerbewertungen. Deine Notizen bleiben privat.";
 
 "friends.ui.profile" = "Mein Profil";
 "friends.ui.setup" = "Profil einrichten";

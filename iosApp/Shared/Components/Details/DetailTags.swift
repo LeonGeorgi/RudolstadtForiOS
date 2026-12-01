@@ -7,10 +7,15 @@ struct DetailTags<Content: View>: View {
         self.content = content()
     }
 
+    @ViewBuilder
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        if #available(iOS 16.0, macOS 13.0, *) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { content }
+                VStack(alignment: .leading, spacing: 4) { content }
+            }
+        } else {
             HStack(spacing: 4) { content }
-            VStack(alignment: .leading, spacing: 4) { content }
         }
     }
 }

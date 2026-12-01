@@ -74,13 +74,6 @@ struct NewsItemDetailView: View {
         collapseExcessiveBlankLines(newsItem.formattedContent)
     }
 
-    private var inlineMentions: [ProgramInlineMention] {
-        newsInlineMentions(
-            texts: [displayedLongDescription, displayedContent],
-            artists: mentionedArtists, stages: mentionedStages
-        )
-    }
-
     private var youtubePreviews: [YouTubePreview] {
         var seen = Set<String>()
 
@@ -107,97 +100,44 @@ struct NewsItemDetailView: View {
     }
 
     var body: some View {
-        let links = inlineMentions
-        return ScrollView {
-            VStack(alignment: .leading) {
-                Text(newsItem.formattedShortDescription)
-                    .font(.title)
-                    .bold()
-                Text("\(newsItem.dateAsString) \(newsItem.timeAsString)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 5)
-
-                Divider()
-
-                if !displayedLongDescription.isEmpty {
-                    NewsTextView(
-                        text: displayedLongDescription,
-                        mentions: links.filter { $0.textIndex == 0 },
-                        isSubtitle: true,
-                        onInternalLink: handleInlineLink
-                    )
-                        .padding(.bottom, 5)
-                }
-
-                if !displayedContent.isEmpty {
-                    NewsTextView(
-                        text: displayedContent,
-                        mentions: links.filter { $0.textIndex == 1 },
-                        isSubtitle: false,
-                        onInternalLink: handleInlineLink
-                    )
-                }
-
-                if !youtubePreviews.isEmpty {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(youtubePreviews) { preview in
-                            YouTubePreviewCard(
-                                preview: preview,
-                                isPlayerLoaded: loadedYouTubeVideoID == preview.id
-                            ) {
-                                loadedYouTubeVideoID = preview.id
-                            }
-                        }
-                    }
-                    .padding(.top, 12)
-                }
-
-                if !mentionedArtists.isEmpty || !mentionedStages.isEmpty {
-                    Divider()
-                        .padding(.vertical, 8)
-
-                    if !mentionedArtists.isEmpty {
-                        Text("news.featured_artists")
-                            .font(.headline)
-                            .padding(.bottom, 4)
-
-                        ForEach(mentionedArtists) { artist in
-                            artistPreviewLink(for: artist)
-                                .padding(.bottom, 4)
-                        }
-                    }
-
-                    if !mentionedStages.isEmpty {
-                        Text("Stages")
-                            .font(.headline)
-                            .padding(.top, mentionedArtists.isEmpty ? 0 : 8)
-                            .padding(.bottom, 2)
-
-                        ForEach(mentionedStages) { stage in
-                            NavigationLink(
-                                value: AppNavigationRoute.stage(
-                                    id: stage.id,
-                                    highlightedEventId: nil
-                                )
-                            ) {
-                                Text(stage.localizedName)
-                            }
-                            .padding(.bottom, 2)
-                        }
-                    }
-                }
-            }.padding()
-        }
-        .accessibilityIdentifier("news-detail-\(newsItem.id)")
-        .navigationTitle(newsItem.formattedShortDescription)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("")
-                    .accessibilityHidden(true)
+        let subtitle = displayedLongDescription
+        let article = displayedContent
+        let links = newsInlineMentions(
+            texts: [subtitle, article], artists: mentionedArtists, stages: mentionedStages)
+        let videos = youtubePreviews
+        let videoCards = videos.isEmpty ? nil : ForEach(videos) { preview in
+            YouTubePreviewCard(
+                preview: preview,
+                isPlayerLoaded: loadedYouTubeVideoID == preview.id
+            ) {
+                loadedYouTubeVideoID = preview.id
             }
         }
+        let artistLinks = mentionedArtists.isEmpty ? nil : ForEach(mentionedArtists) { artist in
+            artistPreviewLink(for: artist)
+                .padding(.bottom, 4)
+        }
+        let stageLinks = mentionedStages.isEmpty ? nil : ForEach(mentionedStages) { stage in
+            NavigationLink(
+                value: AppNavigationRoute.stage(id: stage.id, highlightedEventId: nil)
+            ) {
+                Text(stage.localizedName)
+            }
+            .padding(.bottom, 2)
+        }
+
+        NewsArticleContent(
+            id: newsItem.id,
+            title: newsItem.formattedShortDescription,
+            timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)",
+            subtitle: subtitle.isEmpty ? nil : NewsTextView(
+                text: subtitle, mentions: links.filter { $0.textIndex == 0 },
+                isSubtitle: true, onInternalLink: handleInlineLink),
+            article: article.isEmpty ? nil : NewsTextView(
+                text: article, mentions: links.filter { $0.textIndex == 1 },
+                isSubtitle: false, onInternalLink: handleInlineLink),
+            videos: videoCards, artists: artistLinks, stages: stageLinks
+        )
         .onAppear {
             settings.markNewsAsRead(newsItem)
         }
@@ -241,46 +181,16 @@ struct NewsItemDetailView: View {
 
     @ViewBuilder
     private func artistPreviewLink(for artist: Artist) -> some View {
-        let countryAndFlags = artistCountryAndFlags(artist)
-        let tagsText = artistTagsText(artist)
-
         NavigationLink(
             value: AppNavigationRoute.artist(
                 id: artist.id,
                 highlightedEventId: nil
             )
         ) {
-            FestivalListRow(hasThirdLine: countryAndFlags != nil && tagsText != nil) {
+            NewsArticleArtistRow(title: artist.formattedName,
+                countryAndFlags: artistCountryAndFlags(artist), tags: artistTagsText(artist)) {
                 ArtistListRowImage(artist: artist)
-            } content: {
-                FestivalListRowTitle(artist.formattedName)
-
-                if let countryAndFlags {
-                    Label {
-                        Text(countryAndFlags)
-                    } icon: {
-                        Image(systemName: "globe.europe.africa")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .labelStyle(.titleAndIcon)
-                    .lineLimit(1)
-                }
-
-                if let tagsText {
-                    Label {
-                        Text(tagsText)
-                            .lineLimit(2)
-                    } icon: {
-                        Image(systemName: "sparkles.2")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .labelStyle(.titleAndIcon)
-                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
     }
@@ -347,6 +257,8 @@ private struct NewsTextView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.displayScale) private var displayScale
+    @ScaledMetric(relativeTo: .body) private var thumbnailSide: CGFloat = 72
     @State private var images: [URL: PlatformImage] = [:]
     @State private var previews: [String: NewsLinkPreview] = [:]
 
@@ -389,11 +301,13 @@ private struct NewsTextView: View {
                 }
             }
         }
-        #if !os(iOS)
         .task(id: imageURLs) {
             for url in imageURLs where images[url] == nil {
                 do {
-                    let image = try await ImagePipeline.shared.image(for: url)
+                    guard let request = displayImageRequest(
+                        for: url, size: CGSize(width: thumbnailSide, height: thumbnailSide), scale: displayScale
+                    ) else { continue }
+                    let image = try await ImagePipeline.shared.image(for: request)
                     guard !Task.isCancelled else { return }
                     images[url] = image
                 } catch {
@@ -401,7 +315,6 @@ private struct NewsTextView: View {
                 }
             }
         }
-        #endif
     }
 }
 
@@ -450,19 +363,9 @@ private func detectedNewsLinks(in text: String) -> [(range: NSRange, url: URL)] 
 final class NewsInlineAttachment: NSTextAttachment {
     let destination: URL
     let displayLabel: String?
-    #if os(iOS)
-    var makeContent: (@MainActor () -> AnyView)?
-
-    override var usesTextAttachmentView: Bool {
-        (allowsTextAttachmentView && makeContent != nil) || super.usesTextAttachmentView
-    }
-
-    override func viewProvider(for parentView: UIView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? {
-        guard makeContent != nil else { return super.viewProvider(for: parentView, location: location, textContainer: textContainer) }
-        return NewsAttachmentViewProvider(textAttachment: self, parentView: parentView,
-                                          textLayoutManager: textContainer?.textLayoutManager, location: location)
-    }
-    #endif
+    var imageURL: URL?
+    var previewURL: String?
+    var renderImage: (@MainActor ([URL: PlatformImage], [String: NewsLinkPreview]) -> PlatformImage?)?
 
     init(destination: URL, displayLabel: String? = nil) {
         self.destination = destination
@@ -483,41 +386,6 @@ final class NewsInlineAttachment: NSTextAttachment {
         coder.encode(displayLabel as NSString?, forKey: "displayLabel")
     }
 }
-
-#if os(iOS)
-private final class NewsAttachmentViewProvider: NSTextAttachmentViewProvider {
-    override func loadView() {
-        MainActor.assumeIsolated {
-            guard let attachment = textAttachment as? NewsInlineAttachment,
-                  let content = attachment.makeContent?() else { return }
-            let hosted = UIHostingConfiguration { content }.margins(.all, 0).makeContentView()
-            hosted.frame = CGRect(origin: .zero, size: attachment.bounds.size)
-            hosted.backgroundColor = .clear
-            hosted.isUserInteractionEnabled = false
-            hosted.accessibilityElementsHidden = true
-            view = hosted
-        }
-    }
-}
-
-private struct NewsPreviewThumbnail: View {
-    let url: URL?
-    let isLoadingMetadata: Bool
-
-    var body: some View {
-        if isLoadingMetadata {
-            RemoteImageLoadingSkeleton()
-        } else {
-            RemoteImageView(url: url) {
-                ZStack {
-                    Color(uiColor: .tertiarySystemFill)
-                    Image(systemName: "link").font(.title3).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-#endif
 
 @MainActor
 func newsAttributedText(
@@ -550,23 +418,12 @@ func newsAttributedText(
             let attachment = NewsInlineAttachment(destination: destination)
             attachment.image = image
             attachment.bounds = CGRect(x: 0, y: (font.capHeight - size) / 2, width: size + gap, height: size)
-            #if os(iOS)
             if let artist = mention.artist {
-                let url = artist.thumbImageUrl ?? artist.fullImageUrl
-                attachment.makeContent = {
-                    AnyView(HStack(spacing: 0) {
-                        RemoteImageView(url: url, loadingStyle: .quiet) {
-                            Image("placeholder_thumb").resizable().aspectRatio(contentMode: .fill).clipped()
-                        }
-                        .frame(width: size, height: size)
-                        .clipShape(Circle())
-                        Spacer(minLength: 0)
-                    }
-                    .frame(width: size + gap, height: size)
-                    .environment(\.colorScheme, colorScheme))
+                attachment.imageURL = artist.thumbImageUrl ?? artist.fullImageUrl
+                attachment.renderImage = { images, _ in
+                    newsInlineIcon(mention, images: images, size: size, gap: gap, colorScheme: colorScheme)
                 }
             }
-            #endif
             let prefix = NSMutableAttributedString(attachment: attachment)
             prefix.append(NSAttributedString(string: "\u{2060}"))
             prefix.addAttributes(attributes.merging([.font: font, .underlineStyle: 0]) { _, new in new }, range: NSRange(location: 0, length: prefix.length))
@@ -589,6 +446,14 @@ func newsAttributedText(
             attachment = newsPreviewAttachment(url: url, preview: preview, fallback: label,
                 image: preview?.imageURL.flatMap(URL.init(string:)).flatMap { images[$0] ?? cachedRemoteImage(for: $0) },
                 font: font, accent: accent, colorScheme: colorScheme, maxWidth: maxWidth)
+            attachment.previewURL = url.absoluteString
+            attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
+            attachment.renderImage = { images, previews in
+                let preview = previews[url.absoluteString]
+                let image = preview?.imageURL.flatMap(URL.init(string:)).flatMap { images[$0] ?? cachedRemoteImage(for: $0) }
+                return newsPreviewAttachment(url: url, preview: preview, fallback: label, image: image,
+                                             font: font, accent: accent, colorScheme: colorScheme, maxWidth: maxWidth).image
+            }
         } else {
             attachment = newsWebAttachment(url: url, label: label, font: font, accent: accent,
                                           colorScheme: colorScheme, maxWidth: maxWidth, isEmail: email != nil)
@@ -740,25 +605,6 @@ private func newsPreviewAttachment(url: URL, preview: NewsLinkPreview?, fallback
     #if os(iOS)
     attachment.accessibilityLabel = title + ", " + domain
     attachment.accessibilityValue = url.absoluteString
-    attachment.makeContent = {
-        AnyView(HStack(spacing: 12 * scale) {
-            NewsPreviewThumbnail(url: preview?.imageURL.flatMap(URL.init(string:)), isLoadingMetadata: preview == nil)
-                .frame(width: side, height: side)
-                .clipShape(RoundedRectangle(cornerRadius: 8 * scale))
-            VStack(alignment: .leading, spacing: 6 * scale) {
-                Text(title).font(.system(size: 15 * scale, weight: .medium)).foregroundStyle(Color(uiColor: titleColor))
-                    .lineLimit(2)
-                Text(domain).font(.system(size: 12 * scale)).foregroundStyle(Color(uiColor: domainColor))
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(padding)
-        .frame(width: size.width, height: size.height)
-        .background(Color(uiColor: tint.withAlphaComponent(colorScheme == .dark ? 0.22 : 0.12)))
-        .clipShape(RoundedRectangle(cornerRadius: 12 * scale))
-        .environment(\.colorScheme, colorScheme))
-    }
     #endif
     return attachment
 }
@@ -831,10 +677,9 @@ private struct NativeNewsText {
 }
 
 #if os(iOS)
-private struct NewsTextRenderInput: Equatable {
+fileprivate struct NewsTextRenderInput: Equatable {
     let text: String
     let mentions: [ProgramInlineMention]
-    let previews: [String: NewsLinkPreview]
     let isSubtitle: Bool
     let font: UIFont
     let accent: UIColor
@@ -842,13 +687,46 @@ private struct NewsTextRenderInput: Equatable {
     let width: CGFloat
 }
 
-private final class NewsUIKitTextView: UITextView {
-    var renderInput: NewsTextRenderInput?
+final class NewsUIKitTextView: UITextView {
+    fileprivate var renderInput: NewsTextRenderInput?
+    private var renderedImages: [URL: ObjectIdentifier] = [:]
+    private var renderedPreviews: [String: NewsLinkPreview] = [:]
+
+    func updateAttachments(images: [URL: PlatformImage], previews: [String: NewsLinkPreview]) {
+        let imageIDs = images.mapValues(ObjectIdentifier.init)
+        guard renderedImages != imageIDs || renderedPreviews != previews else { return }
+        var updates: [NSRange] = []
+        textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textStorage.length)) { value, range, _ in
+            guard let attachment = value as? NewsInlineAttachment else { return }
+            let imageChanged = attachment.imageURL.map { renderedImages[$0] != imageIDs[$0] } ?? false
+            let previewChanged = attachment.previewURL.map { renderedPreviews[$0] != previews[$0] } ?? false
+            guard imageChanged || previewChanged, let render = attachment.renderImage else { return }
+            attachment.image = render(images, previews)
+            if let url = attachment.previewURL {
+                let preview = previews[url]
+                attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
+                attachment.accessibilityLabel = (preview?.title ?? attachment.displayLabel ?? url) + ", " +
+                    (preview?.domain ?? NewsLinkPreviews.shared.domain(url: url))
+            }
+            updates.append(range)
+        }
+        renderedImages = imageIDs
+        renderedPreviews = previews
+        guard !updates.isEmpty else { return }
+        // Replacing attributedText resets TextKit's layout and selection for the whole article.
+        // Report only the attachment ranges whose pixels changed; their bounds stay fixed.
+        textStorage.beginEditing()
+        for range in updates {
+            textStorage.edited(.editedAttributes, range: range, changeInLength: 0)
+        }
+        textStorage.endEditing()
+    }
 }
 
 extension NativeNewsText: UIViewRepresentable {
     func makeUIView(context: Context) -> NewsUIKitTextView {
-        let view = NewsUIKitTextView(usingTextLayoutManager: true)
+        // The UIKit factory imported as init(usingTextLayoutManager:) bypasses Swift subclass state initialization.
+        let view = NewsUIKitTextView(frame: .zero, textContainer: nil)
         view.isEditable = false
         view.isScrollEnabled = false
         view.isSelectable = true
@@ -874,9 +752,12 @@ extension NativeNewsText: UIViewRepresentable {
         if isSubtitle, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) {
             font = UIFont(descriptor: descriptor, size: font.pointSize)
         }
-        let input = NewsTextRenderInput(text: text, mentions: mentions, previews: previews, isSubtitle: isSubtitle,
+        let input = NewsTextRenderInput(text: text, mentions: mentions, isSubtitle: isSubtitle,
                                         font: font, accent: view.tintColor, colorScheme: colorScheme, width: width)
-        guard view.renderInput != input else { return }
+        guard view.renderInput != input else {
+            view.updateAttachments(images: images, previews: previews)
+            return
+        }
         view.renderInput = input
         view.linkTextAttributes = [.foregroundColor: view.tintColor as Any]
         view.attributedText = newsAttributedText(text, mentions: mentions, images: images, isSubtitle: isSubtitle,

@@ -561,6 +561,39 @@ struct FestivalDataStoreTests {
     }
 
     @Test
+    func lateProviderRefreshCannotOverwriteTheNewerDiskCache() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let loader = DataLoader(cacheURL: directory)
+        let fetcher = ControlledFestivalDataFetcher()
+        let provider = RudolstadtFestivalDataProvider(fetcher: fetcher, cache: loader, extraData: .empty())
+        let olderSource = TestFixtures.apiFestivalData(artistID: 61)
+        let newerSource = TestFixtures.apiFestivalData(artistID: 62)
+
+        let olderRefresh = Task { try await provider.refresh() }
+        await waitForFetchCount(1, fetcher: fetcher)
+        let newerRefresh = Task { try await provider.refresh() }
+        await waitForFetchCount(2, fetcher: fetcher)
+
+        await fetcher.resumeFetch(at: 1, with: newerSource)
+        let newerResult = await newerRefresh.result
+        await fetcher.resumeFetch(at: 0, with: olderSource)
+        let olderResult = await olderRefresh.result
+
+        #expect(try newerResult.get().artists.map(\.id) == [62])
+        #expect(try olderResult.get().artists.map(\.id) == [61])
+        let cachedSource = try Data(contentsOf: loader.cacheFileURL(for: "rudolstadt_data.json"))
+        #expect(cachedSource == Data(newerSource.sourceJSON.utf8))
+        guard case .loaded(let cached) = provider.loadInitialCachedData() else {
+            Issue.record("Expected the converted cache for the newer payload")
+            return
+        }
+        #expect(cached.artists.map(\.id) == [62])
+    }
+
+    @Test
     func initializationPublishesCachedNewsImmediately() {
         let cachedNews = [TestFixtures.newsItem(id: 21, languageCode: "en")]
         let newsCache = NewsCacheStub(loadResult: .stale(cachedNews))

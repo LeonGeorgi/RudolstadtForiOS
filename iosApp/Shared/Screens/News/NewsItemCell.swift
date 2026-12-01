@@ -12,35 +12,16 @@ struct NewsItemCell: View {
     @EnvironmentObject var settings: UserSettings
 
     var body: some View {
-        NavigationLink(value: AppNavigationRoute.news(id: newsItem.id)) {
-            HStack(alignment: .top, spacing: 10) {
-                Circle()
-                    .foregroundStyle(.blue)
-                    .frame(width: 10, height: 10)
-                    .padding(.top, 5)
-                    .opacity(settings.readNews.contains(newsItem.id) ? 0 : 1)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(newsItem.formattedShortDescription)
-                        .font(.headline)
-                        .lineLimit(2)
-                    Text(newsItem.formattedLongDescription.isEmpty
-                         ? newsItem.formattedContent
-                         : newsItem.formattedLongDescription)
-                        .lineLimit(2)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("\(newsItem.dateAsString) \(newsItem.timeAsString)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        NewsListItemLink(id: newsItem.id) {
+            NavigationLink(value: AppNavigationRoute.news(id: newsItem.id)) {
+                NewsRowContent(
+                    title: newsItem.formattedShortDescription,
+                    summary: newsItem.formattedLongDescription.isEmpty
+                        ? newsItem.formattedContent : newsItem.formattedLongDescription,
+                    timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)",
+                    isRead: settings.readNews.contains(newsItem.id))
             }
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("news-\(newsItem.id)")
-        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
-        .listRowBackground(Color.clear)
     }
 }
 

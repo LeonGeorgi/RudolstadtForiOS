@@ -216,6 +216,22 @@ class PresentationTests {
         assertEquals(current, preferred.current.identity)
     }
 
+    @Test
+    fun festivalEditionOptionsScopeYearsAndPreserveAnAvailableYearOnSwitch() {
+        val rudolstadtCurrent = FestivalIdentity("rudolstadt", "2026")
+        val rudolstadtArchive = FestivalIdentity("rudolstadt", "2024")
+        val ludwigsburg = FestivalIdentity("ludwigsburg", "2026")
+        val options =
+            FestivalEditionOptions(listOf(rudolstadtCurrent, rudolstadtArchive, ludwigsburg))
+
+        assertEquals(listOf(rudolstadtCurrent, ludwigsburg), options.festivals)
+        assertEquals(listOf(rudolstadtCurrent, rudolstadtArchive), options.editions("rudolstadt"))
+        assertEquals(listOf(ludwigsburg), options.editions("ludwigsburg"))
+        assertEquals(rudolstadtArchive, options.selectingFestival("rudolstadt", "2024"))
+        assertEquals(ludwigsburg, options.selectingFestival("ludwigsburg", "2024"))
+        assertNull(options.selectingFestival("unregistered", "2026"))
+    }
+
     private fun profile(readOnly: Boolean = false) = ProfileViewModel(true, true, true, readOnly)
 
     @Test

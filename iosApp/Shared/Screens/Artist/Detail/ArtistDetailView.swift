@@ -7,15 +7,6 @@ import AppKit
 
 struct ArtistDetailView: View {
     @EnvironmentObject private var dataStore: DataStore
-    private enum Layout {
-        static let maximumContentWidth: CGFloat = 720
-        static let minimumImageColumnWidth: CGFloat = 220
-        static let maximumImageColumnWidth: CGFloat = 320
-        static let compactHorizontalMargin: CGFloat = 16
-        static let regularHorizontalMargin: CGFloat = 24
-        static let edgeToEdgeIntroTopSpacing: CGFloat = 12
-    }
-
     private struct PresentedBrowserURL: Identifiable {
         let id = UUID()
         let url: URL
@@ -33,18 +24,20 @@ struct ArtistDetailView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.locale) private var locale
+    @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject var profile: FestivalProfileStore
 
     @State private var isShowingNoteEditor = false
     @State private var isEditAlertShown = false
     @State private var noteDraft = ArtistNoteDraft(noteText: nil)
     @State private var presentedBrowserURL: PresentedBrowserURL?
+    @State private var collisionDestination: AppNavigationRoute?
     @State private var isArtistTitleVisible = true
-    @StateObject private var appleMusicPreviewPlayer = AppleMusicPreviewPlayer()
+    @StateObject private var playback = ArtistDetailPlaybackSession()
     @StateObject private var tipSequencer = TipSequencer(
         DiscoverabilityTipSequences.artistDetailScreen
     )
-    @ScaledMetric(relativeTo: .body) private var minimumInformationWidth: CGFloat = 360
 
     init(
         artist: Artist,
@@ -68,8 +61,8 @@ struct ArtistDetailView: View {
 
     private var horizontalContentMargin: CGFloat {
         horizontalSizeClass == .regular
-            ? Layout.regularHorizontalMargin
-            : Layout.compactHorizontalMargin
+            ? 24
+            : 16
     }
 
     private var usesEdgeToEdgeHero: Bool {
@@ -122,10 +115,6 @@ struct ArtistDetailView: View {
         .fallback(for: systemColorScheme)
     }
 
-    private var primarySectionSpacing: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 24 : 20
-    }
-
     private var onCountrySelected: ((String) -> Void)? {
         guard let navigate else {
             return nil
@@ -135,193 +124,62 @@ struct ArtistDetailView: View {
         }
     }
 
-    private func primaryContent(showsInlineIdentity: Bool) -> some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ArtistDetailHeaderView(
-                artist: artist,
-                showsInlineIdentity: showsInlineIdentity,
-                currentTipID: tipSequencer.currentTipID,
-                onTitleVisibilityChange: { isVisible in
-                    isArtistTitleVisible = isVisible
-                },
-                onCountrySelected: onCountrySelected
-            )
-
-            ArtistDetailIntroView(
-                artist: artist,
-                note: artistNote,
-                currentTipID: tipSequencer.currentTipID,
-                topPadding: showsInlineIdentity
-                    ? primarySectionSpacing
-                    : Layout.edgeToEdgeIntroTopSpacing,
-                onEditNote: {
-                    presentNoteEditor()
-                }
-            )
-            .disabled(!artist.isMetadataAvailable)
-
-            ArtistDetailLinksView(
-                artist: artist,
-                topPadding: primarySectionSpacing,
-                previewPlayer: appleMusicPreviewPlayer
-            ) { url in
-                presentedBrowserURL = PresentedBrowserURL(url: url)
-            }
-
-            if !artistEvents.isEmpty {
-                ArtistEventsBlock(
-                    artistEvents: artistEvents,
-                    highlightedEventId: highlightedEventId,
-                    currentTipID: tipSequencer.currentTipID,
-                    navigate: navigate,
-                    horizontalHighlightBleed: horizontalContentMargin
-                )
-                .padding(.top, primarySectionSpacing)
-            }
-
-            if
-                let videoURL = artist.videoUrl,
-                let videoID = extractYouTubeVideoID(from: videoURL)
-            {
-                ArtistYouTubeVideoView(
-                    videoID: videoID,
-                    videoURL: videoURL
-                )
-                .padding(.top, primarySectionSpacing)
-            }
-        }
-        .padding(.top, showsInlineIdentity ? 8 : 0)
-    }
-
-    private func contentColumn<Content: View>(
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-            .frame(maxWidth: Layout.maximumContentWidth, alignment: .leading)
-            .padding(.horizontal, horizontalContentMargin)
-            .frame(maxWidth: .infinity, alignment: .center)
-    }
-
-    private var edgeToEdgeHero: some View {
-        GeometryReader { proxy in
-            let scrollOffset = max(
-                -proxy.frame(in: .scrollView(axis: .vertical)).minY,
-                0
-            )
-            ArtistDetailImageView(
-                artist: artist,
-                presentation: .edgeToEdgeParallax
-            )
-            .overlay { DetailHeroScrim() }
-            .overlay(alignment: .bottomLeading) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    DetailHeroHeader(
-                        title: artist.formattedName,
-                        onTitleVisibilityChange: { isArtistTitleVisible = $0 }
-                    ) {
-                        ArtistCountryTagsView(
-                            artist: artist,
-                            appearance: .overImage,
-                            onCountrySelected: onCountrySelected
-                        )
-                    }
-                    .layoutPriority(1)
-
-                    ArtistRatingPopoverButton(
-                        artist: artist,
-                        currentTipID: tipSequencer.currentTipID
-                    )
-                }
-                .padding(.horizontal, Layout.compactHorizontalMargin)
-                .padding(.bottom, 20)
-                .modifier(
-                    DetailHeroIdentityFade(scrollOffset: scrollOffset, heroHeight: proxy.size.height)
-                )
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-    }
-
-    @ViewBuilder
-    private func detailLayout(availableWidth: CGFloat) -> some View {
-        let canUseColumns = isPhone
-            && verticalSizeClass == .compact
-            && !dynamicTypeSize.isAccessibilitySize
-            && availableWidth >= Layout.minimumImageColumnWidth
-                + minimumInformationWidth + 3 * horizontalContentMargin
-
-        if #available(iOS 16.0, macOS 13.0, *), canUseColumns {
-            ViewThatFits(in: .vertical) {
-                HStack(alignment: .top, spacing: 0) {
-                    ArtistDetailProfileView(
-                        artist: artist,
-                        currentTipID: tipSequencer.currentTipID,
-                        onCountrySelected: onCountrySelected
-                    )
-                    .frame(width: min(
-                        Layout.maximumImageColumnWidth,
-                        max(Layout.minimumImageColumnWidth, availableWidth / 3)
-                    ))
-                    .padding(.leading, horizontalContentMargin)
-                    .padding(.vertical, 12)
-                    .onAppear { isArtistTitleVisible = true }
-
-                    detailScrollView(showsProfile: false)
-                        // Only the fixed profile determines the required height.
-                        .frame(idealHeight: 0)
-                }
-
-                detailScrollView(showsProfile: true)
-            }
+    private func navigateToCollision(_ route: AppNavigationRoute) {
+        if let navigate {
+            navigate(route)
         } else {
-            detailScrollView(showsProfile: true)
+            collisionDestination = route
         }
     }
 
-    private func detailScrollView(showsProfile: Bool) -> some View {
-        let showsHero = usesEdgeToEdgeHero && showsProfile
+    private func scrollTargetID(in events: [Event]) -> Int? {
+        guard scrollToHighlightedEvent else { return nil }
+        return events.first(where: { $0.id == highlightedEventId })?.id
+    }
 
-        return ScrollViewReader { reader in
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    if showsHero {
-                        edgeToEdgeHero
-                    }
+    private func screenData(events: [Event], similarArtists: [Artist]) -> ArtistDetailScreenData {
+        ArtistDetailScreenData(title: artist.formattedName,
+            summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
+            note: artistNote, noteAccess: profile.userDataPolicy.artistNotes == .editable ? .editable : .readOnly,
+            isMetadataAvailable: artist.isMetadataAvailable,
+            countries: localizedArtistCountries(rawValue: artist.countries, countryCodes: artist.countryCodes,
+                locale: locale).map { .init(name: $0.name, code: $0.countryCode) },
+            description: artist.formattedDescription, hasEvents: !events.isEmpty,
+            hasVideo: artist.videoUrl.flatMap(extractYouTubeVideoID(from:)) != nil,
+            hasSimilarArtists: !similarArtists.isEmpty, profileAccessibilityIdentifier: "artist-profile-\(artist.id)")
+    }
 
-                    contentColumn {
-                        primaryContent(showsInlineIdentity: showsProfile && !showsHero)
-                    }
-                    .background(artistTheme.pageBackground)
-
-                    contentColumn {
-                        ArtistDetailSupportingContent(artist: artist, sectionSpacing: primarySectionSpacing)
-                    }
-                    .background(artistTheme.pageBackground)
-                }
-            }
-            .task(id: highlightedEventId) {
-                guard scrollToHighlightedEvent,
-                    let id = artistEvents.first(where: { $0.id == highlightedEventId })?.id
-                else { return }
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                reader.scrollTo(id, anchor: .center)
-            }
-        }
-        .ignoresSafeArea(
-            .container,
-            edges: showsHero ? .top : []
-        )
-        .modifier(
-            DetailTopScrollEdgeEffect(
-                isHidden: showsHero && isArtistTitleVisible
-            )
-        )
+    private var similarArtists: [Artist] {
+        festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            detailLayout(availableWidth: geometry.size.width)
+        let events = artistEvents
+        let similarArtists = similarArtists
+        ArtistDetailScreenContent(data: screenData(events: events, similarArtists: similarArtists), usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+            allowsColumns: isPhone && verticalSizeClass == .compact, horizontalMargin: horizontalContentMargin,
+            isTitleVisible: isArtistTitleVisible, scrollRequestID: highlightedEventId, scrollTargetID: scrollTargetID(in: events),
+            onTitleVisibilityChange: { isArtistTitleVisible = $0 }, onCountrySelected: onCountrySelected,
+            onEditNote: presentNoteEditor) { presentation in
+            ArtistDetailImageView(artist: artist, presentation: presentation)
+        } rating: { reservesSpace in
+            ArtistRatingPopoverButton(artist: artist, currentTipID: tipSequencer.currentTipID,
+                                      reservesSpaceForFriendRatings: reservesSpace)
+        } decorateNote: { note in
+            note.appPopoverTip(DiscoverabilityTips.artistNotes, currentTipID: tipSequencer.currentTipID, arrowEdge: .top)
+        } links: { spacing in
+            ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) { url in
+                presentedBrowserURL = PresentedBrowserURL(url: url)
+            }
+        } events: { margin in
+            ArtistEventsBlock(artistEvents: events, highlightedEventId: highlightedEventId,
+                currentTipID: tipSequencer.currentTipID, navigate: navigateToCollision, horizontalHighlightBleed: margin)
+        } video: {
+            if let url = artist.videoUrl, let id = extractYouTubeVideoID(from: url) {
+                ArtistYouTubeVideoView(videoID: id, videoURL: url)
+            }
+        } similarArtists: {
+            ArtistSimilarArtistsBlock(artists: similarArtists)
         }
         #if os(iOS)
             .modifier(FriendArtistRatingsPresentationModifier(artistName: artist.formattedName))
@@ -334,6 +192,19 @@ struct ArtistDetailView: View {
             .background(artistTheme.pageBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(isArtistTitleVisible ? "" : artist.formattedName)
+            .navigationDestination(
+                isPresented: Binding {
+                    collisionDestination != nil
+                } set: { isPresented in
+                    if !isPresented {
+                        collisionDestination = nil
+                    }
+                }
+            ) {
+                if let collisionDestination {
+                    AppNavigationDestination(route: collisionDestination)
+                }
+            }
             .toolbarBackgroundVisibility(
                 navigationBarBackgroundVisibility,
                 for: .navigationBar
@@ -377,19 +248,19 @@ struct ArtistDetailView: View {
             #if os(iOS)
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase != .active {
-                    appleMusicPreviewPlayer.pause()
+                    playback.player.pause()
                 }
             }
             #else
             // Keep the overload available on macOS 12.
             .onChange(of: scenePhase) { newPhase in
                 if newPhase != .active {
-                    appleMusicPreviewPlayer.pause()
+                    playback.player.pause()
                 }
             }
             #endif
             .onDisappear {
-                appleMusicPreviewPlayer.stop()
+                playback.player.stop()
             }
     }
 }
@@ -434,30 +305,6 @@ private var confirmationButtonRole: ButtonRole? {
         .confirm
     } else {
         nil
-    }
-}
-
-private struct ArtistDetailSupportingContent: View {
-    let artist: Artist
-    let sectionSpacing: CGFloat
-    @Environment(\.festivalData) private var festivalData
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let similarArtists = festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
-
-        return VStack(spacing: 0) {
-            ArtistDescriptionBlock(
-                description: artist.formattedDescription
-            )
-            .padding(.top, dynamicTypeSize.isAccessibilitySize ? 28 : 24)
-
-            if !similarArtists.isEmpty {
-                ArtistSimilarArtistsBlock(artists: similarArtists)
-                    .padding(.top, sectionSpacing)
-            }
-        }
-        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 24 : 20)
     }
 }
 
@@ -575,3 +422,9 @@ struct ArtistDetailView_Previews: PreviewProvider {
     }
 }
 #endif
+
+/// Retains the player for the screen lifetime without forwarding its frequent progress publications.
+@MainActor
+private final class ArtistDetailPlaybackSession: ObservableObject {
+    let player = AppleMusicPreviewPlayer()
+}

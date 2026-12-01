@@ -9,12 +9,6 @@ struct LocationListEntry: Identifiable {
     var id: FestivalPlaceID { stage.id }
 }
 
-struct LocationListSection: Identifiable {
-    let id: String
-    let title: String
-    let entries: [LocationListEntry]
-}
-
 /// Search changes reuse localized rows and memberships; providers are read only during preparation.
 struct LocationListContents {
     let entries: [LocationListEntry]
@@ -22,7 +16,7 @@ struct LocationListContents {
     let sortsSectionsByFirstPlace: Bool
 
     func filtered(by query: String) -> (
-        sections: [LocationListSection], ungrouped: [LocationListEntry]
+        sections: [LocationListSection<LocationListEntry>], ungrouped: [LocationListEntry]
     ) {
         var grouped: [String: [LocationListEntry]] = [:]
         var firstIndex: [String: Int] = [:]
@@ -105,36 +99,20 @@ private struct LocationSearchList: View {
 
     var body: some View {
         let result = contents.filtered(by: searchTerm)
-        List {
-            if let plan {
-                Section {
-                    NavigationLink {
-                        FestivalOriginalPlanView(document: plan)
-                    } label: {
-                        Label(plan.title.resolved(), systemImage: "map")
-                    }
+        LocationListContent(
+            sections: result.sections,
+            ungrouped: result.ungrouped,
+            sitePlanLink: plan.map { document in
+                NavigationLink {
+                    FestivalOriginalPlanView(document: document)
+                } label: {
+                    LocationSitePlanLabel(title: document.title.resolved())
                 }
-            }
-            ForEach(result.sections) { section in
-                Section(section.title) { rows(section.entries) }
-            }
-            rows(result.ungrouped)
-        }
-        .searchable(text: $searchTerm).autocorrectionDisabled(true).navigationTitle(
-            "locations.title")
-    }
-
-    private func rows(_ entries: [LocationListEntry]) -> some View {
-        ForEach(entries) { entry in
+            },
+            searchText: $searchTerm
+        ) { entry in
             NavigationLink(value: entry.id) {
-                Label {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.title)
-                        if let note = entry.note {
-                            Text(note).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                } icon: {
+                LocationListRowContent(title: entry.title, note: entry.note) {
                     StageNumber(stage: entry.stage, size: 34)
                 }
                 .accessibilityIdentifier("location-\(entry.id)")

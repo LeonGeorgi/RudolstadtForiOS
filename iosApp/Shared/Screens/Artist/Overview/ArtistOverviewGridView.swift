@@ -1,77 +1,22 @@
 import SwiftUI
 
-enum ArtistGridLayout {
-    static let horizontalPadding: CGFloat = 16
-    static let columnSpacing: CGFloat = 12
-    static let rowSpacing: CGFloat = 18
-
-    static func columns(
-        for dynamicTypeSize: DynamicTypeSize,
-        density: ArtistGridDensity
-    ) -> [GridItem] {
-        let columnCount =
-            dynamicTypeSize.isAccessibilitySize
-            ? ArtistGridDensity.comfortable.rawValue
-            : density.rawValue
-
-        return Array(
-            repeating: GridItem(
-                .flexible(),
-                spacing: columnSpacing,
-                alignment: .top
-            ),
-            count: columnCount
-        )
-    }
-}
-
 struct ArtistOverviewGridView: View {
     let artists: [Artist]
     let gridDensity: ArtistGridDensity
     let emptyMessageKey: LocalizedStringKey
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Namespace private var imageTransitionNamespace
 
-    private var gridColumns: [GridItem] {
-        ArtistGridLayout.columns(
-            for: dynamicTypeSize,
-            density: gridDensity
-        )
-    }
-
     var body: some View {
-        ScrollView {
-            if artists.isEmpty {
-                ArtistOverviewEmptyMessage(emptyMessageKey)
-                    .frame(minHeight: 240)
-            } else {
-                LazyVGrid(
-                    columns: gridColumns,
-                    spacing: ArtistGridLayout.rowSpacing
-                ) {
-                    ForEach(artists) { artist in
-                        let imageTransition = ArtistImageTransition(id: artist.id, namespace: imageTransitionNamespace)
-                        NavigationLink(
-                            value: AppNavigationRoute.artist(
-                                id: artist.id,
-                                highlightedEventId: nil,
-                                imageTransition: imageTransition
-                            )
-                        ) {
-                            ArtistOverviewCell(
-                                artist: artist,
-                                imageTransition: imageTransition)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("artist-\(artist.id)")
-                    }
-                }
-                .padding(.horizontal, ArtistGridLayout.horizontalPadding)
-                .padding(.top, 14)
-                .padding(.bottom, 14)
+        let rows = ArtistOverviewRows(artists: artists, locale: locale, imageTransitionNamespace: imageTransitionNamespace)
+        let byID = rows.byID
+        ArtistOverviewItemsContent(entries: rows.entries, layout: gridDensity == .comfortable ? .comfortableGrid : .compactGrid,
+            emptyMessageKey: emptyMessageKey) { item, grid in
+            if let artist = byID[item.id] {
+                ArtistOverviewCell(artist: artist, imageTransition: rows.transition(id: item.id, grid: grid))
             }
-        }
+        } link: { id, grid, label in rows.link(id: id, grid: grid, label: label) }
     }
 }
 

@@ -19,11 +19,6 @@
         @ObservedObject private var sync: FirebaseOwnProfileStore
         @ObservedObject private var keys: KotlinStateStore<AccountKeyState>
         @ObservedObject private var deletion: KotlinStateStore<AccountDeletionState>
-        @EnvironmentObject private var profile: FestivalProfileStore
-        @EnvironmentObject private var friendProfiles: FriendProfilesStore
-        @Environment(\.festivalData) private var festivalData
-        @Environment(\.locale) private var locale
-        @Namespace private var recommendationTransitionNamespace
         @State private var destination: Destination?
         @State private var invitationOwner: String?
         @State private var scanning = false
@@ -32,7 +27,6 @@
         @State private var setupHue = FestivalProfileBadge.defaultHue
         @State private var choosingBadgeColor = false
         @State private var deletingAccount = false
-        @State private var recommendationsWidth: CGFloat = 0
         private let onAccountChange: () -> Void
 
         init(accountProfile: FestivalProfileStore, sync: FirebaseOwnProfileStore, onAccountChange: @escaping () -> Void) {
@@ -334,90 +328,15 @@
         }
 
         private var emptyFriends: some View {
-            ScrollView {
-                VStack(spacing: 12) {
-                    friendsFeedback
-                    ContentUnavailableView {
-                        Label("friends.ui.empty", systemImage: "person.2")
-                    } description: {
-                        Text("friends.ui.empty.description")
-                            .frame(maxWidth: 280)
-                    } actions: {
-                        VStack(spacing: 8) {
-                            Button("firebase.friends.invite", action: createInvitation)
-                                .buttonStyle(.borderedProminent)
-                            Button("friends.ui.scan") { scanning = true }
-                                .buttonStyle(.borderless)
-                        }
-                        .controlSize(.large)
-                        .disabled(busy)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(16)
+            FriendsEmptyView(isBusy: busy, createInvitation: createInvitation, scanCode: { scanning = true }) {
+                friendsFeedback
             }
-            .defaultScrollAnchor(.center, for: .alignment)
-            .background(Color(uiColor: .systemGroupedBackground))
-            .tint(.rudolstadt)
         }
 
         private var friendsOverview: some View {
             List {
                 friendsFeedback
-                Section {
-                    let recommendations = FriendRecommendationContext(
-                        artists: festivalData.artists, events: festivalData.events, locale: locale
-                    )
-                    .recommendations(
-                        friendProfiles: friendProfiles.state.profiles, savedEventIDs: profile.savedEvents, ratings: profile.ratings)
-
-                    NavigationLink(value: AppNavigationRoute.friendsTogether(kind: .recommendations)) {
-                        FriendSectionLinkLabel(title: Text("friends.recommendations.title"))
-                    }
-                    .buttonStyle(.plain)
-                    .navigationLinkIndicatorVisibility(.hidden)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("friends-recommendations")
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    if recommendations.isEmpty {
-                        Text("friends.ui.recommendations.empty").foregroundStyle(.secondary)
-                            .listRowBackground(Color.clear)
-                    } else {
-                        ScrollView(.horizontal) {
-                            LazyHStack(spacing: 12) {
-                                ForEach(recommendations.prefix(12)) { recommendation in
-                                    let imageTransition = ArtistImageTransition(
-                                        id: recommendation.id, namespace: recommendationTransitionNamespace)
-                                    NavigationLink(
-                                        value: AppNavigationRoute.artist(
-                                            id: recommendation.id,
-                                            highlightedEventId: recommendation.highlightedEventID,
-                                            imageTransition: imageTransition)
-                                    ) {
-                                        FriendArtistRecommendationTile(
-                                            recommendation: recommendation, imageTransition: imageTransition)
-                                            .frame(width: 240)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("friend-recommendation-\(recommendation.id)")
-                                }
-                            }
-                            .scrollTargetLayout()
-                            .padding(.trailing, max(0, recommendationsWidth - 240 - 40))
-                            .padding(.bottom, 12)
-                        }
-                        .scrollClipDisabled()
-                        .contentMargins(.horizontal, 20, for: .scrollContent)
-                        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { recommendationsWidth = $0 }
-                        .scrollIndicators(.hidden)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                    }
-                }
+                FriendsRecommendationsSection()
                 .friendsShelfMargins()
                 Section {
                     NavigationLink(value: AppNavigationRoute.firebaseAllFriends) {

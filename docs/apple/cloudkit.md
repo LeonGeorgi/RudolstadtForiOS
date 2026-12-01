@@ -1,13 +1,8 @@
 # Früherer CloudKit-Profilabgleich
 
-Seit dem Firebase-Umstieg am 4. November 2026 ist CloudKit aus der aktiven App entfernt.
-Es gibt keine CloudKit-Engines, Freigabedialoge, Benachrichtigungen oder Entitlements mehr.
-Die App liest und verändert auch keine bisherigen Daten oder Freigaben in CloudKit.
+Historischer Hinweis. Der Umstieg auf Firebase erfolgte am 4. November 2026.
+Alte CloudKit-Daten und Freigaben bleiben auf dem Server unangetastet.
 
-Ausschließlich vorhandene lokale Profile einschließlich privater Notizen werden in den
-neuen Abgleich übernommen. Das frühere Cacheformat bleibt dafür lesbar; enthaltene
-Systemfelder werden als opake Daten gesichert und nicht ausgewertet.
-
-Aktuelle Architektur und Einrichtung:
-[Firebase-Entscheidung](../adr/0002-firebase-friends.md) und
-[Profilabgleich und Freunde](../firebase-friends.md).
+Die [Entscheidung zur lokalen Übernahme](../adr/0002-firebase-friends.md#lokale-übernahme-und-ende-von-cloudkit)
+beschreibt, welche Daten die aktuelle App übernimmt. Die
+[Firebase-Anleitung](../firebase-friends.md) gilt für die Einrichtung auf iOS und Android.

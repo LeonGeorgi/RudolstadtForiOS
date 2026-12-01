@@ -1,4 +1,5 @@
 import Nuke
+import RudolstadtCore
 import SwiftUI
 
 private enum SettingsFeatureFlags {
@@ -6,6 +7,9 @@ private enum SettingsFeatureFlags {
 }
 
 struct SettingsView: View {
+    private static let editionOptions = FestivalEditionOptions(
+        identities: FestivalEdition.availableEditions.map(\.identity.core))
+
     @EnvironmentObject var settings: UserSettings
     @EnvironmentObject var dataStore: DataStore
     @Environment(\.scenePhase) private var scenePhase
@@ -36,22 +40,64 @@ struct SettingsView: View {
             : "settings.festival_year.current_footer"
     }
 
-    var body: some View {
-        List {
-            Section {
-                Picker("settings.festival", selection: $settings.festivalEdition) {
-                    ForEach(FestivalEdition.availableEditions) { edition in
-                        Text(verbatim: edition.displayName).tag(edition)
-                    }
-                }
-                .accessibilityIdentifier("festival-year-picker")
-            } footer: {
-                if let message = settings.festivalEdition.metadata.notices.first?.message {
-                    Text(message.resolved())
-                } else {
-                    Text(LocalizedStringKey(festivalFooterKey))
+    private var festivalSelection: Binding<String> {
+        Binding(
+            get: { settings.festivalEdition.identity.festivalID },
+            set: { festivalID in
+                let current = settings.festivalEdition.identity
+                guard festivalID != current.festivalID,
+                    let edition = Self.editionOptions.selectingFestival(
+                        festivalID: festivalID, currentEditionID: current.editionID)
+                else { return }
+                settings.festivalEdition = FestivalEdition(coreIdentity: edition)
+            }
+        )
+    }
+
+    private var festivalSettings: some View {
+        let selected = settings.festivalEdition
+        let editions = Self.editionOptions.editions(festivalID: selected.identity.festivalID)
+            .map(FestivalEdition.init(coreIdentity:))
+
+        return Section {
+            Picker("settings.festival", selection: festivalSelection) {
+                ForEach(Self.editionOptions.festivals.map(FestivalEdition.init(coreIdentity:))) { festival in
+                    Text(verbatim: festival.metadata.name.resolved()).tag(festival.identity.festivalID)
                 }
             }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("festival-picker")
+
+            if editions.count > 1 {
+                Picker("settings.festival_year", selection: $settings.festivalEdition) {
+                    ForEach(editions) { edition in
+                        Text(verbatim: edition.metadata.editionLabel.resolved()).tag(edition)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("festival-year-picker")
+            } else {
+                HStack {
+                    Text("settings.festival_year")
+                    Spacer()
+                    Text(verbatim: selected.metadata.editionLabel.resolved())
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("festival-year-value")
+            }
+        } footer: {
+            if let message = selected.metadata.notices.first?.message {
+                Text(message.resolved())
+            } else {
+                Text(LocalizedStringKey(festivalFooterKey))
+            }
+        }
+    }
+
+    var body: some View {
+        List {
+            festivalSettings
 
             if dataStore.hasNews {
                 Section {
@@ -219,5 +265,11 @@ struct SettingsView: View {
             isShowingFestivalDataDeleteFailedAlert = true
         }
         }
+    }
+}
+
+private extension FestivalEdition {
+    init(coreIdentity: RudolstadtCore.FestivalIdentity) {
+        self.init(identity: FestivalIdentity(festivalID: coreIdentity.festivalID, editionID: coreIdentity.editionID))
     }
 }

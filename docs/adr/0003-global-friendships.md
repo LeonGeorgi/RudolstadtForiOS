@@ -2,9 +2,9 @@
 
 Status: implementiert im Entwicklungsprojekt, 5. November 2026.
 
-Diese Entscheidung ersetzt die ausgabenbezogenen Freundschaften und die grundsätzlich
-ausgeschlossenen Notizen aus ADR 0002. Bestehende Freundschaften und Einladungen
-werden ausdrücklich nicht übernommen; eigene Konten und Profilrepliken bleiben erhalten.
+Diese Entscheidung ersetzt das frühere ausgabenbezogene Firebase-Modell.
+Vorhandene Konten und eigene Profilrepliken bleiben erhalten. Für frühere
+Freundschaften ist eine neue Einladung nötig.
 
 ## Produktvertrag
 
@@ -60,12 +60,12 @@ der Profilabgleich einer Festivalausgabe kann den Anzeigenamen nicht überschrei
   `ratings` enthalten getrennte Daten ohne Notiztext. Regeln prüfen für jeden Zugriff
   die jeweilige ausgehende Berechtigung des Eigentümers. Feldverstecken im Client
   ersetzt keine Zugriffskontrolle.
-- Notizen verwenden die bereits synchronisierten aktuellen `records` unter
-  `users/{uid}/profileEditions/{edition}`. Nur mit `sharing.notes == true` darf ein
-  Freund Notizdatensätze lesen. Listenabfragen müssen `value.kind == "note"` filtern;
-  andere private Datensätze und die gesamte `noteVersions`-Sammlung bleiben gesperrt.
-  Dadurch entstehen weder zusätzliche Textkopien noch Größenprobleme durch ein
-  Sammeldokument mit mehreren großen Notizen.
+- Das Backend unterstützt die gesonderte Freigabe `sharing.notes == true`.
+  Sie erlaubt nur aktuelle Notizdatensätze unter
+  `users/{uid}/profileEditions/{edition}/records`. Listenabfragen müssen
+  `value.kind == "note"` filtern. Andere private Datensätze und `noteVersions`
+  bleiben dem Eigentümer vorbehalten. Die aktuellen Apps setzen `sharing.notes`
+  beim Einladen und Annehmen auf `false`. Es gibt dafür keinen Schalter.
 - `friendInvitesV2/{sha256}` enthält eine globale Einladung und ihre Freigabeauswahl,
   keine Festivalausgabe. Der Link ist versioniert mit `v=2`. Alte Links und alte
   ausgabenbezogene Datenpfade geben keinen Zugang zum neuen Modell.

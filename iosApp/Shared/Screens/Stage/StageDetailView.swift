@@ -26,16 +26,15 @@ struct StageDetailView: View {
             ? festivalData.programDetails.nearby(id: stage.id.coreID)
                 .map { StageDistance(stage: $0.place, transfer: StageTransferEstimate($0.transfer)) }
             : []
-        StageDetailContent(
+        StageDetailAdapter(
             stage: stage, highlightedEventId: highlightedEventId, showsMap: showsMap,
             navigate: navigate, programDaySelection: programDaySelection,
             eventsByDay: events, days: events.keys.sorted(), stageDistances: distances)
     }
 }
 
-private struct StageDetailContent: View {
+private struct StageDetailAdapter: View {
     private enum Layout {
-        static let compactHorizontalMargin: CGFloat = 16
         #if os(iOS)
         static let mapAttributionInset = StageMapPreview.attributionInset
         #else
@@ -78,7 +77,6 @@ private struct StageDetailContent: View {
     @State private var isStageTitleVisible = true
     @State private var localSelectedDay = ""
     @State private var isShowingInteractiveMap = false
-    @State private var showsLocationInfo = false
     @StateObject private var tipSequencer = TipSequencer(
         DiscoverabilityTipSequences.stageDetailScreen
     )
@@ -114,45 +112,45 @@ private struct StageDetailContent: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                if showsMap && stage.hasLocation {
-                    topMapHero.padding(.top, usesEdgeToEdgeHero ? 0 : 16)
-                } else if !stage.hasLocation {
-                    Label("stage.location.unknown", systemImage: "mappin.slash")
-                        .foregroundStyle(.secondary).padding()
+        let selectedEvents = eventsByDay[selectedDay.wrappedValue] ?? []
+        let events = Dictionary(uniqueKeysWithValues: selectedEvents.map { ($0.id, $0) })
+        let nearby = Dictionary(uniqueKeysWithValues: stageDistances.map { ($0.stage.id.coreID, $0) })
+        StageDetailScreenContent(data: screenData, showsMap: showsMap,
+            usesEdgeToEdgeHero: usesEdgeToEdgeHero, isPresentedInMapSheet: isPresentedInMapSheet,
+            attributionInset: Layout.mapAttributionInset, isTitleVisible: isStageTitleVisible,
+            hasEvents: hasEvents, days: days.map { StageDetailDay(id: $0, label: dayLabel($0)) },
+            selectedDay: selectedDay, events: selectedEvents.map {
+                StageDetailScreenEvent(id: $0.id, artistName: $0.artist.formattedName, time: $0.timeAsString,
+                    tag: $0.tag?.localizedName.uppercased(), isHighlighted: highlightedEventId == $0.id)
+            }, nearby: stageDistances.map {
+                StageDetailScreenNearby(id: $0.stage.id.coreID, title: $0.stage.localizedName,
+                    walkTimeAndDistance: $0.walkTimeAndDistanceText, badge: badgeData($0.stage),
+                    accessibilityIdentifier: "stage-nearby-\($0.stage.id)")
+            }, onTitleVisibilityChange: { isStageTitleVisible = $0 },
+            onOpenMap: { isShowingInteractiveMap = true }) { offset in
+                stageMapPreview(scrollOffset: offset)
+            } decorateMap: { map in
+                map.appPopoverTip(DiscoverabilityTips.stageMapPreview,
+                    currentTipID: tipSequencer.currentTipID, arrowEdge: .bottom)
+            } eventArtwork: { id in
+                if let event = events[id] { ArtistListRowImage(artist: event.artist) }
+            } eventAccessories: { id in
+                if let event = events[id] {
+                    EventAccessories(event: event, state: contextState(event), style: .compact,
+                        onToggleSaved: { profile.toggleSavedEvent(event) })
                 }
-
-                if isPresentedInMapSheet {
-                    sheetHeader
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                } else if !usesEdgeToEdgeHero || hasLocationInfo || stage.locationIsApproximate {
-                    stageHeader(showsInlineIdentity: !usesEdgeToEdgeHero)
-                        .padding(.horizontal, 16)
-                        .padding(.top, usesEdgeToEdgeHero ? 16 : 20)
+            } eventLink: { id, label in
+                if let event = events[id] {
+                    navigationLink(route: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)) {
+                        label.eventContextMenu(event: event, state: contextState(event),
+                            onToggleSaved: { profile.toggleSavedEvent(event) })
+                    }
                 }
-
-                if hasEvents {
-                    eventsSection.padding(.top, isPresentedInMapSheet ? 12 : 18)
-                }
-
-                if !stageDistances.isEmpty {
-                    nearbyStagesSection(stageDistances)
-                        .padding(.top, 20)
+            } nearbyLink: { id, label in
+                if let place = nearby[id] {
+                    navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) { label }
                 }
             }
-            .padding(.bottom, 28)
-        }
-        .ignoresSafeArea(
-            .container,
-            edges: usesEdgeToEdgeHero ? .top : []
-        )
-        .modifier(
-            DetailTopScrollEdgeEffect(
-                isHidden: usesEdgeToEdgeHero && isStageTitleVisible
-            )
-        )
         .accessibilityIdentifier("stage-detail-\(stage.id)")
         .modifier(MapSheetNavigationBackground())
         .navigationTitle(usesCompactHeader || !isStageTitleVisible ? stage.localizedName : "")
@@ -164,25 +162,9 @@ private struct StageDetailContent: View {
         .toolbar {
             if usesCompactHeader {
                 ToolbarItem(placement: .principal) {
-                    let metadata = sheetMetadata
-                    HStack(spacing: 8) {
+                    StageDetailCompactTitle(title: stage.localizedName, metadata: sheetMetadata) {
                         StageNumber(stage: stage, size: 28)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(stage.localizedName)
-                                .font(.headline)
-                                .lineLimit(metadata == nil ? 2 : 1)
-                            if let metadata {
-                                Text(metadata)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                            }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
                 }
             }
             if stage.hasLocation {
@@ -216,267 +198,33 @@ private struct StageDetailContent: View {
             days: festivalData.days.map(\.core.date), now: Date.now.timeIntervalSince1970)
     }
 
-    private func stageHeader(showsInlineIdentity: Bool) -> some View {
-        VStack(spacing: 10) {
-            if showsInlineIdentity {
-                stageMetadataTags(appearance: .inline)
+    private func badgeData(_ stage: Stage) -> DetailStageBadgeData {
+        DetailStageBadgeData(code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
+            color: StageNumber.baseColor(for: stage, colorScheme: colorScheme))
+    }
 
-                HStack(alignment: .center, spacing: 12) {
-                    StageNumber(stage: stage, size: 40)
-
-                    Text(stage.localizedName)
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.78)
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .onScrollVisibilityChange(threshold: 0.1) { isVisible in
-                    isStageTitleVisible = isVisible
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                if let description = stage.localizedDescription,
-                    !description.isEmpty
-                {
-                    Text(description)
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if stage.locationIsApproximate {
-                    Text("site_plan.coordinates_approximate")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                ForEach(
-                    festivalData.features.placeDetails.value?.details(for: stage.id)?.links ?? []
-                ) { link in
-                    Link(link.title.resolved(), destination: link.destination)
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
+    private var screenData: StageDetailScreenData {
+        var tags: [StageDetailScreenData.Tag] = []
+        if let area = stage.area { tags.append(.init(id: "area", title: area.localizedName, systemImage: "map")) }
+        if let category = stage.admissionCategory {
+            tags.append(.init(id: "admission", title: category.title.resolved(), systemImage: "ticket"))
         }
-        .frame(maxWidth: .infinity)
+        return StageDetailScreenData(title: stage.localizedName, badge: badgeData(stage), tags: tags,
+            description: stage.localizedDescription,
+            links: (festivalData.features.placeDetails.value?.details(for: stage.id)?.links ?? []).map {
+                DetailExternalLink(id: String(describing: $0.id), title: $0.title.resolved(), destination: $0.destination)
+            }, hasLocation: stage.hasLocation, locationIsApproximate: stage.locationIsApproximate)
     }
 
-    @ViewBuilder
-    private func stageMetadataTags(appearance: DetailTag.Appearance) -> some View {
-        if stage.area != nil || stage.admissionCategory != nil {
-            DetailTags {
-                if let area = stage.area {
-                    DetailTag(title: area.localizedName, systemImage: "map", appearance: appearance)
-                }
-                if let category = stage.admissionCategory {
-                    DetailTag(
-                        title: category.title.resolved(), systemImage: "ticket", appearance: appearance)
-                }
-            }
-        }
-    }
+    private var sheetMetadata: String? { screenData.metadata }
 
-    private var hasLocationInfo: Bool {
-        stage.localizedDescription?.isEmpty == false
-            || festivalData.features.placeDetails.value?.details(for: stage.id)?.links.isEmpty
-                == false
-    }
-
-    private var sheetMetadata: String? {
-        let metadata = [stage.area?.localizedName, stage.admissionCategory?.title.resolved()]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
-        return metadata.isEmpty ? nil : metadata
-    }
-
-    private var sheetHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !usesCompactHeader {
-                HStack(spacing: 10) {
-                    StageNumber(stage: stage, size: 40)
-                    Text(stage.localizedName)
-                        .font(.title2.bold())
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .onScrollVisibilityChange(threshold: 0.1) { isVisible in
-                    isStageTitleVisible = isVisible
-                }
-
-                if let metadata = sheetMetadata {
-                    Text(metadata)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if stage.locationIsApproximate {
-                Text("stage.location.approximate")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            if hasLocationInfo {
-                if hasEvents {
-                    DisclosureGroup("stage.location_info", isExpanded: $showsLocationInfo) {
-                        locationInfo.padding(.top, 4)
-                    }
-                    .font(.subheadline)
-                    .accessibilityIdentifier("stage-location-info")
-                } else {
-                    locationInfo
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var locationInfo: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let description = stage.localizedDescription, !description.isEmpty {
-                Text(description)
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(festivalData.features.placeDetails.value?.details(for: stage.id)?.links ?? []) {
-                link in
-                Link(link.title.resolved(), destination: link.destination)
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private func contextState(_ event: Event) -> EventContextPreviewState {
+        EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
     }
 
     private func dayLabel(_ day: String) -> String {
         festivalData.days.first { $0.id == day }?
             .label(calendar: festivalData.metadata?.calendar ?? .current) ?? day
-    }
-
-    private var eventsSection: some View {
-        let selectedEvents = eventsByDay[selectedDay.wrappedValue] ?? []
-
-        return VStack(alignment: .leading, spacing: 10) {
-            if days.count > 1 {
-                Picker("Date", selection: selectedDay) {
-                    ForEach(days, id: \.self) { day in
-                        Text(dayLabel(day)).tag(day)
-                    }
-                }
-                .pickerStyle(.segmented)
-            } else if let day = days.first, !day.isEmpty {
-                Text(dayLabel(day))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if !days.isEmpty {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(selectedEvents.enumerated()), id: \.element.id) { index, event in
-                        VStack(spacing: 0) {
-                            eventRow(event)
-
-                            if index < selectedEvents.count - 1 {
-                                Divider()
-                                    .padding(
-                                        .leading,
-                                        16 + FestivalListRowStyle.imageWidth
-                                            + FestivalListRowStyle.columnSpacing
-                                    )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-    }
-
-    private var topMapHero: some View {
-        Button {
-            isShowingInteractiveMap = true
-        } label: {
-            mapPreview
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("stage.map"))
-        .accessibilityIdentifier("stage-map-preview")
-        .appPopoverTip(
-            DiscoverabilityTips.stageMapPreview,
-            currentTipID: tipSequencer.currentTipID,
-            arrowEdge: .bottom
-        )
-    }
-
-    @ViewBuilder
-    private var mapPreview: some View {
-        if usesEdgeToEdgeHero {
-            edgeToEdgeMapHero
-        } else {
-            insetMapPreview
-        }
-    }
-
-    private var edgeToEdgeMapHero: some View {
-        GeometryReader { proxy in
-            let minY = proxy.frame(in: .scrollView(axis: .vertical)).minY
-            stageMapPreview(scrollOffset: max(-minY, 0))
-                .allowsHitTesting(false)
-                .frame(width: proxy.size.width, height: proxy.size.width)
-                .overlay {
-                    #if os(iOS)
-                    LinearGradient(
-                        colors: [.clear, .black.opacity(0.68), .clear],
-                        startPoint: .center, endPoint: .bottom
-                    )
-                    .padding(.bottom, Layout.mapAttributionInset)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                    #else
-                    DetailHeroScrim()
-                    #endif
-                }
-                .overlay(alignment: .bottomLeading) {
-                    DetailHeroHeader(
-                        title: stage.localizedName,
-                        onTitleVisibilityChange: { isStageTitleVisible = $0 }
-                    ) {
-                        stageMetadataTags(appearance: .overImage)
-                    }
-                    .allowsHitTesting(false)
-                    .padding(.horizontal, Layout.compactHorizontalMargin)
-                    .padding(.bottom, max(20, Layout.mapAttributionInset + 8))
-                    .modifier(
-                        DetailHeroIdentityFade(scrollOffset: max(-minY, 0), heroHeight: proxy.size.height)
-                    )
-                }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .contentShape(Rectangle())
-    }
-
-    private var insetMapPreview: some View {
-        stageMapPreview()
-            .allowsHitTesting(false)
-            .aspectRatio(4.0 / 3.0, contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(mapPreviewStrokeColor, lineWidth: 0.5)
-            }
-            .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 5)
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .padding(.horizontal, 56)
     }
 
     private func stageMapPreview(scrollOffset: CGFloat = 0) -> some View {
@@ -485,65 +233,6 @@ private struct StageDetailContent: View {
         #else
         StageMapView(stage: stage, verticalContentOffset: reduceMotion ? 0 : scrollOffset * Layout.mapParallaxFactor)
         #endif
-    }
-
-    private var mapPreviewStrokeColor: Color {
-        colorScheme == .dark ? .white.opacity(0.22) : .black.opacity(0.15)
-    }
-
-    private func nearbyStagesSection(_ nearbyStageDistances: [StageDistance]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("stage.nearby")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-
-            VStack(spacing: 0) {
-                ForEach(Array(nearbyStageDistances.enumerated()), id: \.element.id) {
-                    index, stageDistance in
-                    nearbyStageRow(stageDistance)
-
-                    if index < nearbyStageDistances.count - 1 {
-                        Divider()
-                            .padding(.leading, 42)
-                    }
-                }
-            }
-        }
-        .padding(16)
-    }
-
-    private func nearbyStageRow(_ stageDistance: StageDistance) -> some View {
-        navigationLink(
-            route: AppNavigationRoute.stage(
-                id: stageDistance.stage.id,
-                highlightedEventId: nil
-            )
-        ) {
-            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
-                StageNumber(stage: stageDistance.stage, size: 30)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(stageDistance.stage.localizedName)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    Text(stageDistance.walkTimeAndDistanceText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("stage-nearby-\(stageDistance.stage.id)")
     }
 
     @ViewBuilder
@@ -561,35 +250,6 @@ private struct StageDetailContent: View {
         }
     }
 
-    private func eventRow(_ event: Event) -> some View {
-        let shouldBeHighlighted = highlightedEventId == event.id
-        return navigationLink(
-            route: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)
-        ) {
-            StageEventCell(
-                event: event,
-                contextPreviewState: EventContextPreviewState(
-                    event: event,
-                    profile: profile,
-                    friends: friends,
-                    settings: settings
-                ),
-                onToggleSaved: { profile.toggleSavedEvent(event) }
-            )
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                shouldBeHighlighted
-                    ? Color.rudolstadt.opacity(0.12)
-                    : Color.clear
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, -16)
-        .accessibilityIdentifier("stage-event-\(event.id)")
-    }
 
 }
 
@@ -602,7 +262,7 @@ private struct StageDistance: Identifiable {
     }
 
     var walkTimeAndDistanceText: String {
-        let distanceString = StageDetailContent.distanceFormatter.string(
+        let distanceString = StageDetailAdapter.distanceFormatter.string(
             from: Measurement(
                 value: transfer.distanceInMeters,
                 unit: UnitLength.meters
@@ -610,7 +270,7 @@ private struct StageDistance: Identifiable {
         )
         let estimatedSeconds = TimeInterval(transfer.walkingMinutes * 60)
         let timeString =
-            StageDetailContent.walkTimeFormatter.string(from: estimatedSeconds)
+            StageDetailAdapter.walkTimeFormatter.string(from: estimatedSeconds)
             ?? "\(transfer.walkingMinutes) min"
         return "\(timeString) · \(distanceString)"
     }

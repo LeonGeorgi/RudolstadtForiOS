@@ -14,18 +14,15 @@ The app supports iPhone and iPad, in German and English.
   preference; saving a concert makes it part of the visitor's plan.
 - **Recommendations respect the visit.** Schedule suggestions consider artist
   preferences, overlapping concerts and walking time between venues.
-- **Published and maintained.** The app includes a custom timetable, maps and
-  CloudKit sharing. The June 2026 release added friend features and an artist
-  world map. The App Store history records shipped versions; repository work
-  may include changes that have not yet been released.
+- **Published and maintained.** The June 2026 iOS release added friend features
+  and an artist world map. The App Store history records shipped versions. For
+  profile sync and friends in the current repository, see the [Firebase guide](firebase-friends.md).
 
 ## Code and tests
 
-This describes the original Apple app. The Kotlin migration and current repository
-layout are documented in the [project README](../README.md).
-
-The app combines SwiftUI screens with festival-data conversion, recommendation
-logic and CloudKit-backed sharing. Examples of the automated checks are the
+The current repository combines native SwiftUI and Jetpack Compose screens with a
+shared Kotlin core. The [project README](../README.md) explains how to build both
+apps. Examples of automated checks for the Apple app are the
 [recommendation service tests](../iosApp/Unit%20Tests/Domain/RecommendationServiceTests.swift)
 and [data conversion tests](../iosApp/Unit%20Tests/Parsing/DataConverterTests.swift).
 The [fast-test workflow](../.github/workflows/ios-fast-tests.yml) and
@@ -61,10 +58,9 @@ corresponding automation. For run results, see the individual workflow runs.
 
 [View all 28 screenshots in full resolution and download them together](https://leongeorgi.github.io/RudolstadtForiOS/)
 
-The gallery above shows the published screenshots of the original iOS project.
-The migrated repository retains the manually triggered
+The gallery above shows the published iOS screenshots. The manually triggered
 [screenshot workflow](../.github/workflows/ios-screenshot-tests.yml) and
-[capture instructions](screenshots.md).
+[capture instructions](screenshots.md) cover refreshing that gallery.
 
 ## Special Features
 - Dark mode
@@ -75,4 +71,4 @@ The migrated repository retains the manually triggered
 - Save events in-app
 - Warning message for events that overlap with a saved event
 - Rate artists
-- Calculate the best possible schedule according to artist rating (shown as recommendations)
+- Suggest a schedule based on ratings, concert conflicts, and walking time

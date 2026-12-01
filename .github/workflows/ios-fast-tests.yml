@@ -33,6 +33,10 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Check standalone Apple components
+        working-directory: .
+        run: bash scripts/ios/check-component-boundaries.sh
+
       - name: Select iOS 26 simulator
         id: simulator
         run: |

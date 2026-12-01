@@ -10,9 +10,7 @@ struct ArtistYouTubeVideoView: View {
     @State private var isPlayerLoaded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ArtistDetailSectionHeader("artist.video")
-
+        ArtistDetailVideoSection(title: Text("artist.video")) {
             YouTubeVideoView(
                 videoID: videoID,
                 videoURL: videoURL,
@@ -54,49 +52,18 @@ struct YouTubeVideoView: View {
     }
 
     var body: some View {
-        Color.clear
-            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-            .overlay {
-                Group {
-                    if isPlayerLoaded {
-                        LoadedYouTubePlayerView(
-                            videoID: videoID,
-                            videoURL: videoURL
-                        )
-                    } else {
-                        thumbnailButton
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VideoPreviewFrame(backgroundColor: backgroundColor, borderColor: borderColor, cornerRadius: cornerRadius) {
+            if isPlayerLoaded {
+                LoadedYouTubePlayerView(videoID: videoID, videoURL: videoURL)
+            } else {
+                thumbnailButton
             }
-            .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(borderColor, lineWidth: 0.5)
-                    .allowsHitTesting(false)
-            }
+        }
     }
 
     private var thumbnailButton: some View {
         Button(action: loadPlayer) {
-            ZStack {
-                thumbnail
-
-                Color.black.opacity(0.16)
-
-                Label("youtube.video.load", systemImage: "play.fill")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(
-                        Color.black.opacity(0.72),
-                        in: Capsule(style: .continuous)
-                    )
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            VideoPreviewLabel(title: Text("youtube.video.load")) { thumbnail }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("youtube.video.load")
@@ -127,12 +94,7 @@ struct YouTubeVideoView: View {
     }
 
     private var thumbnailPlaceholder: some View {
-        backgroundColor
-            .overlay {
-                Image(systemName: "video")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-            }
+        VideoPreviewPlaceholder(backgroundColor: backgroundColor)
     }
 }
 
@@ -198,22 +160,10 @@ private struct LoadedYouTubePlayerView: View {
     }
 
     private var unavailableView: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "play.slash")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-
-            Text("youtube.video.unavailable")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-
-            Button("youtube.video.open_youtube") {
-                openURL(videoURL)
-            }
-            .buttonStyle(.bordered)
+        VideoUnavailableContent(message: Text("youtube.video.unavailable"),
+                                actionLabel: Text("youtube.video.open_youtube")) {
+            openURL(videoURL)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
     }
 
     private func pause() {

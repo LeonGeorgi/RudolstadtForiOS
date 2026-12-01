@@ -29,23 +29,12 @@ struct ArtistCell: View {
     let friendRatingSummary: FriendArtistRatingSummary?
 
     var body: some View {
-        FestivalListRow {
+        ArtistOverviewListItem(title: artist.formattedName, showsFriends: friendRatingSummary != nil) {
             ArtistListRowImage(artist: artist)
-        } content: {
-            FestivalListRowTitle(artist.formattedName)
-        } accessories: {
-            if let friendRatingSummary {
-                FriendArtistRatingsBubble(
-                    summary: friendRatingSummary,
-                    style: .plainInline
-                )
-                .frame(minHeight: 24, alignment: .center)
-            }
-            ArtistRatingListSlot(
-                rating: artistRating,
-                iconName: artistIconName,
-                reservesSpace: friendRatingSummary != nil
-            )
+        } friends: {
+            if let friendRatingSummary { FriendArtistRatingsBubble(summary: friendRatingSummary, style: .plainInline) }
+        } rating: {
+            ArtistRatingListSlot(rating: artistRating, iconName: artistIconName, reservesSpace: friendRatingSummary != nil)
         }
     }
 }

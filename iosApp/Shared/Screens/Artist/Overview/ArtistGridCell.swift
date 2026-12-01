@@ -7,7 +7,6 @@ struct ArtistGridCell: View {
     let artistIconName: String?
     let friendRatingSummary: FriendArtistRatingSummary?
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
 
     private var countryDescription: String? {
@@ -19,56 +18,11 @@ struct ArtistGridCell: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.secondary.opacity(0.08)
-                .aspectRatio(8.0 / 7.0, contentMode: .fit)
-                .overlay {
-                    GeometryReader { proxy in
-                        ArtistImageView(
-                            artist: artist,
-                            fullImage: true,
-                            loadingStyle: .quiet
-                        )
-                        .frame(
-                            width: proxy.size.width,
-                            height: proxy.size.height
-                        )
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    ratingBadge
-                        .padding(8)
-                }
-                .overlay(alignment: .topTrailing) {
-                    if let friendRatingSummary {
-                        FriendArtistRatingsBubble(summary: friendRatingSummary)
-                            .padding(8)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .artistImageTransitionSource(imageTransition)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(artist.formattedName)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-
-                if let countryDescription {
-                    Text(countryDescription)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                }
-            }
-            .frame(
-                maxWidth: .infinity,
-                alignment: .topLeading
-            )
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            .padding(.top, 7)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        ArtistOverviewGridItem(title: artist.formattedName, subtitle: countryDescription) {
+            ArtistImageView(artist: artist, fullImage: true, loadingStyle: .quiet)
+        } rating: { ratingBadge } friends: {
+            if let friendRatingSummary { FriendArtistRatingsBubble(summary: friendRatingSummary) }
+        } decorateArtwork: { $0.artistImageTransitionSource(imageTransition) }
     }
 
     @ViewBuilder

@@ -1,14 +1,13 @@
 # 0002: Profilabgleich und Freunde mit Firebase
 
-Status: Entwicklungsimplementierung, aktualisiert am 5. November 2026.
+Status: umgesetzt im Entwicklungsprojekt. Am 18. November 2026 mit dem
+aktuellen Freundschaftsmodell abgeglichen.
 
-Die Freundschafts- und Freigabeabschnitte werden durch
-[ADR 0003](0003-global-friendships.md) ersetzt: Freundschaften gelten jetzt global,
-Freigaben werden je Freund gesetzt und können auch aktuelle Notizen umfassen.
-
-Diese Entscheidung ersetzt die Apple-Beschränkung und CloudKit-Anbindung aus
-ADR 0001. Die Sync- und Freundesabläufe liegen in Kotlin Multiplatform; native
-Firebase-SDKs, Anmeldung, Persistenz und Oberflächen bleiben in Swift und Kotlin.
+Diese Entscheidung ersetzt den früheren [CloudKit-Profilabgleich](../apple/cloudkit.md)
+durch Firebase auf iOS und Android. Kotlin Multiplatform steuert den Abgleich.
+Die Apps stellen SDK-Anbindung, Anmeldung, Persistenz und Oberflächen bereit.
+[ADR 0003](0003-global-friendships.md) definiert das aktuelle Freundschaftsmodell.
+Die [Firebase-Anleitung](../firebase-friends.md) beschreibt die Einrichtung.
 
 ## Produktvertrag
 
@@ -24,12 +23,6 @@ Firebase-SDKs, Anmeldung, Persistenz und Oberflächen bleiben in Swift und Kotli
   Wer den Schlüssel besitzt, kann auch die privaten Notizen dieses Kontos lesen.
 - Derselbe Firebase-Nutzer synchronisiert sein aktuelles Rudolstadt-Profil samt
   Merkliste, Bewertungen, Badge und privaten Notizen zwischen iOS und Android.
-- Freundschaften gelten über Festivals und Jahre. Je Freund sind Merker,
-  Bewertungen und aktuelle Notizen unabhängig freigebbar. Notizen sind zunächst
-  privat; ihr Verlauf bleibt ausschließlich beim eigenen Konto.
-- Einladungen gelten sieben Tage, sind einmalig einlösbar und werden durch eine
-  neue Einladung ersetzt. Annahme verlangt ausdrückliche Zustimmung nach Vorschau.
-- Beenden entfernt beide Firebase-Freigaben über alle Ausgaben.
 
 ## Lokale Übernahme und Ende von CloudKit
 
@@ -51,7 +44,11 @@ zu einem sichtbaren Fehler und niemals zu einem leeren Ersatzprofil.
 Die lokalen Altdaten werden dem ersten angemeldeten Firebase-Konto zugeordnet.
 Kontowechsel verwendet getrennte Repliken und kopiert keine privaten Werte zum
 anderen Konto. Erneute Anmeldung stellt dessen lokalen beziehungsweise entfernten
-Stand wieder her. Archive und experimentelle Festivalprofile bleiben lokal.
+Stand wieder her. Private Profile experimenteller Ausgaben bleiben lokal.
+In Rudolstadt-Archiven synchronisiert der Abgleich auch neue Änderungen an Merkern
+und Bewertungen. Vorhandene Archivfreigaben dienen als Fallback. Bestehende lokale
+Archivdaten bleiben bei der Ersteinrichtung erhalten. Hochgeladen werden nur neue
+Änderungen, kein vollständiger Archivstand.
 
 ## Gemeinsamer eigener Profilabgleich
 
@@ -68,30 +65,21 @@ konkret übertragenen Versionen aus der Queue. Verspätete Ergebnisse alter
 Kontositzungen werden verworfen; das Backend bindet jeden Auftrag an dessen UID.
 
 Private Daten liegen unter
-`users/{uid}/profileEditions/{festival-year}/records/{key}`. Der
-Eigentümer darf sämtliche Datensätze lesen. Freunde dürfen ausschließlich aktuelle
-Notizdatensätze lesen, wenn diese explizit für sie freigegeben wurden (ADR 0003).
-Schreiben erfolgt über `syncOwnProfile`, nicht direkt vom
-Client. Nichtleere Notizversionen werden zusätzlich unter `noteVersions` archiviert,
-auch wenn sie einen Konflikt verlieren. Wiederholungen sind anhand der Versions-ID
-idempotent. Ein Auftrag enthält höchstens 50 Datensätze; größere Queues werden geteilt.
+`users/{uid}/profileEditions/{edition}/records/{key}`. Der Eigentümer darf
+sämtliche Datensätze lesen. Die Apps behandeln Notizen als privat.
+[ADR 0003](0003-global-friendships.md#server-und-zugriffsgrenzen) beschreibt die
+zusätzlichen Freigaberegeln im Backend. Schreibzugriffe laufen über `syncOwnProfile`.
+Nichtleere Notizversionen werden unter `noteVersions` archiviert, auch wenn sie
+einen Konflikt verlieren. Wiederholungen sind anhand der Versions-ID idempotent.
+Ein Auftrag enthält höchstens 50 Datensätze. Größere Queues werden geteilt.
 
 ## Gemeinsame Freunde und getrennte Freigabe
 
-`FriendsController` steuert Zustimmung zur Veröffentlichung, serialisierte Updates,
-Einladungen, Widerruf und sämtliche Freundes-Listener. Beide Oberflächen beobachten
-denselben `FriendsState`. `FriendsTransport` hält SDK-Objekte und Credentials nativ.
-Die eigene Synchronisierung benötigt keine Zustimmung zur Freundesfreigabe.
-
-`friendEditions/{festival-year}/profiles/{uid}` ist eine gesonderte, geprüfte
-Leseansicht ohne Notizfeld. Eigentümer und freigegebene Freunde dürfen einzelne
-Profile lesen. Functions erstellen zwei Mitgliedschaften und verbrauchen die
-Einladung atomar; im Backend liegt nur ihr SHA-256-Hash.
-
-Nach einem Profilzugriffsverlust prüft der Controller die eigene Mitgliedschaft
-gegen den Server. Eine entfernte Mitgliedschaft bedeutet normalen Widerruf;
-bestehende Mitgliedschaften oder fehlgeschlagene Prüfungen bleiben sichtbare Fehler.
-Generationen verhindern, dass alte Listener einen neuen Kontozustand verändern.
+Der eigene Profilabgleich funktioniert ohne Freundschaft. Globale Verbindungen,
+Einladungen und freigegebene Ansichten sind in
+[ADR 0003](0003-global-friendships.md) beschrieben. `friendEditions` gehört zum
+historischen, ausgabenbezogenen Firebase-Modell. Die Kontolöschung bereinigt auch
+dessen Daten.
 
 ## Gemeinsame Schlüsselanmeldung
 
@@ -132,8 +120,9 @@ ebenfalls in lokalen Betrieb überführt.
 Die Cloud-Löschung entfernt rekursiv alle privaten Ausgaben und Notizversionen,
 Freigabeprofile, beide Freundschaftsrichtungen einschließlich verwaister eingehender
 Verbindungen, besessene und eingelöste Einladungen, Schlüssel und UID-bezogene
-Anfragelimits sowie Firebase Authentication. Apple-Adapter bestätigen vorab erneut
-dieselbe Identität und widerrufen den Apple-Zugang über das native Firebase-SDK.
+Anfragelimits sowie Firebase Authentication. Bei einem Apple-Konto bestätigen die
+nativen Adapter auf iOS und Android vorab erneut dieselbe Identität und widerrufen
+den Apple-Zugang über das jeweilige Firebase-SDK.
 
 Ein privater technischer Löschauftrag sperrt Lesezugriffe sofort. Alle schreibenden
 Transaktionen prüfen ihn, sodass parallele Geräte keine Daten wieder anlegen.
@@ -149,10 +138,11 @@ Anmeldesitzung, um einen bereits autorisierten Auftrag mit seinem Beleg fortzuse
 
 Gemeinsame Tests prüfen lokale Übernahme, Offline-Neustart, konkurrierende Änderungen,
 Löschungen, Kontowechsel, Speicherfehler, verlorene Antworten und verzögerten Versand.
-Firebase-Emulatortests prüfen echte Functions-Aufrufe und Regeln einschließlich des
-Ausschlusses privater Notizen für akzeptierte Freunde. Native Tests prüfen das alte
-lokale Speicherformat. Die Übernahme auf dem persönlichen iPhone und der Abgleich
-mit demselben Konto auf zwei Geräten bleiben eine gesonderte manuelle Abnahme.
+Firebase-Emulatortests prüfen Functions-Aufrufe und Zugriffsregeln, einschließlich
+der [Notizfreigabe im Backend](0003-global-friendships.md#verifikation). Native
+Tests prüfen das alte lokale Speicherformat. Die Übernahme auf einem vorhandenen
+Gerät und der Abgleich mit demselben Konto auf zwei Geräten werden separat manuell
+abgenommen.
 
 Der Stand verwendet ausschließlich das Entwicklungsprojekt. Vor einem Release
 bleiben App Check und umfassende Missbrauchsgrenzen zu bearbeiten.

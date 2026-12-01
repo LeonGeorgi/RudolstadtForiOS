@@ -16,6 +16,13 @@ its cache/bundle/refresh lifecycle, and optional independent services.
 Add an adapter to its catalog to make an edition selectable throughout the app;
 `AppServices(festivalAdapter:)` also accepts an adapter for explicit injection.
 
+In iOS and Android Settings, **Festival** chooses the festival and **Festival year**
+lists only that festival's editions. A festival with one edition shows its year
+as a value. Switching festivals keeps the year if it is available in the new
+festival and otherwise selects its default edition. Register each festival's
+default edition first. The selected festival and year continue to persist as a
+single edition identity.
+
 The program contains artists, places, events and full calendar-based festival
 days. Event durations belong to the program, including whether they were
 estimated. They remain available to the timeline when automatic planning is off.
@@ -142,10 +149,11 @@ the actual optional concert content.
 
 ## Debug-only Fantasy Festival
 
-Apple Debug builds offer **Fantasy Festival 2027 · Debug** in the existing festival
-picker in Settings. The fixture has 150 real, well-known acts, 12 imaginary stages,
-and exactly 500 fictional concerts on 15–18 July 2027 (Europe/Berlin, festival-day
-boundary at 05:00). Late sets continue after midnight without adding a fifth day.
+Apple Debug builds offer **Fantasy Festival** in Settings → Festival and show
+**2027 · Debug** as its festival year. The fixture has 150 real, well-known acts,
+12 imaginary stages, and exactly 500 fictional concerts on 15–18 July 2027
+(Europe/Berlin, festival-day boundary at 05:00). Late sets continue after midnight
+without adding a fifth day.
 It includes parallel sets, same-stage overlaps, different durations and long place
 names. All personal state uses the separate `fantasy/2027` namespace.
 The stage positions deliberately remain approximate. Automatic planning uses
@@ -188,8 +196,8 @@ required walking time between concerts, and unavailable coordinates in the share
 
 ## Festival archive
 
-Settings offers the current 2026 program and bundled archives for 2019 and
-2022–2025. The selection persists across launches and replaces the festival data
+With **Rudolstadt** selected, **Festival year** offers the current 2026 program and
+bundled archives for 2019 and 2022–2025. The selection replaces the festival data
 throughout the regular app screens. There is no complete 2020 or 2021 program;
 the incomplete 2020 planning export is not offered as a festival archive.
 
@@ -232,8 +240,8 @@ python3 scripts/data/import_festival_archive.py /path/to/apk/assets shared/src/c
 
 ## Experimental Ludwigsburg integration
 
-Settings → Festival offers **Straßenmusikfestival Ludwigsburg 2026** throughout
-the regular app. `LudwigsburgFestivalDataProvider` reads an independent bundled
+Settings → Festival offers **Straßenmusikfestival Ludwigsburg** with **2026** as
+its festival year. `LudwigsburgFestivalDataProvider` reads an independent bundled
 snapshot: 37 artists, 11 stages and 219 performances on 20–21 June 2026, including
 published durations, German descriptions, country metadata and remote image URLs.
 This is a saved program, with no live refresh. Images still require network access.

@@ -7,19 +7,86 @@ import Nuke
 
 struct NewsMentionMatchingTests {
     @Test @MainActor
-    func previewAttachmentsHostTheirLoadingContentAtTheReservedSize() throws {
-        let rich = newsAttributedText("https://example.com/news", mentions: [], isSubtitle: false,
+    func imageAndMetadataUpdatesKeepTheArticleAttachmentsSelectionAndSize() throws {
+        let artist = TestFixtures.artist(id: 42, name: "Band")
+        let imageURL = try #require(artist.thumbImageUrl)
+        let link = "https://example.com/news"
+        let article = "Band\nMore information\n" + link + "\nEnd of article"
+        let mentions = newsInlineMentions(texts: [article], artists: [artist], stages: [])
+        let view = NewsUIKitTextView(frame: .zero, textContainer: nil)
+        #expect(view.textLayoutManager != nil)
+        view.isScrollEnabled = false
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.frame.size.width = 320
+        view.attributedText = newsAttributedText(article, mentions: mentions, isSubtitle: false,
+                                                font: .systemFont(ofSize: 17), accent: .systemPurple,
+                                                colorScheme: .light, maxWidth: 320)
+        let initialText = view.attributedText.string
+        let selection = (initialText as NSString).range(of: "More information")
+        view.selectedRange = selection
+        let initialSize = view.sizeThatFits(CGSize(width: 320, height: CGFloat.greatestFiniteMagnitude))
+        let artistAttachment = try #require(view.textStorage.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment)
+        let placeholderPixels = artistAttachment.image?.pngData()
+        let cardRange = (initialText as NSString).range(of: "\u{FFFC}", options: .backwards)
+        let card = try #require(view.textStorage.attribute(.attachment, at: cardRange.location, effectiveRange: nil) as? NewsInlineAttachment)
+        let cardPixels = card.image?.pngData()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
+        }
+        view.updateAttachments(images: [imageURL: image], previews: [:])
+        #expect(artistAttachment.image?.pngData() != placeholderPixels)
+        #expect(card.image?.pngData() == cardPixels)
+
+        let preview = NewsLinkPreview(url: link, domain: "example.com", title: "A loaded title",
+                                      imageURL: imageURL.absoluteString, fetchedAtMillis: 1, fetched: true)
+        view.updateAttachments(images: [imageURL: image], previews: [link: preview])
+        #expect(card.image?.pngData() != cardPixels)
+        let loadedCardImage = card.image
+        view.updateAttachments(images: [imageURL: image], previews: [link: preview])
+        #expect(card.image === loadedCardImage)
+        #expect(view.textStorage.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment === artistAttachment)
+        #expect(view.textStorage.attribute(.attachment, at: cardRange.location, effectiveRange: nil) as? NewsInlineAttachment === card)
+        #expect(view.selectedRange == selection)
+        #expect(view.attributedText.string == initialText)
+        #expect(view.sizeThatFits(CGSize(width: 320, height: CGFloat.greatestFiniteMagnitude)) == initialSize)
+        #expect(view.textStorage.attribute(.link, at: cardRange.location, effectiveRange: nil) as? URL == URL(string: link))
+    }
+
+    @Test @MainActor
+    func previewCardHasAnImageAndALinkBeforeMetadataArrives() throws {
+        let url = try #require(URL(string: "https://example.com/news"))
+        let rich = newsAttributedText(url.absoluteString, mentions: [], isSubtitle: false,
                                       font: .systemFont(ofSize: 17), accent: .systemPurple,
                                       colorScheme: .dark, maxWidth: 320)
         let attachment = try #require(rich.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment)
-        let textView = UITextView(usingTextLayoutManager: true)
-        textView.attributedText = rich
-        let location = try #require(textView.textLayoutManager?.textContentManager?.documentRange.location)
-        let provider = try #require(attachment.viewProvider(for: textView, location: location, textContainer: textView.textContainer))
-        provider.loadView()
-        let hosted = try #require(provider.view)
-        #expect(hosted.bounds.size == CGSize(width: 320, height: 92))
-        #expect(!hosted.isUserInteractionEnabled)
+        #expect(attachment.image?.size == CGSize(width: 320, height: 92))
+        #expect(rich.attribute(.link, at: 0, effectiveRange: nil) as? URL == url)
+    }
+
+    @Test @MainActor
+    func downloadedArtistImageReplacesPlaceholderWithoutMovingTheText() throws {
+        let artist = TestFixtures.artist(id: 42, name: "Band")
+        let url = try #require(artist.thumbImageUrl)
+        let text = "Live: Band."
+        let mentions = newsInlineMentions(texts: [text], artists: [artist], stages: [])
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
+        }
+        func render(_ images: [URL: UIImage]) throws -> NewsInlineAttachment {
+            let rich = newsAttributedText(text, mentions: mentions, images: images, isSubtitle: false,
+                                          font: .systemFont(ofSize: 17), accent: .systemPurple, colorScheme: .light)
+            return try #require(rich.attribute(.attachment, at: 6, effectiveRange: nil) as? NewsInlineAttachment)
+        }
+        let placeholder = try render([:])
+        let loaded = try render([url: image])
+        let placeholderPixels = try #require(placeholder.image?.pngData())
+        let loadedPixels = try #require(loaded.image?.pngData())
+        #expect(loadedPixels != placeholderPixels)
+        #expect(loaded.bounds == placeholder.bounds)
+        #expect(loaded.destination == inlineArtistLinkURL(for: artist))
     }
 
     @Test @MainActor
@@ -33,7 +100,7 @@ struct NewsMentionMatchingTests {
                     let text = newsAttributedText(url, mentions: [], isSubtitle: false, font: .systemFont(ofSize: fontSize),
                                                  accent: .systemPurple, colorScheme: .dark, maxWidth: width, previews: previews)
                     let attachment = text.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment
-                    #expect(attachment?.usesTextAttachmentView == true)
+                    #expect(attachment?.image != nil)
                     return attachment?.bounds
                 }
                 #expect(bounds[0] == bounds[1])

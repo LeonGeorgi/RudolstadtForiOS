@@ -1,21 +1,23 @@
 # 0001: Native Oberflächen und gemeinsamer Kotlin-Kern
 
-Status: umgesetzt, aktualisiert am 29. Oktober 2026.
+Status: umgesetzt. Die Plattformgrenzen für den Profilabgleich wurden am
+18. November 2026 mit [ADR 0002](0002-firebase-friends.md) und
+[ADR 0003](0003-global-friendships.md) abgeglichen.
 
-Die damalige CloudKit- und Apple-Beschränkung ist durch
-[ADR 0002](0002-firebase-friends.md) ersetzt. CloudKit ist entfernt; lokale
-Speicherformate bleiben als Importgrenze lesbar.
+CloudKit gehört zum [früheren Apple-Profilabgleich](../apple/cloudkit.md).
 
 ## Entscheidung
 
 `shared` ist ein KMP-Bibliotheksmodul mit Android-, JVM- und Apple-Targets,
 einschließlich Watch-Geräte und Watch-Simulatoren.
-`iosApp` enthält das vollständige native Apple-Projekt. SwiftUI, CloudKit,
+`iosApp` enthält das vollständige native Apple-Projekt. SwiftUI,
 WatchConnectivity, Betriebssystemdienste, native Formatierung und die bestehenden
 Persistenzadapter bleiben in Swift. `androidApp` enthält die native Android-Oberfläche
 mit Jetpack Compose und Material 3. Künstlerindex, Filter, Programmaufbereitung und
 Planung stammen aus `shared`; Android ergänzt DataStore, WorkManager, Media3 und
-MapLibre als native Adapter. CloudKit und Freundesfreigaben bleiben Apple-spezifisch.
+MapLibre als native Adapter. Profilabgleich und Freunde verwenden Firebase auf
+iOS und Android. Die Abläufe liegen im Kotlin-Package `profile`, SDK-Anbindung und
+Speicherung in den jeweiligen Plattformadaptern.
 
 Die Fach-Packages heißen `festival`, `planning`, `profile`, `discovery`,
 `loading` und `news`. Das Package `presentation` besitzt ViewModels und App-State.
@@ -46,8 +48,8 @@ JSON-Rückweg mit Swift-Decodable-Zwischenmodellen entfällt. JSON bleibt für e
 Quellen und Cache-Dateien. Die Quellen- und Cache-Decoder haben eine explizite
 Kotlin-`@Throws`-Grenze; Aufrufer behandeln Vertragsfehler als Ladefehler. Fehler
 erzeugen kein leeres Ersatzprogramm und verwerfen keinen bestätigten
-persönlichen Zustand. Rohdaten, UserDefaults, CloudKit-Records und Watch-Snapshots
-behalten ihre Schemas.
+persönlichen Zustand. Rohdaten, lokale Profile in UserDefaults und Watch-Snapshots
+behalten ihre lesbaren Formate.
 
 IDs werden in Kotlin als `Long` und an der Apple-Grenze als 64-Bit-Werte behandelt.
 Rückgaben mit numerischen Schlüsseln werden als typisierte Einträge exportiert:
@@ -116,11 +118,11 @@ nimmt `RecommendationState` und `ProfileState` direkt entgegen, einschließlich
 geteilter Mengen gespeicherter Events und positiv bewerteter Künstler. SwiftUI-
 Layout und View-Hierarchie bleiben erhalten; angepasst werden die Datenzugriffe.
 
-Native Persistenzstrukturen bleiben Transportformate für UserDefaults und CloudKit,
-einschließlich CK-Systemfeldern. Auch JSON-Preview-Seeds verwenden diese DTOs am
-Decoder-Eingang und erzeugen daraus gemeinsame Modelle. Native Dienste erhalten
-bei Bedarf Swift-IDs, Dictionaries oder `Date`; diese Werte werden nicht als zweiter
-UI-State aufbewahrt. Die bestehenden gespeicherten Schemas bleiben erhalten.
+Die nativen Persistenzstrukturen lesen bestehende UserDefaults-Formate. Die alten
+CloudKit-Systemfelder dienen dabei als opake Bytes für den Import und das
+Originalbackup. JSON-Preview-Seeds verwenden dieselben DTOs am Decoder-Eingang und
+erzeugen daraus gemeinsame Modelle. Native Dienste erhalten bei Bedarf Swift-IDs,
+Dictionaries oder `Date`; diese Werte werden nicht als zweiter UI-State aufbewahrt.
 
 Die Migration ersetzt auch die bisherigen Swift-Aufrufketten. `ProgramRecommendations`
 übernimmt Vorbereitung, Dauern, Transfermatrix und Optimierung und liefert den
@@ -156,9 +158,8 @@ nächsten Aktualisierung bestehen bleiben. Die Auslieferungsplanung berücksicht
 Baseline, Vordergrund und Sprache gemeinsam, bevor Apple Benachrichtigungen
 übergibt. Der frühere Kotlin→Swift→Kotlin-Snapshot-Rückweg entfällt.
 
-`profile` liefert Änderungswerte, Versionen und Uploadpläne direkt. Native
-Persistenz-DTOs und CloudKit-Systemfelder bleiben an ihren Ein-/Ausgabegrenzen;
-`CachedProfileChangeVersion` erhält insbesondere das vorhandene Foundation-
+`profile` liefert Änderungswerte, Versionen und Uploadpläne. An der lokalen
+Speichergrenze erhält `CachedProfileChangeVersion` das vorhandene Foundation-
 Datumsformat. Neue Fachmodelle hängen nicht vom Package `presentation` ab.
 `ColorMath` teilt die komplette bisherige OKHSL/OKLab-Konvertierung. Die Referenzwerte
 für beide Richtungen stammen aus der vorherigen Swift-Implementierung.

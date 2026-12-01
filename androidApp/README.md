@@ -22,12 +22,13 @@ getrennt nach Festival-Ausgabe. Unlesbare Dateien werden nicht zurückgesetzt;
 die App zeigt einen wiederholbaren Fehler. Caches liegen getrennt in `cache`.
 Ein fehlgeschlagener Abruf ersetzt keinen bestätigten Datenstand; Quelle und
 Fehler sind sichtbar. Fremde Veranstaltungsjahre werden vor Übernahme abgewiesen.
-Archive bleiben schreibgeschützt. Die Planung verwendet die echte Uhrzeit;
-vergangene Festivals erhalten keine künstlichen zukünftigen Vorschläge.
+Archivprogramme sind gebündelt und unveränderlich. In Rudolstadt-Archiven bleiben
+Konzertmerker und Bewertungen bearbeitbar. Künstlernotizen sind dort schreibgeschützt.
+Die Planung verwendet die echte Uhrzeit.
 
-Profilabgleich und Freunde verwenden die nativen Firebase-SDKs und gemeinsame
-Multiplatform-Controller. Private Notizen synchronisieren nur zwischen eigenen
-Geräten. Einrichtung: [Firebase](../docs/firebase-friends.md).
+Der Profilabgleich synchronisiert private Notizen zwischen Geräten desselben
+Kontos. Freunde sehen Konzertmerker und Bewertungen. Einrichtung und Tests stehen
+in der [Firebase-Anleitung](../docs/firebase-friends.md).
 Apple-Watch-Integration und StoreKit-Spenden bleiben auf Apple.
 
 Die Stadtkarte verwendet OpenFreeMap-Vektorkacheln mit einer Festival-Farbgestaltung

@@ -19,9 +19,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.festival.*
+import de.leongeorgi.rudolstadt.presentation.FestivalEditionOptions
+
+private val festivalEditionOptions =
+    FestivalEditionOptions(Edition.all.map { it.definition.identity })
+private val festivals = festivalEditionOptions.festivals.map { Edition.find(it.storageKey) }
 
 @Composable
 internal fun MoreScreen() {
@@ -118,18 +126,7 @@ internal fun SettingsScreen() {
     Page(stringResource(R.string.settings)) { modifier ->
         LazyColumn(modifier, contentPadding = PaddingValues(bottom = 32.dp)) {
             item { OwnProfileSyncPanel() }
-            item { Heading(stringResource(R.string.festival_edition)) }
-            items(Edition.all, key = { it.key }) { edition ->
-                ListItem(
-                    headlineContent = { Text("${editionName(edition, language)} ${edition.year}") },
-                    supportingContent = {
-                        if (edition.archive) Text(stringResource(R.string.archive))
-                        else if (edition.experimental) Text(stringResource(R.string.experiment))
-                    },
-                    leadingContent = { RadioButton(settings.edition == edition.key, null) },
-                    modifier = Modifier.clickable { app.model.selectEdition(edition.key) },
-                )
-            }
+            item { FestivalSettings() }
             item { Heading(stringResource(R.string.appearance)) }
             item {
                 Row(Modifier.padding(horizontal = 16.dp)) {
@@ -242,6 +239,94 @@ internal fun SettingsScreen() {
                     Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FestivalSettings() {
+    val app = LocalApp.current
+    val selected = app.state.edition
+    val identity = selected.definition.identity
+    val locale = language
+    val editions =
+        festivalEditionOptions.editions(identity.festivalID).map { Edition.find(it.storageKey) }
+    val festival = festivals.first { it.definition.identity.festivalID == identity.festivalID }
+
+    Column {
+        FestivalSetting(
+            title = stringResource(R.string.settings_festival),
+            options = festivals,
+            selected = festival,
+            label = { editionName(it, locale) },
+        ) { choice ->
+            val edition =
+                festivalEditionOptions.selectingFestival(
+                    choice.definition.identity.festivalID,
+                    identity.editionID,
+                )
+            if (edition != null) app.model.selectEdition(edition.storageKey)
+        }
+        FestivalSetting(
+            title = stringResource(R.string.festival_year),
+            options = editions,
+            selected = selected,
+            label = { it.year.toString() },
+            description =
+                when {
+                    selected.archive -> stringResource(R.string.archive)
+                    selected.experimental -> stringResource(R.string.experiment)
+                    else -> null
+                },
+        ) {
+            app.model.selectEdition(it.key)
+        }
+    }
+}
+
+@Composable
+private fun <T> FestivalSetting(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    description: String? = null,
+    onSelect: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val canSelect = options.size > 1
+    Box {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = {
+                Column {
+                    Text(label(selected))
+                    if (description != null) Text(description)
+                }
+            },
+            trailingContent =
+                if (canSelect) {
+                    { Icon(Icons.Default.ArrowDropDown, null) }
+                } else null,
+            modifier =
+                if (canSelect) Modifier.clickable(role = Role.Button) { expanded = true }
+                else Modifier,
+        )
+        if (canSelect) {
+            DropdownMenu(expanded, { expanded = false }) {
+                options.forEach { option ->
+                    val isSelected = option == selected
+                    DropdownMenuItem(
+                        text = { Text(label(option)) },
+                        trailingIcon = { if (isSelected) Icon(Icons.Default.Check, null) },
+                        modifier = Modifier.semantics { this.selected = isSelected },
+                        onClick = {
+                            expanded = false
+                            if (!isSelected) onSelect(option)
+                        },
+                    )
+                }
             }
         }
     }

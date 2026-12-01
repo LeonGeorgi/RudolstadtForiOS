@@ -24,7 +24,6 @@ enum FirebaseFriendsRuntime {
     }
 }
 
-/// SwiftUI binding and native SDK composition; all friend workflow lives in Kotlin.
 @MainActor
 final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
     let controller: FriendsController

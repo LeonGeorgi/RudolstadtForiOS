@@ -97,7 +97,8 @@
     <string name="mark_all_read">Alle als gelesen markieren</string>
     <string name="unread">Ungelesen</string>
     <string name="settings">Einstellungen</string>
-    <string name="festival_edition">Festival-Ausgabe</string>
+    <string name="settings_festival">Festival</string>
+    <string name="festival_year">Festivaljahr</string>
     <string name="appearance">Darstellung</string>
     <string name="system">System</string>
     <string name="light">Hell</string>

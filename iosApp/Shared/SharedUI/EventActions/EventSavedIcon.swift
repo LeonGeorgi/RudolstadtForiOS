@@ -19,8 +19,10 @@ struct EventSavedIcon: View {
 
     @State var isAlertShown = false
 
-    private var bookmark: Image {
-        Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+    private func bookmark(animates: Bool = false) -> some View {
+        EventSavedControlLabel(
+            isSaved: isSaved, symbolAlignment: symbolAlignment,
+            foregroundColor: foregroundColor, animatesChanges: animates)
     }
 
     private var removalAlertTitle: String {
@@ -35,9 +37,7 @@ struct EventSavedIcon: View {
     var body: some View {
         if profile.userDataPolicy.savedEvents != .editable {
             if isSaved || showsEmptyWhenReadOnly {
-                bookmark
-                    .foregroundStyle(foregroundColor)
-                    .frame(width: 44, height: 44, alignment: symbolAlignment)
+                bookmark()
                     .accessibilityLabel(Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved"))
             }
         } else {
@@ -48,12 +48,7 @@ struct EventSavedIcon: View {
                     onToggle()
                 }
             } label: {
-                bookmark
-                    .contentTransition(.symbolEffect(.replace))
-                    .animation(.default, value: isSaved)
-                    .foregroundStyle(foregroundColor)
-                    .frame(width: 44, height: 44, alignment: symbolAlignment)
-                    .contentShape(Rectangle())
+                bookmark(animates: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(

@@ -2,8 +2,6 @@ import Combine
 import Foundation
 import RudolstadtCore
 
-/// The native UI uses immutable Kotlin program objects and native presentation state.
-/// Domain calls are typed. JSON is confined to source formats and the disk cache.
 enum KotlinCore {
     static let bridge = CoreBridge()
     static func foldProgramText(_ value: String) -> String {
@@ -122,7 +120,6 @@ extension OccurrenceDay {
     }
 }
 extension FestivalProgram {
-    /// Only the native context is constructed here. Catalogs and event relationships retain Kotlin objects.
     func native(festivalID: String = "rudolstadt", curated: Bool = true) throws -> FestivalData {
         FestivalData(
             artists: artists, areas: areas, stages: places.sorted(by: Stage.precedes),
@@ -368,7 +365,6 @@ extension FestivalIdentity {
     }
 }
 
-/// SwiftUI observes notifications; values always come from the current shared snapshot.
 @MainActor
 class KotlinStateStore<State: AnyObject>: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()

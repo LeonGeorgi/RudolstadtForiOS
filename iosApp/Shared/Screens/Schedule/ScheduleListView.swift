@@ -10,56 +10,27 @@ import RudolstadtCore
 import SwiftUI
 
 struct ScheduleListView: View {
-    @Environment(\.festivalAccentColor) private var festivalAccentColor
     let events: [Event]
     var planFacts: PlanFacts? = nil
 
     @Environment(\.festivalData) private var festivalData
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
     @EnvironmentObject private var settings: UserSettings
 
     var body: some View {
-        Group {
-            if events.isEmpty {
-                Text("schedule.empty.description")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                List {
-                    let dated = events.filter { $0.knownDate != nil }
-                    let undated = events.filter { $0.knownDate == nil }
-                    if !dated.isEmpty {
-                        Section {
-                            ForEach(dated) { event in
-                                planTransition(before: event)
-                                eventRow(event)
-                            }
-                        } header: {
-                            if dated.allSatisfy({ $0.startDate == nil }) {
-                                Text("event.time.unknown")
-                                if let day = dated.first?.knownDate {
-                                    Text(FestivalDateUtilities.format(day, pattern: "EEEE, dd.MM."))
-                                }
-                            }
-                        } footer: {
-                            if planFacts != nil { Text("schedule.plan.estimates") }
-                        }
-                    }
-                    if !undated.isEmpty {
-                        Section("event.date.unknown") {
-                            ForEach(undated) { event in eventRow(event) }
-                        }
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(Color.clear)
-            }
+        let dated = events.filter { $0.knownDate != nil }
+        let undated = events.filter { $0.knownDate == nil }
+        let dateLabel = dated.allSatisfy { $0.startDate == nil }
+            ? dated.first?.knownDate.map { FestivalDateUtilities.format($0, pattern: "EEEE, dd.MM.") }
+            : nil
+        ScheduleListContent(
+            dated: dated, undated: undated, unknownTimeDateLabel: dateLabel,
+            showsEstimates: planFacts != nil, isSaved: { profile.isEventSaved($0.id) }
+        ) { event in
+            eventRow(event)
+        } transition: { event in
+            planTransition(before: event)
         }
     }
 
@@ -97,23 +68,6 @@ struct ScheduleListView: View {
                 onToggleSaved: { profile.toggleSavedEvent(event) }
             )
         }
-        .listRowInsets(
-            .init(
-                top: dynamicTypeSize.isAccessibilitySize ? 12 : 6,
-                leading: 16,
-                bottom: dynamicTypeSize.isAccessibilitySize ? 12 : 6,
-                trailing: 16
-            )
-        )
-        .listRowBackground(
-            profile.isEventSaved(event.id)
-                ? savedEventBackground
-                : Color.clear
-        )
-    }
-
-    private var savedEventBackground: Color {
-        festivalAccentColor.opacity(colorScheme == .dark ? 0.24 : 0.12)
     }
 }
 

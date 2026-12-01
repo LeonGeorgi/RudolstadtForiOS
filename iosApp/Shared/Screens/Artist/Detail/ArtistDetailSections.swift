@@ -1,35 +1,5 @@
 import SwiftUI
 
-struct ArtistDetailTheme {
-    let pageBackground: Color
-    let actionSurface: Color
-    let contentSurface: Color
-    let separator: Color
-    let imageBorder: Color
-
-    static func fallback(for colorScheme: ColorScheme) -> Self {
-        let isDark = colorScheme == .dark
-        return Self(
-            pageBackground: Color(uiColor: .systemBackground),
-            actionSurface: Color.primary.opacity(isDark ? 0.12 : 0.08),
-            contentSurface: Color(uiColor: .secondarySystemBackground),
-            separator: Color.primary.opacity(isDark ? 0.22 : 0.12),
-            imageBorder: Color.primary.opacity(isDark ? 0.22 : 0.15)
-        )
-    }
-}
-
-private struct ArtistDetailThemeKey: EnvironmentKey {
-    static let defaultValue = ArtistDetailTheme.fallback(for: .light)
-}
-
-extension EnvironmentValues {
-    var artistDetailTheme: ArtistDetailTheme {
-        get { self[ArtistDetailThemeKey.self] }
-        set { self[ArtistDetailThemeKey.self] = newValue }
-    }
-}
-
 struct ArtistDetailSectionHeader: View {
     let title: LocalizedStringKey
 
@@ -38,9 +8,7 @@ struct ArtistDetailSectionHeader: View {
     }
 
     var body: some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+        ArtistDetailSectionLabel(title: Text(title))
     }
 }
 

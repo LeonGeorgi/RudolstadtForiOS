@@ -97,7 +97,8 @@
     <string name="mark_all_read">Mark all as read</string>
     <string name="unread">Unread</string>
     <string name="settings">Settings</string>
-    <string name="festival_edition">Festival edition</string>
+    <string name="settings_festival">Festival</string>
+    <string name="festival_year">Festival year</string>
     <string name="appearance">Appearance</string>
     <string name="system">System</string>
     <string name="light">Light</string>

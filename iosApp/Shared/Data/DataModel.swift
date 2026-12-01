@@ -1,7 +1,6 @@
 import Foundation
 import RudolstadtCore
 
-// Views retain the shared immutable objects; these aliases allocate no Swift model copies.
 typealias Artist = ProgramArtist
 typealias Area = ProgramArea
 typealias Stage = ProgramPlace
@@ -10,7 +9,6 @@ typealias Tag = ProgramTag
 
 extension ProgramDetailCatalog: @unchecked @retroactive Sendable {}
 
-/// Native program context: shared Kotlin objects plus platform services and loading state.
 struct FestivalData: Sendable {
     var artists: [Artist] { didSet { detailCatalog = nil } }
     var areas: [Area]
@@ -59,8 +57,7 @@ struct AIArtistData: Sendable {
 
 }
 
-/// Swift adds native formatting and protocol conformances to the Kotlin model.
-/// Kotlin objects are immutable; enrichment replaces a value rather than mutating shared references.
+// Sendability depends on the Kotlin models staying immutable.
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(artistID) }

@@ -15,8 +15,9 @@ data-sensitive consumer app rather than a collection of independent screens.
 - `Shared/Core` contains the Swift adapters to the common Kotlin domain.
 - Shared rules live in `../shared/src/commonMain/kotlin`; JSON stays at external
   source boundaries. Preserve recoverable errors and the existing persisted schemas.
-- `Shared/Screens` contains feature UI; `Shared/SharedUI` contains genuinely
-  shared presentation components.
+- `Shared/Screens` connects feature UI to navigation and app state. `Shared/SharedUI`
+  contains reusable UI tied to the app. `Shared/Components` contains standalone
+  presentation components that receive display values and actions through their API.
 - `Unit Tests` contains the fast domain, parsing, persistence, and service tests.
 - The project deploys to iOS 18 and macOS 12.2. Design for current iOS 26
   conventions without breaking those deployment targets; guard newer APIs and
@@ -28,9 +29,6 @@ data-sensitive consumer app rather than a collection of independent screens.
   Firebase sharing must consider migration, merge, offline, and partial-failure
   behavior. Never risk silently discarding user state.
 - User-facing text must remain localized in German and English.
-
-Write new code according to clean code principles: keep it simple, readable,
-well-named, focused, and consistent with the existing project style.
 
 ## Build and verification
 
@@ -45,6 +43,9 @@ well-named, focused, and consistent with the existing project style.
   focused test is sufficient.
 - Select an available compatible simulator at runtime rather than hard-coding a
   device or OS patch version.
+- For a change under `Shared/Components`, run `bash scripts/ios/check-component-boundaries.sh`
+  from the repository root. It type-checks the real component sources without
+  app stores, RudolstadtCore, or Firebase on iOS and macOS.
 - Targeted unit tests are permitted without separate authorization. Do not run
   clean builds, the complete test plan, UI or screenshot tests, broad simulator
   builds, or launch the app without explicit user authorization.

@@ -332,7 +332,7 @@ struct ScheduleTimelineEventCellLayoutTests {
         let height = CGFloat(minutes) / 60 * ScheduleTimelineZoom.defaultHeightPerHour - 2
         for hasRating in [false, true] {
             for hasFriends in [false, true] {
-                let layout = ScheduleTimelineEventCellLayout(
+                let layout = ScheduleEventTileLayout(
                     width: width, height: height, hasRating: hasRating,
                     hasFriends: hasFriends, hasTag: true)
                 #expect(layout.showsTag)
@@ -353,12 +353,12 @@ struct ScheduleTimelineEventCellLayoutTests {
 
     @Test
     func missingTagsAndTinyCardsDoNotReserveATagRow() {
-        let plain = ScheduleTimelineEventCellLayout(width: 71, height: 58)
+        let plain = ScheduleEventTileLayout(width: 71, height: 58)
         #expect(!plain.showsTag)
         #expect(plain.titleFrame.minY == 2)
-        #expect(!ScheduleTimelineEventCellLayout(width: 48, height: 58, hasTag: true).showsTag)
-        #expect(!ScheduleTimelineEventCellLayout(width: 71, height: 53, hasTag: true).showsTag)
-        #expect(!ScheduleTimelineEventCellLayout(width: 142, height: 18, hasTag: true).showsTag)
+        #expect(!ScheduleEventTileLayout(width: 48, height: 58, hasTag: true).showsTag)
+        #expect(!ScheduleEventTileLayout(width: 71, height: 53, hasTag: true).showsTag)
+        #expect(!ScheduleEventTileLayout(width: 142, height: 18, hasTag: true).showsTag)
     }
 
     @Test
@@ -366,18 +366,18 @@ struct ScheduleTimelineEventCellLayoutTests {
         let heights: [CGFloat] = [5, 8, 12, 16, 18]
         let sizes: [CGFloat] = [4, 6, 8, 12, 12]
         for (height, size) in zip(heights, sizes) {
-            let layout = ScheduleTimelineEventCellLayout(
+            let layout = ScheduleEventTileLayout(
                 width: 48, height: height, hasRating: true, hasFriends: true)
             #expect(layout.indicatorSize == size)
             #expect(layout.titleMode == .hidden)
         }
-        #expect(!ScheduleTimelineEventCellLayout(width: 48, height: 12).showsBadgeText)
-        #expect(ScheduleTimelineEventCellLayout(width: 48, height: 16).showsBadgeText)
+        #expect(!ScheduleEventTileLayout(width: 48, height: 12).showsBadgeText)
+        #expect(ScheduleEventTileLayout(width: 48, height: 16).showsBadgeText)
     }
 
     @Test
     func emptyFortyPointCellsUseTheirRoomForTwoFullSizeTitleLines() {
-        let layout = ScheduleTimelineEventCellLayout(width: 48, height: 40)
+        let layout = ScheduleEventTileLayout(width: 48, height: 40)
         #expect(layout.titleMode == .stacked)
         #expect(layout.titleFontSize == 11.5)
         #expect(layout.titleLineLimit == 2)
@@ -386,7 +386,7 @@ struct ScheduleTimelineEventCellLayoutTests {
 
     @Test
     func emptyTallCellsDoNotKeepAnUnusedFooterOrTwoLineLimit() {
-        let layout = ScheduleTimelineEventCellLayout(width: 48, height: 62)
+        let layout = ScheduleEventTileLayout(width: 48, height: 62)
         #expect(layout.titleFontSize == 11.5)
         #expect(layout.titleLineLimit > 2)
         #expect(layout.titleFrame.maxY > layout.ratingFrame.minY)
@@ -394,21 +394,21 @@ struct ScheduleTimelineEventCellLayoutTests {
 
     @Test
     func smallTextStaysReadableUntilTheMinimumSizeNoLongerFits() {
-        let small = ScheduleTimelineEventCellLayout(width: 48, height: 12)
-        let medium = ScheduleTimelineEventCellLayout(width: 48, height: 14)
-        let regular = ScheduleTimelineEventCellLayout(width: 48, height: 18)
+        let small = ScheduleEventTileLayout(width: 48, height: 12)
+        let medium = ScheduleEventTileLayout(width: 48, height: 14)
+        let regular = ScheduleEventTileLayout(width: 48, height: 18)
         #expect(small.titleMode != .hidden && small.titleFontSize == 8)
         #expect(medium.titleMode != .hidden && medium.titleFontSize == 9.5)
         #expect(regular.titleMode != .hidden && regular.titleFontSize == 11.5)
-        #expect(ScheduleTimelineEventCellLayout(width: 48, height: 11.9).titleMode == .hidden)
+        #expect(ScheduleEventTileLayout(width: 48, height: 11.9).titleMode == .hidden)
     }
 
     @Test
     func onlyActualIconsReserveHorizontalSpace() {
-        let empty = ScheduleTimelineEventCellLayout(width: 48, height: 18)
-        let rating = ScheduleTimelineEventCellLayout(width: 48, height: 18, hasRating: true)
-        let friend = ScheduleTimelineEventCellLayout(width: 48, height: 18, hasFriends: true)
-        let both = ScheduleTimelineEventCellLayout(
+        let empty = ScheduleEventTileLayout(width: 48, height: 18)
+        let rating = ScheduleEventTileLayout(width: 48, height: 18, hasRating: true)
+        let friend = ScheduleEventTileLayout(width: 48, height: 18, hasFriends: true)
+        let both = ScheduleEventTileLayout(
             width: 48, height: 18, hasRating: true, hasFriends: true)
         #expect(empty.titleFrame.width > rating.titleFrame.width)
         #expect(rating.titleMode != .hidden && rating.titleFontSize == 9.5)
@@ -420,9 +420,9 @@ struct ScheduleTimelineEventCellLayoutTests {
 
     @Test
     func narrowCardsWithBothIconsUseSmallerTextAboveTheirFooter() {
-        let small = ScheduleTimelineEventCellLayout(
+        let small = ScheduleEventTileLayout(
             width: 48, height: 36, hasRating: true, hasFriends: true)
-        let regular = ScheduleTimelineEventCellLayout(
+        let regular = ScheduleEventTileLayout(
             width: 48, height: 40, hasRating: true, hasFriends: true)
         #expect(small.titleMode != .hidden && small.titleFontSize == 8)
         #expect(regular.titleMode != .hidden && regular.titleFontSize == 11.5)
@@ -431,7 +431,7 @@ struct ScheduleTimelineEventCellLayoutTests {
     @Test
     func tallRatedCardUsesFullWidthAboveTheRatingInsteadOfANarrowSideColumn() {
         for hasFriends in [false, true] {
-            let layout = ScheduleTimelineEventCellLayout(
+            let layout = ScheduleEventTileLayout(
                 width: 64, height: 76, hasRating: true, hasFriends: hasFriends)
             #expect(layout.titleMode == .stacked)
             #expect(layout.titleFontSize == 11.5)
@@ -439,7 +439,7 @@ struct ScheduleTimelineEventCellLayoutTests {
             #expect(layout.titleFrame.width == 60)
             #expect(layout.titleFrame.maxY < layout.ratingFrame.minY)
         }
-        let friendsOnly = ScheduleTimelineEventCellLayout(
+        let friendsOnly = ScheduleEventTileLayout(
             width: 64, height: 76, hasFriends: true)
         #expect(friendsOnly.titleMode == .stacked)
         #expect(friendsOnly.titleFrame.width == 60)
@@ -451,7 +451,7 @@ struct ScheduleTimelineEventCellLayoutTests {
             for hasFriends in [false, true] {
                 for width in stride(from: CGFloat(48), through: 142, by: 2) {
                     for height in stride(from: CGFloat(0), through: 240, by: 0.5) {
-                        let layout = ScheduleTimelineEventCellLayout(
+                        let layout = ScheduleEventTileLayout(
                             width: width, height: height, hasRating: hasRating, hasFriends: hasFriends)
                         for frame in [layout.ratingFrame, layout.friendFrame] {
                             #expect(frame.minX >= 0 && frame.maxX <= width)
@@ -476,23 +476,23 @@ struct ScheduleTimelineEventCellDetailLevelTests {
     @Test
     func cardDetailsGrowAcrossFiveSemanticZoomLevels() {
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 70, height: 70)
+            ScheduleEventTileDetailLevel(width: 70, height: 70)
                 == .compact
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 54, height: 84)
+            ScheduleEventTileDetailLevel(width: 54, height: 84)
                 == .time
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 64, height: 104)
+            ScheduleEventTileDetailLevel(width: 64, height: 104)
                 == .origin
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 70, height: 148)
+            ScheduleEventTileDetailLevel(width: 70, height: 148)
                 == .discovery
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 128, height: 168)
+            ScheduleEventTileDetailLevel(width: 128, height: 168)
                 == .summary
         )
     }
@@ -500,19 +500,19 @@ struct ScheduleTimelineEventCellDetailLevelTests {
     @Test
     func cardDetailsRequireBothHorizontalAndVerticalRoom() {
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 140, height: 83)
+            ScheduleEventTileDetailLevel(width: 140, height: 83)
                 == .compact
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 53, height: 240)
+            ScheduleEventTileDetailLevel(width: 53, height: 240)
                 == .compact
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 127, height: 240)
+            ScheduleEventTileDetailLevel(width: 127, height: 240)
                 == .discovery
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 140, height: 167)
+            ScheduleEventTileDetailLevel(width: 140, height: 167)
                 == .discovery
         )
     }
@@ -520,15 +520,15 @@ struct ScheduleTimelineEventCellDetailLevelTests {
     @Test
     func tallNarrowCardsUseTheirVerticalRoomForDetails() {
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 72, height: 170)
+            ScheduleEventTileDetailLevel(width: 72, height: 170)
                 == .discovery
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 66, height: 130)
+            ScheduleEventTileDetailLevel(width: 66, height: 130)
                 == .origin
         )
         #expect(
-            ScheduleTimelineEventCellDetailLevel(width: 58, height: 100)
+            ScheduleEventTileDetailLevel(width: 58, height: 100)
                 == .time
         )
     }
@@ -596,15 +596,15 @@ struct ScheduleTimelineEventPresentationTests {
         let german = prepare(event, locale: "de_DE")
         let english = prepare(event, locale: "en_US")
 
-        #expect(german.originText == "🇩🇪 Deutschland")
-        #expect(english.originText == "🇩🇪 Germany")
-        #expect(german.tagsText == "Tanz • Folk • Akustisch")
-        #expect(english.tagsText == "Dance • Folk")
-        #expect(german.tagText == "Werkstatt")
-        #expect(english.tagText == "Workshop")
+        #expect(german.tileData.originText == "🇩🇪 Deutschland")
+        #expect(english.tileData.originText == "🇩🇪 Germany")
+        #expect(german.tileData.tagsText == "Tanz • Folk • Akustisch")
+        #expect(english.tileData.tagsText == "Dance • Folk")
+        #expect(german.tileData.tagText == "Werkstatt")
+        #expect(english.tileData.tagText == "Workshop")
         #expect(german.accessibilityValue.contains("Werkstatt"))
         #expect(english.accessibilityValue.contains("Workshop"))
-        #expect(german.timeText == "17:00")
+        #expect(german.tileData.timeText == "17:00")
     }
 
     @Test
@@ -614,12 +614,15 @@ struct ScheduleTimelineEventPresentationTests {
             makeEvent(artist: TestFixtures.artist(id: 1, name: "Updated")), saved: true, rating: 2)
 
         #expect(original.event.id == updated.event.id)
-        #expect(original.artistName == "Original")
-        #expect(updated.artistName == "Updated")
+        #expect(original.tileData.artistName == "Original")
+        #expect(updated.tileData.artistName == "Updated")
         #expect(!original.contextPreviewState.isSaved)
         #expect(updated.contextPreviewState.isSaved)
         #expect(updated.contextPreviewState.artistRating == 2)
-        #expect(original.backgroundColor != updated.backgroundColor)
+        #expect(!original.tileData.isSaved)
+        #expect(updated.tileData.isSaved)
+        #expect(updated.tileData.rating == 2)
+        #expect(original.tileData.backgroundColor != updated.tileData.backgroundColor)
     }
 
     @Test
@@ -627,9 +630,9 @@ struct ScheduleTimelineEventPresentationTests {
         let event = makeEvent(artist: TestFixtures.artist(id: 1))
         let light = prepare(event, saved: true, scheme: .light)
         let dark = prepare(event, saved: true, scheme: .dark)
-        #expect(light.foregroundColor == .white)
-        #expect(dark.foregroundColor == .black)
-        #expect(light.backgroundColor != dark.backgroundColor)
+        #expect(light.tileData.foregroundColor == .white)
+        #expect(dark.tileData.foregroundColor == .black)
+        #expect(light.tileData.backgroundColor != dark.tileData.backgroundColor)
     }
 
     @Test
@@ -645,11 +648,11 @@ struct ScheduleTimelineEventPresentationTests {
         let single = prepare(event, friends: [yuna])
         let multiple = prepare(event, friends: [yuna, sam])
 
-        #expect(empty.friendBadgeText == nil)
-        #expect(empty.friendBadgeColor == .clear)
-        #expect(single.friendBadgeText == "YU")
-        #expect(multiple.friendBadgeText == "2")
-        #expect(single.friendBadgeColor == multiple.friendBadgeColor)
+        #expect(empty.tileData.friendBadgeText == nil)
+        #expect(empty.tileData.friendBadgeColor == .clear)
+        #expect(single.tileData.friendBadgeText == "YU")
+        #expect(multiple.tileData.friendBadgeText == "2")
+        #expect(single.tileData.friendBadgeColor == multiple.tileData.friendBadgeColor)
         #expect(multiple.accessibilityValue.contains("Yuna"))
         #expect(multiple.accessibilityValue.contains("Sam"))
     }

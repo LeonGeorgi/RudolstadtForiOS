@@ -1,29 +1,6 @@
 import MapKit
 import SwiftUI
 
-enum ArtistPresentationMode: Int, CaseIterable {
-    case list = 0
-    case grid = 1
-
-    var systemImageName: String {
-        switch self {
-        case .list:
-            return "list.bullet"
-        case .grid:
-            return "square.grid.3x3"
-        }
-    }
-
-    var localizedTitle: LocalizedStringKey {
-        switch self {
-        case .list:
-            return "list.title"
-        case .grid:
-            return "grid.title"
-        }
-    }
-}
-
 struct ArtistWorldMapView: View {
     let artistCountsByCountryCode: [String: Int]
 

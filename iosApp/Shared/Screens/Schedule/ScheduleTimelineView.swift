@@ -9,46 +9,26 @@ enum EventOrGap {
     case gap(Gap)
 }
 
-struct ScheduleTimelineStagePresentation: Identifiable {
-    let id: FestivalPlaceID
-    let stage: Stage
-    let title: String
-    let events: [ScheduleTimelinePositionedEvent]
+typealias ScheduleTimelineStagePresentation = ScheduleTimelineStageColumn<Stage, ScheduleTimelineEventPresentation>
+typealias ScheduleTimelinePositionedEvent = ScheduleTimelineEventSlot<ScheduleTimelineEventPresentation>
 
-    init(id: FestivalPlaceID, stage: Stage, title: String, items: [EventOrGap]) {
-        self.id = id
-        self.stage = stage
-        self.title = title
+extension ScheduleTimelineStagePresentation {
+    init(id: FestivalPlaceID, stage: Stage, title: String, items: [EventOrGap], colorScheme: ColorScheme = .light) {
         var startHours: CGFloat = 0.25
-        events = items.compactMap { item in
+        let events: [ScheduleTimelinePositionedEvent] = items.compactMap { item in
             switch item {
             case .event(let presentation):
                 defer { startHours += CGFloat(presentation.duration) / 60 }
                 return ScheduleTimelinePositionedEvent(
-                    presentation: presentation, startHours: startHours)
+                    presentation: presentation, startHours: startHours, durationMinutes: presentation.duration)
             case .gap(let gap):
                 startHours += CGFloat(gap.duration) / 3600
                 return nil
             }
         }
-    }
-}
-
-struct ScheduleTimelinePositionedEvent: Identifiable {
-    let presentation: ScheduleTimelineEventPresentation
-    let startHours: CGFloat
-
-    var id: Int { presentation.event.id }
-
-    func frame(
-        columnIndex: Int, columnWidth: CGFloat, timeWidth: CGFloat,
-        columnSpacing: CGFloat, heightPerHour: CGFloat
-    ) -> CGRect {
-        CGRect(
-            x: timeWidth + columnSpacing + CGFloat(columnIndex) * (columnWidth + columnSpacing),
-            y: startHours * heightPerHour,
-            width: columnWidth,
-            height: CGFloat(presentation.duration) / 60 * heightPerHour)
+        self.init(id: id, stage: stage, title: title, badge: DetailStageBadgeData(
+            code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
+            color: StageNumber.baseColor(for: stage, colorScheme: colorScheme)), events: events)
     }
 }
 
@@ -86,7 +66,8 @@ extension Dictionary where Key == Int, Value == Int {
 extension ProgramTimelineData {
     var nativeTicks: [Date] { ticks.map { Date(timeIntervalSince1970: $0.doubleValue) } }
     func nativeColumns(
-        locale: Locale, prepareEvent: (Event) -> ScheduleTimelineEventPresentation
+        locale: Locale, colorScheme: ColorScheme,
+        prepareEvent: (Event) -> ScheduleTimelineEventPresentation
     ) -> [ScheduleTimelineStagePresentation] {
         columns.map { column in
             ScheduleTimelineStagePresentation(
@@ -95,7 +76,7 @@ extension ProgramTimelineData {
                 items: column.items.map { item in
                     item.event.map { .event(prepareEvent($0)) }
                         ?? .gap(Gap(duration: item.gapSeconds))
-                }
+                }, colorScheme: colorScheme
             )
         }
     }

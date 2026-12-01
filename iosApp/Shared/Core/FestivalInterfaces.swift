@@ -460,7 +460,6 @@ struct FestivalServices: Sendable {
 
 enum FestivalCatalogError: Error { case invalidRegistration }
 
-// Domain values are the actual shared objects; extensions below only adapt Apple types.
 typealias FestivalContent = ProgramContent
 typealias FestivalEditorialContent = ProgramEditorialContent
 typealias FestivalInformationField = ProgramInformationField
