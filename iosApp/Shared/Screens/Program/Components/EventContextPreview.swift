@@ -60,7 +60,7 @@ struct EventContextPreview: View {
     private var displayData: EventContextPreviewData {
         EventContextPreviewData(
             artistName: event.artist.formattedName,
-            time: "\(event.shortWeekDay(calendar: .current, locale: locale)) " + event.timeAsString,
+            time: "\(event.shortWeekDay( locale: locale)) " + event.timeAsString,
             stageName: event.stage.localizedName(locale: locale),
             tag: event.tag?.localizedName(locale: locale).uppercased(),
             note: nonBlank(state.artistNote),

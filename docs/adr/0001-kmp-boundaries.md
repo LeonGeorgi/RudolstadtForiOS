@@ -245,6 +245,12 @@ native URL-Auswertung sowie Lokalisierung von Systemtexten bleiben auf Apple.
 
 ## Datumsberechnung auf dem Startpfad
 
+Veranstaltungen verwenden ihre gespeicherte `zoneID`. Die nativen Datums-,
+Such- und Planungsadapter nehmen keinen zusätzlichen Kalender entgegen, der
+wirkungslos überschrieben oder ignoriert würde. Rudolstadt-Hilfen verwenden
+explizit den Festivalkalender mit `Europe/Berlin`.
+
+
 Die Zeitplanfilter arbeiten direkt mit `ProgramOccurrence` und dessen IDs. Sie
 bauen keine `ProgramEvent`-Planungsmetadaten auf: Tag und Startminute sind für die
 Filterentscheidung unerheblich. Die eigentliche Planung berechnet diese Werte

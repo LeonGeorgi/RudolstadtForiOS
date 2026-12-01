@@ -388,7 +388,6 @@ extension FestivalData {
             let provider = features.distances.value
             transfer = { source, destination in provider?.walkingTransfer(from: source, to: destination).map(StageTransferEstimate.init) }
         } else { transfer = nil }
-        return ScheduleTransitionEvaluator(transferEstimator: StageTransferEstimator(stages: stages, matrix: walkingDistanceMatrix),
-            calendar: metadata?.calendar ?? FestivalDateUtilities.festivalCalendar, transferProvider: transfer)
+        return ScheduleTransitionEvaluator(transferEstimator: StageTransferEstimator(stages: stages, matrix: walkingDistanceMatrix), transferProvider: transfer)
     }
 }

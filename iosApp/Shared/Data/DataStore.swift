@@ -93,7 +93,7 @@ final class DataStore: ObservableObject {
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
         self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
-        self.recommendationService = recommendationService ?? RecommendationService(calendar: resolvedAdapter.metadata.calendar)
+        self.recommendationService = recommendationService ?? RecommendationService()
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
             else {

@@ -20,7 +20,6 @@ struct ArtistListView: View {
         ArtistFilteredListView(
             index: dataStore.artistOverviewIndex(for: festivalData.artists, locale: locale),
             browseGenreOptions: genres,
-            localizedBrowseGenreLabel: dataStore.localizedBrowseGenreLabel,
             navigate: navigate)
     }
 }
@@ -28,7 +27,6 @@ struct ArtistListView: View {
 private struct ArtistFilteredListView: View {
     let index: ArtistOverviewIndex
     let browseGenreOptions: [BrowseTaxonomyEntry]
-    let localizedBrowseGenreLabel: (String) -> String
     let navigate: (AppNavigationRoute) -> Void
     @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
@@ -59,8 +57,6 @@ private struct ArtistFilteredListView: View {
             artists: artists,
             state: overviewState,
             emptyMessageKey: emptyMessageKey,
-            browseGenreOptions: browseGenreOptions,
-            localizedBrowseGenreLabel: localizedBrowseGenreLabel,
             navigationTitleKey: navigationTitleKey,
             navigate: navigate
         )

@@ -47,20 +47,14 @@ struct ScheduleTransitionAssessment: Codable, Equatable, Sendable {
 struct ScheduleTransitionEvaluator: Sendable {
     let transferEstimator: StageTransferEstimator
     let transferProvider: (@Sendable (FestivalPlaceID, FestivalPlaceID) -> StageTransferEstimate?)?
-    let calendar: Calendar
 
     init(
         transferEstimator: StageTransferEstimator,
-        calendar: Calendar = .current,
         transferProvider: (@Sendable (FestivalPlaceID, FestivalPlaceID) -> StageTransferEstimate?)? = nil
     ) {
         self.transferProvider = transferProvider
         self.transferEstimator = transferEstimator
-        // Legacy callers use the Rudolstadt clock. Capability-backed programs
-        // supply their own festival calendar with the transfer provider.
-        self.calendar = transferProvider == nil
-            ? FestivalDateUtilities.calendarInFestivalTimeZone(basedOn: calendar)
-            : calendar
+
     }
 
     func assess(

@@ -262,9 +262,9 @@ final class FestivalProfileStore: ObservableObject {
         updateCurrentProfile(.setArtistNote(artistID: artistID, noteText: note))
     }
 
-    func refreshFromCloud(reason: String = "manual") async {
+    func refreshFromCloud() {
         #if os(iOS)
-            if usesFirebaseSync { firebaseOwnProfile.controller.retry(); return }
+            if usesFirebaseSync { firebaseOwnProfile.controller.retry() }
         #endif
     }
 

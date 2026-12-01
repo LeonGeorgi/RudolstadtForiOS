@@ -105,7 +105,7 @@ struct FestivalDataStoreTests {
         let openingSet = try #require(data.events.first { $0.artist.id == 1 && $0.timeAsString == "14:20" })
         let durations = RecommendationService().estimateEventDurations(events: [openingSet])
         #expect(durations[openingSet.id] == 20)
-        #expect(openingSet.shortWeekDay(calendar: calendar, locale: Locale(identifier: "en")) == "Sat")
+        #expect(openingSet.shortWeekDay( locale: Locale(identifier: "en")) == "Sat")
         #expect(FestivalDateUtilities.shortWeekDay(day: 20, year: 2026, month: data.festivalMonth,
                 locale: Locale(identifier: "en")) == "Sat")
         #expect(FestivalDateUtilities.getCurrentFestivalDay(
@@ -977,7 +977,7 @@ struct FestivalArchiveTests {
         #expect(archive.iconName(forArtistID: 8) == "zzz")
         #expect(archive.artistNotes["7"] == "Old note")
         archive.setArtistNote(forArtistID: 7, note: "Changed")
-        await archive.refreshFromCloud()
+        archive.refreshFromCloud()
         await archive.flushPendingPersistence()
         #expect(archive.artistNotes["7"] == "Old note")
         #expect(before == (defaults.persistentDomain(forName: suiteName) ?? [:]) as NSDictionary)
@@ -1001,7 +1001,7 @@ struct FestivalArchiveTests {
         let first = try #require(data.events.first)
         let date = try #require(first.startDate)
         #expect(TestFixtures.festivalCalendar.component(.year, from: date) == 2024)
-        #expect(first.shortWeekDay(calendar: TestFixtures.festivalCalendar, locale: Locale(identifier: "en")) == "Thu")
+        #expect(first.shortWeekDay( locale: Locale(identifier: "en")) == "Thu")
         #expect(data.events.allSatisfy { event in
                 data.artists.contains { $0.id == event.artist.id }
                     && data.stages.contains { $0.id == event.stage.id }

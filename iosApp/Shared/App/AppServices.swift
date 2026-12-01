@@ -119,10 +119,8 @@ final class AppServices {
 #endif
 
     func refreshOnForeground() async {
-        async let cloudRefresh: Void =
-            festivalProfileStore.refreshFromCloud(reason: "foreground")
-        async let appRefresh: Void = dataStore(for: userSettings.festivalEdition).refreshOnAppActive()
-        _ = await (cloudRefresh, appRefresh)
+        festivalProfileStore.refreshFromCloud()
+        await dataStore(for: userSettings.festivalEdition).refreshOnAppActive()
     }
 }
 

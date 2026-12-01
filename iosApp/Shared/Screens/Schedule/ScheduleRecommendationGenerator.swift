@@ -24,7 +24,7 @@ protocol RecommendationProviding: Sendable {
 /// Schedules the shared calculation with native cancellation and optional injected services.
 final class RecommendationService: RecommendationProviding {
     private let walkingDistanceMatrix: StageWalkingDistanceMatrix?
-    init(calendar: Calendar = .current, walkingDistanceMatrix: StageWalkingDistanceMatrix? = nil) {
+    init(walkingDistanceMatrix: StageWalkingDistanceMatrix? = nil) {
         self.walkingDistanceMatrix = walkingDistanceMatrix
     }
     func buildSnapshot(
@@ -89,7 +89,7 @@ struct SchedulePresenter {
     init(
         festivalData: FestivalData, recommendationState: RecommendationState,
         scheduleFilterType: ScheduleFilter,
-        profileState: ProfileState, calendar: Calendar = .current
+        profileState: ProfileState
     ) {
         self.festivalData = festivalData
         self.recommendationState = recommendationState

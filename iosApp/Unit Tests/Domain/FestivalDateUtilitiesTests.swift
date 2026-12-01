@@ -11,9 +11,9 @@ struct FestivalDateUtilitiesTests {
             id: 1, dayInJuly: 2, timeAsString: "00:05",
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))
         #expect(event.timeAsString == "00:05")
-        #expect(event.shortWeekDay(calendar: calendar, locale: Locale(identifier: "de_DE")) == "Do.")
-        #expect(event.weekDay(calendar: calendar, locale: Locale(identifier: "de_DE")) == "Donnerstag")
-        #expect(event.shortWeekDay(calendar: calendar, locale: Locale(identifier: "en_US")) == "Thu")
+        #expect(event.shortWeekDay( locale: Locale(identifier: "de_DE")) == "Do.")
+        #expect(event.weekDay( locale: Locale(identifier: "de_DE")) == "Donnerstag")
+        #expect(event.shortWeekDay( locale: Locale(identifier: "en_US")) == "Thu")
     }
 
     @Test
@@ -39,12 +39,10 @@ struct FestivalDateUtilitiesTests {
     func fullWeekDayUsesExplicitLocale() {
         let germanWeekDay = FestivalDateUtilities.fullWeekDay(
             day: 2,
-            calendar: calendar,
             locale: Locale(identifier: "de_DE")
         )
         let englishWeekDay = FestivalDateUtilities.fullWeekDay(
             day: 2,
-            calendar: calendar,
             locale: Locale(identifier: "en_US")
         )
 
@@ -53,18 +51,13 @@ struct FestivalDateUtilitiesTests {
     }
 
     @Test
-    func weekDayIsIndependentOfRunnerTimeZone() {
-        var utcCalendar = Calendar(identifier: .gregorian)
-        utcCalendar.timeZone = .gmt
-
+    func weekDayUsesTheFestivalCalendar() {
         let firstFestivalWeekDay = FestivalDateUtilities.fullWeekDay(
             day: 2,
-            calendar: utcCalendar,
             locale: Locale(identifier: "de_DE")
         )
         let lastFestivalWeekDay = FestivalDateUtilities.fullWeekDay(
             day: 5,
-            calendar: utcCalendar,
             locale: Locale(identifier: "de_DE")
         )
 
@@ -83,9 +76,7 @@ struct FestivalDateUtilitiesTests {
 
         let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
             eventDays: [2, 3, 4, 5],
-            now: now,
-            calendar: calendar
-        )
+            now: now)
 
         #expect(festivalDay == 3)
     }
@@ -101,9 +92,7 @@ struct FestivalDateUtilitiesTests {
 
         let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
             eventDays: [2, 3, 4, 5],
-            now: now,
-            calendar: calendar
-        )
+            now: now)
 
         #expect(festivalDay == 4)
     }
@@ -119,9 +108,7 @@ struct FestivalDateUtilitiesTests {
 
         let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
             eventDays: [3, 4],
-            now: now,
-            calendar: calendar
-        )
+            now: now)
 
         #expect(festivalDay == 4)
     }
@@ -137,9 +124,7 @@ struct FestivalDateUtilitiesTests {
 
         let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
             eventDays: [3],
-            now: now,
-            calendar: calendar
-        )
+            now: now)
 
         #expect(festivalDay == 3)
     }
@@ -148,18 +133,8 @@ struct FestivalDateUtilitiesTests {
     func currentFestivalDayUsesBerlinTimeForForeignDeviceCalendar() {
         var tokyoCalendar = Calendar(identifier: .gregorian)
         tokyoCalendar.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .gmt
-        let berlinLateEvening = TestFixtures.date(
-            dayInJuly: 3,
-            hour: 22,
-            minute: 30,
-            calendar: calendar
-        )
-
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
-            eventDays: [3, 4],
-            now: berlinLateEvening,
-            calendar: tokyoCalendar
-        )
+        let tokyoMorning = TestFixtures.date(dayInJuly: 4, hour: 5, minute: 30, calendar: tokyoCalendar)
+        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(eventDays: [3, 4], now: tokyoMorning)
 
         #expect(festivalDay == 3)
     }
@@ -175,15 +150,13 @@ struct FestivalDateUtilitiesTests {
 
         let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
             eventDays: [2, 3, 4, 5],
-            now: now,
-            calendar: calendar
-        )
+            now: now)
 
         #expect(festivalDay == nil)
     }
 
     @Test
-    func eventTimeCalculationsUseExplicitCalendar() {
+    func eventTimeCalculationsUseTheStoredZone() {
         let event = TestFixtures.event(
             id: 1,
             dayInJuly: 4,
@@ -192,8 +165,12 @@ struct FestivalDateUtilitiesTests {
             artist: TestFixtures.artist(id: 1)
         )
 
-        #expect(event.festivalDay(calendar: calendar) == 3)
-        #expect(event.startTimeInMinutes(calendar: calendar) == 27 * 60 + 30)
+        #expect(event.festivalDay == 3)
+        #expect(event.startTimeInMinutes == 27 * 60 + 30)
+        let newYork = event.replacing(timeZone: TimeZone(identifier: "America/New_York")!)
+        #expect(newYork.festivalDay == 3)
+        #expect(newYork.festivalHour == 21)
+        #expect(newYork.startTimeInMinutes == 21 * 60 + 30)
     }
 }
 

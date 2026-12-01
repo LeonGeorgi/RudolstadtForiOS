@@ -60,9 +60,7 @@ struct SyncStatusView: View {
                     )
 
                     Button {
-                        Task {
-                            await profile.refreshFromCloud()
-                        }
+                        profile.refreshFromCloud()
                     } label: {
                         Label("sync.refresh.button", systemImage: "arrow.clockwise")
                     }

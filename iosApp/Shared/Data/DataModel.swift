@@ -436,12 +436,9 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     }
 
     var festivalHour: Int { Int(festivalHourValue) }
-    func festivalHour(calendar: Calendar) -> Int { festivalHour }
     var startTimeInMinutes: Int { Int(startMinute) }
-    func startTimeInMinutes(calendar: Calendar) -> Int { Int(startMinute) }
     // Zero means that no festival day is known; it must not become a day tab.
     var festivalDay: Int { Int(festivalDayNumber) }
-    func festivalDay(calendar: Calendar) -> Int { Int(festivalDayNumber) }
     static func precedes(_ first: Event, _ second: Event) -> Bool {
         ProgramSchedule.shared.precedes(first: first, second: second)
     }
@@ -475,35 +472,31 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     func matches(searchTerm: String) -> Bool {
         matches(
             searchTerm: searchTerm,
-            calendar: .current,
             locale: .current
         )
     }
 
     func matches(
         searchTerm: String,
-        calendar: Calendar,
         locale: Locale
     ) -> Bool {
         let fields = [
             artist.name, stage.localizedName(locale: locale),
             tag?.localizedName(locale: locale) ?? "", timeAsString,
-            weekDay(calendar: calendar, locale: locale),
-            shortWeekDay(calendar: calendar, locale: locale),
+            weekDay(locale: locale),
+            shortWeekDay(locale: locale),
         ]
         .map { normalize(string: $0, locale: locale) }
         return KotlinCore.bridge.search(fields: fields, term: searchTerm, requireAllTerms: true)
     }
 
     var date: Date? { startDate }
-    func date(calendar: Calendar) -> Date? { startDate }
 
-    func endDate(durationInMinutes: Int, calendar: Calendar = .current) -> Date? {
+    func endDate(durationInMinutes: Int) -> Date? {
         startDate?.addingTimeInterval(Double(max(0, durationInMinutes)) * 60)
     }
 
-    var festivalDate: Date? { festivalDate(calendar: self.calendar) }
-    func festivalDate(calendar: Calendar) -> Date? {
+    var festivalDate: Date? {
         if let programDay { return programDay.date.date(in: self.calendar) }
         guard let knownDate else { return nil }
         return self.calendar.date(
@@ -511,16 +504,16 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
             value: startDate != nil && festivalHour >= 24 ? -1 : 0, to: knownDate)
     }
 
-    var weekDay: String { weekDay(calendar: .current, locale: .current) }
-    func weekDay(calendar: Calendar, locale: Locale) -> String {
+    var weekDay: String { weekDay(locale: .current) }
+    func weekDay(locale: Locale) -> String {
         guard let knownDate else { return NSLocalizedString("event.date.unknown", comment: "") }
         return knownDate.formatted(
             Date.VerbatimFormatStyle(
                 format: "\(weekday: .wide)", locale: locale, timeZone: timeZone, calendar: self.calendar))
     }
 
-    var shortWeekDay: String { shortWeekDay(calendar: .current, locale: .current) }
-    func shortWeekDay(calendar: Calendar, locale: Locale) -> String {
+    var shortWeekDay: String { shortWeekDay(locale: .current) }
+    func shortWeekDay(locale: Locale) -> String {
         guard let knownDate else { return NSLocalizedString("event.date.unknown", comment: "") }
         return knownDate.formatted(
             Date.VerbatimFormatStyle(

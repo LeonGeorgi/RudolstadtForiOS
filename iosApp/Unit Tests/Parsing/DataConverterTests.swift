@@ -355,8 +355,8 @@ struct FestivalDataContractTests {
         #expect(event.startDate == TestFixtures.date(dayInJuly: 4, hour: 1, minute: 30))
         var tokyo = Calendar(identifier: .buddhist)
         tokyo.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
-        #expect(event.date(calendar: tokyo) == event.startDate)
-        #expect(event.festivalDay(calendar: tokyo) == 3)
+        #expect(event.date == event.startDate)
+        #expect(event.festivalDay == 3)
     }
 
     @Test

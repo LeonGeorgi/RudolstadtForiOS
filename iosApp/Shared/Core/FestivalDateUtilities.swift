@@ -39,20 +39,10 @@ enum FestivalDateUtilities {
         return formatter.string(from: date)
     }
 
-    static func calendarInFestivalTimeZone(
-        basedOn calendar: Calendar = .current
-    ) -> Calendar {
-        var festivalCalendar = Self.festivalCalendar
-        festivalCalendar.locale = calendar.locale
-        festivalCalendar.timeZone = festivalTimeZone
-        return festivalCalendar
-    }
-
     static func shortWeekDay(
         day: Int,
         year: Int = FestivalConfiguration.year,
         month: Int = 7,
-        calendar: Calendar = .current,
         locale: Locale = .current
     ) -> String {
         weekDay(
@@ -60,7 +50,6 @@ enum FestivalDateUtilities {
             year: year,
             month: month,
             dateFormat: "EE",
-            calendar: calendar,
             locale: locale
         )
     }
@@ -69,7 +58,6 @@ enum FestivalDateUtilities {
         day: Int,
         year: Int = FestivalConfiguration.year,
         month: Int = 7,
-        calendar: Calendar = .current,
         locale: Locale = .current
     ) -> String {
         weekDay(
@@ -77,7 +65,6 @@ enum FestivalDateUtilities {
             year: year,
             month: month,
             dateFormat: "EEEE",
-            calendar: calendar,
             locale: locale
         )
     }
@@ -87,7 +74,6 @@ enum FestivalDateUtilities {
         year: Int,
         month: Int,
         dateFormat: String,
-        calendar: Calendar,
         locale: Locale
     ) -> String {
         guard day > 0 else { return NSLocalizedString("event.date.unknown", comment: "") }
@@ -115,7 +101,6 @@ enum FestivalDateUtilities {
     static func getCurrentFestivalDay(
         eventDays: [Int],
         now: Date = .now,
-        calendar: Calendar = .current,
         festivalYear: Int = FestivalConfiguration.year,
         festivalMonth: Int = 7
     ) -> Int? {

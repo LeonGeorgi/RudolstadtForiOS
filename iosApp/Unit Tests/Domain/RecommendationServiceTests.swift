@@ -318,8 +318,8 @@ struct RecommendationServiceTests {
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
 
-        #expect(beforeMidnight.festivalDay(calendar: TestFixtures.festivalCalendar) == 3)
-        #expect(afterMidnight.festivalDay(calendar: TestFixtures.festivalCalendar) == 3)
+        #expect(beforeMidnight.festivalDay == 3)
+        #expect(afterMidnight.festivalDay == 3)
         #expect(snapshot.recommendedEventIds.isEmpty)
     }
 
@@ -380,7 +380,7 @@ struct RecommendationServiceTests {
             stage: TestFixtures.stage(id: 11), artist: TestFixtures.artist(id: 302)
         )
         var data = TestFixtures.festivalData(events: [saved, candidate])
-        let service = RecommendationService(calendar: TestFixtures.festivalCalendar)
+        let service = RecommendationService()
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let coordinateEstimate = service.buildSnapshot(
             data: data, savedEventIds: [saved.id], ratings: ["302": 3], now: now
@@ -503,7 +503,6 @@ struct RecommendationServiceTests {
         walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty
     ) -> RecommendationService {
         RecommendationService(
-            calendar: TestFixtures.festivalCalendar,
             walkingDistanceMatrix: walkingDistanceMatrix
         )
     }
@@ -516,9 +515,7 @@ struct RecommendationServiceTests {
             transferEstimator: StageTransferEstimator(
                 stages: stages,
                 matrix: matrix
-            ),
-            calendar: TestFixtures.festivalCalendar
-        )
+            ))
     }
 }
 

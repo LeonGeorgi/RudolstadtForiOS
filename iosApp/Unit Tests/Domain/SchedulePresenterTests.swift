@@ -10,9 +10,7 @@ struct SchedulePresenterTests {
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState([802]),
             scheduleFilterType: .optimal,
-            profileState: TestFixtures.profileState(saved: [801], positive: []),
-            calendar: TestFixtures.festivalCalendar
-        )
+            profileState: TestFixtures.profileState(saved: [801], positive: []))
 
         guard case .success(let shownEvents) = presenter.shownEvents else {
             Issue.record("Expected shown events")
@@ -28,9 +26,7 @@ struct SchedulePresenterTests {
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState(),
             scheduleFilterType: .interesting,
-            profileState: TestFixtures.profileState(saved: [811], positive: [812]),
-            calendar: TestFixtures.festivalCalendar
-        )
+            profileState: TestFixtures.profileState(saved: [811], positive: [812]))
 
         guard case .success(let shownEvents) = presenter.shownEvents else {
             Issue.record("Expected shown events")
@@ -46,9 +42,7 @@ struct SchedulePresenterTests {
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState(),
             scheduleFilterType: .saved,
-            profileState: TestFixtures.profileState(saved: [822], positive: []),
-            calendar: TestFixtures.festivalCalendar
-        )
+            profileState: TestFixtures.profileState(saved: [822], positive: []))
 
         guard case .success(let shownEvents) = presenter.shownEvents else {
             Issue.record("Expected shown events")
@@ -64,9 +58,7 @@ struct SchedulePresenterTests {
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState(),
             scheduleFilterType: .all,
-            profileState: TestFixtures.profileState(saved: [], positive: []),
-            calendar: TestFixtures.festivalCalendar
-        )
+            profileState: TestFixtures.profileState(saved: [], positive: []))
 
         guard case .success(let shownEvents) = presenter.shownEvents else {
             Issue.record("Expected shown events")

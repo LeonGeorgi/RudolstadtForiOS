@@ -3,8 +3,6 @@ import SwiftUI
 struct ArtistListToolbar: ToolbarContent {
     @Environment(\.festivalData) private var festivalData
     @ObservedObject var state: ArtistOverviewState
-    let browseGenreOptions: [BrowseTaxonomyEntry]
-    let localizedBrowseGenreLabel: (String) -> String
     let showWorldMap: () -> Void
 
     var body: some ToolbarContent {

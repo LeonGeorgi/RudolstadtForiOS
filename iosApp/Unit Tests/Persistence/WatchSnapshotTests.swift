@@ -338,9 +338,7 @@ struct WatchSnapshotTests {
             transferEstimator: StageTransferEstimator(
                 stages: [stage],
                 matrix: .empty
-            ),
-            calendar: TestFixtures.festivalCalendar
-        )
+            ))
 
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
             festivalYear: 2026,
@@ -438,9 +436,7 @@ struct WatchSnapshotTests {
                 transferEstimator: StageTransferEstimator(
                     stages: [stage],
                     matrix: .empty
-                ),
-                calendar: TestFixtures.festivalCalendar
-            )
+                ))
         ))
 
         #expect(result.envelope.payload.events.map(\.id) == [101, 102])
@@ -521,9 +517,7 @@ struct WatchSnapshotTests {
                     matrix: StageWalkingDistanceMatrix(distancesByStageID: [
                         sourceStageID: [destinationStageID: 2_000]
                     ])
-                ),
-                calendar: TestFixtures.festivalCalendar
-            )
+                ))
         ))
 
         #expect(result.envelope.payload.planTransitions == [
@@ -650,9 +644,7 @@ struct WatchSnapshotTests {
                 transferEstimator: StageTransferEstimator(
                     stages: festivalData.stages,
                     matrix: .empty
-                ),
-                calendar: TestFixtures.festivalCalendar
-            )
+                ))
         ))
 
         let data = try WatchSnapshotCodec().encode(result.envelope)

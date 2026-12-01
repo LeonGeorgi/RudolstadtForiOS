@@ -5,8 +5,6 @@ struct ArtistBrowseView: View {
     @ObservedObject var state: ArtistOverviewState
     @EnvironmentObject private var settings: UserSettings
     let emptyMessageKey: LocalizedStringKey
-    let browseGenreOptions: [BrowseTaxonomyEntry]
-    let localizedBrowseGenreLabel: (String) -> String
     let navigationTitleKey: LocalizedStringKey
     let navigate: (AppNavigationRoute) -> Void
 
@@ -23,7 +21,7 @@ struct ArtistBrowseView: View {
             }
         } link: { id, grid, label in rows.link(id: id, grid: grid, label: label) }
             toolbar: {
-                ArtistListToolbar(state: state, browseGenreOptions: browseGenreOptions, localizedBrowseGenreLabel: localizedBrowseGenreLabel,
+                ArtistListToolbar(state: state,
                     showWorldMap: showWorldMap)
             }
     }
@@ -57,8 +55,6 @@ struct ArtistBrowseView: View {
                     ),
                     state: state,
                     emptyMessageKey: "artists.none-found",
-                    browseGenreOptions: [],
-                    localizedBrowseGenreLabel: { $0 },
                     navigationTitleKey: "artists.title",
                     navigate: { _ in }
                 )

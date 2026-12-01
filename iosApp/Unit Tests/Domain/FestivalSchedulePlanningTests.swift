@@ -560,7 +560,6 @@ struct RecommendationTransferResilienceTests {
         )
         let data = TestFixtures.festivalData(events: [saved, candidate])
         let service = RecommendationService(
-            calendar: TestFixtures.festivalCalendar,
             walkingDistanceMatrix: .empty
         )
 
@@ -599,9 +598,7 @@ private enum PlanningTestFixtures {
             transferEstimator: StageTransferEstimator(
                 stages: stages,
                 matrix: matrix
-            ),
-            calendar: TestFixtures.festivalCalendar
-        )
+            ))
     }
 
     static func event(
