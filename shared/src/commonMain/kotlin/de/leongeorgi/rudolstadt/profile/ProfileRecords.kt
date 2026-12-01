@@ -2,7 +2,7 @@ package de.leongeorgi.rudolstadt.profile
 
 data class ProfileRecordVersion(val key: String, val version: ProfileVersion)
 
-/** Record identity, tombstones, historical values and upload plans are shared domain rules. */
+/** Record identity, tombstones, historical values are shared domain rules. */
 object ProfileRecords {
     fun keys(profile: PersonalProfile, versionKeys: Set<String>): Set<String> =
         profile.savedEventIDs.map { "event:$it" }.toSet() +
@@ -52,40 +52,5 @@ object ProfileRecords {
                 version ?: ProfileVersion(legacyDate, "legacy:" + hash(value.legacyContent)),
             )
         }
-    }
-
-    fun fullUpload(profile: PersonalProfile, versionKeys: Set<String>): List<ProfileSyncAction> =
-        listOf(ProfileSyncAction("profile")) +
-            keys(profile, versionKeys).sorted().map { ProfileSyncAction(it) }
-
-    fun applyShared(profile: SharedProfile, value: ProfileRecordValue): SharedProfile {
-        if (value.kind == "note") return profile
-        val result =
-            value.apply(
-                PersonalProfile(
-                    savedEventIDs = profile.saved,
-                    artistPreferences = profile.preferences,
-                )
-            )
-        return profile.copy(saved = result.savedEventIDs, preferences = result.artistPreferences)
-    }
-
-    fun removeShared(profile: SharedProfile, key: String): SharedProfile {
-        val value =
-            value(
-                PersonalProfile(
-                    savedEventIDs = profile.saved,
-                    artistPreferences = profile.preferences,
-                ),
-                key,
-            ) ?: return profile
-        return applyShared(
-            profile,
-            when (value.kind) {
-                "event" -> value.copy(isSaved = false)
-                "rating" -> value.copy(rating = 0, iconName = null)
-                else -> value
-            },
-        )
     }
 }

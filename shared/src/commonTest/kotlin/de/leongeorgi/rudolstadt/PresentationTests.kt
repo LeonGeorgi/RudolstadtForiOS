@@ -241,14 +241,9 @@ class PresentationTests {
         assertTrue(vm.isSaved(42))
         assertTrue(vm.consumeRecommendationChange())
         assertFalse(vm.consumeRecommendationChange())
-        val first = vm.current.changes.single()
         assertEquals(setOf("event:42"), vm.current.pending)
         vm.mutate(ProfileMutation("toggleSavedEvent", 42), true, 99.0, "second")
         assertEquals(100.001, vm.current.changes.single().version.modifiedAt, .000001)
-        vm.acknowledge(first)
-        assertEquals(setOf("event:42"), vm.current.pending)
-        vm.acknowledge(vm.current.changes.single())
-        assertTrue(vm.current.pending.isEmpty())
         assertFalse(vm.isSaved(42))
     }
 
@@ -269,25 +264,6 @@ class PresentationTests {
         assertFalse(
             limited.mutate(ProfileMutation("setArtistNote", 7, text = "note"), true, 100.0, "note")
         )
-    }
-
-    @Test
-    fun remoteMergeRetainsNewerEditsAndLegacyDeletionsCannotDiscardThem() {
-        val vm = profile()
-        vm.mutate(ProfileMutation("setArtistNote", 7, text = "local"), true, 200.0, "new")
-        val remote =
-            ProfileRecordChange(
-                "note:7",
-                ProfileRecordValue("note", 7, noteText = "old"),
-                ProfileVersion(100.0, "old"),
-            )
-        assertTrue(vm.merge(remote))
-        assertEquals("local", vm.note(7))
-        assertTrue(vm.legacyDeleted("note:7"))
-        assertEquals("local", vm.note(7))
-        assertFalse(vm.merge(remote.copy(version = ProfileVersion(300.0, "latest"))))
-        assertEquals("old", vm.note(7))
-        assertTrue(vm.current.pending.isEmpty())
     }
 
     @Test

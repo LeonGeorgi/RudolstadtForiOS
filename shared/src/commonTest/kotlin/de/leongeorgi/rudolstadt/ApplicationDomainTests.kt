@@ -54,7 +54,7 @@ class ApplicationDomainTests {
     }
 
     @Test
-    fun profileImportRetainsVersionedDeletionsAndFullUploadIntent() {
+    fun profileImportRetainsVersionedDeletions() {
         val profile =
             PersonalProfile(
                 savedEventIDs = listOf(8),
@@ -73,30 +73,6 @@ class ApplicationDomainTests {
         assertTrue(changes.single { it.key == "note:42" }.value.isDeleted)
         assertEquals(deletedVersion, changes.single { it.key == "note:42" }.version)
         assertEquals("legacy:hash:event:true", changes.first().version.changeID)
-        val model = ProfileViewModel(true, true, true, false)
-        model.restore(profile, changes, emptySet())
-        val plan = model.beginFullUpload()
-        assertEquals(setOf("profile", "event:8", "note:42", "rating:9"), model.current.pending)
-        assertEquals(model.current.pending, plan.map { it.key }.toSet())
-        val friend =
-            SharedProfile(
-                "friend",
-                "Friend",
-                null,
-                null,
-                30.0,
-                2026,
-                listOf(8),
-                listOf(ArtistPreference(9, 3)),
-            )
-        assertTrue(ProfileRecords.removeShared(friend, "event:8").saved.isEmpty())
-        assertEquals(
-            friend,
-            ProfileRecords.applyShared(
-                friend,
-                ProfileRecordValue("note", 42, noteText = "Private"),
-            ),
-        )
     }
 
     @Test

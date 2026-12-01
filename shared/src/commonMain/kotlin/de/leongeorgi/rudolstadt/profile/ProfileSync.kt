@@ -65,9 +65,6 @@ data class ProfileVersion(val modifiedAt: Double, val changeID: String) :
     override fun compareTo(other: ProfileVersion): Int =
         modifiedAt.compareTo(other.modifiedAt).takeIf { it != 0 }
             ?: changeID.compareTo(other.changeID)
-
-    val isLegacy
-        get() = changeID.startsWith("legacy:")
 }
 
 @Serializable
@@ -76,26 +73,3 @@ data class ProfileRecordChange(
     val value: ProfileRecordValue,
     val version: ProfileVersion,
 )
-
-@Serializable data class ProfileSyncAction(val key: String, val delete: Boolean = false)
-
-object ProfileSync {
-    fun changes(
-        old: List<ProfileRecordChange>,
-        new: List<ProfileRecordChange>,
-    ): List<ProfileSyncAction> {
-        val oldByKey = old.associateBy { it.key }
-        val newByKey = new.associateBy { it.key }
-        return listOf(ProfileSyncAction("profile")) +
-            (oldByKey.keys + newByKey.keys).sorted().mapNotNull { key ->
-                if (oldByKey[key] == newByKey[key]) null
-                else ProfileSyncAction(key, newByKey[key] == null)
-            }
-    }
-
-    fun localWins(local: ProfileVersion?, remote: ProfileVersion): Boolean =
-        local != null && local > remote
-
-    fun retainAfterLegacyDeletion(version: ProfileVersion, pending: Boolean): Boolean =
-        !version.isLegacy || pending
-}

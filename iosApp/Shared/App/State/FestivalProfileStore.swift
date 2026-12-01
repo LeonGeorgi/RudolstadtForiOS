@@ -324,50 +324,11 @@ final class FestivalProfileStore: ObservableObject {
         persistCache()
     }
 
-    func prepareFullUpload() -> [ProfileSyncAction] {
-        let changes = viewModel.beginFullUpload()
-        storeDomainProfile()
-        return changes
-    }
-
     var pendingProfileRecords: Set<FestivalProfileSyncRecord> {
         Set(
             viewModel.current.pending.compactMap {
                 $0 == "profile" ? .profile : FestivalProfileSyncRecord(key: $0)
             })
-    }
-
-    @discardableResult
-    func mergeRemoteChange(_ change: FestivalProfileChange) -> Bool {
-        let localWins = viewModel.merge(
-            change: change)
-        storeDomainProfile()
-        applyCurrentProfile(cache.currentProfile)
-        persistCache()
-        return localWins
-    }
-
-    func acknowledgeUploadedChange(_ change: FestivalProfileChange) {
-        viewModel.acknowledge(
-            change: change)
-        storeDomainProfile()
-        persistCache()
-    }
-
-    func recordUploadFailure(for record: FestivalProfileSyncRecord, message: String) {
-        viewModel.uploadFailed(key: record.key)
-        storeDomainProfile()
-        setSyncState(.error(message))
-        persistCache()
-    }
-
-    @discardableResult
-    func mergeLegacyDeletion(for record: FestivalProfileSyncRecord) -> Bool {
-        let retained = viewModel.legacyDeleted(key: record.key)
-        storeDomainProfile()
-        applyCurrentProfile(cache.currentProfile)
-        persistCache()
-        return retained
     }
 
     private func applyCurrentProfile(_ profile: CachedOwnerFestivalProfile) {

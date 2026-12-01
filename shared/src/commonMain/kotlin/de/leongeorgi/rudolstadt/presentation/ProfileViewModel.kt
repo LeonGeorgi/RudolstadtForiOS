@@ -44,17 +44,6 @@ class ProfileViewModel(
         publish(profile, changes, pending)
     }
 
-    fun syncChanges(previous: ProfileState) = ProfileSync.changes(previous.changes, current.changes)
-
-    fun fullUpload() =
-        ProfileRecords.fullUpload(current.profile, current.changes.map { it.key }.toSet())
-
-    fun beginFullUpload(): List<ProfileSyncAction> {
-        val plan = fullUpload()
-        cell.set(current.copy(pending = current.pending + plan.map { it.key }))
-        return plan
-    }
-
     private var deliveredRecommendationRevision = 0L
 
     fun consumeRecommendationChange(): Boolean {
@@ -113,51 +102,6 @@ class ProfileViewModel(
         }
         publish(profile, changes.values.toList(), old.pending + key)
         return true
-    }
-
-    fun merge(change: ProfileRecordChange): Boolean {
-        val old = current
-        val local = old.changes.firstOrNull { it.key == change.key }
-        val localWins = ProfileSync.localWins(local?.version, change.version)
-        if (localWins) cell.set(old.copy(pending = old.pending + change.key))
-        else
-            publish(
-                change.value.apply(old.profile),
-                old.changes.filter { it.key != change.key } + change,
-                old.pending - change.key,
-            )
-        return localWins
-    }
-
-    fun acknowledge(change: ProfileRecordChange) {
-        if (current.changes.firstOrNull { it.key == change.key } == change)
-            cell.set(current.copy(pending = current.pending - change.key))
-    }
-
-    fun uploadFailed(key: String) {
-        cell.set(current.copy(pending = current.pending + key))
-    }
-
-    fun legacyDeleted(key: String): Boolean {
-        val local = current.changes.firstOrNull { it.key == key } ?: return false
-        if (ProfileSync.retainAfterLegacyDeletion(local.version, key in current.pending)) {
-            uploadFailed(key)
-            return true
-        }
-        val deleted =
-            when (local.value.kind) {
-                "event" -> local.value.copy(isSaved = false)
-                "rating" -> local.value.copy(rating = 0, iconName = null)
-                "note" -> local.value.copy(noteText = "")
-                else -> return false
-            }
-        return merge(
-            ProfileRecordChange(
-                key,
-                deleted,
-                ProfileVersion(local.version.modifiedAt, "legacy:~deleted"),
-            )
-        )
     }
 
     private fun publish(

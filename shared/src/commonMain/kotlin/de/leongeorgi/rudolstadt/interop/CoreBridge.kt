@@ -55,11 +55,8 @@ import de.leongeorgi.rudolstadt.planning.TransitionPolicy
 import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
 import de.leongeorgi.rudolstadt.profile.PersonalProfile
 import de.leongeorgi.rudolstadt.profile.ProfileMutation
-import de.leongeorgi.rudolstadt.profile.ProfileRecordChange
 import de.leongeorgi.rudolstadt.profile.ProfileRecordValue
 import de.leongeorgi.rudolstadt.profile.ProfileReducer
-import de.leongeorgi.rudolstadt.profile.ProfileSync
-import de.leongeorgi.rudolstadt.profile.ProfileSyncAction
 import de.leongeorgi.rudolstadt.profile.ProfileVersion
 import kotlinx.serialization.*
 import kotlinx.serialization.json.*
@@ -164,11 +161,6 @@ class CoreBridge {
         secondDate: Double,
         secondID: String,
     ): Int = ProfileVersion(firstDate, firstID).compareTo(ProfileVersion(secondDate, secondID))
-
-    fun profileSyncChanges(
-        old: List<ProfileRecordChange>,
-        new: List<ProfileRecordChange>,
-    ): List<ProfileSyncAction> = ProfileSync.changes(old, new)
 
     @Throws(IllegalArgumentException::class)
     fun assignDays(

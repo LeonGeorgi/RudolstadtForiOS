@@ -23,11 +23,7 @@ import de.leongeorgi.rudolstadt.profile.ArtistNote
 import de.leongeorgi.rudolstadt.profile.ArtistPreference
 import de.leongeorgi.rudolstadt.profile.PersonalProfile
 import de.leongeorgi.rudolstadt.profile.ProfileMutation
-import de.leongeorgi.rudolstadt.profile.ProfileRecordChange
-import de.leongeorgi.rudolstadt.profile.ProfileRecordValue
 import de.leongeorgi.rudolstadt.profile.ProfileReducer
-import de.leongeorgi.rudolstadt.profile.ProfileSync
-import de.leongeorgi.rudolstadt.profile.ProfileSyncAction
 import de.leongeorgi.rudolstadt.profile.ProfileVersion
 import kotlin.test.*
 import kotlinx.serialization.json.*
@@ -302,17 +298,8 @@ class CoreTests {
     }
 
     @Test
-    fun profileVersionsConvergeAcrossDeliveryOrderAndKeepTombstones() {
-        val older = ProfileVersion(1.0, "b")
-        val newer = ProfileVersion(1.0, "c")
-        assertTrue(ProfileSync.localWins(newer, older))
-        assertFalse(ProfileSync.localWins(older, newer))
-        val record = ProfileRecordValue("event", 4, isSaved = false)
-        val change = ProfileRecordChange("event:4", record, newer)
-        assertEquals(
-            listOf(ProfileSyncAction("profile"), ProfileSyncAction("event:4")),
-            ProfileSync.changes(emptyList(), listOf(change)),
-        )
+    fun profileVersionsOrderEqualTimestampsByChangeID() {
+        assertTrue(ProfileVersion(1.0, "c") > ProfileVersion(1.0, "b"))
     }
 
     @Test
