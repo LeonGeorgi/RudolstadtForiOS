@@ -334,7 +334,7 @@ final class FestivalProfileStore: ObservableObject {
     func profileChanged(from previous: ProfileState, to current: ProfileState) {
         guard previous.profile != current.profile else { return }
         objectWillChange.send()
-        if previous.saved != current.saved || previous.ratings != current.ratings {
+        if !previous.hasSamePlanningInputs(other: current) {
             listeners[.recommendationInputs]?.forEach { $0() }
             listeners[.watchSnapshotInputs]?.forEach { $0() }
         }

@@ -9,6 +9,28 @@ import kotlin.test.*
 
 class ApplicationDomainTests {
     @Test
+    fun onlyBookmarksAndRatingsChangeProfileInputsToPlanning() {
+        val original =
+            PersonalProfile(
+                savedEventIDs = listOf(1, 2),
+                artistPreferences = listOf(ArtistPreference(7, -1, "star")),
+            )
+        val state = ProfileState(original)
+        val edited =
+            original.copy(
+                savedEventIDs = listOf(2, 1),
+                badgeName = "New name",
+                artistNotes = listOf(ArtistNote(7, "private")),
+                artistPreferences = listOf(ArtistPreference(7, -1, "heart")),
+            )
+        val removed = original.copy(savedEventIDs = listOf(2))
+        val rated = original.copy(artistPreferences = listOf(ArtistPreference(7, 3)))
+        assertTrue(state.hasSamePlanningInputs(ProfileState(edited)))
+        assertFalse(state.hasSamePlanningInputs(ProfileState(removed)))
+        assertFalse(state.hasSamePlanningInputs(ProfileState(rated)))
+    }
+
+    @Test
     fun newsWirePreservesOldCacheKeysAndTheSourceClock() {
         val source =
             """[{"id":4294967297,"title":"A &amp; B","language":"de","teaser":"&lt;x&gt;","text":"&#34;Hi&#34;","time":{"date":"2026-07-03 23:15:00.123456","timezone_type":3,"timezone":"Europe/Berlin"}}]"""

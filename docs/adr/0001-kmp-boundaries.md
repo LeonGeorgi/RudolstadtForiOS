@@ -102,7 +102,9 @@ Snapshots in `StateFlow`:
 
 - `RecommendationViewModel`: kohärentes Ergebnis aus Event-IDs, Dauern und
   Berechnungszeitpunkt; neue Eingaben entwerten alte Berechnungen schon während
-  des Debounce.
+  des Debounce. Ein installiertes Programm entwertet vorherige Berechnungen.
+  Auch die manuelle Aktualisierung berechnet den Plan neu. Beide Plattformen
+  vergleichen für Änderungen am Profil nur Merker und Bewertungen.
 - `ProfileViewModel`, `SyncViewModel`, `FriendsViewModel`: persönliche Werte,
   Änderungen, Versionen, ausstehende Uploads, Konflikte, Sync-Status und
   Freundesprofile. Bestätigte Fehler bleiben bis zum erfolgreichen Sync sichtbar.

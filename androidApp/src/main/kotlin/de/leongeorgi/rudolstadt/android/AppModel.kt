@@ -79,7 +79,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
 
     private fun profileChanged(edition: Edition, value: OwnProfileSyncState) {
         if (!value.initialized) return
-        val old = mutableState.value.syncedProfiles[edition.key]
+        val old = mutableState.value
         mutableState.update {
             it.copy(syncedProfiles = it.syncedProfiles + (edition.key to value.selections))
         }
@@ -92,8 +92,8 @@ internal class AppModel(application: Application) : AndroidViewModel(application
         }
         if (
             edition == state.value.edition &&
-                old?.profile != value.profile &&
-                state.value.content != null
+                old.content != null &&
+                !old.profile.hasSamePlanningInputs(value.selections)
         ) {
             recalculate()
         }
@@ -129,12 +129,9 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                             getApplication(),
                             settings.newsNotifications && edition.live,
                         )
-                    } else if (
-                        old.settings.profile().savedEventIDs != settings.profile().savedEventIDs ||
-                            old.settings.profile().artistPreferences !=
-                                settings.profile().artistPreferences
-                    )
+                    } else if (!old.profile.hasSamePlanningInputs(state.value.profile)) {
                         recalculate()
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

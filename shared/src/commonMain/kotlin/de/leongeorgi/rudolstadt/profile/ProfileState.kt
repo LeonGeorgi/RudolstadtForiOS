@@ -16,4 +16,7 @@ data class ProfileState(
             .toMap()
     val notes: Map<String, String> =
         profile.artistNotes.associate { it.artistID.toString() to it.noteText }
+
+    fun hasSamePlanningInputs(other: ProfileState): Boolean =
+        saved == other.saved && ratings == other.ratings
 }
