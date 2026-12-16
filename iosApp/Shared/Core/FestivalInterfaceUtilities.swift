@@ -59,7 +59,7 @@ extension FestivalData {
             defaultLanguage: metadata.defaultContentLanguage.identifier)
         return FestivalData(
             program: program, artistSimilarities: artistSimilarities,
-            walkingDistanceMatrix: walkingDistanceMatrix, sitePlan: sitePlan, days: days,
+            walkingDistanceMatrix: walkingDistanceMatrix, days: days,
             provenance: provenance, features: features, metadata: metadata)
     }
 }

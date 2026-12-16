@@ -235,10 +235,8 @@ struct FestivalCoordinate: Codable, Equatable, Sendable {
     let sourceURL: URL?
 }
 
-struct NormalizedMapPoint: Equatable, Sendable {
-    let x: Double
-    let y: Double
-}
+typealias NormalizedMapPoint = MapPoint
+extension MapPoint: @unchecked @retroactive Sendable {}
 
 struct MapCanvasSize: Sendable {
     let width: Double

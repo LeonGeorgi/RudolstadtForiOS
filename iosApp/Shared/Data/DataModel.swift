@@ -21,7 +21,6 @@ struct FestivalData: Sendable {
     let artistSimilarities: ArtistSimilarityCatalog?
     let walkingDistanceMatrix: StageWalkingDistanceMatrix
     let festivalYear: Int
-    let sitePlan: FestivalSitePlan?
     let days: [FestivalDay]
     let identity: FestivalIdentity?
     let features: FestivalFeatures
@@ -33,7 +32,7 @@ struct FestivalData: Sendable {
 
     init(
         program: FestivalProgram, artistSimilarities: ArtistSimilarityCatalog? = nil,
-        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty, sitePlan: FestivalSitePlan? = nil,
+        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty,
         days: [FestivalDay] = [], identity: FestivalIdentity? = nil,
         provenance: FestivalDataProvenance? = nil, features: FestivalFeatures = FestivalFeatures(),
         metadata: FestivalMetadata? = nil
@@ -48,7 +47,6 @@ struct FestivalData: Sendable {
         tags = events.flatMap(\.tags).filter { seen.insert($0.tagID).inserted }
         self.artistSimilarities = artistSimilarities
         self.walkingDistanceMatrix = walkingDistanceMatrix
-        self.sitePlan = sitePlan
         self.days = days
         self.identity = metadata?.identity ?? identity
         self.provenance = provenance

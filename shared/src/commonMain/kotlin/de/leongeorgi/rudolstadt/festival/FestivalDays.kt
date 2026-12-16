@@ -124,7 +124,11 @@ data class MapGeometry(
     val height: Double? = null,
 )
 
-@Serializable data class MapPoint(val x: Double, val y: Double)
+@Serializable
+data class MapPoint(val x: Double, val y: Double) {
+    val isValid
+        get() = x.isFinite() && y.isFinite() && x in 0.0..1.0 && y in 0.0..1.0
+}
 
 object MapValidation {
     fun valid(maps: List<MapGeometry>, defaultID: String, places: Set<String>): Boolean {
@@ -142,9 +146,7 @@ object MapValidation {
                         it.latitude in -90.0..90.0 &&
                         it.longitude in -180.0..180.0
                 } &&
-                map.positions.all {
-                    it.x.isFinite() && it.y.isFinite() && it.x in 0.0..1.0 && it.y in 0.0..1.0
-                } &&
+                map.positions.all { it.isValid } &&
                 (map.width == null || (map.width.isFinite() && map.width > 0)) &&
                 (map.height == null || (map.height.isFinite() && map.height > 0))
         }

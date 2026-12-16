@@ -78,9 +78,7 @@ data class SitePlan(
                 location.id.isNotEmpty() &&
                 location.nameDE.isNotEmpty() &&
                 location.nameEN.isNotEmpty() &&
-                (location.point?.let {
-                    it.x.isFinite() && it.y.isFinite() && it.x in 0.0..1.0 && it.y in 0.0..1.0
-                } != false) &&
+                location.point?.isValid != false &&
                 location.coordinate?.isValid != false &&
                 (if (location.stageID != null)
                     location.category == "stage" &&

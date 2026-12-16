@@ -121,49 +121,20 @@ extension OccurrenceDay {
 }
 extension FestivalProgram {
     func native(festivalID: String = "rudolstadt", curated: Bool = true) throws -> FestivalData {
-        FestivalData(
+        if let sitePlan {
+            guard URL(string: sitePlan.sourceURL) != nil,
+                sitePlan.locations.allSatisfy({ FestivalPlanCategory(rawValue: $0.category) != nil })
+            else { throw FestivalLoadingError.invalidSnapshot }
+        }
+        return FestivalData(
             program: FestivalProgram(
                 artists: artists, areas: areas, places: places.sorted(by: Stage.precedes),
                 events: events.sorted(by: Event.precedes), omittedRecordCount: omittedRecordCount,
                 year: year, sitePlan: sitePlan, eventDetails: eventDetails),
             artistSimilarities: curated ? .bundled : nil,
             walkingDistanceMatrix: curated ? StageWalkingDistanceProvider.bundled : .empty,
-            sitePlan: try sitePlan?.native(),
             identity: FestivalIdentity(festivalID: festivalID, editionID: String(year)),
             features: FestivalFeatures(eventDetails: eventDetails.map { .available($0) } ?? .unsupported))
-    }
-}
-
-extension SitePlan {
-    func native() throws -> FestivalSitePlan {
-        guard let source = URL(string: sourceURL) else {
-            throw FestivalLoadingError.invalidSnapshot
-        }
-        let locations = try locations.map { value -> FestivalPlanLocation in
-            guard let category = FestivalPlanCategory(rawValue: value.category) else {
-                throw FestivalLoadingError.invalidSnapshot
-            }
-            return FestivalPlanLocation(
-                id: value.id, category: category, nameDE: value.nameDE, nameEN: value.nameEN,
-                noteDE: value.noteDE, noteEN: value.noteEN, reference: value.reference,
-                stageID: value.stageID?.intValue,
-                point: value.point.map { FestivalPlanPoint(x: $0.x, y: $0.y) },
-                coordinate: value.coordinate.map {
-                    FestivalCoordinate(
-                        latitude: $0.latitude, longitude: $0.longitude,
-                        isApproximate: $0.isApproximate,
-                        sourceURL: $0.sourceURL.flatMap(URL.init(string:)))
-                })
-        }
-        return FestivalSitePlan(
-            resourceName: resourceName, sourceURL: source, sourceSHA256: sourceSHA256,
-            coordinateSourceURL: coordinateSourceURL.flatMap(URL.init(string:)),
-            locations: locations,
-            background: background.map {
-                FestivalPlanBackground(
-                    resourceName: $0.resourceName, width: $0.width, height: $0.height,
-                    sha256: $0.sha256)
-            })
     }
 }
 
@@ -328,7 +299,7 @@ extension MapGeometry {
             positions = []; width = nil; height = nil
         case .illustrated(let artwork, let values):
             placeIDs = values.keys.map(\.coreID); coordinates = []
-            positions = values.values.map { MapPoint(x: $0.x, y: $0.y) }
+            positions = Array(values.values)
             width = KotlinDouble(value: artwork.logicalSize.width);
             height = KotlinDouble(value: artwork.logicalSize.height)
         }

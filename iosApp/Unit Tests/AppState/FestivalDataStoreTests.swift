@@ -61,18 +61,18 @@ struct FestivalDataStoreTests {
         #expect(data.festivalMonth == 6)
         #expect(data.stages.allSatisfy { $0.hasLocation && $0.locationIsApproximate })
         #expect(data.events.allSatisfy { !$0.hasCompleteMetadata })
-        let plan = try #require(data.sitePlan)
+        let plan = try #require(data.coreProgram.sitePlan)
         let planURL = try #require(plan.resourceURL())
         let document = try #require(PDFDocument(url: planURL))
         #expect(document.pageCount == 1)
         #expect(plan.locations.count == 49)
-        #expect(plan.locations.filter { $0.category != .stage }.count == 38)
+        #expect(plan.locations.filter { $0.category != FestivalPlanCategory.stage.rawValue }.count == 38)
         #expect(plan.locations.compactMap(\.coordinate).count == 46)
         #expect(plan.locations.compactMap(\.coordinate).allSatisfy { $0.isValid && $0.isApproximate })
         #expect(plan.locations.compactMap(\.stageID).count == data.stages.count)
         #expect(plan.locations.compactMap(\.point).allSatisfy { $0.isValid })
-        #expect(plan.locations.first { $0.id == "stage-a" }?.stageID == 9)
-        #expect(plan.location(forStageID: 9)?.reference == "A")
+        #expect(plan.locations.first { $0.id == "stage-a" }?.stageID?.intValue == 9)
+        #expect(plan.location(forStageID: .numeric(9))?.reference == "A")
         #expect(data.stages.map(\.displayCode) == ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "M"])
         #expect(data.stages.allSatisfy { stage in
             stage.stageNumber == nil && stage.displayCode == plan.location(forStageID: stage.id)?.reference
@@ -80,7 +80,7 @@ struct FestivalDataStoreTests {
         #expect(data.events.allSatisfy { event in
                 event.stage.displayCode == plan.location(forStageID: event.stage.id)?.reference
             })
-        #expect(plan.locations.filter { $0.category == .toilets }.count == 6)
+        #expect(plan.locations.filter { $0.category == FestivalPlanCategory.toilets.rawValue }.count == 6)
         #expect(plan.locations.first { $0.id == "parking-marstall" }?.point == nil)
         #expect(plan.locations.first { $0.id == "parking-marstall" }?.coordinate != nil)
         #expect(plan.locations.first { $0.id == "parking-rathaus" }?.coordinate == nil)

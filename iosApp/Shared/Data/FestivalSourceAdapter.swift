@@ -113,7 +113,8 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     content: .geographic(coordinates: coordinates)))
         }
         var sitePlan: FeatureAvailability<SitePlanDocument> = .unsupported
-        if let plan = input.sitePlan {
+        if let plan = input.coreProgram.sitePlan {
+            let sourceURL = URL(string: plan.sourceURL)
             do {
                 guard let url = plan.resourceURL(), let document = PDFDocument(url: url),
                     let page = document.page(at: 0)
@@ -126,14 +127,12 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     uniqueKeysWithValues: plan.locations.compactMap {
                         place -> (FestivalPlaceID, NormalizedMapPoint)? in
                         guard let point = place.point else { return nil }
-                        return (
-                            place.stageID.map(FestivalPlaceID.numeric) ?? .text(place.id),
-                            NormalizedMapPoint(x: point.x, y: point.y)
-                        )
+                        let id = place.stageID.map { FestivalPlaceID.numeric($0.intValue) } ?? .text(place.id)
+                        return (id, point)
                     })
                 let title = bilingual("Geländeplan", "Site plan")
                 var artwork = FestivalMapArtwork(
-                    localFileURL: url, sourceURL: plan.sourceURL, format: .pdf(pageIndex: 0),
+                    localFileURL: url, sourceURL: sourceURL, format: .pdf(pageIndex: 0),
                     logicalSize: MapCanvasSize(width: bounds.width, height: bounds.height),
                     sha256: hash)
                 if let background = plan.background {
@@ -148,7 +147,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                         throw FestivalLoadingError.invalidSnapshot
                     }
                     artwork = FestivalMapArtwork(
-                        localFileURL: backgroundURL, sourceURL: plan.sourceURL,
+                        localFileURL: backgroundURL, sourceURL: sourceURL,
                         format: .rasterImage,
                         logicalSize: MapCanvasSize(
                             width: background.width, height: background.height),
@@ -159,7 +158,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                         id: "site-plan", title: title,
                         content: .illustrated(artwork: artwork, positions: positions)))
                 sitePlan = .available(
-                    SitePlanDocument(title: title, localFileURL: url, sourceURL: plan.sourceURL))
+                    SitePlanDocument(title: title, localFileURL: url, sourceURL: sourceURL))
             } catch { sitePlan = .unavailable(.loadFailed(error)) }
         }
         let features = FestivalFeatures(
@@ -174,7 +173,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             sitePlan: sitePlan)
         return FestivalData(
             program: prepared.program, artistSimilarities: input.artistSimilarities,
-            walkingDistanceMatrix: input.walkingDistanceMatrix, sitePlan: input.sitePlan,
+            walkingDistanceMatrix: input.walkingDistanceMatrix,
             days: prepared.days.map(\.native),
             provenance: FestivalDataProvenance(
                 source: dataSource, dataUpdatedAt: updatedAt,

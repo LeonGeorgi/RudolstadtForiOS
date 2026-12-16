@@ -1,21 +1,9 @@
 import Foundation
 import RudolstadtCore
-import OSLog
 
 extension FestivalCoordinate {
     var isValid: Bool {
         KotlinCore.bridge.usableCoordinates(latitude: latitude, longitude: longitude)
-    }
-}
-
-/// A point in the published diagram, measured from its top-left corner.
-/// These values are not GPS coordinates or a basis for walking distances.
-struct FestivalPlanPoint: Codable, Equatable {
-    let x: Double
-    let y: Double
-
-    var isValid: Bool {
-        KotlinCore.bridge.validPlanPoint(x: x, y: y)
     }
 }
 
@@ -38,18 +26,7 @@ enum FestivalPlanCategory: String, Codable, CaseIterable {
     }
 }
 
-struct FestivalPlanLocation: Codable, Identifiable {
-    let id: String
-    let category: FestivalPlanCategory
-    let nameDE: String
-    let nameEN: String
-    let noteDE: String?
-    let noteEN: String?
-    let reference: String?
-    let stageID: Int?
-    let point: FestivalPlanPoint?
-    let coordinate: FestivalCoordinate?
-
+extension PlanLocation {
     func localizedName(locale: Locale = .current) -> String {
         locale.appLanguageCodeIdentifier == "de" ? nameDE : nameEN
     }
@@ -67,37 +44,21 @@ struct FestivalPlanLocation: Codable, Identifiable {
 }
 
 /// Bundle these bytes without PNG optimization so the imported checksum stays valid.
-struct FestivalPlanBackground: Codable {
-    let resourceName: String
-    let width: Double
-    let height: Double
-    let sha256: String
-
+extension PlanBackground {
     func resourceURL(bundle: Bundle = .main) -> URL? {
-        guard KotlinCore.bridge.validPlanBackground(name: resourceName, width: width, height: height) else { return nil }
+        guard isValid else { return nil }
         return bundle.url(forResource: resourceName, withExtension: "png")
             ?? bundle.url(forResource: resourceName, withExtension: "png", subdirectory: "FestivalBackup")
     }
 }
 
-struct FestivalSitePlan: Codable {
-    let resourceName: String
-    let sourceURL: URL
-    let sourceSHA256: String
-    let coordinateSourceURL: URL?
-    let locations: [FestivalPlanLocation]
-    let background: FestivalPlanBackground?
-
+extension SitePlan {
     func resourceURL(bundle: Bundle = .main) -> URL? {
         bundle.url(forResource: resourceName, withExtension: "pdf")
             ?? bundle.url(forResource: resourceName, withExtension: "pdf", subdirectory: "FestivalBackup")
     }
 
-    func location(forStageID id: FestivalPlaceID) -> FestivalPlanLocation? {
-        locations.first { $0.stageID.map(FestivalPlaceID.numeric) == id }
-    }
-
-    func location(forStageID id: Int) -> FestivalPlanLocation? {
-        location(forStageID: .numeric(id))
+    func location(forStageID id: FestivalPlaceID) -> PlanLocation? {
+        locations.first { $0.stageID.map { .numeric($0.intValue) } == id }
     }
 }

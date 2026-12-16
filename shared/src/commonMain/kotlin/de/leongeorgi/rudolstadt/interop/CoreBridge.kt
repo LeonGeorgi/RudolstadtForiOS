@@ -21,7 +21,6 @@ import de.leongeorgi.rudolstadt.festival.FestivalProgram
 import de.leongeorgi.rudolstadt.festival.FestivalTime
 import de.leongeorgi.rudolstadt.festival.MapGeometry
 import de.leongeorgi.rudolstadt.festival.MapValidation
-import de.leongeorgi.rudolstadt.festival.PlanBackground
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.ProgramExtras
 import de.leongeorgi.rudolstadt.festival.ProgramModels
@@ -41,12 +40,6 @@ class CoreBridge {
         encodeDefaults = true
         allowSpecialFloatingPointValues = true
     }
-
-    fun validPlanBackground(name: String, width: Double, height: Double): Boolean =
-        PlanBackground(name, width, height, "").isValid
-
-    fun validPlanPoint(x: Double, y: Double): Boolean =
-        x.isFinite() && y.isFinite() && x in 0.0..1.0 && y in 0.0..1.0
 
     fun currentYear(): Int = FestivalDefinitions.currentYear
 
