@@ -17,6 +17,19 @@ class FestivalContentTest {
     private val loader = FestivalContentLoader()
 
     @Test
+    fun archiveKeepsDiscoveryOrderAndSupplementaryPlaces() {
+        val archive = Edition.all.single { it.archive && it.year == 2025 }
+        val content = loader.bundled(archive)
+        assertEquals(
+            listOf("10", "16", "20", "15", "17", "22", "7", "8", "4"),
+            content.prepared.tags.filter { it.isDiscoverable }.map { it.tagID },
+        )
+        assertEquals(37, content.places.size)
+        assertTrue("t:parking-raiffeisen" in content.places)
+        assertNull(content.capabilities.planning)
+    }
+
+    @Test
     fun everyEditionLoadsRealResourcesAndRetainsItsIdentity() {
         Edition.all.forEach { edition ->
             val content = loader.bundled(edition)

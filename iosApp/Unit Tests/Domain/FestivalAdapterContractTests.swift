@@ -9,6 +9,23 @@ import class RudolstadtCore.ProgramEditorialContent
 @MainActor
 struct FestivalAdapterContractTests {
     @Test
+    func publishedArchiveKeepsChronologicalDiscoveryAndHistoricalPlaces() async throws {
+        let store = DataStore(userSettings: TestFixtures.userSettings(), edition: .archive2025, loadInitialData: false)
+        await store.loadOrRefreshFestivalData()
+        let data = try #require(store.loadedFestivalData)
+        #expect(data.identity == FestivalEdition.archive2025.identity)
+        #expect(data.provenance?.source == .bundledArchive)
+        #expect(data.stages.count == 35)
+        #expect(data.walkingDistanceMatrix == .empty)
+        #expect(!data.features.automaticPlanning.isSupported)
+        let ids = data.tags.filter(\.isDiscoverable).map(\.id)
+        #expect(ids == ["7", "15", "22", "10", "16", "20", "8", "17", "4"])
+        let event = try #require(data.events.first)
+        #expect(data.artists.first { $0.id == event.artist.id } === event.artist)
+        #expect(data.stages.first { $0.id == event.stage.id } === event.stage)
+    }
+
+    @Test
     func ludwigsburgOffersBothMapsWithoutAreasOrAutomaticPlanning() async throws {
         let adapter = try #require(FestivalRegistry.catalog.adapter(for: FestivalEdition.ludwigsburg2026.identity))
         let snapshot = try #require(try await adapter.loadBundledProgram())
