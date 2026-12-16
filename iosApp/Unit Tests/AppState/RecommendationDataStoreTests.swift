@@ -7,6 +7,35 @@ import Testing
 @MainActor
 struct RecommendationDataStoreTests {
     @Test
+    func manualProgramRefreshReplacesThePlanAndRejectsOlderResultsWithTheSameIDs() async throws {
+        func program(hour: Int, duration: Int) -> FestivalData {
+            let date = TestFixtures.date(dayInJuly: 3, hour: hour, minute: 0)
+            let event = Event(id: 42, startDate: date, knownDate: date,
+                stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1),
+                durationMinutes: duration)
+            return TestFixtures.festivalData(events: [event])
+        }
+        let source = FestivalDataProviderStub(refreshResult: .success(program(hour: 18, duration: 90)))
+        let adapter = FestivalRegistry.rudolstadt(year: DataStore.year, source: source, archive: false)
+        let store = DataStore(userSettings: TestFixtures.userSettings(),
+            festivalAdapter: adapter, loadInitialData: false)
+        try store.install(adapter.prepare(program(hour: 14, duration: 45), source: .cache))
+        let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
+        let recommendations = store.recommendationStore
+        await store.refreshRecommendations(now: now)
+        #expect(recommendations.state.durations?.map(\.minutes) == [45])
+        let oldToken = recommendations.viewModel.beginRefresh()
+
+        await store.loadOrRefreshFestivalData(now: now)
+        recommendations.update(RecommendationSnapshot(
+            recommendedEventIds: [42], estimatedEventDurations: [42: 45]),
+            generatedAt: now, token: oldToken, savedEventIDs: [])
+
+        #expect(store.loadedFestivalData?.events.first?.timeAsString == "18:00")
+        #expect(recommendations.state.durations?.map(\.minutes) == [90])
+    }
+
+    @Test
     func recommendationRefreshPublishesCoherentResultsWithoutFestivalChanges() async {
         let snapshot = RecommendationSnapshot(
             recommendedEventIds: [Event.example.id],

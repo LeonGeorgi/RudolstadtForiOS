@@ -125,9 +125,15 @@ final class DataStore: ObservableObject {
         downloadTask?.cancel()
     }
 
-    func loadOrRefreshFestivalData() async {
-        downloadTask?.cancel()
+    func loadOrRefreshFestivalData(now: Date = .now) async {
         let token = generation.begin()
+        await loadProgram(token: token)
+        guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+        await refreshRecommendations(now: now)
+    }
+
+    private func loadProgram(token: Int64) async {
+        downloadTask?.cancel()
         var cached: FestivalData?
         do {
             cached = try await adapter.loadCachedProgram()
@@ -189,6 +195,7 @@ final class DataStore: ObservableObject {
 
     func install(_ input: FestivalData) throws {
         let data = try input.prepared(using: metadata)
+        invalidateRecommendations()
         festivalDataFallbackStatus = nil
         cacheWasDeleted = false
         festivalData = .success(data)
@@ -226,9 +233,14 @@ final class DataStore: ObservableObject {
         recommendationStore.update(result, generatedAt: now, token: current, savedEventIDs: saved)
     }
 
-    func scheduleRecommendationRefresh(now: Date = .now) {
+    private func invalidateRecommendations() {
         pendingRecommendationRefreshTask?.cancel()
+        pendingRecommendationRefreshTask = nil
         _ = recommendationStore.viewModel.inputsChanged()
+    }
+
+    func scheduleRecommendationRefresh(now: Date = .now) {
+        invalidateRecommendations()
         guard loadedFestivalData?.metadata == nil || automaticPlanning.value != nil else { return }
         pendingRecommendationRefreshTask = Task { [weak self] in
             do {
@@ -242,26 +254,27 @@ final class DataStore: ObservableObject {
         guard !activeRefresh else { return }
         activeRefresh = true
         defer { activeRefresh = false; lastActive = now }
-        if !ScreenshotRuntime.isEnabled {
-            if loadedFestivalData == nil || (adapter.loadingStrategy == .refreshable &&
-                (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20)) {
-                await loadOrRefreshFestivalData()
-            }
-            guard !Task.isCancelled else { return }
-            await newsStore.refreshNewsIfNecessary()
+        let needsProgram = loadedFestivalData == nil || (adapter.loadingStrategy == .refreshable &&
+            (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20))
+        await refreshSchedule(reloadProgram: needsProgram, now: now)
+        guard !Task.isCancelled, !ScreenshotRuntime.isEnabled else { return }
+        await newsStore.refreshNewsIfNecessary()
+    }
+
+    private func refreshSchedule(reloadProgram: Bool, now: Date) async {
+        if ScreenshotRuntime.isEnabled {
+            await refreshRecommendations(now: ScreenshotRuntime.referenceDate)
+        } else if reloadProgram {
+            await loadOrRefreshFestivalData(now: now)
+        } else {
+            await refreshRecommendations(now: now)
         }
-        guard !Task.isCancelled else { return }
-        await refreshRecommendations(now: ScreenshotRuntime.isEnabled ? ScreenshotRuntime.referenceDate : now)
     }
 
     func loadFestivalContentForAppLaunch(now: Date = .now) async {
         if launchLoaded { await refreshOnAppActive(now: now); return }
         defer { initialCacheRestored = false; launchLoaded = loadedFestivalData != nil }
-        if !ScreenshotRuntime.isEnabled && (!initialCacheRestored || isFestivalDataCacheStale) {
-            await loadOrRefreshFestivalData()
-        }
-        guard !Task.isCancelled else { return }
-        await refreshRecommendations(now: ScreenshotRuntime.isEnabled ? ScreenshotRuntime.referenceDate : now)
+        await refreshSchedule(reloadProgram: !initialCacheRestored || isFestivalDataCacheStale, now: now)
         guard !Task.isCancelled else { return }
         newsRefreshTask?.cancel()
         newsRefreshTask = Task { [weak self] in
