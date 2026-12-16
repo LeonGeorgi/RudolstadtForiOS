@@ -147,19 +147,6 @@ class PresentationTests {
         )
     }
 
-    @Test
-    fun syncErrorsRemainVisibleUntilConfirmedSuccess() {
-        val vm = SyncViewModel()
-        vm.sync(SyncPhase.ERROR, "Offline", false)
-        vm.sync(SyncPhase.IDLE, null, false)
-        assertEquals(SyncPhase.ERROR, vm.current.phase)
-        assertTrue(vm.current.shouldWarn)
-        vm.confirmSuccess()
-        assertFalse(vm.current.shouldWarn)
-        vm.sync(SyncPhase.IDLE, null, true)
-        assertEquals(SyncPhase.SYNCING, vm.current.phase)
-    }
-
     private fun message(id: Long, language: String = "de") =
         NewsMessage(id, language, "", "", "Title", "", "")
 

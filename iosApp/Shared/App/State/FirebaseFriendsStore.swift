@@ -56,7 +56,6 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
         super.init(current: { controller.current }, observe: controller.observe)
         friendObservation = controller.observe { [weak self, weak profile] state in
             profile?.friendProfilesStore.viewModel.restore(profiles: state.friends)
-            profile?.syncStore.viewModel.sharing(shared: state.active, preparing: false, participants: Int32(state.friends.count))
             self?.archiveProfile?.friendProfilesStore.viewModel.restore(profiles: state.archiveFriends)
         }
         let source = profile.firebaseOwnProfile.controller

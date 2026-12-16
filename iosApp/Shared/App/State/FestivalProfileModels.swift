@@ -110,134 +110,34 @@ extension SharedProfile: @retroactive Identifiable, @unchecked @retroactive Send
     }
 }
 
-enum FestivalProfileAccountStatus: Equatable, Sendable {
+enum FestivalProfileAccountStatus {
     case local
-    case checking
     case available
-    case unavailable(String)
-}
-
-enum FestivalProfileSyncState: Equatable, Sendable {
-    case idle
-    case syncing
-    case error(String)
-}
-
-enum FestivalProfileShareState: Equatable, Sendable {
-    case notShared
-    case shared
 }
 
 @MainActor
-final class FestivalProfileSyncStore: KotlinStateStore<SyncState> {
-    let viewModel: SyncViewModel
-    var acceptedShareParticipantCount: Int {
-        get { Int(viewModel.current.participantCount) }
-        set {
-            viewModel.sharing(
-                shared: viewModel.current.shared, preparing: viewModel.current.preparingShare,
-                participants: Int32(newValue))
-        }
+final class FestivalProfileSyncStore: ObservableObject {
+    @Published private(set) var shouldWarnBeforeEditing = false
+    @Published var accountStatus: FestivalProfileAccountStatus = .local {
+        didSet { if accountStatus != oldValue { onWatchInputsChange?() } }
     }
-    var accountStatus: FestivalProfileAccountStatus {
-        get {
-            switch state.account {
-            case .local: return .local
-            case .available: return .available
-            case .unavailable: return .unavailable(state.accountReason ?? "")
-            default: return .checking
-            }
-        }
-        set {
-            switch newValue {
-            case .local: viewModel.account(status: .local, reason: nil)
-            case .checking: viewModel.account(status: .checking, reason: nil)
-            case .available: viewModel.account(status: .available, reason: nil)
-            case .unavailable(let reason): viewModel.account(status: .unavailable, reason: reason)
-            }
-        }
+    @Published var lastSuccessfulRefreshDate: Date? {
+        didSet { if lastSuccessfulRefreshDate != oldValue { onWatchInputsChange?() } }
     }
-    var syncState: FestivalProfileSyncState {
-        get {
-            switch viewModel.current.phase {
-            case .syncing: return .syncing
-            case .error: return .error(viewModel.current.message ?? "")
-            default: return .idle
-            }
-        }
-        set {
-            switch newValue {
-            case .idle: viewModel.assign(phase: .idle, message: nil)
-            case .syncing: viewModel.assign(phase: .syncing, message: nil)
-            case .error(let message): viewModel.assign(phase: .error, message: message)
-            }
-        }
-    }
-    var shareState: FestivalProfileShareState {
-        get { viewModel.current.shared ? .shared : .notShared }
-        set {
-            viewModel.sharing(
-                shared: newValue == .shared, preparing: viewModel.current.preparingShare,
-                participants: viewModel.current.participantCount)
-        }
-    }
-    var isPreparingShare: Bool {
-        get { viewModel.current.preparingShare }
-        set {
-            viewModel.sharing(
-                shared: viewModel.current.shared, preparing: newValue,
-                participants: viewModel.current.participantCount)
-        }
-    }
-    var lastSuccessfulRefreshDate: Date? {
-        get { state.refreshedAt?.date }
-        set { viewModel.refreshed(at: newValue.map { KotlinDouble(value: $0.timeIntervalSince1970) }) }
-    }
-    var lastSyncError: String? { viewModel.current.lastError }
-    var shouldWarnBeforeEditing: Bool { viewModel.current.shouldWarn }
-    init() {
-        let model = SyncViewModel()
-        viewModel = model
-        super.init(current: { model.current }, observe: model.observe)
-    }
-    func recordFailure(_ message: String) { viewModel.sync(phase: .error, message: message, pending: false) }
-    func confirmSuccess() { viewModel.confirmSuccess() }
-}
+    var onWatchInputsChange: (() -> Void)?
 
-extension FestivalProfileShareState {
-    var logDescription: String {
-        switch self {
-        case .notShared:
-            return "notShared"
-        case .shared:
-            return "shared"
+    func update(from state: OwnProfileSyncState) {
+        // A broken local journal can fail before any profile is safe to publish.
+        if state.problem != nil {
+            if !shouldWarnBeforeEditing { shouldWarnBeforeEditing = true }
+        } else if state.phase == .ready || state.phase == .local {
+            if shouldWarnBeforeEditing { shouldWarnBeforeEditing = false }
         }
-    }
-}
-
-extension FestivalProfileAccountStatus {
-    var logDescription: String {
-        switch self {
-        case .local: return "local"
-        case .checking:
-            return "checking"
-        case .available:
-            return "available"
-        case .unavailable(let reason):
-            return "unavailable (\(reason))"
-        }
-    }
-}
-
-extension FestivalProfileSyncState {
-    var logDescription: String {
-        switch self {
-        case .idle:
-            return "idle"
-        case .syncing:
-            return "syncing"
-        case .error(let reason):
-            return "error (\(reason))"
+        guard state.initialized else { return }
+        let account: FestivalProfileAccountStatus = state.uid == nil ? .local : .available
+        if accountStatus != account { accountStatus = account }
+        if let date = state.lastSyncedAt?.date, date != lastSuccessfulRefreshDate {
+            lastSuccessfulRefreshDate = date
         }
     }
 }

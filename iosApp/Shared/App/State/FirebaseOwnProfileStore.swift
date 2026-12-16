@@ -20,24 +20,15 @@ final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
         super.init(current: { controller.current }, observe: controller.observe)
         var previous = profile.state
         profile.bindFirebaseProfile(controller)
-        projection = controller.observe { [weak profile] value in
-            guard let profile, value.initialized else { return }
+        let project: (OwnProfileSyncState) -> Void = { [weak profile] value in
+            guard let profile else { return }
+            profile.syncStore.update(from: value)
+            guard value.initialized else { return }
             profile.profileChanged(from: previous, to: value.selections)
             previous = value.selections
-            profile.syncStore.viewModel.account(status: value.uid == nil ? .local : .available, reason: nil)
-            if let problem = value.problem {
-                profile.syncStore.viewModel.sync(phase: .error, message: NSLocalizedString(problem.localizationKey, comment: ""), pending: value.pendingCount > 0)
-            } else if value.phase == .ready || value.phase == .local {
-                profile.syncStore.viewModel.confirmSuccess()
-            } else {
-                profile.syncStore.viewModel.sync(phase: .syncing, message: nil, pending: value.pendingCount > 0)
-            }
-            if let date = value.lastSyncedAt { profile.syncStore.viewModel.refreshed(at: date) }
         }
-        if controller.current.initialized {
-            profile.profileChanged(from: previous, to: controller.current.selections)
-            previous = controller.current.selections
-        }
+        projection = controller.observe(observer: project)
+        project(controller.current)
     }
 
     nonisolated static func journalKey(year: Int) -> String { "firebase-own-profile-\(year)-v1" }

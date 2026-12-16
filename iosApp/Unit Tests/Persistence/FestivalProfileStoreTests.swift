@@ -22,13 +22,11 @@ struct FestivalProfileStoreTests {
         }
         store.onChange(of: .watchSnapshotInputs) { watchChanges += 1 }
 
-        store.syncStore.syncState = .syncing
-        store.syncStore.syncState = .idle
-        store.syncStore.accountStatus = .available
-        store.syncStore.accountStatus = .available
+        store.syncStore.update(from: syncState(.connecting))
+        store.syncStore.update(from: syncState(.syncing))
         let refreshDate = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
-        store.syncStore.lastSuccessfulRefreshDate = refreshDate
-        store.syncStore.lastSuccessfulRefreshDate = refreshDate
+        store.syncStore.update(from: syncState(.ready, date: refreshDate))
+        store.syncStore.update(from: syncState(.ready, date: refreshDate))
 
         #expect(profileChanges == 0)
         #expect(friendChanges == 0)
@@ -522,19 +520,30 @@ struct ArtistNoteEditingTests {
     @Test
     func syncWarningSurvivesPendingWorkAndDisappearsOnlyAfterRecovery() {
         let sync = FestivalProfileSyncStore()
-        sync.accountStatus = .available
         #expect(!sync.shouldWarnBeforeEditing)
-        sync.recordFailure("Offline")
+        sync.update(from: syncState(.error, problem: .localStorage, initialized: false))
         #expect(sync.shouldWarnBeforeEditing)
-        sync.syncState = .syncing
+        #expect(sync.accountStatus == .local)
+        sync.update(from: syncState(.connecting))
+        sync.update(from: syncState(.syncing))
         #expect(sync.shouldWarnBeforeEditing)
-        sync.syncState = .idle
-        #expect(sync.shouldWarnBeforeEditing)
-        sync.confirmSuccess()
+        sync.update(from: syncState(.ready))
         #expect(!sync.shouldWarnBeforeEditing)
-        sync.accountStatus = .unavailable("Signed out")
+        sync.update(from: syncState(.error, problem: .connection))
         #expect(sync.shouldWarnBeforeEditing)
-        sync.confirmSuccess()
-        #expect(sync.shouldWarnBeforeEditing)
+        sync.update(from: syncState(.local))
+        #expect(!sync.shouldWarnBeforeEditing)
+        #expect(sync.accountStatus == .local)
     }
+}
+
+private func syncState(
+    _ phase: OwnProfilePhase, problem: OwnProfileProblem? = nil,
+    initialized: Bool = true, date: Date? = nil
+) -> OwnProfileSyncState {
+    OwnProfileSyncState(
+        initialized: initialized, uid: initialized && phase != .local ? "owner" : nil,
+        profile: TestFixtures.profileState().profile, phase: phase, problem: problem,
+        pendingCount: 0, migrationComplete: false,
+        lastSyncedAt: date.map { KotlinDouble(value: $0.timeIntervalSince1970) }, deletingAccount: false)
 }

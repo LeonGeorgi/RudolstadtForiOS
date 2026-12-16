@@ -20,7 +20,9 @@ iOS und Android. Die Abläufe liegen im Kotlin-Package `profile`, SDK-Anbindung 
 Speicherung in den jeweiligen Plattformadaptern.
 
 Die Fach-Packages heißen `festival`, `planning`, `profile`, `discovery`,
-`loading` und `news`. Das Package `presentation` besitzt ViewModels und App-State.
+`loading` und `news`. Das Package `presentation` enthält die ViewModels.
+`ProfileState` gehört zu `profile`. Das gemeinsame Package `state` stellt mit
+`StateCell` und `StateSubscription` die Beobachtung für beide bereit.
 `interop` ist die auf produktive Aufrufer begrenzte Apple-Fassade über diesen APIs. Fachcode importiert keine
 Interop-Klassen. Ein zusätzliches Gradle-Modul wird erst bei einer echten
 unabhängigen Build- oder Abhängigkeitsgrenze benötigt.
@@ -105,9 +107,11 @@ Snapshots in `StateFlow`:
   des Debounce. Ein installiertes Programm entwertet vorherige Berechnungen.
   Auch die manuelle Aktualisierung berechnet den Plan neu. Beide Plattformen
   vergleichen für Änderungen am Profil nur Merker und Bewertungen.
-- `ProfileViewModel`, `SyncViewModel`, `FriendsViewModel`: persönliche Werte,
-  Änderungen, Versionen, ausstehende Uploads, Konflikte, Sync-Status und
-  Freundesprofile. Bestätigte Fehler bleiben bis zum erfolgreichen Sync sichtbar.
+- `ProfileViewModel` und `FriendsViewModel` halten lokale Werte und Freundesprofile.
+  Für synchronisierte Profile liefert der `OwnProfileController` die Werte und den
+  Status zusammen. Apple zeigt Fehler auch vor erfolgreichem Lesen des Journals an,
+  übernimmt Profildaten erst nach der Initialisierung und behält die Warnung vor dem
+  Bearbeiten bis zum erfolgreichen Abgleich oder lokalen Betrieb bei.
 - `NewsViewModel` und `NewsHistoryViewModel`: Inhalt,
   Lade-/Fallbackzustand, parallele Anfragen, Aktualisierungsgrenzen, gelesene und
   bekannte Nachrichten sowie Benachrichtigungsberechtigung auf Inhaltsebene.

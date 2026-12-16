@@ -243,7 +243,6 @@ enum ScreenshotRuntime {
 
         profile.updateBadge(name: "Leon", hue: 315)
         profile.syncStore.accountStatus = .available
-        profile.syncStore.acceptedShareParticipantCount = 2
 
         func firstEventIDs(for artistNames: [String]) -> [Int] {
             artistNames.compactMap { artistName in

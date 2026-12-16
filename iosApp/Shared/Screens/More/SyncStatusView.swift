@@ -53,7 +53,7 @@ struct SyncStatusView: View {
             } else {
                 Section {
                     SyncStatusRow(title: "sync.row.account", value: profileSync.accountStatusText)
-                    SyncStatusRow(title: "sync.row.sync", value: profileSync.syncStatusText)
+                    SyncStatusRow(title: "sync.row.sync", value: syncLocalizedString("sync.status.up_to_date"))
                     SyncStatusRow(
                         title: "sync.row.last_successful_sync",
                         value: profileSync.lastSuccessfulRefreshText
@@ -158,31 +158,14 @@ struct SyncStatusView: View {
 
 private extension FestivalProfileSyncStore {
     var accountStatusText: String {
-        switch state.account {
-        case .local:
-            return syncLocalizedString("profile.sync.signed_out")
-        case .unavailable:
-            return state.accountReason ?? ""
-        case .available:
-            return syncLocalizedString("sync.account.available")
-        default:
-            return syncLocalizedString("sync.account.checking")
-        }
-    }
-
-    var syncStatusText: String {
-        switch state.phase {
-        case .error:
-            return state.message ?? ""
-        case .syncing:
-            return syncLocalizedString("sync.status.syncing")
-        default:
-            return syncLocalizedString("sync.status.up_to_date")
+        switch accountStatus {
+        case .local: return syncLocalizedString("profile.sync.signed_out")
+        case .available: return syncLocalizedString("sync.account.available")
         }
     }
 
     var lastSuccessfulRefreshText: String {
-        guard let lastSuccessfulRefreshDate = state.refreshedAt?.date else {
+        guard let lastSuccessfulRefreshDate else {
             return syncLocalizedString("sync.last_successful.not_yet")
         }
         return lastSuccessfulRefreshDate.formatted(

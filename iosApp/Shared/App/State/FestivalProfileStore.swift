@@ -60,10 +60,9 @@ final class FestivalProfileStore: ObservableObject {
     private let waitBeforePersisting: @Sendable () async -> Void
     private let now: () -> Date
     private var listeners: [FestivalProfileStoreChange: [() -> Void]] = [:]
-    private var watchSyncObservations: [StateSubscription] = []
+    private var friendObservation: StateSubscription?
     private var cache: FestivalProfileCache
     private var pendingPersistTask: Task<Void, Never>?
-    var syncFailureGeneration: Int { Int(syncStore.viewModel.current.failureGeneration) }
     private let viewModel: ProfileViewModel
 
     #if os(iOS)
@@ -127,16 +126,14 @@ final class FestivalProfileStore: ObservableObject {
             defer { previous = value }
             self?.profileChanged(from: previous, to: value)
         }
-        observeSyncStore()
+        friendObservation = friendProfilesStore.viewModel.observe { [weak self] _ in self?.notifyWatchInputs() }
+        syncStore.onWatchInputsChange = { [weak self] in self?.notifyWatchInputs() }
         applyAcceptedFriendProfiles()
         syncStore.lastSuccessfulRefreshDate = cache.lastSuccessfulRefreshDate
-        syncStore.shareState = .notShared
 
         AppLog.sync.info(
             "Loaded festival profile cache with \(self.savedEvents.count) saved events, \(self.ratings.count) ratings, and \(self.acceptedFriendProfiles.count) shared profiles"
         )
-
-        syncStore.viewModel.account(status: .local, reason: nil)
     }
 
     nonisolated static var defaultCloudSyncEnabled: Bool {
@@ -149,7 +146,7 @@ final class FestivalProfileStore: ObservableObject {
 
     deinit {
         profileObservation?.cancel()
-        watchSyncObservations.forEach { $0.cancel() }
+        friendObservation?.cancel()
         pendingPersistTask?.cancel()
     }
 
@@ -160,21 +157,6 @@ final class FestivalProfileStore: ObservableObject {
         perform listener: @escaping () -> Void
     ) {
         listeners[change, default: []].append(listener)
-    }
-
-    private func observeSyncStore() {
-        var previous = syncStore.state
-        watchSyncObservations = [
-            friendProfilesStore.viewModel.observe { [weak self] _ in self?.notifyWatchInputs() },
-            syncStore.viewModel.observe { [weak self] value in
-                defer { previous = value }
-                if previous.account != value.account || previous.accountReason != value.accountReason
-                    || previous.refreshedAt != value.refreshedAt
-                {
-                    self?.notifyWatchInputs()
-                }
-            }
-        ]
     }
 
     private func notifyWatchInputs() {
@@ -207,18 +189,6 @@ final class FestivalProfileStore: ObservableObject {
 
     var accountStatus: FestivalProfileAccountStatus {
         syncStore.accountStatus
-    }
-
-    var syncState: FestivalProfileSyncState {
-        syncStore.syncState
-    }
-
-    var shareState: FestivalProfileShareState {
-        syncStore.shareState
-    }
-
-    var isPreparingShare: Bool {
-        syncStore.isPreparingShare
     }
 
     var ownerBadge: FestivalProfileBadge {
