@@ -577,13 +577,12 @@ struct FestivalDataContractTests {
             ratings: ["11": 3], now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
         #expect(recommendations.recommendedEventIds.isEmpty)
         #expect(recommendations.estimatedEventDurations[unplaced.id] == nil)
-        let evaluator = ScheduleTransitionEvaluator(
-            transferEstimator: StageTransferEstimator(stages: data.stages, matrix: .empty))
+        let evaluator = TransferEstimator(stages: data.stages, matrix: .empty)
         let assessment = evaluator.assess(
             first: unplaced, firstDurationMinutes: 60,
-            second: complete, secondDurationMinutes: 60, policy: .savedEventWarning)
+            second: complete, secondDurationMinutes: 60, policy: .companion.savedEventWarning)
         #expect(assessment.status == .unknown && assessment.timeOverlapMinutes == 0)
-        #expect(evaluator.transferEstimator.estimate(from: missing.stage, to: missing.stage) == nil)
+        #expect(evaluator.transfer(from: missing.stage.placeKey, to: missing.stage.placeKey) == nil)
     }
 }
 
@@ -668,9 +667,7 @@ extension FestivalDataContractTests {
         let unplaced = Event(
             id: 102, startDate: nil, knownDate: known.knownDate,
             stage: known.stage, artist: known.artist, tag: nil)
-        let evaluator = ScheduleTransitionEvaluator(
-            transferEstimator:
-                StageTransferEstimator(stages: [known.stage], matrix: .empty))
+        let evaluator = TransferEstimator(stages: [known.stage], matrix: .empty)
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let result = WatchSnapshotBuilder().build(
             WatchSnapshotBuildInput(
@@ -687,7 +684,7 @@ extension FestivalDataContractTests {
                     state: .unavailable, generatedAt: nil, orderedEventIDs: []),
                 friends: WatchFriendSnapshot(state: .unavailable, updatedAt: nil),
                 friendProfiles: [],
-                transitionEvaluator: evaluator))
+                transfers: evaluator))
         #expect(result.envelope.payload.events.first?.startDate == preciseStart)
         #expect(result.envelope.payload.unplacedSavedEvents?.map(\.id) == [102])
         #expect(result.envelope.payload.hasIncompleteProgram == true)

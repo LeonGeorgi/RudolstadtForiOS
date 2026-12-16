@@ -1,4 +1,5 @@
 import Foundation
+import RudolstadtCore
 import Testing
 @testable import Rudolstadt
 
@@ -334,11 +335,7 @@ struct WatchSnapshotTests {
         let oldFriendProfile = TestFixtures.sharedFestivalProfile(
             savedEventIDs: [validEvent.id], festivalYear: 2025
         )
-        let evaluator = ScheduleTransitionEvaluator(
-            transferEstimator: StageTransferEstimator(
-                stages: [stage],
-                matrix: .empty
-            ))
+        let evaluator = TransferEstimator(stages: [stage], matrix: .empty)
 
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
             festivalYear: DataStore.year,
@@ -366,7 +363,7 @@ struct WatchSnapshotTests {
                 updatedAt: currentProgramDate
             ),
             friendProfiles: [oldFriendProfile],
-            transitionEvaluator: evaluator
+            transfers: evaluator
         ))
 
         #expect(result.envelope.payload.events.map(\.id) == [validEvent.id])
@@ -432,11 +429,7 @@ struct WatchSnapshotTests {
             ),
             friends: WatchFriendSnapshot(state: .unavailable, updatedAt: nil),
             friendProfiles: [],
-            transitionEvaluator: ScheduleTransitionEvaluator(
-                transferEstimator: StageTransferEstimator(
-                    stages: [stage],
-                    matrix: .empty
-                ))
+            transfers: TransferEstimator(stages: [stage], matrix: .empty)
         ))
 
         #expect(result.envelope.payload.events.map(\.id) == [101, 102])
@@ -511,13 +504,12 @@ struct WatchSnapshotTests {
             ),
             friends: WatchFriendSnapshot(state: .unavailable, updatedAt: nil),
             friendProfiles: [],
-            transitionEvaluator: ScheduleTransitionEvaluator(
-                transferEstimator: StageTransferEstimator(
+            transfers: TransferEstimator(
                     stages: [distantStage, targetStage],
                     matrix: StageWalkingDistanceMatrix(distancesByStageID: [
                         sourceStageID: [destinationStageID: 2_000]
                     ])
-                ))
+                )
         ))
 
         #expect(result.envelope.payload.planTransitions == [
@@ -637,11 +629,7 @@ struct WatchSnapshotTests {
             ),
             friends: WatchFriendSnapshot(state: .unavailable, updatedAt: nil),
             friendProfiles: [],
-            transitionEvaluator: ScheduleTransitionEvaluator(
-                transferEstimator: StageTransferEstimator(
-                    stages: festivalData.stages,
-                    matrix: .empty
-                ))
+            transfers: TransferEstimator(stages: festivalData.stages, matrix: .empty)
         ))
 
         let data = try WatchSnapshotCodec().encode(result.envelope)

@@ -29,17 +29,15 @@ class ApproximatePlanningTests {
     fun approximatePositionsProvidePlanningEstimatesAndRetainTheirUncertainty() {
         val catalog = catalog()
         val walking = assertNotNull(catalog.walking("n:1", "n:2"))
-        val planning = assertNotNull(catalog.planningTransfer("n:1", "n:2"))
-        assertEquals(walking, planning)
-        assertTrue(planning.approximate)
-        assertTrue(planning.transfer.isEstimated)
-        assertTrue(planning.transfer.walkingMinutes > 0)
-        assertEquals(planning.transfer, catalog.transfer("n:1", "n:2"))
+        assertTrue(walking.approximate)
+        assertTrue(walking.transfer.isEstimated)
+        assertTrue(walking.transfer.walkingMinutes > 0)
+        assertEquals(walking.transfer, catalog.transfer("n:1", "n:2"))
     }
 
     @Test
     fun remainingOnAnApproximateStageNeedsNoWalkingTime() {
-        val transfer = assertNotNull(catalog().planningTransfer("n:1", "n:1"))
+        val transfer = assertNotNull(catalog().walking("n:1", "n:1"))
         assertEquals(0, transfer.transfer.walkingMinutes)
         assertEquals("sameStage", transfer.transfer.source)
         assertTrue(transfer.approximate)
@@ -91,7 +89,7 @@ class ApproximatePlanningTests {
     @Test
     fun missingPositionsAndUnknownStagesDoNotAcquireInventedWalkingTimes() {
         val catalog = catalog(locations + PlaceLocation("n:4", Double.NaN, Double.NaN))
-        assertNull(catalog.planningTransfer("n:1", "n:4"))
-        assertNull(catalog.planningTransfer("n:1", "unknown"))
+        assertNull(catalog.walking("n:1", "n:4"))
+        assertNull(catalog.walking("n:1", "unknown"))
     }
 }

@@ -14,7 +14,7 @@ struct WatchSnapshotBuildInput {
     let recommendations: WatchRecommendationSnapshot
     let friends: WatchFriendSnapshot
     let friendProfiles: [SharedFestivalProfile]
-    let transitionEvaluator: ScheduleTransitionEvaluator
+    let transfers: any TransferSource
     var omittedRecordCount = 0
 }
 
@@ -156,7 +156,7 @@ struct WatchSnapshotBuilder {
         let planFacts = makePlanFacts(
             events: events.filter { input.savedEventIDs.contains($0.id) },
             durationsByEventID: durationsByEventID,
-            evaluator: input.transitionEvaluator
+            transfers: input.transfers
         )
         let envelope = WatchSnapshotEnvelope(
             schemaVersion: WatchSnapshotEnvelope.currentSchemaVersion,
@@ -250,7 +250,7 @@ struct WatchSnapshotBuilder {
     private func makePlanFacts(
         events: [Event],
         durationsByEventID: [Int: Int],
-        evaluator: ScheduleTransitionEvaluator
+        transfers: any TransferSource
     ) -> (
         transitions: [WatchPlanTransitionSnapshot],
         overlaps: [WatchPlanOverlapSnapshot]
@@ -260,9 +260,9 @@ struct WatchSnapshotBuilder {
             durations: durationsByEventID.map {
                 EventMinutes(eventID: Int64($0.key), minutes: Int32($0.value))
             },
-            defaultMinutes: Int32(defaultDurationMinutes), transfer: evaluator.coreTransfers)
+            defaultMinutes: Int32(defaultDurationMinutes), transfer: transfers)
         return (
-            facts.transitions.map { transitionSnapshot(from: $0.native) },
+            facts.transitions.map { transitionSnapshot(from: $0) },
             facts.overlaps.map {
                 WatchPlanOverlapSnapshot(
                     firstEventID: Int($0.firstEventID), secondEventID: Int($0.secondEventID),
@@ -271,41 +271,19 @@ struct WatchSnapshotBuilder {
         )
     }
 
-    private func transitionSnapshot(
-        from assessment: ScheduleTransitionAssessment
-    ) -> WatchPlanTransitionSnapshot {
-        WatchPlanTransitionSnapshot(
-            fromEventID: assessment.firstEventID,
-            toEventID: assessment.secondEventID,
-            status: transitionStatus(from: assessment.status),
-            walkingMinutes: assessment.transfer?.walkingMinutes,
-            projectedLatenessMinutes: assessment.projectedLatenessMinutes,
-            certainty: transferCertainty(from: assessment.transfer)
-        )
-    }
-
-    private func transitionStatus(
-        from status: ScheduleTransitionStatus
-    ) -> WatchPlanTransitionStatus {
-        switch status {
-        case .comfortable:
-            return .comfortable
-        case .tight:
-            return .tight
-        case .impossible:
-            return .impossible
-        case .notApplicable, .unknown:
-            return .unknown
+    private func transitionSnapshot(from assessment: TransitionAssessment) -> WatchPlanTransitionSnapshot {
+        let status: WatchPlanTransitionStatus
+        switch assessment.status {
+        case .comfortable: status = .comfortable
+        case .tight: status = .tight
+        case .impossible: status = .impossible
+        default: status = .unknown
         }
-    }
-
-    private func transferCertainty(
-        from transfer: StageTransferEstimate?
-    ) -> WatchTransferCertainty {
-        guard let transfer else {
-            return .unknown
-        }
-        return transfer.source.isEstimated ? .estimated : .known
+        return WatchPlanTransitionSnapshot(
+            fromEventID: Int(assessment.firstEventID), toEventID: Int(assessment.secondEventID),
+            status: status, walkingMinutes: assessment.transfer.map { Int($0.walkingMinutes) },
+            projectedLatenessMinutes: assessment.projectedLatenessMinutes?.intValue,
+            certainty: assessment.transfer.map { $0.isEstimated ? .estimated : .known } ?? .unknown)
     }
 }
 

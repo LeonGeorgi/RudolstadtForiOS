@@ -42,6 +42,10 @@ data class TransferPolicy(
     val maximumAnchorCount: Int = 3,
     val knownRouteAirDistanceToleranceInMeters: Double = 100.0,
 ) {
+    companion object {
+        val standard = TransferPolicy()
+    }
+
     fun normalized() =
         copy(
             walkingSpeedInMetersPerMinute =

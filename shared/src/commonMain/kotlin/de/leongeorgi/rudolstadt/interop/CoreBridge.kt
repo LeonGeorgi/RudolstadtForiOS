@@ -169,9 +169,6 @@ class CoreBridge {
     fun durations(events: List<ProgramEvent>): List<ResolvedDuration> =
         DurationResolver.resolve(events).map { ResolvedDuration(it.key, it.value) }
 
-    fun airDistance(first: PlaceLocation, second: PlaceLocation): Double? =
-        first.airDistance(second)
-
     fun resolveText(
         values: Map<String, String>,
         requested: String,

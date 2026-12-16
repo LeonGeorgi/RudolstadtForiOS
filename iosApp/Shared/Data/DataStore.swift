@@ -57,7 +57,7 @@ final class DataStore: ObservableObject {
     var metadata: FestivalMetadata { adapter.metadata }
     var features: FestivalFeatures { loadedFestivalData?.features ?? FestivalFeatures() }
     var hasNews: Bool { newsStore.isSupported }
-    var automaticPlanning: FeatureAvailability<any FestivalAutomaticPlanningProviding> { features.automaticPlanning }
+    var automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> { features.automaticPlanning }
     var isFestivalDataCacheStale: Bool {
         guard let source = festivalDataProvenance?.source else { return true }
         return source == .staleCache || source == .bundledBackup

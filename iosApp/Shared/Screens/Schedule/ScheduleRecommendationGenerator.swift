@@ -31,28 +31,14 @@ final class RecommendationService: RecommendationProviding {
         data: FestivalData, savedEventIds: [Int], ratings: [String: Int], now: Date = .now
     ) -> RecommendationSnapshot {
         let provider = data.features.automaticPlanning.value
-        let transfers: any TransferSource
-        if let shared = provider as? ProgramDistanceCatalog {
-            transfers = shared
-        } else if let provider {
-            transfers = NativeTransferSource { from, to in
-                provider.transfer(
-                    from: FestivalPlaceID(coreID: from), to: FestivalPlaceID(coreID: to)
-                ).map(
-                    StageTransferEstimate.init)?.core
-            }
-        } else {
-            transfers =
-                StageTransferEstimator(
-                    stages: data.stages, matrix: walkingDistanceMatrix ?? data.walkingDistanceMatrix
-                ).engine
-        }
+        let transfers: any TransferSource = provider ?? TransferEstimator(
+            stages: data.stages, matrix: walkingDistanceMatrix ?? data.walkingDistanceMatrix)
         return ProgramRecommendations.shared.build(
             program: data.coreProgram, saved: KotlinCore.ids(savedEventIds),
             ratings: ratings.mapValues { KotlinInt(value: Int32($0)) },
             now: now.timeIntervalSince1970,
             capabilityBacked: data.metadata != nil,
-            eligibleIDs: provider.map { Set(KotlinCore.ids($0.eligibleEventIDs)) },
+            eligibleIDs: provider?.eligibleIDs,
             transfer: transfers, cancelled: { KotlinBoolean(bool: Task.isCancelled) })
     }
     func estimateEventDurations(events: [Event]) -> [Int: Int] {

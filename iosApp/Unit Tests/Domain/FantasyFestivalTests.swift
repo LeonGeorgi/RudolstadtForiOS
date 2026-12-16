@@ -38,12 +38,12 @@ struct FantasyFestivalTests {
             let concerts = selected.filter { $0.festivalDayID == day.id }.sorted(by: Event.precedes)
             #expect(concerts.count >= 2, "Expected several concerts on \(day.id), with \(favoriteCount) favorite artists")
             for (first, second) in zip(concerts, concerts.dropFirst()) {
-                let transfer = try #require(planning.transfer(from: first.stage.id, to: second.stage.id))
-                #expect(transfer.coordinatesAreApproximate)
+                let walk = try #require(planning.walking(from: first.stage.placeKey, to: second.stage.placeKey))
+                #expect(walk.approximate)
                 let start = try #require(first.startDate)
                 let nextStart = try #require(second.startDate)
                 let duration = try #require(first.durationMinutes)
-                let arrival = start.addingTimeInterval(Double(duration + transfer.estimatedMinutes + 2) * 60)
+                let arrival = start.addingTimeInterval(Double(duration + Int(walk.transfer.walkingMinutes) + 2) * 60)
                 #expect(arrival <= nextStart)
             }
         }

@@ -1,4 +1,5 @@
 import Foundation
+import RudolstadtCore
 import Testing
 @testable import Rudolstadt
 
@@ -491,7 +492,7 @@ struct RecommendationServiceTests {
                             second: second,
                             secondDurationMinutes:
                                 snapshot.estimatedEventDurations[second.id] ?? 60,
-                            policy: .recommendation
+                            policy: .companion.recommendation
                         ).isConflict)
                 }
             }
@@ -509,12 +510,8 @@ struct RecommendationServiceTests {
     private func makeTransitionEvaluator(
         stages: [Stage],
         matrix: StageWalkingDistanceMatrix
-    ) -> ScheduleTransitionEvaluator {
-        ScheduleTransitionEvaluator(
-            transferEstimator: StageTransferEstimator(
-                stages: stages,
-                matrix: matrix
-            ))
+    ) -> TransferEstimator {
+        TransferEstimator(stages: stages, matrix: matrix)
     }
 }
 

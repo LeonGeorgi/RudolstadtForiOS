@@ -41,42 +41,7 @@ extension ProgramSimilarityCatalog: @unchecked @retroactive Sendable {
         similar(id: Int64(artistID), limit: Int32(limit)).map(\.intValue)
     }
 }
-extension ProgramDistanceCatalog: FestivalDistancesProviding, FestivalAutomaticPlanningProviding,
-    @unchecked @retroactive Sendable
-{
-    var eligibleEventIDs: Set<Int> { Set(eligibleIDs.map(\.intValue)) }
-    func straightLineDistance(from source: FestivalPlaceID, to destination: FestivalPlaceID)
-        -> StraightLineDistance?
-    {
-        straightLine(from: source.coreID, to: destination.coreID).map {
-            StraightLineDistance(meters: $0.meters, coordinatesAreApproximate: $0.approximate)
-        }
-    }
-    func walkingTransfer(from source: FestivalPlaceID, to destination: FestivalPlaceID)
-        -> WalkingTransfer?
-    {
-        walking(from: source.coreID, to: destination.coreID)?.native
-    }
-    func transfer(from source: FestivalPlaceID, to destination: FestivalPlaceID) -> WalkingTransfer?
-    {
-        planningTransfer(from: source.coreID, to: destination.coreID)?.native
-    }
-}
-extension ProgramWalkingTransfer {
-    var native: WalkingTransfer {
-        let result = StageTransferEstimate(transfer)
-        let basis: TransferBasis
-        switch result.source {
-        case .sameStage: basis = .samePlace
-        case .knownRoute: basis = .knownWalkingRoute
-        case .anchoredEstimate: basis = .anchoredEstimate
-        case .directCoordinateEstimate: basis = .coordinateEstimate
-        }
-        return WalkingTransfer(
-            distanceMeters: result.distanceInMeters, estimatedMinutes: result.walkingMinutes,
-            basis: basis, coordinatesAreApproximate: approximate)
-    }
-}
+extension ProgramDistanceCatalog: @unchecked @retroactive Sendable {}
 
 typealias FestivalEventTagPresentation = ProgramTagPolicy
 extension ProgramTagPolicy: @unchecked @retroactive Sendable {

@@ -126,7 +126,7 @@ final class WatchSnapshotCoordinator {
             recommendations: recommendations,
             friends: friends,
             friendProfiles: profileStore.acceptedFriendProfiles,
-            transitionEvaluator: festivalData.transitionEvaluator(),
+            transfers: festivalData.coreWalkingTransfers,
             omittedRecordCount: festivalData.omittedRecordCount
         ))
 

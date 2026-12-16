@@ -24,7 +24,7 @@ struct StageDetailView: View {
         let distances =
             showsNearbyStages
             ? festivalData.programDetails.nearby(id: stage.id.coreID)
-                .map { StageDistance(stage: $0.place, transfer: StageTransferEstimate($0.transfer)) }
+                .map { StageDistance(stage: $0.place, transfer: $0.transfer) }
             : []
         StageDetailAdapter(
             stage: stage, highlightedEventId: highlightedEventId, showsMap: showsMap,
@@ -245,7 +245,7 @@ private struct StageDetailAdapter: View {
 
 private struct StageDistance: Identifiable {
     let stage: Stage
-    let transfer: StageTransferEstimate
+    let transfer: Transfer
 
     var id: FestivalPlaceID {
         stage.id
@@ -258,7 +258,7 @@ private struct StageDistance: Identifiable {
                 unit: UnitLength.meters
             )
         )
-        let estimatedSeconds = TimeInterval(transfer.walkingMinutes * 60)
+        let estimatedSeconds = TimeInterval(transfer.walkingMinutes) * 60
         let timeString =
             StageDetailAdapter.walkTimeFormatter.string(from: estimatedSeconds)
             ?? "\(transfer.walkingMinutes) min"

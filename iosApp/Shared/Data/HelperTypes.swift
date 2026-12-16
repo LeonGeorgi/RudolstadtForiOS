@@ -361,18 +361,8 @@ extension FestivalData {
     }
 
     var coreWalkingTransfers: any TransferSource {
-        if metadata != nil, let catalog = features.distances.value as? ProgramDistanceCatalog {
-            return catalog.walkingSource
-        }
-        return transitionEvaluator().coreTransfers
-    }
-
-    func transitionEvaluator() -> ScheduleTransitionEvaluator {
-        let transfer: (@Sendable (FestivalPlaceID, FestivalPlaceID) -> StageTransferEstimate?)?
-        if metadata != nil {
-            let provider = features.distances.value
-            transfer = { source, destination in provider?.walkingTransfer(from: source, to: destination).map(StageTransferEstimate.init) }
-        } else { transfer = nil }
-        return ScheduleTransitionEvaluator(transferEstimator: StageTransferEstimator(stages: stages, matrix: walkingDistanceMatrix), transferProvider: transfer)
+        if let catalog = features.distances.value { return catalog }
+        if metadata != nil { return TransferEstimator(stages: [], matrix: .empty) }
+        return TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
     }
 }

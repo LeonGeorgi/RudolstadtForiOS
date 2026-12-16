@@ -156,8 +156,8 @@ struct FestivalFeatures: Sendable {
     let areas: FeatureAvailability<ProgramPlaceCatalog>
     let map: FeatureAvailability<any FestivalMapProviding>
     let sitePlan: FeatureAvailability<any FestivalSitePlanProviding>
-    let distances: FeatureAvailability<any FestivalDistancesProviding>
-    let automaticPlanning: FeatureAvailability<any FestivalAutomaticPlanningProviding>
+    let distances: FeatureAvailability<ProgramDistanceCatalog>
+    let automaticPlanning: FeatureAvailability<ProgramDistanceCatalog>
 
     init(
         information: FeatureAvailability<any FestivalInformationProviding> = .unsupported,
@@ -171,8 +171,8 @@ struct FestivalFeatures: Sendable {
         areas: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
         map: FeatureAvailability<any FestivalMapProviding> = .unsupported,
         sitePlan: FeatureAvailability<any FestivalSitePlanProviding> = .unsupported,
-        distances: FeatureAvailability<any FestivalDistancesProviding> = .unsupported,
-        automaticPlanning: FeatureAvailability<any FestivalAutomaticPlanningProviding> = .unsupported
+        distances: FeatureAvailability<ProgramDistanceCatalog> = .unsupported,
+        automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> = .unsupported
     ) {
         self.information = information
         self.artistDetails = artistDetails
@@ -336,46 +336,6 @@ protocol FestivalSitePlanProviding: Sendable {
     var document: SitePlanDocument { get }
 
     func position(for placeID: FestivalPlaceID) -> SitePlanPosition?
-}
-
-struct StraightLineDistance: Sendable {
-    let meters: Double
-    let coordinatesAreApproximate: Bool
-}
-
-enum TransferBasis: Sendable {
-    case samePlace
-    case knownWalkingRoute
-    case anchoredEstimate
-    case coordinateEstimate
-}
-
-struct WalkingTransfer: Sendable {
-    let distanceMeters: Double
-    let estimatedMinutes: Int
-    let basis: TransferBasis
-    let coordinatesAreApproximate: Bool
-}
-
-protocol FestivalDistancesProviding: Sendable {
-    func straightLineDistance(
-        from source: FestivalPlaceID,
-        to destination: FestivalPlaceID
-    ) -> StraightLineDistance?
-
-    func walkingTransfer(
-        from source: FestivalPlaceID,
-        to destination: FestivalPlaceID
-    ) -> WalkingTransfer?
-}
-
-protocol FestivalAutomaticPlanningProviding: Sendable {
-    var eligibleEventIDs: Set<Event.ID> { get }
-
-    func transfer(
-        from source: FestivalPlaceID,
-        to destination: FestivalPlaceID
-    ) -> WalkingTransfer?
 }
 
 enum FestivalDestination: Hashable, Codable, Sendable {

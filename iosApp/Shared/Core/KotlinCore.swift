@@ -212,63 +212,6 @@ extension FestivalArtistNote {
     var core: ArtistNote { ArtistNote(artistID: Int64(artistID), noteText: noteText) }
 }
 
-extension StageTransferEstimate {
-    var core: Transfer {
-        Transfer(
-            distanceInMeters: distanceInMeters, walkingMinutes: Int32(walkingMinutes),
-            source: source.rawValue)
-    }
-    init(_ value: Transfer) {
-        self.init(
-            distanceInMeters: value.distanceInMeters, walkingMinutes: Int(value.walkingMinutes),
-            source: StageTransferSource(rawValue: value.source) ?? .directCoordinateEstimate)
-    }
-}
-extension StageTransferPolicy {
-    var core: TransferPolicy {
-        TransferPolicy(
-            walkingSpeedInMetersPerMinute: walkingSpeedInMetersPerMinute,
-            coordinateDetourFactor: coordinateDetourFactor,
-            maximumAnchorDistanceInMeters: maximumAnchorDistanceInMeters,
-            maximumAnchorCount: Int32(maximumAnchorCount),
-            knownRouteAirDistanceToleranceInMeters: knownRouteAirDistanceToleranceInMeters)
-    }
-}
-extension TransitionStatus {
-    var native: ScheduleTransitionStatus {
-        switch self {
-        case .notApplicable: return .notApplicable
-        case .comfortable: return .comfortable
-        case .tight: return .tight
-        case .impossible: return .impossible
-        default: return .unknown
-        }
-    }
-}
-extension ScheduleTransitionPolicy {
-    var core: TransitionPolicy {
-        TransitionPolicy(
-            arrivalBufferMinutes: Int32(arrivalBufferMinutes),
-            maximumMissedMinutes: Int32(maximumMissedMinutes),
-            tightTransitionThresholdMinutes: Int32(tightTransitionThresholdMinutes),
-            estimatedTransfersCanBlock: estimatedTransfersCanBlock)
-    }
-}
-extension TransitionAssessment {
-    var native: ScheduleTransitionAssessment { ScheduleTransitionAssessment(self) }
-}
-extension ScheduleTransitionAssessment {
-    init(_ value: TransitionAssessment) {
-        self.init(
-            firstEventID: Int(value.firstEventID), secondEventID: Int(value.secondEventID),
-            timeOverlapMinutes: Int(value.timeOverlapMinutes),
-            availableTransferMinutes: value.availableTransferMinutes?.intValue,
-            transfer: value.transfer.map(StageTransferEstimate.init),
-            projectedLatenessMinutes: value.projectedLatenessMinutes?.intValue,
-            status: value.status.native)
-    }
-}
-
 extension FestivalPlaceID {
     init(coreID: String) {
         if coreID.hasPrefix("n:"), let value = Int(coreID.dropFirst(2)) { self = .numeric(value) }
@@ -377,14 +320,7 @@ extension ProgramDay {
     }
 }
 
-typealias CoreLocation = PlaceLocation
 typealias CoreMapGeometry = MapGeometry
-extension PlaceLocation {
-    convenience init(_ value: StageTransferLocation) {
-        self.init(id: value.stageID.coreID, latitude: value.latitude, longitude: value.longitude)
-    }
-    var core: PlaceLocation { self }
-}
 extension MapGeometry {
     convenience init(_ map: FestivalMap) {
         let placeIDs: [String]; let coordinates: [PlaceLocation]; let positions: [MapPoint]

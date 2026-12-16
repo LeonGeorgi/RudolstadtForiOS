@@ -9,8 +9,6 @@ data class ProgramPlaceInformation(
 
 data class ProgramAdmission(val categoryIDs: Set<String>, val notes: Map<String, String>?)
 
-data class ProgramAirDistance(val meters: Double, val approximate: Boolean)
-
 data class ProgramWalkingTransfer(val transfer: Transfer, val approximate: Boolean)
 
 class ProgramArtistCatalog(values: List<ProgramArtist>, val groupings: List<ProgramGrouping>) {
@@ -95,22 +93,10 @@ class ProgramDistanceCatalog(
     private val knownPlaceIDs: Set<String>,
     val eligibleIDs: Set<Long>,
 ) : TransferSource {
-    val walkingSource: TransferSource
-        get() = TransferSource { from, to -> walking(from, to)?.transfer }
-
     override fun transfer(from: String, to: String): Transfer? =
-        planningTransfer(from, to)?.transfer
+        walking(from, to)?.transfer
 
     private val coordinates = coordinates.associate { it.placeKey to it.coordinate }
-
-    fun straightLine(from: String, to: String): ProgramAirDistance? {
-        val a = coordinates[from] ?: return null
-        val b = coordinates[to] ?: return null
-        val meters =
-            PlaceLocation(from, a.latitude, a.longitude)
-                .airDistance(PlaceLocation(to, b.latitude, b.longitude)) ?: return null
-        return ProgramAirDistance(meters, a.isApproximate || b.isApproximate)
-    }
 
     fun walking(from: String, to: String): ProgramWalkingTransfer? {
         if (from !in knownPlaceIDs || to !in knownPlaceIDs) return null
@@ -121,10 +107,6 @@ class ProgramDistanceCatalog(
             )
         }
     }
-
-    // Approximate positions still support walking estimates. Keep their uncertainty
-    // in the result instead of dropping every transition from the planner.
-    fun planningTransfer(from: String, to: String): ProgramWalkingTransfer? = walking(from, to)
 }
 
 data class ProgramCapabilities(

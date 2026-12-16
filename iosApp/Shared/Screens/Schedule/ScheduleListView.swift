@@ -39,7 +39,7 @@ struct ScheduleListView: View {
         if let planFacts {
             let transition = planFacts.transitions.first {
                 $0.secondEventID == Int64(event.id)
-            }?.native
+            }
             let overlap = planFacts.overlaps.filter {
                 $0.secondEventID == Int64(event.id)
             }.map { Int($0.overlapMinutes) }.max() ?? 0
@@ -73,7 +73,7 @@ struct ScheduleListView: View {
 
 private struct SchedulePlanTransitionView: View {
     @Environment(\.locale) private var locale
-    let assessment: ScheduleTransitionAssessment?
+    let assessment: TransitionAssessment?
     let overlapMinutes: Int
 
     private var isWarning: Bool {
@@ -101,7 +101,7 @@ private struct SchedulePlanTransitionView: View {
             if let transfer = assessment?.transfer, transfer.walkingMinutes > 0 {
                 Label(
                     formatted(
-                        "schedule.plan.walking", transfer.walkingMinutes,
+                        "schedule.plan.walking", Int(transfer.walkingMinutes),
                         Int(transfer.distanceInMeters.rounded())
                     ),
                     systemImage: "figure.walk"
@@ -110,12 +110,12 @@ private struct SchedulePlanTransitionView: View {
                 Label("schedule.plan.walking.unknown", systemImage: "questionmark.circle")
             }
 
-            if let lateness = assessment?.projectedLatenessMinutes, lateness > 0 {
+            if let lateness = assessment?.projectedLatenessMinutes?.intValue, lateness > 0 {
                 Text(formatted("schedule.plan.late", lateness))
-            } else if let available = assessment?.availableTransferMinutes,
+            } else if let available = assessment?.availableTransferMinutes?.intValue,
                 let transfer = assessment?.transfer, transfer.walkingMinutes > 0
             {
-                Text(formatted("schedule.plan.buffer", max(available - transfer.walkingMinutes, 0)))
+                Text(formatted("schedule.plan.buffer", max(available - Int(transfer.walkingMinutes), 0)))
             }
         }
         .font(.footnote)
