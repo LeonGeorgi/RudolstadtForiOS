@@ -100,8 +100,4 @@ struct FestivalSitePlan: Codable {
     func location(forStageID id: Int) -> FestivalPlanLocation? {
         location(forStageID: .numeric(id))
     }
-
-    func isValid(stageIDs: Set<Int>) -> Bool {
-        core.valid(stageIDs: Set(KotlinCore.ids(stageIDs)))
-    }
 }

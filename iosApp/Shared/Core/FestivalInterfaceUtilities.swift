@@ -49,58 +49,32 @@ extension FestivalMetadata {
 }
 
 extension FestivalData {
-    func validateCore() throws {
-        guard ProgramPreparation.shared.valid(program: coreProgram, days: days.map(\.core.date))
-        else { throw FestivalLoadingError.invalidSnapshot }
-    }
-
-    func validate() throws {
-        try validateCore()
-        try validateMaps()
-    }
-
-    private func validateMaps() throws {
-        if let map = features.map.value {
-            guard
-                KotlinCore.bridge.validMaps(
-                    maps: map.maps.map { CoreMapGeometry($0).core },
-                    defaultID: map.defaultMapID, places: Set(stages.map { $0.id.coreID }))
-            else { throw FestivalLoadingError.invalidSnapshot }
-        }
-    }
-}
-
-extension FestivalData {
     func prepared(using metadata: FestivalMetadata) throws -> FestivalData {
         guard identity == nil || identity == metadata.identity else {
             throw FestivalLoadingError.wrongIdentity
         }
-        var data = self
-        data.identity = metadata.identity
-        data.metadata = metadata
-        do { try validateMaps() } catch {
-            data.features = features.replacingMap(.unavailable(.invalidData))
-        }
+        if self.metadata == metadata { return self }
         let program = try ProgramPreparation.shared.bindContext(input: coreProgram,
             days: days.map(\.core), zone: metadata.timeZone.identifier,
             defaultLanguage: metadata.defaultContentLanguage.identifier)
-        data.artists = program.artists
-        data.stages = program.places
-        data.events = program.events
-        data.preparedTags = preparedTags
-        data.areas = program.areas
-        data.festivalYear = days.first?.date.year ?? Int(metadata.identity.editionID) ?? festivalYear
-        return data
+        return FestivalData(
+            program: program, artistSimilarities: artistSimilarities,
+            walkingDistanceMatrix: walkingDistanceMatrix, sitePlan: sitePlan, days: days,
+            provenance: provenance, features: features, metadata: metadata)
     }
 }
 
 extension FestivalFeatures {
-    func replacingMap(_ map: FeatureAvailability<any FestivalMapProviding>) -> FestivalFeatures {
-        FestivalFeatures(
+    func validatingMaps(for stages: [Stage]) -> FestivalFeatures {
+        guard let catalog = map.value, !KotlinCore.bridge.validMaps(
+            maps: catalog.maps.map { CoreMapGeometry($0).core },
+            defaultID: catalog.defaultMapID, places: Set(stages.map { $0.id.coreID }))
+        else { return self }
+        return FestivalFeatures(
             information: information, artistDetails: artistDetails, placeDetails: placeDetails,
             eventDetails: eventDetails, admission: admission, summaries: summaries,
             groupings: groupings,
-            similarities: similarities, areas: areas, map: map, sitePlan: sitePlan,
+            similarities: similarities, areas: areas, map: .unavailable(.invalidData), sitePlan: sitePlan,
             distances: distances, automaticPlanning: automaticPlanning)
     }
 }

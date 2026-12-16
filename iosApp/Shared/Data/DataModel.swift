@@ -9,28 +9,74 @@ typealias Tag = ProgramTag
 
 extension ProgramDetailCatalog: @unchecked @retroactive Sendable {}
 
-struct FestivalData: Sendable {
-    var artists: [Artist] { didSet { detailCatalog = nil } }
-    var areas: [Area]
-    var stages: [Stage] { didSet { detailCatalog = nil } }
-    var events: [Event] { didSet { detailCatalog = nil; preparedTags = nil } }
-    var preparedTags: [Tag]? = nil
-    var detailCatalog: ProgramDetailCatalog? = nil
-    var omittedRecordCount = 0
-    var artistSimilarities: ArtistSimilarityCatalog? = nil { didSet { detailCatalog = nil } }
-    var walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty { didSet { detailCatalog = nil } }
-    var festivalYear: Int = FestivalConfiguration.year { didSet { detailCatalog = nil } }
-    var sitePlan: FestivalSitePlan? = nil
-    var days: [FestivalDay] = []
-    var identity: FestivalIdentity? = nil
-    var provenance: FestivalDataProvenance? = nil
-    var features = FestivalFeatures() { didSet { detailCatalog = nil } }
-    var metadata: FestivalMetadata? = nil { didSet { detailCatalog = nil } }
+extension FestivalProgram: @unchecked @retroactive Sendable {}
 
-    var tags: [Tag] {
-        if let preparedTags { return preparedTags }
+struct FestivalData: Sendable {
+    let coreProgram: FestivalProgram
+    let artists: [Artist]
+    let areas: [Area]
+    let stages: [Stage]
+    let events: [Event]
+    let tags: [Tag]
+    let artistSimilarities: ArtistSimilarityCatalog?
+    let walkingDistanceMatrix: StageWalkingDistanceMatrix
+    let festivalYear: Int
+    let sitePlan: FestivalSitePlan?
+    let days: [FestivalDay]
+    let identity: FestivalIdentity?
+    let features: FestivalFeatures
+    let metadata: FestivalMetadata?
+    private(set) var detailCatalog: ProgramDetailCatalog?
+    var provenance: FestivalDataProvenance?
+
+    var omittedRecordCount: Int { Int(coreProgram.omittedRecordCount) }
+
+    init(
+        program: FestivalProgram, artistSimilarities: ArtistSimilarityCatalog? = nil,
+        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty, sitePlan: FestivalSitePlan? = nil,
+        days: [FestivalDay] = [], identity: FestivalIdentity? = nil,
+        provenance: FestivalDataProvenance? = nil, features: FestivalFeatures = FestivalFeatures(),
+        metadata: FestivalMetadata? = nil
+    ) {
+        coreProgram = program
+        artists = program.artists
+        areas = program.areas
+        stages = program.places
+        events = program.events
+        // Discovery on Apple follows the first occurrence in the sorted program.
         var seen = Set<String>()
-        return events.flatMap(\.tags).filter { seen.insert($0.tagID).inserted }
+        tags = events.flatMap(\.tags).filter { seen.insert($0.tagID).inserted }
+        self.artistSimilarities = artistSimilarities
+        self.walkingDistanceMatrix = walkingDistanceMatrix
+        self.sitePlan = sitePlan
+        self.days = days
+        self.identity = metadata?.identity ?? identity
+        self.provenance = provenance
+        self.metadata = metadata
+        if let metadata {
+            festivalYear = days.first?.date.year ?? Int(metadata.identity.editionID) ?? Int(program.year)
+            self.features = features.validatingMaps(for: stages)
+            detailCatalog = makeDetailCatalog()
+        } else {
+            festivalYear = Int(program.year)
+            self.features = features
+        }
+    }
+
+    init(
+        artists: [Artist], areas: [Area], stages: [Stage], events: [Event],
+        omittedRecordCount: Int = 0, artistSimilarities: ArtistSimilarityCatalog? = nil,
+        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty,
+        festivalYear: Int = FestivalConfiguration.year, days: [FestivalDay] = [],
+        identity: FestivalIdentity? = nil, features: FestivalFeatures = FestivalFeatures()
+    ) {
+        self.init(
+            program: FestivalProgram(
+                artists: artists, areas: areas, places: stages, events: events,
+                omittedRecordCount: Int32(omittedRecordCount), year: Int32(festivalYear),
+                sitePlan: nil, eventDetails: features.eventDetails.value),
+            artistSimilarities: artistSimilarities, walkingDistanceMatrix: walkingDistanceMatrix,
+            days: days, identity: identity, features: features)
     }
 
     var eventDurations: [Int: Int] {

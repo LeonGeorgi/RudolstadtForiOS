@@ -40,12 +40,17 @@ enum TestFixtures {
         UserSettings(userDefaults: isolatedUserDefaults())
     }
 
-    static func festivalData(events: [Event]) -> FestivalData {
+    static func festivalData(
+        events: [Event], omittedRecordCount: Int = 0,
+        artistSimilarities: ArtistSimilarityCatalog? = nil,
+        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty
+    ) -> FestivalData {
         FestivalData(
             artists: unique(events.map(\.artist), by: \.id),
             areas: unique(events.compactMap(\.stage.area), by: \.id),
             stages: unique(events.map(\.stage), by: \.id),
-            events: events
+            events: events, omittedRecordCount: omittedRecordCount,
+            artistSimilarities: artistSimilarities, walkingDistanceMatrix: walkingDistanceMatrix
         )
     }
 

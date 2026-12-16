@@ -122,11 +122,13 @@ extension OccurrenceDay {
 extension FestivalProgram {
     func native(festivalID: String = "rudolstadt", curated: Bool = true) throws -> FestivalData {
         FestivalData(
-            artists: artists, areas: areas, stages: places.sorted(by: Stage.precedes),
-            events: events.sorted(by: Event.precedes), omittedRecordCount: Int(omittedRecordCount),
+            program: FestivalProgram(
+                artists: artists, areas: areas, places: places.sorted(by: Stage.precedes),
+                events: events.sorted(by: Event.precedes), omittedRecordCount: omittedRecordCount,
+                year: year, sitePlan: sitePlan, eventDetails: eventDetails),
             artistSimilarities: curated ? .bundled : nil,
             walkingDistanceMatrix: curated ? StageWalkingDistanceProvider.bundled : .empty,
-            festivalYear: Int(year), sitePlan: try sitePlan?.native(),
+            sitePlan: try sitePlan?.native(),
             identity: FestivalIdentity(festivalID: festivalID, editionID: String(year)),
             features: FestivalFeatures(eventDetails: eventDetails.map { .available($0) } ?? .unsupported))
     }
@@ -267,14 +269,6 @@ extension ScheduleTransitionAssessment {
     }
 }
 
-extension FestivalData {
-    var coreProgram: FestivalProgram {
-        FestivalProgram(artists: artists, areas: areas, places: stages, events: events,
-            omittedRecordCount: Int32(omittedRecordCount), year: Int32(festivalYear), sitePlan: sitePlan?.core,
-            eventDetails: features.eventDetails.value)
-    }
-}
-
 extension FestivalPlaceID {
     init(coreID: String) {
         if coreID.hasPrefix("n:"), let value = Int(coreID.dropFirst(2)) { self = .numeric(value) }
@@ -282,31 +276,10 @@ extension FestivalPlaceID {
     }
 }
 
-extension FestivalCoordinate {
-    var core: PlanCoordinate {
-        PlanCoordinate(latitude: latitude, longitude: longitude, isApproximate: isApproximate,
-            sourceURL: sourceURL?.absoluteString)
-    }
-}
-
 extension PlanCoordinate {
     var native: FestivalCoordinate {
         FestivalCoordinate(latitude: latitude, longitude: longitude, isApproximate: isApproximate,
             sourceURL: sourceURL.flatMap(URL.init(string:)))
-    }
-}
-
-extension FestivalSitePlan {
-    var core: SitePlan {
-        SitePlan(resourceName: resourceName, sourceURL: sourceURL.absoluteString,
-            sourceSHA256: sourceSHA256, coordinateSourceURL: coordinateSourceURL?.absoluteString,
-            locations: locations.map {
-                PlanLocation(id: $0.id, category: $0.category.rawValue, nameDE: $0.nameDE, nameEN: $0.nameEN,
-                    noteDE: $0.noteDE, noteEN: $0.noteEN, reference: $0.reference,
-                    stageID: $0.stageID.map { KotlinLong(value: Int64($0)) },
-                    point: $0.point.map { MapPoint(x: $0.x, y: $0.y) }, coordinate: $0.coordinate?.core)
-            }, background: background.map { PlanBackground(resourceName: $0.resourceName,
-                width: $0.width, height: $0.height, sha256: $0.sha256) })
     }
 }
 

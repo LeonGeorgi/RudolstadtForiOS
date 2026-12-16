@@ -32,8 +32,8 @@ Künstler (`ProgramArtist`), Veranstaltungen (`ProgramOccurrence`), Bühnen
 unveränderliche Objekte in `festival`. SwiftUI verwendet diese Objekte direkt.
 Swift-Typaliase ändern nur die Namen; Erweiterungen liefern `Identifiable`, native
 Formatierung, URL-Werte und Präsentationsprojektionen. Der native Kontext
-`FestivalData` ergänzt Apple-Dienste und Darstellungsfähigkeiten; der Ladezustand
-gehört dem gemeinsamen ViewModel. Die frühere Entscheidung für eine vollständige
+`FestivalData` ergänzt Apple-Dienste und Darstellungsfähigkeiten. Der Ladezustand
+liegt bei den nativen Plattformen. Die frühere Entscheidung für eine vollständige
 Swift-Wertmodellhierarchie wird damit ersetzt.
 
 Die Kotlin-Modelle enthalten keine veränderlichen Felder. Anreicherung ersetzt
@@ -244,9 +244,12 @@ Rohdaten neu erzeugt. Seine Wiederherstellung benötigt kein API-Parsing.
 
 `ProgramPreparation` erzeugt Tageszuordnungen, Dauern, Musiklinks, Gruppen,
 Tag-Regeln, Eintrittskategorien, zusätzliche Orte und Karten-Zuordnungen. Die aufbereiteten Modelle sind die kanonische Quelle für Künstler- und Ortsmetadaten.
-Native Feature-Provider zerlegen sie nicht erneut zur Anreicherung. Der App-Eingang
-bindet einmal Katalogreferenzen, Festivaltage und Anzeigekontext; bestehende Programme
-bleiben intakt.
+Apple sortiert Bühnen und Veranstaltungen vor der Aufbereitung. `FestivalData`
+behält das aufbereitete `FestivalProgram` mit seinen Referenzen und den zugehörigen
+Katalogen. Für die Entdeckung zählt auf Apple die erste Verwendung eines Tags,
+auf Android die Reihenfolge der gemeinsamen Tag-Regel. Nur frei gelieferte
+Programme ohne passenden Kontext benötigen beim Einsetzen noch `bindContext`.
+Ungültige optionale Karten werden als nicht verfügbar markiert.
 Die native Schicht ergänzt Herkunft und Systemdienste. PDFKit-Prüfung, Dateizugriff,
 native URL-Auswertung sowie Lokalisierung von Systemtexten bleiben auf Apple.
 

@@ -188,8 +188,7 @@ final class DataStore: ObservableObject {
     }
 
     func install(_ input: FestivalData) throws {
-        var data = try input.prepared(using: metadata)
-        data.detailCatalog = data.makeDetailCatalog()
+        let data = try input.prepared(using: metadata)
         festivalDataFallbackStatus = nil
         cacheWasDeleted = false
         festivalData = .success(data)

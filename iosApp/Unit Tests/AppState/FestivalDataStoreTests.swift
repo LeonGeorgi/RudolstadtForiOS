@@ -30,8 +30,7 @@ struct FestivalDataStoreTests {
         #expect(index.matching(favoritesOnly: false, ratings: [:], searchTerm: "New", locale: locale).count == 1)
         #expect(original.programDetails.artistEvents(id: 1).first?.artist.name == "First name")
 
-        var edited = updated
-        edited.events = []
+        let edited = FestivalData(artists: updated.artists, areas: updated.areas, stages: updated.stages, events: [])
         #expect(edited.programDetails.artistEvents(id: 1).isEmpty)
     }
 
@@ -724,14 +723,11 @@ struct FestivalDataStoreTests {
 extension FestivalDataStoreTests {
     @Test
     func replacementProviderSuppliesCompleteCachedProgramAndSupplementaryData() async {
-        var data = TestFixtures.festivalData(events: [fixtureEvent(id: 901)])
-        data.omittedRecordCount = 2
-        data.artistSimilarities = ArtistSimilarityCatalog(
-            festivalYear: DataStore.year, similarArtistIDsByArtistID: [901: [902]]
-        )
-        data.walkingDistanceMatrix = StageWalkingDistanceMatrix(
-            distancesByStageID: [901: [902: 500]]
-        )
+        let data = TestFixtures.festivalData(
+            events: [fixtureEvent(id: 901)], omittedRecordCount: 2,
+            artistSimilarities: ArtistSimilarityCatalog(
+                festivalYear: DataStore.year, similarArtistIDsByArtistID: [901: [902]]),
+            walkingDistanceMatrix: StageWalkingDistanceMatrix(distancesByStageID: [901: [902: 500]]))
         let taxonomy = [BrowseTaxonomyEntry(id: "custom", labelDE: "Eigene", labelEN: "Custom")]
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let links = ArtistLinks(

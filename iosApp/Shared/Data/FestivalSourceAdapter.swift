@@ -103,21 +103,13 @@ struct FestivalSourceAdapter: FestivalAdapter {
                 guard let url = URL(string: value), !requiresScheme.boolValue || url.scheme != nil else { return nil }
                 return url.absoluteString
             })
-        var data = input
-        data.artists = prepared.program.artists
-        data.areas = prepared.program.areas
-        data.stages = prepared.program.places
-        data.events = prepared.program.events
-        data.preparedTags = prepared.tags
-        let places = data.stages
-        let events = data.events
         let coordinates = Dictionary(uniqueKeysWithValues: prepared.coordinates.map {
                 (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate.native)
             })
         let catalogs = ProgramCatalogs.shared.build(
-            prepared: prepared, matrix: data.walkingDistanceMatrix,
+            prepared: prepared, matrix: input.walkingDistanceMatrix,
             supplementary: supplementaryPlaces.map(\.core),
-            similarities: data.artistSimilarities.map {
+            similarities: input.artistSimilarities.map {
                 $0.similarArtistIDsByArtistID.map {
                     SimilarArtistIDs(artistID: Int64($0.key), similarIDs: KotlinCore.ids($0.value))
                 }
@@ -137,7 +129,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     content: .geographic(coordinates: coordinates)))
         }
         var sitePlan: FeatureAvailability<any FestivalSitePlanProviding> = .unsupported
-        if let plan = data.sitePlan {
+        if let plan = input.sitePlan {
             do {
                 guard let url = plan.resourceURL(), let document = PDFDocument(url: url),
                     let page = document.page(at: 0)
@@ -209,18 +201,15 @@ struct FestivalSourceAdapter: FestivalAdapter {
             sitePlan: sitePlan,
             distances: catalogs.distances.map { .available($0) } ?? .unsupported,
             automaticPlanning: catalogs.planning.map { .available($0) } ?? .unsupported)
-        var preparedData = data
-        preparedData.identity = metadata.identity
-        preparedData.metadata = metadata
-        preparedData.days = prepared.days.map(\.native)
-        preparedData.features = features
-        preparedData.provenance = FestivalDataProvenance(
-            source: dataSource, dataUpdatedAt: updatedAt,
-            refreshCheckedAt: dataSource == .remote ? updatedAt : nil,
-            omittedRecordCount: data.omittedRecordCount)
-        preparedData.stages = places
-        preparedData.events = events
-        return preparedData
+        return FestivalData(
+            program: prepared.program, artistSimilarities: input.artistSimilarities,
+            walkingDistanceMatrix: input.walkingDistanceMatrix, sitePlan: input.sitePlan,
+            days: prepared.days.map(\.native),
+            provenance: FestivalDataProvenance(
+                source: dataSource, dataUpdatedAt: updatedAt,
+                refreshCheckedAt: dataSource == .remote ? updatedAt : nil,
+                omittedRecordCount: input.omittedRecordCount),
+            features: features, metadata: metadata)
     }
 }
 

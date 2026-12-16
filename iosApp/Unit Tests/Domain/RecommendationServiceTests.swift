@@ -379,18 +379,17 @@ struct RecommendationServiceTests {
             id: 3002, dayInJuly: 3, timeAsString: "19:15",
             stage: TestFixtures.stage(id: 11), artist: TestFixtures.artist(id: 302)
         )
-        var data = TestFixtures.festivalData(events: [saved, candidate])
+        let data = TestFixtures.festivalData(events: [saved, candidate])
         let service = RecommendationService()
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let coordinateEstimate = service.buildSnapshot(
             data: data, savedEventIds: [saved.id], ratings: ["302": 3], now: now
         )
-        data.walkingDistanceMatrix = StageWalkingDistanceMatrix(
-            distancesByStageID: [10: [11: 1600]]
-        )
+        let withMatrix = TestFixtures.festivalData(events: [saved, candidate],
+            walkingDistanceMatrix: StageWalkingDistanceMatrix(distancesByStageID: [10: [11: 1600]]))
 
         let knownRoute = service.buildSnapshot(
-            data: data, savedEventIds: [saved.id], ratings: ["302": 3], now: now
+            data: withMatrix, savedEventIds: [saved.id], ratings: ["302": 3], now: now
         )
 
         #expect(coordinateEstimate.recommendedEventIds == [candidate.id])

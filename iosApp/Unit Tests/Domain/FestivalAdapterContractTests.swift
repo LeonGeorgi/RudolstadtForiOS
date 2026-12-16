@@ -114,8 +114,7 @@ struct FestivalAdapterContractTests {
             .text("courtyard"): FestivalCoordinate(latitude: 200, longitude: 9, isApproximate: false, sourceURL: nil)
             ]))
         let provider = FestivalMapCatalog(maps: [map], defaultMapID: map.id, categories: [], assignments: [:])
-        var input = fixture.snapshot
-        input.features = FestivalFeatures(map: .available(provider))
+        let input = fixture.snapshot.replacing(features: FestivalFeatures(map: .available(provider)))
         let output = try input.prepared(using: fixture.metadata)
         #expect(output.events.count == 1)
         if case .unavailable = output.features.map { } else { Issue.record("Expected an explicit map failure") }
@@ -156,8 +155,7 @@ struct FestivalAdapterContractTests {
         let store = DataStore(userSettings: UserSettings(userDefaults: TestFixtures.isolatedUserDefaults()),
             festivalAdapter: adapter, loadInitialData: false)
         try store.install(fixture.snapshot)
-        var other = fixture.snapshot
-        other.identity = FestivalIdentity(festivalID: "other", editionID: "2027")
+        let other = fixture.snapshot.replacing(identity: FestivalIdentity(festivalID: "other", editionID: "2027"))
         #expect(throws: (any Error).self) { try store.install(other) }
         #expect(store.loadedFestivalData?.identity == fixture.metadata.identity)
         #expect(store.festivalProfileStore.userDataPolicy.artistNotes == .readOnly)
@@ -228,7 +226,6 @@ struct FestivalAdapterContractTests {
     @Test
     func preparingProgramRetainsLocalizedContentTagsAndLinkedArtist() throws {
         let fixture = try fixture()
-        var data = fixture.snapshot
         let link = FestivalLink(id: "music", title: text("Musique"),
             destination: try #require(URL(string: "https://example.com/artist")), openingMode: .externalBrowser)
         let summary = ArtistSummary(text: "Résumé", language: LanguageTag("fr"), origin: .editorial, sourceURL: link.destination)
@@ -237,11 +234,13 @@ struct FestivalAdapterContractTests {
             thumbnailURL: link.destination, imageURL: link.destination, countryCodes: ["FR"], links: [link],
             countryDescription: text("France"), keywords: [LanguageTag("fr"): ["folk"]], musicPreview: .disabled),
             groupIDs: ["custom": ["folk"]], summaries: [LanguageTag("fr"): summary])
-        data.artists = [artist]
-        data.events[0] = data.events[0].replacing(tags: [Tag(id: "opening-workshop", title: text("Atelier"), showsOnTimeline: false)])
+        let tag = Tag(id: "opening-workshop", title: text("Atelier"), showsOnTimeline: false)
+        let data = fixture.snapshot.replacing(
+            artists: [artist], events: [fixture.snapshot.events[0].replacing(tags: [tag])])
 
         let prepared = try data.prepared(using: fixture.metadata)
         let again = try prepared.prepared(using: fixture.metadata)
+        #expect(again.coreProgram === prepared.coreProgram)
         let event = try #require(again.events.first)
 
         #expect(event.artist.formattedDescription(locale: Locale(identifier: "fr")) == "Description")
@@ -284,8 +283,7 @@ struct FestivalAdapterContractTests {
 
     @Test
     func sourcePreparationRejectsAnotherFestivalEvenInTheSameYear() throws {
-        var data = TestFixtures.festivalData(events: [])
-        data.identity = FestivalEdition.ludwigsburg2026.identity
+        let data = TestFixtures.festivalData(events: []).replacing(identity: FestivalEdition.ludwigsburg2026.identity)
         let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false)
         #expect(throws: FestivalLoadingError.wrongIdentity) { try adapter.prepare(data, source: .cache) }
     }
@@ -327,10 +325,9 @@ struct FestivalAdapterContractTests {
     @Test
     func concertDetailsAreOptInAndDoNotControlTagDiscovery() throws {
         let fixture = try fixture()
-        var input = fixture.snapshot
-        let original = try #require(input.events.first)
+        let original = try #require(fixture.snapshot.events.first)
         let tag = Tag(id: "workshop", title: text("Atelier"))
-        input.events = [original.replacing(tags: [tag])]
+        let input = fixture.snapshot.replacing(events: [original.replacing(tags: [tag])])
         let output = try input.prepared(using: fixture.metadata)
         #expect(!output.features.eventDetails.isSupported)
         #expect(output.tags.map(\.id) == ["workshop"])
@@ -344,8 +341,7 @@ struct FestivalAdapterContractTests {
     @Test
     func enabledButEmptyDetailsUseConcertNavigationAndSurviveCoreRoundTrips() throws {
         let fixture = try fixture()
-        var input = fixture.snapshot
-        input.features = FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: [])))
+        let input = fixture.snapshot.replacing(features: FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: []))))
         let output = try input.prepared(using: fixture.metadata)
         let event = try #require(output.events.first)
         #expect(output.features.eventDetails.isSupported)
@@ -375,14 +371,13 @@ struct FestivalAdapterContractTests {
     @Test
     func concertDetailsRemainCanonicalThroughPreparation() throws {
         let fixture = try fixture()
-        var input = fixture.snapshot
-        let event = try #require(input.events.first)
+        let event = try #require(fixture.snapshot.events.first)
         let content = ProgramEditorialContent(
             article: ProgramContent(texts: ["fr": "Informations du concert"], html: false),
             fields: [], links: [])
-        input.features = FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: [
+        let input = fixture.snapshot.replacing(features: FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: [
             EventDetailContent(eventID: event.eventID, content: content)
-        ])))
+        ]))))
         let output = try input.prepared(using: fixture.metadata)
         #expect(output.coreProgram.eventDetails?.details(id: event.eventID) === content)
         #expect(output.features.eventDetails.value?.details(id: event.eventID) === content)
@@ -391,8 +386,7 @@ struct FestivalAdapterContractTests {
     @Test
     func unavailableConcertDetailsStaySupportedWithoutContents() throws {
         let fixture = try fixture()
-        var input = fixture.snapshot
-        input.features = FestivalFeatures(eventDetails: .unavailable(.missingData))
+        let input = fixture.snapshot.replacing(features: FestivalFeatures(eventDetails: .unavailable(.missingData)))
         let output = try input.prepared(using: fixture.metadata)
         #expect(output.features.eventDetails.isSupported)
         #expect(output.features.eventDetails.value == nil)
@@ -406,11 +400,9 @@ struct FestivalAdapterContractTests {
         let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false)
         let disabled = try adapter.prepare(raw, source: .preview)
         #expect(!disabled.features.eventDetails.isSupported)
-        var enabled = raw
-        enabled.features = FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: [])))
+        let enabled = raw.replacing(features: FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: []))))
         #expect(try adapter.prepare(enabled, source: .preview).features.eventDetails.isSupported)
-        var unavailable = raw
-        unavailable.features = FestivalFeatures(eventDetails: .unavailable(.missingData))
+        let unavailable = raw.replacing(features: FestivalFeatures(eventDetails: .unavailable(.missingData)))
         let output = try adapter.prepare(unavailable, source: .preview)
         #expect(output.features.eventDetails.isSupported)
         #expect(output.features.eventDetails.value == nil)
@@ -433,15 +425,24 @@ struct FestivalAdapterContractTests {
         var event = Event(id: 1, startDate: start, knownDate: start, stage: stage, artist: artist, durationMinutes: 25,
             timeZone: calendar.timeZone)
         event = event.replacing(programDay: day)
-        var data = FestivalData(artists: [artist], areas: [], stages: [stage], events: [event])
-        data.days = [day]
-        data.identity = identity
-        data.metadata = metadata
+        var data = FestivalData(artists: [artist], areas: [], stages: [stage], events: [event],
+            days: [day], identity: identity)
         data.provenance = FestivalDataProvenance(source: .preview, dataUpdatedAt: nil, refreshCheckedAt: nil)
         return (metadata, data)
     }
 
     private func text(_ value: String) -> LocalizedText { LocalizedText(values: [LanguageTag("fr"): value]) }
+}
+
+private extension FestivalData {
+    func replacing(
+        artists: [Artist]? = nil, events: [Event]? = nil, identity: FestivalIdentity? = nil,
+        features: FestivalFeatures? = nil
+    ) -> FestivalData {
+        FestivalData(artists: artists ?? self.artists, areas: areas, stages: stages,
+            events: events ?? self.events, festivalYear: festivalYear, days: days,
+            identity: identity ?? self.identity, features: features ?? self.features)
+    }
 }
 
 private struct ContractAdapter: FestivalAdapter {
