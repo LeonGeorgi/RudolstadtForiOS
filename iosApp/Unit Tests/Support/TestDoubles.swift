@@ -182,7 +182,7 @@ actor ControlledFestivalDataFetcher: FestivalDataFetching {
     }
 }
 
-final class FestivalDataProviderStub: FestivalDataProviding, @unchecked Sendable {
+final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @unchecked Sendable {
     let cacheModificationDate: Date?
     let isCacheStale: Bool
     private let cachedData: FileLoadingResult<FestivalData>

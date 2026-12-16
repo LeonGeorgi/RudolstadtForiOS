@@ -6,24 +6,9 @@ struct LudwigsburgFestivalDataProvider: FestivalDataProviding {
 
     init(bundle: Bundle = .main) { self.bundle = bundle }
 
-    var cacheModificationDate: Date? { nil }
-    var isCacheStale: Bool { false }
-    func loadCachedData() -> FileLoadingResult<FestivalData> { .notFound }
-    func deleteCache() -> Bool { true }
-    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { [] }
-    func loadArtistLinks() -> [String: ArtistLinks] { [:] }
-
     func loadBundledData() -> FileLoadingResult<FestivalData> {
         guard let url = snapshotURL else { return .notFound }
         do { return .loaded(try Self.decode(Data(contentsOf: url))) } catch { return .unparsable }
-    }
-
-    func refresh() async throws -> FestivalData {
-        try Task.checkCancellation()
-        guard let url = snapshotURL else { throw SnapshotError.unavailable }
-        let data = try Self.decode(Data(contentsOf: url))
-        try Task.checkCancellation()
-        return data
     }
 
     private var snapshotURL: URL? {

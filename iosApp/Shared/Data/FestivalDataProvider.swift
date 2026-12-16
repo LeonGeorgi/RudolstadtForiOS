@@ -2,24 +2,28 @@ import Foundation
 import RudolstadtCore
 import OSLog
 
-/// Supplies a complete program in app models. Each provider owns its cache,
-/// backup, conversion, image URLs, and supplementary artist information.
-/// News and personal festival profiles have separate lifecycles.
 protocol FestivalDataProviding: Sendable {
+    func loadBundledData() -> FileLoadingResult<FestivalData>
+    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry]
+}
+
+extension FestivalDataProviding {
+    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { [] }
+}
+
+protocol RefreshableFestivalDataProviding: FestivalDataProviding {
     var cacheModificationDate: Date? { get }
     var isCacheStale: Bool { get }
 
     func loadCachedData() -> FileLoadingResult<FestivalData>
     func loadInitialCachedData() -> FileLoadingResult<FestivalData>
-    func loadBundledData() -> FileLoadingResult<FestivalData>
     /// Returns downloaded data even if caching fails.
     func refresh() async throws -> FestivalData
     func deleteCache() -> Bool
-    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry]
     func loadArtistLinks() -> [String: ArtistLinks]
 }
 
-extension FestivalDataProviding {
+extension RefreshableFestivalDataProviding {
     func loadInitialCachedData() -> FileLoadingResult<FestivalData> { .notFound }
 }
 
@@ -31,7 +35,7 @@ struct FestivalDataProviderError: LocalizedError {
     var errorDescription: String? { underlyingError.localizedDescription }
 }
 
-actor RudolstadtFestivalDataProvider: FestivalDataProviding {
+actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
     private nonisolated let cache: any FestivalDataCaching
     private let fetcher: any FestivalDataFetching
     private nonisolated let extraData: ExtraDataCollection?

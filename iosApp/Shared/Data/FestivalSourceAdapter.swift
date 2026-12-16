@@ -7,7 +7,6 @@ import RudolstadtCore
 struct FestivalSourceAdapter: FestivalAdapter {
     let metadata: FestivalMetadata
     var services: FestivalServices
-    let loadingStrategy: FestivalLoadingStrategy
     let source: any FestivalDataProviding
     let bundledSource: FestivalDataSource
     let dayBoundaryHour: Int
@@ -19,29 +18,35 @@ struct FestivalSourceAdapter: FestivalAdapter {
     var eventTagPresentation = FestivalEventTagPresentation()
     var supplementaryPlaces: [FestivalSupplementaryPlace] = []
 
+    private var liveSource: (any RefreshableFestivalDataProviding)? {
+        guard bundledSource == .bundledBackup else { return nil }
+        return source as? any RefreshableFestivalDataProviding
+    }
+
+    var loadingStrategy: FestivalLoadingStrategy { liveSource == nil ? .bundledOnly : .refreshable }
+
     func loadInitialCachedProgram() throws -> FestivalData? {
-        switch source.loadInitialCachedData() {
-        case .loaded(let data):
-            return try prepare(
-                data, source: source.isCacheStale ? .staleCache : .cache,
-                updatedAt: source.cacheModificationDate)
-        case .stale(let data):
-            return try prepare(data, source: .staleCache, updatedAt: source.cacheModificationDate)
-        case .notFound, .unparsable: return nil
-        }
+        guard let liveSource else { return nil }
+        return try cachedProgram(liveSource, initial: true)
     }
 
     func loadCachedProgram() async throws -> FestivalData? {
         try Task.checkCancellation()
-        switch source.loadCachedData() {
+        guard let liveSource else { return nil }
+        return try cachedProgram(liveSource, initial: false)
+    }
+
+    private func cachedProgram(_ source: any RefreshableFestivalDataProviding, initial: Bool) throws -> FestivalData? {
+        switch initial ? source.loadInitialCachedData() : source.loadCachedData() {
         case .loaded(let data):
-            return try prepare(
-                data, source: source.isCacheStale ? .staleCache : .cache,
-                updatedAt: source.cacheModificationDate)
+            return try prepare(data, source: source.isCacheStale ? .staleCache : .cache,
+                               updatedAt: source.cacheModificationDate)
         case .stale(let data):
             return try prepare(data, source: .staleCache, updatedAt: source.cacheModificationDate)
         case .notFound: return nil
-        case .unparsable: throw FestivalLoadingError.invalidSnapshot
+        case .unparsable:
+            if initial { return nil }
+            throw FestivalLoadingError.invalidSnapshot
         }
     }
 
@@ -55,15 +60,14 @@ struct FestivalSourceAdapter: FestivalAdapter {
     }
 
     func refresh() async throws -> FestivalData {
-        let data = try await source.refresh()
+        guard let liveSource else { throw FestivalLoadingError.unavailable }
+        let data = try await liveSource.refresh()
         try Task.checkCancellation()
-        return try prepare(
-            data, source: bundledSource == .bundledBackup ? .remote : bundledSource,
-            updatedAt: bundledSource == .bundledBackup ? Date.now : nil)
+        return try prepare(data, source: .remote, updatedAt: .now)
     }
 
     func deleteCache() async throws {
-        guard source.deleteCache() else { throw FestivalLoadingError.cacheDeletionFailed }
+        if let liveSource, !liveSource.deleteCache() { throw FestivalLoadingError.cacheDeletionFailed }
     }
 
     func prepare(
@@ -81,7 +85,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             boundaryHour: Int32(dayBoundaryHour), earliestDate: earliestProgramDate?.stableID,
             defaultLanguage: metadata.defaultContentLanguage.identifier,
             includesAreas: includesAreas, includesAdmission: includesAdmission,
-            musicLinks: source.loadArtistLinks().mapValues(\.core),
+            musicLinks: liveSource?.loadArtistLinks().mapValues(\.core) ?? [:],
             taxonomy: source.loadBrowseTaxonomy().map { $0.group() },
             supplementaryPlaces: supplementaryPlaces.map(\.core),
             planCategories: FestivalPlanCategory.allCases.map { category in

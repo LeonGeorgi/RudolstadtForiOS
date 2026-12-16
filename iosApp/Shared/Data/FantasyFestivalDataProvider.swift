@@ -31,8 +31,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             userDataPolicy: FestivalUserDataPolicy(
                 savedEvents: .editable, artistRatings: .editable, artistNotes: .editable))
         return FestivalSourceAdapter(
-            metadata: metadata, services: FestivalServices(), loadingStrategy: .bundledOnly,
-            source: provider, bundledSource: .bundledExperiment, dayBoundaryHour: 5,
+            metadata: metadata, services: FestivalServices(), source: provider, bundledSource: .bundledExperiment, dayBoundaryHour: 5,
             includesAreas: true, includesAdmission: false, offersAutomaticPlanning: true,
             informationPages: [FestivalInformationPage(
                 id: "fantasy-about", title: bilingual("Über das Testfestival", "About the test festival"),
@@ -41,11 +40,6 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
                 sourceURL: nil, updatedAt: nil)] + provider.sourceCreditPages())
     }
 
-    var cacheModificationDate: Date? { nil }
-    var isCacheStale: Bool { false }
-    func loadCachedData() -> FileLoadingResult<FestivalData> { .notFound }
-    func deleteCache() -> Bool { true }
-    func loadArtistLinks() -> [String: ArtistLinks] { [:] }
     func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] {
         Self.genres.map { BrowseTaxonomyEntry(id: $0, labelDE: $0, labelEN: $0) }
     }
@@ -56,13 +50,6 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             AppLog.data.error("Cannot load Fantasy Festival: \(error.localizedDescription)")
             return .unparsable
         }
-    }
-
-    func refresh() async throws -> FestivalData {
-        try Task.checkCancellation()
-        let data = try load()
-        try Task.checkCancellation()
-        return data
     }
 
     private func readFixture() throws -> (Fixture, URL) {

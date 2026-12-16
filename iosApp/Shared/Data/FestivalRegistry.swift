@@ -48,7 +48,7 @@ enum FestivalRegistry {
         let definition: CoreFestivalDefinition = KotlinCore.bridge.ludwigsburgDefinition()
         let ludwigsburg = FestivalSourceAdapter(
             metadata: definition.metadata,
-            services: FestivalServices(), loadingStrategy: .bundledOnly, source: LudwigsburgFestivalDataProvider(), bundledSource: .bundledExperiment,
+            services: FestivalServices(), source: LudwigsburgFestivalDataProvider(), bundledSource: .bundledExperiment,
             dayBoundaryHour: Int(definition.dayBoundaryHour),
             includesAreas: definition.includesAreas,
             includesAdmission: definition.includesAdmission,
@@ -67,7 +67,7 @@ enum FestivalRegistry {
         return FestivalSourceAdapter(
             metadata: definition.metadata,
             services: FestivalServices(publicLinks: .available(RudolstadtPublicLinks(year: year))),
-            loadingStrategy: archive ? .bundledOnly : .refreshable, source: source, bundledSource: archive ? .bundledArchive : .bundledBackup,
+            source: source, bundledSource: archive ? .bundledArchive : .bundledBackup,
             dayBoundaryHour: Int(definition.dayBoundaryHour),
             includesAreas: definition.includesAreas,
             includesAdmission: definition.includesAdmission,

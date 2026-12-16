@@ -50,7 +50,10 @@ struct FestivalDataStoreTests {
     @Test
     func ludwigsburgLoadsJuneProgramWithPublishedDurationsAndIndependentMetadata() async throws {
         let provider = LudwigsburgFestivalDataProvider()
-        let data = try await provider.refresh()
+        guard case .loaded(let data) = provider.loadBundledData() else {
+            Issue.record("Bundled program is missing or invalid")
+            return
+        }
         #expect(data.artists.count == 37)
         #expect(data.events.count == 219)
         #expect(data.stages.count == 11)
@@ -89,8 +92,6 @@ struct FestivalDataStoreTests {
         #expect(plan.locations.first { $0.id == "activity-photo" }?
                 .localizedName(locale: Locale(identifier: "en")) == "Photo booth")
         #expect(data.artistSimilarities == nil)
-        #expect(provider.loadBrowseTaxonomy().isEmpty)
-        #expect(provider.loadArtistLinks().isEmpty)
         let calendar = FestivalDateUtilities.festivalCalendar
         #expect(Set(data.events.map(\.festivalDay)) == [20, 21])
         #expect(data.events.allSatisfy {
@@ -873,7 +874,12 @@ struct FestivalArchiveTests {
         let expected = [2019: (158, 290, 48), 2022: (142, 259, 46),
                         2023: (140, 282, 43), 2024: (151, 304, 45), 2025: (154, 294, 35)]
         let counts = try #require(expected[year])
-        let data = try await RudolstadtArchiveDataProvider(year: year).refresh()
+        let edition = try #require(FestivalEdition(year: year))
+        let store = DataStore(userSettings: TestFixtures.userSettings(), edition: edition, loadInitialData: false)
+        await store.loadOrRefreshFestivalData()
+        let data = try #require(store.loadedFestivalData)
+        #expect(data.provenance?.source == .bundledArchive)
+        #expect(store.browseTaxonomy.isEmpty)
         #expect(data.festivalYear == year)
         #expect(data.artists.count == counts.0)
         #expect(data.events.count == counts.1)
@@ -986,7 +992,10 @@ struct FestivalArchiveTests {
     @Test
     func bundled2024ArchivePreservesDatesTypesReferencesAndImages() async throws {
         let provider = RudolstadtArchiveDataProvider(year: 2024)
-        let data = try await provider.refresh()
+        guard case .loaded(let data) = provider.loadBundledData() else {
+            Issue.record("Bundled program is missing or invalid")
+            return
+        }
 
         #expect(data.festivalYear == 2024)
         #expect(data.artists.count == 151)
@@ -1009,8 +1018,6 @@ struct FestivalArchiveTests {
         let artist = try #require(data.artists.first { $0.id == 1079 })
         #expect(artist.thumbImageUrl?.path.contains("/data/2024/images/thumbs/") == true)
         #expect(artist.fullImageUrl?.lastPathComponent.contains("©") == true)
-        #expect(provider.loadBrowseTaxonomy().isEmpty)
-        #expect(provider.loadArtistLinks().isEmpty)
     }
 
     @Test
@@ -1095,7 +1102,7 @@ struct FestivalArchiveTests {
         let currentData = TestFixtures.festivalData(events: [])
         let archive = DataStore(
             edition: .archive2024,
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2024, source: FestivalDataProviderStub(refreshResult: .success(currentData)), archive: true, includesSupplementaryInformation: false),
+            festivalAdapter: FestivalRegistry.rudolstadt(year: 2024, source: FestivalDataProviderStub(bundledData: .loaded(currentData)), archive: true, includesSupplementaryInformation: false),
             loadInitialData: false
         )
 
@@ -1118,7 +1125,8 @@ struct FestivalArchiveTests {
         let archive = FestivalProfileStore(
             userDefaults: defaults, readOnlyFestivalYear: 2024, cloudSyncEnabled: true
         )
-        let data = try await RudolstadtArchiveDataProvider(year: 2024).refresh()
+        let adapter = try #require(FestivalRegistry.catalog.adapter(for: FestivalEdition.archive2024.identity))
+        let data = try #require(try await adapter.loadBundledProgram())
         let artist = try #require(data.artists.first)
         let event = try #require(data.events.first)
 

@@ -55,8 +55,9 @@ Local saved-event, rating and note permissions can differ independently.
 
 `FestivalSourceAdapter` adds edition-specific days, capabilities and provenance
 to the source's program without translating entities into another representation.
-`FestivalDataProviding` remains an internal loading/conversion boundary
-for those integrations; it is no longer the interface consumed by app composition.
+`FestivalDataProviding` reads a bundled program and optional browse taxonomy.
+Only `RefreshableFestivalDataProviding` handles caches, downloads and curated artist
+links. The app loads archives and experiments through the bundle path.
 Rudolstadt keeps its existing API/cache/backup files and personal profile formats.
 Other festivals use scoped local profiles; existing Ludwigsburg namespaces remain
 readable. Firebase synchronizes new concert bookmarks and artist ratings in

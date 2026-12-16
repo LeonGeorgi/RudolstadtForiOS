@@ -11,13 +11,6 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
         self.bundle = bundle
     }
 
-    var cacheModificationDate: Date? { nil }
-    var isCacheStale: Bool { false }
-    func loadCachedData() -> FileLoadingResult<FestivalData> { .notFound }
-    func deleteCache() -> Bool { true }
-    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { [] }
-    func loadArtistLinks() -> [String: ArtistLinks] { [:] }
-
     func loadBundledData() -> FileLoadingResult<FestivalData> {
         guard let url = snapshotURL else { return .notFound }
         do {
@@ -25,14 +18,6 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
         } catch {
             return .unparsable
         }
-    }
-
-    func refresh() async throws -> FestivalData {
-        try Task.checkCancellation()
-        guard let url = snapshotURL else { throw ArchiveError.unavailable }
-        let data = try Self.decode(Data(contentsOf: url), year: year)
-        try Task.checkCancellation()
-        return data
     }
 
     private var snapshotURL: URL? {
