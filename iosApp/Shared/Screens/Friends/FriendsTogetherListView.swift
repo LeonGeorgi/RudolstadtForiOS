@@ -5,13 +5,12 @@
         let kind: FriendsTogetherListKind
 
         @Environment(\.festivalData) private var festivalData
-        @Environment(\.locale) private var locale
 
         var body: some View {
             FriendsTogetherRecommendations(
                 kind: kind,
                 context: FriendRecommendationContext(
-                    artists: festivalData.artists, events: festivalData.events, locale: locale))
+                    artists: festivalData.artists, events: festivalData.events))
         }
     }
 

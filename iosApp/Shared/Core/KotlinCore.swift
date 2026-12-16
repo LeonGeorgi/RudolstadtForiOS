@@ -8,10 +8,7 @@ enum KotlinCore {
         normalize(string: value, locale: Locale(identifier: "en_US_POSIX"))
     }
     private static let unicodeCollation = CoreTextCollation(localized: false)
-    private static let localizedCollation = CoreTextCollation(localized: true)
-    static func artistOverview(_ request: CoreDiscoveryRequest) -> [Int] {
-        bridge.artistOverview(request: request, collation: unicodeCollation).map(\.intValue)
-    }
+    static let localizedCollation: any TextCollation = CoreTextCollation(localized: true)
     static func matchingArtists(
         _ index: ProgramArtistIndex, favoritesOnly: Bool, ratings: [String: Int],
         search: String, groups: [String: String]
@@ -19,9 +16,6 @@ enum KotlinCore {
         index.matching(
             favoritesOnly: favoritesOnly, ratings: ratings.mapValues { KotlinInt(value: Int32($0)) },
             search: search, groups: groups, collation: unicodeCollation)
-    }
-    static func friends(_ request: CoreDiscoveryRequest) -> [CoreFriendRecommendation] {
-        bridge.friends(request: request, collation: localizedCollation)
     }
     static func ids<S: Sequence>(_ values: S) -> [KotlinLong] where S.Element == Int {
         values.map { KotlinLong(value: Int64($0)) }
@@ -41,21 +35,6 @@ extension FestivalPlaceID {
         case .numeric(let value): return "n:\(value)"
         case .text(let value): return "t:\(value)"
         }
-    }
-}
-
-struct CoreEvent {
-    let event: Event
-    let forPlanning: Bool
-    var duration: Int?
-    var eligible: Bool
-
-    init(_ event: Event) { self.init(event, forPlanning: true) }
-    init(_ event: Event, forPlanning: Bool) {
-        self.event = event
-        self.forPlanning = forPlanning
-        duration = event.durationMinutes
-        eligible = forPlanning ? event.eligibleForPlanning : true
     }
 }
 
@@ -138,8 +117,6 @@ extension FestivalProgram {
     }
 }
 
-typealias CoreFriendProfile = FriendProfile
-
 extension FriendProfile {
     convenience init(_ profile: SharedFestivalProfile) {
         self.init(
@@ -156,14 +133,6 @@ private final class CoreTextCollation: NSObject, TextCollation {
     func compare(a: String, b: String) -> Int32 {
         if localized { return Int32(a.localizedCaseInsensitiveCompare(b).rawValue) }
         return a == b ? 0 : a < b ? -1 : 1
-    }
-}
-
-extension CoreEvent {
-    var core: ProgramEvent {
-        event.planningEvent(
-            duration: duration.map { KotlinInt(value: Int32($0)) },
-            eligible: eligible, forPlanning: forPlanning)
     }
 }
 
@@ -248,32 +217,6 @@ extension KotlinDouble {
     var date: Date { Date(timeIntervalSince1970: doubleValue) }
 }
 
-typealias CoreDiscoveryArtist = DiscoveryArtist
-typealias CoreDiscoveryRequest = DiscoveryRequest
-typealias CoreFriendRecommendation = FriendRecommendation
-extension DiscoveryArtist {
-    convenience init(_ artist: Artist, locale: Locale = .current) {
-        self.init(
-            id: artist.artistID, name: artist.formattedName,
-            normalizedName: normalizedArtistName(artist.name, locale: locale),
-            hidden: artist.hiddenFromArtistList, isMetadataAvailable: artist.isMetadataAvailable)
-    }
-    var core: DiscoveryArtist { self }
-}
-extension DiscoveryRequest {
-    convenience init(
-        artists: [DiscoveryArtist] = [], profiles: [FriendProfile] = [], events: [CoreEvent] = [],
-        excluded: Set<Int> = [], ratings: [Int: Int] = [:], savedEventIDs: Set<Int> = [],
-        favoritesOnly: Bool = false, search: String = ""
-    ) {
-        self.init(
-            artists: artists, profiles: profiles, events: events.map(\.core),
-            excluded: Set(KotlinCore.ids(excluded)),
-            ratings: KotlinCore.ratings(ratings), savedEventIDs: Set(KotlinCore.ids(savedEventIDs)),
-            favoritesOnly: favoritesOnly, search: search)
-    }
-    var core: DiscoveryRequest { self }
-}
 extension ProgramDay {
     var native: FestivalDay {
         FestivalDay(

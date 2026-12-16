@@ -4,14 +4,13 @@ import SwiftUI
 /// Feature adapter: recommendation preparation and navigation stay outside the reusable area.
 struct FriendsRecommendationsSection: View {
     @Environment(\.festivalData) private var festivalData
-    @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friendProfiles: FriendProfilesStore
     @Namespace private var imageTransitionNamespace
 
     var body: some View {
         let recommendations = FriendRecommendationContext(
-            artists: festivalData.artists, events: festivalData.events, locale: locale
+            artists: festivalData.artists, events: festivalData.events
         ).recommendations(
             friendProfiles: friendProfiles.state.profiles,
             savedEventIDs: profile.savedEvents, ratings: profile.ratings)

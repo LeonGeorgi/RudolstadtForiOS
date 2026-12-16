@@ -29,7 +29,7 @@ struct SharedFestivalProfileDetailView: View {
     var body: some View {
         let content = FriendProfileContent(
             profile: profile, festivalData: festivalData, ownSavedEventIDs: currentProfile.savedEvents,
-            ownRatings: currentProfile.ratings, locale: locale)
+            ownRatings: currentProfile.ratings)
         Group {
             if let section {
                 fullList(section, content: content)
@@ -390,7 +390,7 @@ struct FriendProfileContent {
 
     init(
         profile: SharedFestivalProfile, festivalData: FestivalData, ownSavedEventIDs: [Int],
-        ownRatings: [String: Int] = [:], locale: Locale = .current
+        ownRatings: [String: Int] = [:]
     ) {
         let ownSaved = Set(ownSavedEventIDs)
         let matchesEdition = Int(profile.year) == festivalData.festivalYear
@@ -416,7 +416,7 @@ struct FriendProfileContent {
             discoveryRatings = []
         } else {
             discoveryRatings = FriendRecommendationContext(
-                artists: candidates, events: festivalData.events, locale: locale
+                artists: candidates, events: festivalData.events
             )
             .recommendations(friendProfiles: [profile], savedEventIDs: ownSavedEventIDs, ratings: ownRatings)
             .compactMap { recommendation in

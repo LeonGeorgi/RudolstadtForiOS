@@ -18,62 +18,29 @@
         }
     }
 
-    func compareFriendsEventsByTime(_ lhs: Event, _ rhs: Event) -> Bool {
-        if lhs.festivalDay != rhs.festivalDay {
-            return lhs.festivalDay < rhs.festivalDay
-        }
-        if lhs.startTimeInMinutes != rhs.startTimeInMinutes {
-            return lhs.startTimeInMinutes < rhs.startTimeInMinutes
-        }
-        return lhs.artist.formattedName.localizedCaseInsensitiveCompare(rhs.artist.formattedName)
-            == .orderedAscending
-    }
-
     struct FriendRecommendationContext {
-        private let artists: [CoreDiscoveryArtist]
-        private let events: [ProgramEvent]
+        private let discovery: FriendDiscovery
         private let byArtist: [Int: Artist]
         private let byEvent: [Int: Event]
 
-        init(artists: [Artist], events: [Event], locale: Locale = .current) {
-            self.artists = artists.map { CoreDiscoveryArtist($0, locale: locale) }
-            self.events = events.map { CoreEvent($0).core }
+        init(artists: [Artist], events: [Event]) {
+            discovery = FriendDiscovery(artists: artists, events: events) { $0.formattedName }
             byArtist = Dictionary(
                 artists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             byEvent = Dictionary(
                 events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
 
-        private func excludedArtistIDs(savedEventIDs: [Int], ratings: [String: Int]) -> Set<Int> {
-            let values = Dictionary(
-                ratings.compactMap { key, value in Int(key).map { ($0, value) } },
-                uniquingKeysWith: { _, last in last })
-            let request = DiscoveryRequest(
-                artists: [], profiles: [], events: events, excluded: [],
-                ratings: KotlinCore.ratings(values),
-                savedEventIDs: Set(KotlinCore.ids(savedEventIDs)),
-                favoritesOnly: false, search: "")
-            return Set(KotlinCore.bridge.excludedArtists(request: request).map(\.intValue))
-        }
-
         func recommendations(
             friendProfiles: [SharedFestivalProfile], savedEventIDs: [Int], ratings: [String: Int]
         ) -> [FriendArtistRecommendation] {
-            recommendations(
-                friendProfiles: friendProfiles,
-                excludedArtistIDs: excludedArtistIDs(savedEventIDs: savedEventIDs, ratings: ratings)
-            )
-        }
-
-        private func recommendations(
-            friendProfiles: [SharedFestivalProfile], excludedArtistIDs: Set<Int> = []
-        ) -> [FriendArtistRecommendation] {
-            let request = DiscoveryRequest(
-                artists: artists, profiles: friendProfiles.map(CoreFriendProfile.init),
-                events: events,
-                excluded: Set(KotlinCore.ids(excludedArtistIDs)), ratings: [:], savedEventIDs: [],
-                favoritesOnly: false, search: "")
-            let recommendations = KotlinCore.friends(request)
+            let values = Dictionary(
+                ratings.compactMap { key, value in Int(key).map { ($0, value) } },
+                uniquingKeysWith: { _, last in last })
+            let recommendations = discovery.recommendations(
+                profiles: friendProfiles.map(FriendProfile.init),
+                savedEventIDs: Set(KotlinCore.ids(savedEventIDs)), ratings: KotlinCore.ratings(values),
+                collation: KotlinCore.localizedCollation)
             let byProfile = Dictionary(
                 friendProfiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             return recommendations.compactMap { recommendation in

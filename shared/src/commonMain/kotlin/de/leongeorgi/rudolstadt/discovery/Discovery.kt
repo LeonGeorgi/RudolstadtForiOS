@@ -1,18 +1,10 @@
 package de.leongeorgi.rudolstadt.discovery
 
+import de.leongeorgi.rudolstadt.festival.ProgramArtist
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
 import de.leongeorgi.rudolstadt.profile.ArtistPreference
 import kotlinx.serialization.Serializable
-
-@Serializable
-data class DiscoveryArtist(
-    val id: Long,
-    val name: String,
-    val normalizedName: String = name,
-    val hidden: Boolean = false,
-    val isMetadataAvailable: Boolean = true,
-)
 
 @Serializable
 data class FriendProfile(
@@ -46,85 +38,50 @@ interface TextCollation {
     fun compare(a: String, b: String): Int
 }
 
-object Discovery {
-    fun artistOverview(
-        artists: List<DiscoveryArtist>,
-        favoritesOnly: Boolean,
-        ratings: Map<Long, Int>,
-        search: String,
-        collation: TextCollation? = null,
-    ): List<Long> =
-        artists
-            .filter {
-                (!favoritesOnly || (ratings[it.id] ?: 0) > 0) &&
-                    (search.isEmpty() || it.normalizedName.contains(search))
-            }
-            .sortedWith(
-                Comparator<DiscoveryArtist> { a, b ->
-                    val name =
-                        collation?.compare(a.normalizedName, b.normalizedName)
-                            ?: a.normalizedName.compareTo(b.normalizedName)
-                    if (name != 0) name
-                    else if (favoritesOnly) (ratings[b.id] ?: 0).compareTo(ratings[a.id] ?: 0)
-                    else 0
-                }
-            )
-            .map { it.id }
+class FriendDiscovery(
+    artists: List<ProgramArtist>,
+    private val events: List<ProgramOccurrence>,
+    displayName: (ProgramArtist) -> String,
+) {
+    private val names =
+        artists.associate { it.artistID to if (it.isMetadataAvailable) displayName(it) else null }
+    private val eventsByArtist =
+        events.filter { it.eligibleForPlanning }.groupBy { it.artist.artistID }
 
-    fun similarArtists(
-        artistID: Long,
-        ranked: List<Long>,
-        artists: List<DiscoveryArtist>,
-        catalogYear: Int,
-        year: Int,
-        limit: Int,
-    ): List<Long> {
-        if (catalogYear != year || limit <= 0) return emptyList()
-        val available = artists.filter { !it.hidden && it.id != artistID }.map { it.id }.toSet()
-        return ranked.filter { it in available }.take(limit)
-    }
-
-    fun excludedArtists(
+    fun recommendations(
+        profiles: List<FriendProfile>,
         savedEventIDs: Set<Long>,
         ratings: Map<Long, Int>,
-        events: List<ProgramEvent>,
-    ): Set<Long> =
-        events.filter { it.id in savedEventIDs }.map { it.artistID }.toSet() +
-            ratings.filterValues { it != 0 }.keys
-
-    fun friendRecommendations(
-        profiles: List<FriendProfile>,
-        artists: List<DiscoveryArtist>,
-        events: List<ProgramEvent>,
-        excluded: Set<Long>,
         collation: TextCollation? = null,
     ): List<FriendRecommendation> {
-        val artistsByID = artists.associateBy { it.id }
+        val excluded =
+            events.filter { it.eventID in savedEventIDs }.map { it.artist.artistID }.toSet() +
+                ratings.filterValues { it != 0 }.keys
         val profilesByID = profiles.associateBy { it.id }
-        val eventsByArtist = events.filter { it.eligible }.groupBy { it.artistID }
         val contributions = mutableMapOf<Long, MutableList<FriendContribution>>()
         profiles.forEach { profile ->
             val saved =
                 eventsByArtist
                     .mapNotNull { (artist, events) ->
                         events
-                            .filter { it.id in profile.savedEventIDs }
+                            .filter { it.eventID in profile.savedEventIDs }
                             .minWithOrNull(
-                                compareBy<ProgramEvent> { it.dayNumber }.thenBy { it.startMinutes }
+                                compareBy<ProgramOccurrence> { it.festivalDayNumber }
+                                    .thenBy { it.startMinute }
                             )
                             ?.let { artist to it }
                     }
                     .toMap()
-            val ratings = profile.artistPreferences.associateBy { it.artistID }
-            (saved.keys + ratings.keys)
+            val preferences = profile.artistPreferences.associateBy { it.artistID }
+            (saved.keys + preferences.keys)
                 .filter { it !in excluded }
                 .forEach { artist ->
                     val savedContribution =
                         saved[artist]?.let {
-                            FriendContribution(profile.id, artist, eventID = it.id, score = 16)
+                            FriendContribution(profile.id, artist, eventID = it.eventID, score = 16)
                         }
                     val ratedContribution =
-                        ratings[artist]
+                        preferences[artist]
                             ?.takeIf { it.rating > 0 }
                             ?.let {
                                 FriendContribution(
@@ -152,7 +109,7 @@ object Discovery {
             }
         return contributions
             .mapNotNull { (artist, values) ->
-                if (artistsByID[artist]?.isMetadataAvailable != true) null
+                if (names[artist] == null) null
                 else
                     FriendRecommendation(
                         artist,
@@ -165,25 +122,13 @@ object Discovery {
                     b.score.compareTo(a.score).takeIf { it != 0 }
                         ?: b.contributions.size.compareTo(a.contributions.size).takeIf { it != 0 }
                         ?: compareNames(
-                            artistsByID[a.artistID]?.name.orEmpty(),
-                            artistsByID[b.artistID]?.name.orEmpty(),
+                            names[a.artistID].orEmpty(),
+                            names[b.artistID].orEmpty(),
                         )
                 }
             )
     }
 }
-
-@Serializable
-data class DiscoveryRequest(
-    val artists: List<DiscoveryArtist>,
-    val profiles: List<FriendProfile> = emptyList(),
-    val events: List<ProgramEvent> = emptyList(),
-    val excluded: Set<Long> = emptySet(),
-    val ratings: Map<Long, Int> = emptyMap(),
-    val savedEventIDs: Set<Long> = emptySet(),
-    val favoritesOnly: Boolean = false,
-    val search: String = "",
-)
 
 object ScheduleFilter {
     fun occurrences(

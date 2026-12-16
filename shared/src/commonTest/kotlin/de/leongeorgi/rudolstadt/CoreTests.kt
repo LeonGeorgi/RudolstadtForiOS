@@ -1,8 +1,5 @@
 package de.leongeorgi.rudolstadt
 
-import de.leongeorgi.rudolstadt.discovery.Discovery
-import de.leongeorgi.rudolstadt.discovery.DiscoveryArtist
-import de.leongeorgi.rudolstadt.discovery.TextCollation
 import de.leongeorgi.rudolstadt.festival.DurationResolver
 import de.leongeorgi.rudolstadt.festival.EventDuration
 import de.leongeorgi.rudolstadt.festival.FestivalTime
@@ -297,19 +294,6 @@ class CoreTests {
     @Test
     fun profileVersionsOrderEqualTimestampsByChangeID() {
         assertTrue(ProfileVersion(1.0, "c") > ProfileVersion(1.0, "b"))
-    }
-
-    @Test
-    fun artistOverviewUsesHostCollationAndPreservesEqualNameRatingOrder() {
-        val reverse =
-            object : TextCollation {
-                override fun compare(a: String, b: String) = b.compareTo(a)
-            }
-        val artists = listOf(DiscoveryArtist(1, "A"), DiscoveryArtist(2, "B"))
-        assertEquals(
-            listOf(2L, 1L),
-            Discovery.artistOverview(artists, false, emptyMap(), "", reverse),
-        )
     }
 
     @Test

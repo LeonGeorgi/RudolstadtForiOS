@@ -245,25 +245,8 @@ data class ProgramOccurrence(
             startTimestamp,
             knownDateTimestamp,
             assignedDay?.date?.id,
-            if (forPlanning)
-                FestivalDays.day(
-                    startTimestamp ?: 0.0,
-                    startTimestamp != null,
-                    knownDateTimestamp ?: 0.0,
-                    knownDateTimestamp != null,
-                    assignedDay?.date?.day ?: 0,
-                    zoneID,
-                )
-            else 0,
-            if (forPlanning)
-                FestivalDays.startMinutes(
-                    startTimestamp ?: 0.0,
-                    startTimestamp != null,
-                    assignedDay?.date?.start ?: 0.0,
-                    assignedDay != null,
-                    zoneID,
-                )
-            else 0,
+            if (forPlanning) festivalDayNumber else 0,
+            if (forPlanning) startMinute else 0,
             duration,
             eventDuration?.isEstimated ?: false,
             eligible,

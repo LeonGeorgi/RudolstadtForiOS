@@ -116,6 +116,22 @@ class ScreenProjectionTests {
         )
 
     @Test
+    fun friendsSuggestTheFirstEligibleAppearanceAndRespectCurrentExclusions() {
+        val stage = place.copy(typeCode = 1)
+        val late = event(1, "2026-07-04T19:00", stage = stage)
+        val early = event(2, "2026-07-04T13:00", stage = stage, artist = 1)
+        val unknown = event(3, null, stage = stage, artist = 1)
+        val discovery = FriendDiscovery(listOf(late.artist), listOf(late, early, unknown)) { it.name }
+        val friend = FriendProfile("friend", "Sam", listOf(1L, 2L, 3L), emptyList())
+        fun suggestions(saved: Set<Long>, rating: Int) =
+            discovery.recommendations(listOf(friend), saved, mapOf(1L to rating))
+
+        assertEquals(2L, suggestions(emptySet(), 0).single().contributions.single().eventID)
+        assertTrue(suggestions(setOf(3L), 0).isEmpty())
+        assertTrue(suggestions(emptySet(), -1).isEmpty())
+    }
+
+    @Test
     fun timelineAlignsColumnsAndKeepsLongestDuplicateSlotWithoutDrift() {
         val first = event(1, "2026-07-04T12:00", 30)
         val longest = event(2, "2026-07-04T12:00", 90)

@@ -4,10 +4,6 @@ import de.leongeorgi.rudolstadt.discovery.ArtistPublicLink
 import de.leongeorgi.rudolstadt.discovery.CountryParser
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
 import de.leongeorgi.rudolstadt.discovery.CuratedLinks
-import de.leongeorgi.rudolstadt.discovery.Discovery
-import de.leongeorgi.rudolstadt.discovery.DiscoveryRequest
-import de.leongeorgi.rudolstadt.discovery.FriendRecommendation
-import de.leongeorgi.rudolstadt.discovery.TextCollation
 import de.leongeorgi.rudolstadt.discovery.TextFormatting
 import de.leongeorgi.rudolstadt.discovery.TextSearch
 import de.leongeorgi.rudolstadt.festival.BrowseTaxonomyEntry
@@ -83,27 +79,6 @@ class CoreBridge {
     fun alpha2CountryCode(value: String): String? = CountryParser.alpha2(value)
 
     fun countryFlag(value: String): String? = CountryParser.flag(value)
-
-    fun artistOverview(request: DiscoveryRequest, collation: TextCollation): List<Long> =
-        Discovery.artistOverview(
-            request.artists,
-            request.favoritesOnly,
-            request.ratings,
-            request.search,
-            collation,
-        )
-
-    fun friends(request: DiscoveryRequest, collation: TextCollation): List<FriendRecommendation> =
-        Discovery.friendRecommendations(
-            request.profiles,
-            request.artists,
-            request.events,
-            request.excluded,
-            collation,
-        )
-
-    fun excludedArtists(request: DiscoveryRequest): Set<Long> =
-        Discovery.excludedArtists(request.savedEventIDs, request.ratings, request.events)
 
     @Throws(Exception::class)
     fun convertArchive(sourceJSON: String, year: Int, fold: (String) -> String): ProgramResult {

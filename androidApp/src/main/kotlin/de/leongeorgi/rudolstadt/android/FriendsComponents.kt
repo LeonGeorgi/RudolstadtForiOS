@@ -54,39 +54,18 @@ internal fun rememberFriendRecommendations(
     friends: List<SharedProfile>
 ): List<FriendRecommendation> {
     val app = LocalApp.current
-    val events =
-        remember(app.content) {
-            app.content.program.events.map {
-                it.planningEvent(it.eventDuration?.minutes, it.eligibleForPlanning, true)
-            }
-        }
-    val artists =
-        remember(app.content) {
-            app.content.program.artists.map {
-                DiscoveryArtist(
-                    it.artistID,
-                    it.name,
-                    foldText(it.name),
-                    it.hiddenFromArtistList,
-                    it.isMetadataAvailable,
-                )
-            }
-        }
+    val discovery = remember(app.content) {
+        val program = app.content.program
+        FriendDiscovery(program.artists, program.events) { it.name }
+    }
     val own = app.state.profile.profile
-    return remember(friends, own.savedEventIDs, own.artistPreferences, events, artists) {
-        Discovery.friendRecommendations(
-            profiles =
-                friends.map {
-                    FriendProfile(it.profileID, it.badgeName ?: it.title, it.saved, it.preferences)
-                },
-            artists = artists,
-            events = events,
-            excluded =
-                Discovery.excludedArtists(
-                    own.savedEventIDs.toSet(),
-                    own.artistPreferences.associate { it.artistID to it.rating },
-                    events,
-                ),
+    return remember(friends, own.savedEventIDs, own.artistPreferences, discovery) {
+        discovery.recommendations(
+            friends.map {
+                FriendProfile(it.profileID, it.badgeName ?: it.title, it.saved, it.preferences)
+            },
+            own.savedEventIDs.toSet(),
+            own.artistPreferences.associate { it.artistID to it.rating },
         )
     }
 }

@@ -57,4 +57,16 @@ class ProgramArtistIndexTests {
         assertEquals(listOf(3L, 2L, 1L), result.map { it.artistID })
         assertSame(artists[0], result.first())
     }
+
+    @Test
+    fun hostCollationBreaksEqualNamesByRatingOnlyForFavorites() {
+        val reverse = object : TextCollation {
+            override fun compare(a: String, b: String) = b.compareTo(a)
+        }
+        val ratings = mapOf("1" to 2, "2" to 1, "3" to 1)
+        fun ids(favorites: Boolean) =
+            index.matching(favorites, ratings, "", emptyMap(), reverse).map { it.artistID }
+        assertEquals(listOf(3L, 2L, 1L), ids(false))
+        assertEquals(listOf(3L, 1L, 2L), ids(true))
+    }
 }
