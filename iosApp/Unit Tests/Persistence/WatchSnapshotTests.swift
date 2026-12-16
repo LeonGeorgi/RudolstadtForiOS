@@ -341,16 +341,16 @@ struct WatchSnapshotTests {
             ))
 
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
-            festivalYear: 2026,
+            festivalYear: DataStore.year,
             revision: 7,
-            generatedAt: referenceDate,
+            generatedAt: currentProgramDate,
             environment: .production,
             freshness: WatchSnapshotFreshness(
                 festivalDataSource: .remote,
-                festivalDataUpdatedAt: referenceDate,
-                refreshCheckedAt: referenceDate,
-                profileCloudRefreshedAt: referenceDate,
-                recommendationsGeneratedAt: referenceDate
+                festivalDataUpdatedAt: currentProgramDate,
+                refreshCheckedAt: currentProgramDate,
+                profileCloudRefreshedAt: currentProgramDate,
+                recommendationsGeneratedAt: currentProgramDate
             ),
             events: [validEvent, invalidEvent, validEvent],
             savedEventIDs: [validEvent.id, invalidEvent.id, 404],
@@ -358,12 +358,12 @@ struct WatchSnapshotTests {
             estimatedDurationsByEventID: [validEvent.id: -5],
             recommendations: WatchRecommendationSnapshot(
                 state: .available,
-                generatedAt: referenceDate,
+                generatedAt: currentProgramDate,
                 orderedEventIDs: [404, validEvent.id]
             ),
             friends: WatchFriendSnapshot(
                 state: .available,
-                updatedAt: referenceDate
+                updatedAt: currentProgramDate
             ),
             friendProfiles: [oldFriendProfile],
             transitionEvaluator: evaluator
@@ -386,7 +386,7 @@ struct WatchSnapshotTests {
         #expect(result.diagnostics.contains(.invalidDuration(eventID: validEvent.id)))
 
         let data = try WatchSnapshotCodec().encode(result.envelope)
-        #expect(WatchSnapshotValidator(expectedFestivalYear: 2026).validate(
+        #expect(WatchSnapshotValidator(expectedFestivalYear: DataStore.year).validate(
             data,
             currentRevision: nil
         ) == .accepted(result.envelope))
@@ -410,14 +410,14 @@ struct WatchSnapshotTests {
             artist: TestFixtures.artist(id: 202)
         )
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
-            festivalYear: 2026,
+            festivalYear: DataStore.year,
             revision: 8,
-            generatedAt: referenceDate,
+            generatedAt: currentProgramDate,
             environment: .production,
             freshness: WatchSnapshotFreshness(
                 festivalDataSource: .remote,
-                festivalDataUpdatedAt: referenceDate,
-                refreshCheckedAt: referenceDate,
+                festivalDataUpdatedAt: currentProgramDate,
+                refreshCheckedAt: currentProgramDate,
                 profileCloudRefreshedAt: nil,
                 recommendationsGeneratedAt: nil
             ),
@@ -481,14 +481,14 @@ struct WatchSnapshotTests {
             artist: TestFixtures.artist(id: 203)
         )
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
-            festivalYear: 2026,
+            festivalYear: DataStore.year,
             revision: 9,
-            generatedAt: referenceDate,
+            generatedAt: currentProgramDate,
             environment: .production,
             freshness: WatchSnapshotFreshness(
                 festivalDataSource: .remote,
-                festivalDataUpdatedAt: referenceDate,
-                refreshCheckedAt: referenceDate,
+                festivalDataUpdatedAt: currentProgramDate,
+                refreshCheckedAt: currentProgramDate,
                 profileCloudRefreshedAt: nil,
                 recommendationsGeneratedAt: nil
             ),
@@ -607,18 +607,15 @@ struct WatchSnapshotTests {
 
     @Test @MainActor
     func bundledFestivalSnapshotFitsApplicationContextBudget() throws {
+        let url = try #require(Bundle.main.url(forResource: "2026_rudolstadt_data", withExtension: "json"))
+        let payload = try TestFixtures.sourcePayload(Data(contentsOf: url))
         let extraData = try #require(loadExtraDataFromResource(fileName: "extra_data"))
-        let loader = DataLoader(cacheURL: FileManager.default.temporaryDirectory)
-        let festivalData: FestivalData
-        switch loader.loadBundledFestivalDataBackup(extraData: extraData) {
-        case .loaded(let data), .stale(let data):
-            festivalData = data
-        case .notFound, .unparsable:
-            Issue.record("Could not load the bundled festival snapshot fixture")
-            return
-        }
+        let festivalData = try KotlinCore.bridge.programFromRudolstadtPayload(
+            payload: payload, extraData: extraData, year: 2026, fold: KotlinCore.foldProgramText
+        ).native(curated: false)
+        #expect(festivalData.events.count == 310)
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
-            festivalYear: DataStore.year,
+            festivalYear: festivalData.festivalYear,
             revision: 1,
             generatedAt: referenceDate,
             environment: .production,
@@ -1047,25 +1044,25 @@ struct WatchSnapshotTests {
     func dayPlanUsesTheBerlinFiveAMFestivalBoundary() throws {
         let earlyMorningEvent = makeTimelineEvent(
             id: 1,
-            startDate: TestFixtures.date(dayInJuly: 4, hour: 1, minute: 30),
-            endDate: TestFixtures.date(dayInJuly: 4, hour: 2, minute: 30),
+            startDate: timelineDate(dayInJuly: 4, hour: 1, minute: 30),
+            endDate: timelineDate(dayInJuly: 4, hour: 2, minute: 30),
             festivalDay: 3
         )
         let eveningEvent = makeTimelineEvent(
             id: 2,
-            startDate: TestFixtures.date(dayInJuly: 4, hour: 20, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 4, hour: 21, minute: 0),
+            startDate: timelineDate(dayInJuly: 4, hour: 20, minute: 0),
+            endDate: timelineDate(dayInJuly: 4, hour: 21, minute: 0),
             festivalDay: 4
         )
         let state = makeTimelineState(events: [eveningEvent, earlyMorningEvent])
 
         let beforeBoundary = distantDayPlanProjector.project(
             state: state,
-            at: TestFixtures.date(dayInJuly: 4, hour: 2, minute: 0)
+            at: timelineDate(dayInJuly: 4, hour: 2, minute: 0)
         )
         let afterBoundary = distantDayPlanProjector.project(
             state: state,
-            at: TestFixtures.date(dayInJuly: 4, hour: 5, minute: 0)
+            at: timelineDate(dayInJuly: 4, hour: 5, minute: 0)
         )
 
         let earlyPlan = try #require(beforeBoundary.content.plan)
@@ -1078,26 +1075,26 @@ struct WatchSnapshotTests {
 
     @Test
     func dayPlanKeepsAllSimultaneousEventsAndExistingPlanFacts() throws {
-        let now = TestFixtures.date(dayInJuly: 3, hour: 20, minute: 0)
+        let now = timelineDate(dayInJuly: 3, hour: 20, minute: 0)
         let firstOngoing = makeTimelineEvent(
             id: 1,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 19, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 21, minute: 0)
+            startDate: timelineDate(dayInJuly: 3, hour: 19, minute: 0),
+            endDate: timelineDate(dayInJuly: 3, hour: 21, minute: 0)
         )
         let secondOngoing = makeTimelineEvent(
             id: 2,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 19, minute: 30),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 20, minute: 30)
+            startDate: timelineDate(dayInJuly: 3, hour: 19, minute: 30),
+            endDate: timelineDate(dayInJuly: 3, hour: 20, minute: 30)
         )
         let upcoming = makeTimelineEvent(
             id: 3,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 21, minute: 15),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 22, minute: 15)
+            startDate: timelineDate(dayInJuly: 3, hour: 21, minute: 15),
+            endDate: timelineDate(dayInJuly: 3, hour: 22, minute: 15)
         )
         let otherDay = makeTimelineEvent(
             id: 4,
-            startDate: TestFixtures.date(dayInJuly: 4, hour: 20, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 4, hour: 21, minute: 0),
+            startDate: timelineDate(dayInJuly: 4, hour: 20, minute: 0),
+            endDate: timelineDate(dayInJuly: 4, hour: 21, minute: 0),
             festivalDay: 4
         )
         let transition = WatchPlanTransitionSnapshot(
@@ -1131,13 +1128,13 @@ struct WatchSnapshotTests {
     func dayPlanKeepsARelevantTransitionFromAJustEndedEvent() throws {
         let previous = makeTimelineEvent(
             id: 1,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 19, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 20, minute: 0)
+            startDate: timelineDate(dayInJuly: 3, hour: 19, minute: 0),
+            endDate: timelineDate(dayInJuly: 3, hour: 20, minute: 0)
         )
         let upcoming = makeTimelineEvent(
             id: 2,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 20, minute: 10),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 21, minute: 10)
+            startDate: timelineDate(dayInJuly: 3, hour: 20, minute: 10),
+            endDate: timelineDate(dayInJuly: 3, hour: 21, minute: 10)
         )
         let transition = WatchPlanTransitionSnapshot(
             fromEventID: previous.id,
@@ -1154,7 +1151,7 @@ struct WatchSnapshotTests {
 
         let projection = distantDayPlanProjector.project(
             state: state,
-            at: TestFixtures.date(dayInJuly: 3, hour: 20, minute: 1)
+            at: timelineDate(dayInJuly: 3, hour: 20, minute: 1)
         )
         let plan = try #require(projection.content.plan)
 
@@ -1164,11 +1161,11 @@ struct WatchSnapshotTests {
 
     @Test
     func dayPlanOnlyShowsFriendCountsWhileFriendAndSnapshotDataAreFresh() throws {
-        let now = TestFixtures.date(dayInJuly: 3, hour: 20, minute: 0)
+        let now = timelineDate(dayInJuly: 3, hour: 20, minute: 0)
         let event = makeTimelineEvent(
             id: 1,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 21, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 22, minute: 0),
+            startDate: timelineDate(dayInJuly: 3, hour: 21, minute: 0),
+            endDate: timelineDate(dayInJuly: 3, hour: 22, minute: 0),
             friendSaveCount: 2
         )
         let freshState = makeTimelineState(
@@ -1213,22 +1210,22 @@ struct WatchSnapshotTests {
 
     @Test
     func dayPlanDistinguishesDailyAndFestivalEndStates() {
-        let now = TestFixtures.date(dayInJuly: 3, hour: 20, minute: 0)
+        let now = timelineDate(dayInJuly: 3, hour: 20, minute: 0)
         let pastSaved = makeTimelineEvent(
             id: 1,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 18, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 19, minute: 0)
+            startDate: timelineDate(dayInJuly: 3, hour: 18, minute: 0),
+            endDate: timelineDate(dayInJuly: 3, hour: 19, minute: 0)
         )
         let futureProgram = makeTimelineEvent(
             id: 2,
-            startDate: TestFixtures.date(dayInJuly: 3, hour: 21, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 3, hour: 22, minute: 0),
+            startDate: timelineDate(dayInJuly: 3, hour: 21, minute: 0),
+            endDate: timelineDate(dayInJuly: 3, hour: 22, minute: 0),
             isSaved: false
         )
         let tomorrowSaved = makeTimelineEvent(
             id: 3,
-            startDate: TestFixtures.date(dayInJuly: 4, hour: 20, minute: 0),
-            endDate: TestFixtures.date(dayInJuly: 4, hour: 21, minute: 0),
+            startDate: timelineDate(dayInJuly: 4, hour: 20, minute: 0),
+            endDate: timelineDate(dayInJuly: 4, hour: 21, minute: 0),
             festivalDay: 4
         )
         let projector = distantDayPlanProjector
@@ -1243,7 +1240,7 @@ struct WatchSnapshotTests {
         ).content == .noSavedEventsToday)
         #expect(projector.project(
             state: makeTimelineState(events: [tomorrowSaved]),
-            at: TestFixtures.date(dayInJuly: 2, hour: 20, minute: 0)
+            at: timelineDate(dayInJuly: 2, hour: 20, minute: 0)
         ).content == .noFestivalToday)
         #expect(projector.project(
             state: makeTimelineState(events: [pastSaved]),
@@ -1275,6 +1272,14 @@ struct WatchSnapshotTests {
             data,
             currentRevision: nil
         ) == .rejected(.invalidPayload(.invalidPlanContract)))
+    }
+
+    private var currentProgramDate: Date {
+        TestFixtures.date(dayInJuly: 2, hour: 15, minute: 20)
+    }
+
+    private func timelineDate(dayInJuly: Int, hour: Int, minute: Int) -> Date {
+        TestFixtures.date(dayInJuly: dayInJuly, hour: hour, minute: minute, year: 2026)
     }
 
     private var referenceDate: Date {

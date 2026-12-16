@@ -186,11 +186,12 @@ enum TestFixtures {
         dayInJuly: Int,
         hour: Int,
         minute: Int,
+        year: Int = DataStore.year,
         calendar: Calendar = festivalCalendar
     ) -> Date {
         guard let date = calendar.date(
             from: DateComponents(
-                year: DataStore.year,
+                year: year,
                 month: 7,
                 day: dayInJuly,
                 hour: hour,
