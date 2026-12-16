@@ -76,7 +76,7 @@ struct AppNavigationDestination: View {
         case .newsList:
             NewsListView().task { await newsStore.refreshNewsIfNecessary() }
         case .news(let id):
-            NewsNavigationDestination(id: id, navigate: navigate)
+            NewsNavigationDestination(target: .listItem(id), navigate: navigate)
         case .about:
             AboutView()
         case .donation:
@@ -130,7 +130,7 @@ struct AppNavigationDestination: View {
         case .information(let id):
             if let page = festivalData.features.information.value?.page(for: id) { FestivalInformationView(page: page) }
             else { Text("site_plan.unavailable") }
-        case .news(let id): FestivalNewsDetailView(id: id, navigate: navigate)
+        case .news(let id): NewsNavigationDestination(target: .festivalLink(id), navigate: navigate)
         }
     }
 
@@ -176,14 +176,14 @@ struct AppNavigationDestination: View {
 }
 
 private struct NewsNavigationDestination: View {
-    let id: Int
+    let target: NewsTarget
     let navigate: ((AppNavigationRoute) -> Void)?
 
     @EnvironmentObject private var newsStore: NewsStore
     @State private var hasRefreshed = false
 
     var body: some View {
-        content.task(id: id) {
+        content.task(id: target) {
             hasRefreshed = false
             await newsStore.refreshNewsIfNecessary()
             if !Task.isCancelled { hasRefreshed = true }
@@ -192,13 +192,15 @@ private struct NewsNavigationDestination: View {
 
     @ViewBuilder
     private var content: some View {
-        switch newsStore.notificationDestination(id: id, hasRefreshed: hasRefreshed) {
+        switch newsStore.destination(for: target, hasRefreshed: hasRefreshed) {
         case .item(let item):
             NewsItemDetailView(newsItem: item, navigate: navigate)
         case .loading:
             ProgressView()
         case .list:
             NewsListView(openingNotice: "news.notification.unavailable")
+        case .unavailable:
+            Text("news.notification.unavailable")
         }
     }
 }

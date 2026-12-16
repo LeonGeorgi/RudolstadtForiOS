@@ -531,12 +531,14 @@ struct NewsNotificationContractTests {
     @Test
     func clearingAnOlderNavigationRequestPreservesTheNewerOne() {
         let navigation = NewsNotificationNavigationController()
-        navigation.requestOpeningNewsItem(id: 1)
-        navigation.requestOpeningNewsItem(id: 2)
-        navigation.clearRequestedNewsItem(id: 1)
-        #expect(navigation.requestedNewsItemID == 2)
-        navigation.clearRequestedNewsItem(id: 2)
-        #expect(navigation.requestedNewsItemID == nil)
+        let older = FestivalRoute(identity: FestivalEdition.archive2025.identity, destination: .news("42"))
+        let newer = FestivalRoute(identity: FestivalEdition.current.identity, destination: .news("42"))
+        navigation.requestOpening(older)
+        navigation.requestOpening(newer)
+        navigation.clearRequestedRoute(older)
+        #expect(navigation.requestedRoute == newer)
+        navigation.clearRequestedRoute(newer)
+        #expect(navigation.requestedRoute == nil)
     }
 
     @Test
@@ -553,22 +555,58 @@ struct NewsNotificationContractTests {
     }
 
     @Test
-    func notificationDestinationWaitsForRefreshThenShowsItemOrList() async {
+    func festivalNewsLinksRespectLanguageAndKeepTheirUnavailableMessage() async throws {
         let context = NewsTestContext()
         context.api.newsToReturn = [TestFixtures.apiNewsItem(id: 42, language: "en")]
         let store = NewsStore(service: context.service)
-        guard case .loading = store.notificationDestination(id: 42, hasRefreshed: false) else {
-            Issue.record("Missing notification target must wait for the refresh")
+        let payload = try #require(NewsNotificationPayload.route(
+            userInfo: ["newsItemID": "42"], identifier: "42"))
+        guard case .news(let id) = payload.destination else {
+            Issue.record("Expected a festival news route")
+            return
+        }
+        let target = NewsTarget.festivalLink(id)
+        let english = Locale(identifier: "en")
+        guard case .unavailable = store.destination(for: target, hasRefreshed: false, locale: english)
+        else {
+            Issue.record("A festival link must retain its own loading fallback")
             return
         }
         await store.refreshNewsIfNecessary()
-        guard case .item(let item) = store.notificationDestination(id: 42, hasRefreshed: true)
+        guard case .item(let item) = store.destination(for: target, hasRefreshed: true, locale: english)
         else {
-            Issue.record("Expected notification detail")
+            Issue.record("Expected matching news detail")
             return
         }
         #expect(item.id == 42)
-        guard case .list = store.notificationDestination(id: 99, hasRefreshed: true) else {
+        for rawID in [id, "99", "invalid"] {
+            guard case .unavailable = store.destination(
+                for: .festivalLink(rawID), hasRefreshed: true, locale: Locale(identifier: "de"))
+            else {
+                Issue.record("Missing or foreign-language links must remain unavailable")
+                return
+            }
+        }
+    }
+
+    @Test
+    func listDestinationWaitsForRefreshThenShowsItemOrList() async {
+        let context = NewsTestContext()
+        context.api.newsToReturn = [TestFixtures.apiNewsItem(id: 42, language: "en")]
+        let store = NewsStore(service: context.service)
+        guard case .loading = store.destination(for: .listItem(42), hasRefreshed: false) else {
+            Issue.record("Missing list target must wait for the refresh")
+            return
+        }
+        await store.refreshNewsIfNecessary()
+        guard case .item(let item) = store.destination(
+            for: .listItem(42), hasRefreshed: true, locale: Locale(identifier: "de"))
+        else {
+            Issue.record("Expected list item detail")
+            return
+        }
+        #expect(item.id == 42)
+        guard case .list = store.destination(for: .listItem(99), hasRefreshed: true) else {
             Issue.record("Missing target must fall back to the news list")
             return
         }
@@ -577,13 +615,13 @@ struct NewsNotificationContractTests {
     }
 
     @Test
-    func notificationFailureStillResolvesToListAndPublishesFallbackHint() async {
+    func listFailureStillResolvesToListAndPublishesFallbackHint() async {
         let context = NewsTestContext()
         context.api.error = URLError(.notConnectedToInternet)
         context.cache.bundledResult = .loaded([TestFixtures.newsItem(id: 1, languageCode: "en")])
         let store = NewsStore(service: context.service)
         await store.refreshNewsIfNecessary()
-        guard case .list = store.notificationDestination(id: 99, hasRefreshed: true) else {
+        guard case .list = store.destination(for: .listItem(99), hasRefreshed: true) else {
             Issue.record("Missing target should offer the available list even on refresh failure")
             return
         }

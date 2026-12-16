@@ -63,7 +63,10 @@ private struct FestivalRootView: View {
             RootTabView(
                 refreshOnForeground: services.refreshOnForeground,
                 pendingFestivalRoute: pendingFestivalRoute,
-                onFestivalRouteHandled: { pendingFestivalRoute = nil; newsNavigation.clearRequestedRoute() },
+                onFestivalRouteHandled: { route in
+                    if pendingFestivalRoute == route { pendingFestivalRoute = nil }
+                    newsNavigation.clearRequestedRoute(route)
+                },
                 pendingFriendsLink: pendingFriendsLink,
                 onFriendsLinkHandled: { pendingFriendsLink = false }
             )

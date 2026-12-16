@@ -54,18 +54,3 @@ struct FestivalInformationView: View {
         }.navigationTitle(page.title.resolved())
     }
 }
-
-struct FestivalNewsDetailView: View {
-    let id: String
-    var navigate: ((AppNavigationRoute) -> Void)? = nil
-    @EnvironmentObject private var newsStore: NewsStore
-    var body: some View {
-        Group {
-            if newsStore.state.phase == .ready,
-               let legacyID = Int(id), let item = newsStore.state.items.first(where: { $0.id == legacyID && $0.isInCurrentLanguage }) {
-                NewsItemDetailView(newsItem: item, navigate: navigate)
-            } else { Text("news.notification.unavailable") }
-        }
-        .task { await newsStore.refreshNewsIfNecessary() }
-    }
-}

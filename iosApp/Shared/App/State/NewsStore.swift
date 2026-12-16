@@ -2,10 +2,16 @@ import Combine
 import Foundation
 import RudolstadtCore
 
-enum NewsNotificationDestination {
+enum NewsTarget: Equatable {
+    case listItem(Int)
+    case festivalLink(String)
+}
+
+enum NewsDestination {
     case item(NewsItem)
     case loading
     case list
+    case unavailable
 }
 
 @MainActor
@@ -33,11 +39,23 @@ final class NewsStore: ObservableObject {
         state = service.viewModel.current
     }
 
-    func notificationDestination(id: Int, hasRefreshed: Bool) -> NewsNotificationDestination {
-        if state.phase == .ready, let item = state.items.first(where: { $0.id == id }) {
-            return .item(item)
+    func destination(for target: NewsTarget, hasRefreshed: Bool, locale: Locale = .current) -> NewsDestination {
+        let id: Int
+        let fallback: NewsDestination
+        switch target {
+        case .listItem(let itemID):
+            id = itemID
+            fallback = hasRefreshed ? .list : .loading
+        case .festivalLink(let rawID):
+            guard let itemID = Int(rawID) else { return .unavailable }
+            id = itemID
+            fallback = .unavailable
         }
-        return hasRefreshed ? .list : .loading
+        guard state.phase == .ready, let item = state.items.first(where: { $0.id == id }) else {
+            return fallback
+        }
+        if case .festivalLink = target, !item.isInLanguage(locale) { return .unavailable }
+        return .item(item)
     }
 
     func loadBundledScreenshotData() {

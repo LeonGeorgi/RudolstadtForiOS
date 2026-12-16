@@ -107,33 +107,22 @@ final class NotificationPermissionController: ObservableObject {
 final class NewsNotificationNavigationController: ObservableObject {
     static let shared = NewsNotificationNavigationController()
 
-    @Published private(set) var requestedNewsItemID: Int?
     @Published private(set) var requestedRoute: FestivalRoute?
-
-    init() {}
-
-    func requestOpeningNewsItem(id: Int) {
-        requestedNewsItemID = id
-        requestedRoute = FestivalRoute(identity: FestivalEdition.current.identity, destination: .news(String(id)))
-    }
 
     func requestOpeningNewsItem(from response: UNNotificationResponse) {
         let request = response.notification.request
-        guard let route = NewsNotificationPayload.route(userInfo: request.content.userInfo, identifier: request.identifier) else { return }
+        guard let route = NewsNotificationPayload.route(
+            userInfo: request.content.userInfo, identifier: request.identifier
+        ) else { return }
+        requestOpening(route)
+    }
+
+    func requestOpening(_ route: FestivalRoute) {
         requestedRoute = route
-        if case .news(let id) = route.destination { requestedNewsItemID = Int(id) }
     }
 
-    func clearRequestedRoute() {
-        requestedRoute = nil
-        requestedNewsItemID = nil
-    }
-
-    func clearRequestedNewsItem(id: Int) {
-        guard requestedNewsItemID == id else {
-            return
-        }
-        requestedNewsItemID = nil
+    func clearRequestedRoute(_ route: FestivalRoute) {
+        guard requestedRoute == route else { return }
         requestedRoute = nil
     }
 }

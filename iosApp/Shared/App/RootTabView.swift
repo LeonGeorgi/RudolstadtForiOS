@@ -15,7 +15,7 @@ struct RootTabView: View {
 
     var refreshOnForeground: () async -> Void = {}
     var pendingFestivalRoute: FestivalRoute? = nil
-    var onFestivalRouteHandled: () -> Void = {}
+    var onFestivalRouteHandled: (FestivalRoute) -> Void = { _ in }
     var pendingFriendsLink = false
     var onFriendsLinkHandled: () -> Void = {}
 
@@ -27,8 +27,6 @@ struct RootTabView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.colorScheme) private var appColorScheme
 
-    @ObservedObject private var newsNotificationNavigation =
-        NewsNotificationNavigationController.shared
     @StateObject private var notificationPermissionController =
         NotificationPermissionController.shared
     @State private var selectedTab: AppTab = .schedule
@@ -41,7 +39,6 @@ struct RootTabView: View {
     @State private var isShowingNewsSheet = false
     @State private var retainsNewsAccessoryForPresentedSheet = false
     @State private var isShowingNotificationPrompt = false
-    @State private var isShowingArtistLinkUnavailable = false
 
     private var isScreenshotMode: Bool {
         ScreenshotRuntime.isEnabled
@@ -174,28 +171,14 @@ struct RootTabView: View {
     private var mapTabContent: some View {
         NavigationStack(path: $mapPath) {
             MapOverview(presentsPlaceSheets: true, navigate: { mapPath.append($0) })
-                .navigationDestination(for: AppNavigationRoute.self) { route in
-                    AppNavigationDestination(
-                        route: route,
-                        navigate: { nestedRoute in
-                            mapPath.append(nestedRoute)
-                        }
-                    )
-                }
+                .appDestinations(path: $mapPath)
         }
     }
 
     private var scheduleTabContent: some View {
         NavigationStack(path: $schedulePath) {
             ScheduleScreen()
-                .navigationDestination(for: AppNavigationRoute.self) { route in
-                    AppNavigationDestination(
-                        route: route,
-                        navigate: { nestedRoute in
-                            schedulePath.append(nestedRoute)
-                        }
-                    )
-                }
+                .appDestinations(path: $schedulePath)
         }
     }
 
@@ -204,42 +187,21 @@ struct RootTabView: View {
             ArtistListView { route in
                 artistsPath.append(route)
             }
-            .navigationDestination(for: AppNavigationRoute.self) { route in
-                AppNavigationDestination(
-                    route: route,
-                    navigate: { nestedRoute in
-                        artistsPath.append(nestedRoute)
-                    }
-                )
-            }
+            .appDestinations(path: $artistsPath)
         }
     }
 
     private var friendsTabContent: some View {
         NavigationStack(path: $friendsPath) {
             FriendsView(onAccountChange: { resetNavigation(for: .friends) })
-                .navigationDestination(for: AppNavigationRoute.self) { route in
-                    AppNavigationDestination(
-                        route: route,
-                        navigate: { nestedRoute in
-                            friendsPath.append(nestedRoute)
-                        }
-                    )
-                }
+                .appDestinations(path: $friendsPath)
         }
     }
 
     private var moreTabContent: some View {
         NavigationStack(path: $morePath) {
             MoreView()
-                .navigationDestination(for: AppNavigationRoute.self) { route in
-                    AppNavigationDestination(
-                        route: route,
-                        navigate: { nestedRoute in
-                            morePath.append(nestedRoute)
-                        }
-                    )
-                }
+                .appDestinations(path: $morePath)
         }
     }
 
@@ -298,14 +260,7 @@ struct RootTabView: View {
         ) {
             NavigationStack(path: $newsSheetPath) {
                 NewsListView(allowsPullToRefresh: false)
-                    .navigationDestination(for: AppNavigationRoute.self) { route in
-                        AppNavigationDestination(
-                            route: route,
-                            navigate: { nestedRoute in
-                                newsSheetPath.append(nestedRoute)
-                            }
-                        )
-                    }
+                    .appDestinations(path: $newsSheetPath)
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -349,14 +304,6 @@ struct RootTabView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
-        .alert(
-            "artist.share.unavailable.title",
-            isPresented: $isShowingArtistLinkUnavailable
-        ) {
-            Button("artist.share.unavailable.ok", role: .cancel) {}
-        } message: {
-            Text("artist.share.unavailable.message")
-        }
         .onChange(of: pendingFriendsLink, initial: true) { _, pending in
             guard pending else { return }
             selectedTab = .friends
@@ -380,7 +327,7 @@ struct RootTabView: View {
                 morePath = NavigationPath()
                 morePath.append(AppNavigationRoute.festival(route.destination))
             }
-            onFestivalRouteHandled()
+            onFestivalRouteHandled(route)
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
@@ -410,6 +357,14 @@ struct RootTabView: View {
     private func deferNewsNotifications() {
         userSettings.notificationPromptState = .deferred
         isShowingNotificationPrompt = false
+    }
+}
+
+private extension View {
+    func appDestinations(path: Binding<NavigationPath>) -> some View {
+        navigationDestination(for: AppNavigationRoute.self) { route in
+            AppNavigationDestination(route: route, navigate: { path.wrappedValue.append($0) })
+        }
     }
 }
 
