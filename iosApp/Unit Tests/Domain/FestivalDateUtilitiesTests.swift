@@ -7,13 +7,14 @@ struct FestivalDateUtilitiesTests {
 
     @Test
     func eventFormattingKeepsMidnightAndLocalizedWeekdayPunctuation() {
-        let event = TestFixtures.event(
-            id: 1, dayInJuly: 2, timeAsString: "00:05",
+        let event = Event(
+            id: 1, startDate: TestFixtures.date(dayInJuly: 2, hour: 0, minute: 5, year: 2026),
+            knownDate: nil,
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))
         #expect(event.timeAsString == "00:05")
-        #expect(event.shortWeekDay( locale: Locale(identifier: "de_DE")) == "Do.")
-        #expect(event.weekDay( locale: Locale(identifier: "de_DE")) == "Donnerstag")
-        #expect(event.shortWeekDay( locale: Locale(identifier: "en_US")) == "Thu")
+        #expect(event.shortWeekDay(locale: Locale(identifier: "de_DE")) == "Do.")
+        #expect(event.weekDay(locale: Locale(identifier: "de_DE")) == "Donnerstag")
+        #expect(event.shortWeekDay(locale: Locale(identifier: "en_US")) == "Thu")
     }
 
     @Test
@@ -38,11 +39,11 @@ struct FestivalDateUtilitiesTests {
     @Test
     func fullWeekDayUsesExplicitLocale() {
         let germanWeekDay = FestivalDateUtilities.fullWeekDay(
-            day: 2,
+            day: 2, year: 2026,
             locale: Locale(identifier: "de_DE")
         )
         let englishWeekDay = FestivalDateUtilities.fullWeekDay(
-            day: 2,
+            day: 2, year: 2026,
             locale: Locale(identifier: "en_US")
         )
 
@@ -53,11 +54,11 @@ struct FestivalDateUtilitiesTests {
     @Test
     func weekDayUsesTheFestivalCalendar() {
         let firstFestivalWeekDay = FestivalDateUtilities.fullWeekDay(
-            day: 2,
+            day: 2, year: 2026,
             locale: Locale(identifier: "de_DE")
         )
         let lastFestivalWeekDay = FestivalDateUtilities.fullWeekDay(
-            day: 5,
+            day: 5, year: 2026,
             locale: Locale(identifier: "de_DE")
         )
 
