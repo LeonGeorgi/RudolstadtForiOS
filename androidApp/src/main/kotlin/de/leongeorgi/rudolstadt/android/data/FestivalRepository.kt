@@ -59,10 +59,10 @@ internal class FestivalRepository(private val context: Context) {
 
     suspend fun refresh(edition: Edition): Pair<FestivalContent, Double> =
         withContext(Dispatchers.IO) {
-            val payload = remote.festival(API).sourceJSON
+            val payload = remote.festival(API)
             val content = loader.remote(edition, payload)
             val now = System.currentTimeMillis() / 1000.0
-            write("program-${edition.year}", CachedDocument(now, payload))
+            write("program-${edition.year}", CachedDocument(now, payload.sourceJSON))
             content to now
         }
 

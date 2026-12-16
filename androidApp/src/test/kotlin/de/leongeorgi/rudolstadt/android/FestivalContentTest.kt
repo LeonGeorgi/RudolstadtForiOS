@@ -3,6 +3,7 @@ package de.leongeorgi.rudolstadt.android
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStoreFactory
 import de.leongeorgi.rudolstadt.android.data.*
+import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
 import de.leongeorgi.rudolstadt.planning.ProgramRecommendations
 import de.leongeorgi.rudolstadt.profile.*
 import java.io.ByteArrayInputStream
@@ -99,6 +100,10 @@ class FestivalContentTest {
             resourceText("FestivalBackup/2026_rudolstadt_data.json").replace("2026-07-", "2027-07-")
         assertThrows(IllegalArgumentException::class.java) {
             loader.remote(Edition.current, payload)
+        }
+        val decoded = RudolstadtPayloads.decode(payload)
+        assertThrows(IllegalArgumentException::class.java) {
+            loader.remote(Edition.current, decoded)
         }
     }
 

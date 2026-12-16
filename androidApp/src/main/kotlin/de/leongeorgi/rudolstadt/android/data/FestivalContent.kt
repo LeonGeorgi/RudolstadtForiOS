@@ -102,20 +102,20 @@ internal class FestivalContentLoader(
                             .program
                     )
                 else ->
-                    source(edition, resource("FestivalBackup/${edition.year}_rudolstadt_data.json"))
+                    return remote(edition, resource("FestivalBackup/${edition.year}_rudolstadt_data.json"))
             }
         return prepare(edition, source)
     }
 
-    fun remote(edition: Edition, payload: String) = prepare(edition, source(edition, payload))
+    fun remote(edition: Edition, payload: String) =
+        remote(edition, RudolstadtPayloads.decode(payload))
 
-    private fun source(edition: Edition, payload: String): SourceProgram {
+    fun remote(edition: Edition, payload: RudolstadtPayload): FestivalContent {
         val extra = Json.parseToJsonElement(resource("extra_data.json")).jsonObject
-        val decoded = RudolstadtPayloads.decode(payload)
-        require(!RudolstadtPayloads.hasForeignEventDates(decoded, edition.year)) {
+        require(!RudolstadtPayloads.hasForeignEventDates(payload, edition.year)) {
             "Program belongs to a different year"
         }
-        return RudolstadtSource(edition.year).convert(decoded, extra)
+        return prepare(edition, RudolstadtSource(edition.year).convert(payload, extra))
     }
 
     private fun prepare(edition: Edition, source: SourceProgram): FestivalContent {
