@@ -35,7 +35,7 @@ internal fun ScheduleScreen() {
     val filter =
         app.state.settings.scheduleFilterFor(
             app.state.edition.key,
-            app.content.capabilities.planning != null,
+            app.content.prepared.planning != null,
         )
     var scale by rememberSaveable { mutableFloatStateOf(1.2f) }
     var columnWidth by rememberSaveable { mutableFloatStateOf(DEFAULT_TIMELINE_COLUMN_WIDTH) }
@@ -50,7 +50,7 @@ internal fun ScheduleScreen() {
                 "optimal" to R.string.optimal,
                 "saved" to R.string.saved,
             )
-            .filter { it.first != "optimal" || app.content.capabilities.planning != null }
+            .filter { it.first != "optimal" || app.content.prepared.planning != null }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
     val shown =
         remember(app.content, filter, app.state.profile, recommendations) {

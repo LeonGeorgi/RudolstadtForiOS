@@ -172,10 +172,10 @@ Markierungen bei Daten-, Profil-, Sprach- oder Darstellungsänderungen vor. Das
 Zoom-Layout verwendet diese unveränderten Werte; Größenänderungen lösen weder
 eine neue Kotlin-Übertragung noch Profilabfragen oder Textformatierung aus.
 
-Auch Festivalmetadaten, Inhalts- und Detailmodelle, Kategorien, Gruppierungen und
-Katalogabfragen werden direkt als Kotlin-Objekte verwendet. `ProgramCatalogs`
-baut die fachlichen Fähigkeiten eines Programms auf. `RudolstadtContent` besitzt
-Tag-Regeln, Zusatzorte und Informationsdefinitionen; Apple ergänzt native
+Beide Apps verwenden die Festivalmetadaten und das aufbereitete Programm aus
+Kotlin. `ProgramPreparation` ordnet Gruppen, Bereiche und Eintrittskategorien
+direkt den Künstlern und Orten zu. `RudolstadtContent` liefert Tag-Regeln,
+Zusatzorte und Informationsdefinitionen. Apple ergänzt native
 Lokalisierung, Symbole, URL- und PDF-Darstellung.
 
 `ProgramRecommendations` bereitet Eingaben, Dauern und Transfers auf und liefert

@@ -63,7 +63,7 @@ internal fun ConcertDetailScreen(id: Long?) {
                 item { Text(stringResource(R.string.not_found), Modifier.padding(16.dp)) }
             } else {
                 item { ConcertHero(event) }
-                val info = app.content.capabilities.eventDetails?.details(event.eventID)
+                val info = app.content.program.eventDetails?.details(event.eventID)
                 if (info?.article?.texts?.values?.any { it.isNotBlank() } == true)
                     item {
                         Heading(stringResource(R.string.concert_about))

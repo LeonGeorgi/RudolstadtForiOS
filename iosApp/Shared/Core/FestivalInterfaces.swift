@@ -145,48 +145,20 @@ extension FestivalAdapter {
 }
 
 struct FestivalFeatures: Sendable {
-    let information: FeatureAvailability<any FestivalInformationProviding>
-    let artistDetails: FeatureAvailability<ProgramArtistCatalog>
-    let placeDetails: FeatureAvailability<ProgramPlaceCatalog>
-    let eventDetails: FeatureAvailability<EventDetailsFeature>
-    let admission: FeatureAvailability<ProgramPlaceCatalog>
-    let summaries: FeatureAvailability<ProgramArtistCatalog>
-    let groupings: FeatureAvailability<ProgramArtistCatalog>
-    let similarities: FeatureAvailability<ProgramSimilarityCatalog>
-    let areas: FeatureAvailability<ProgramPlaceCatalog>
-    let map: FeatureAvailability<any FestivalMapProviding>
-    let sitePlan: FeatureAvailability<any FestivalSitePlanProviding>
-    let distances: FeatureAvailability<ProgramDistanceCatalog>
-    let automaticPlanning: FeatureAvailability<ProgramDistanceCatalog>
+    var prepared: PreparedProgram?
+    var information: [FestivalInformationPage] = []
+    var eventDetails: FeatureAvailability<EventDetailsFeature> = .unsupported
+    var map: FeatureAvailability<FestivalMapCatalog> = .unsupported
+    var sitePlan: FeatureAvailability<SitePlanDocument> = .unsupported
 
-    init(
-        information: FeatureAvailability<any FestivalInformationProviding> = .unsupported,
-        artistDetails: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
-        placeDetails: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
-        eventDetails: FeatureAvailability<EventDetailsFeature> = .unsupported,
-        admission: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
-        summaries: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
-        groupings: FeatureAvailability<ProgramArtistCatalog> = .unsupported,
-        similarities: FeatureAvailability<ProgramSimilarityCatalog> = .unsupported,
-        areas: FeatureAvailability<ProgramPlaceCatalog> = .unsupported,
-        map: FeatureAvailability<any FestivalMapProviding> = .unsupported,
-        sitePlan: FeatureAvailability<any FestivalSitePlanProviding> = .unsupported,
-        distances: FeatureAvailability<ProgramDistanceCatalog> = .unsupported,
-        automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> = .unsupported
-    ) {
-        self.information = information
-        self.artistDetails = artistDetails
-        self.placeDetails = placeDetails
-        self.eventDetails = eventDetails
-        self.admission = admission
-        self.summaries = summaries
-        self.groupings = groupings
-        self.similarities = similarities
-        self.areas = areas
-        self.map = map
-        self.sitePlan = sitePlan
-        self.distances = distances
-        self.automaticPlanning = automaticPlanning
+    var groupings: [ArtistGrouping] { prepared?.groupings ?? [] }
+    var hasSummaries: Bool { prepared?.hasSummaries == true }
+    var automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> {
+        prepared?.planning.map { .available($0) } ?? .unsupported
+    }
+
+    func links(for place: Stage) -> [FestivalLink] {
+        (prepared?.placeLinks[place.placeKey] ?? []).compactMap(\.native)
     }
 }
 
@@ -234,14 +206,6 @@ struct FestivalInformationPage: Identifiable, Sendable {
     let relatedPlaceIDs: [FestivalPlaceID]
     let sourceURL: URL?
     let updatedAt: Date?
-}
-
-protocol FestivalInformationProviding: Sendable {
-    var pages: [FestivalInformationPage] { get }
-
-    func page(
-        for id: FestivalInformationPage.ID
-    ) -> FestivalInformationPage?
 }
 
 enum FestivalMusicPreview: Sendable {
@@ -313,29 +277,10 @@ struct FestivalMap: Identifiable, Sendable {
     let content: FestivalMapContent
 }
 
-protocol FestivalMapProviding: Sendable {
-    var maps: [FestivalMap] { get }
-    var defaultMapID: FestivalMap.ID { get }
-    var categories: [MapCategory] { get }
-
-    func category(for placeID: FestivalPlaceID) -> MapCategory?
-}
-
 struct SitePlanDocument: Sendable {
     let title: LocalizedText
     let localFileURL: URL
     let sourceURL: URL?
-}
-
-struct SitePlanPosition: Sendable {
-    let pageIndex: Int
-    let point: NormalizedMapPoint
-}
-
-protocol FestivalSitePlanProviding: Sendable {
-    var document: SitePlanDocument { get }
-
-    func position(for placeID: FestivalPlaceID) -> SitePlanPosition?
 }
 
 enum FestivalDestination: Hashable, Codable, Sendable {
@@ -543,19 +488,5 @@ extension ProgramMetadata: @unchecked @retroactive Sendable {
     }
 }
 
-typealias FestivalPlaceDetails = ProgramPlaceInformation
-typealias FestivalAdmission = ProgramAdmission
-extension ProgramPlaceInformation: @unchecked @retroactive Sendable {
-    convenience init(description: FestivalContent?, links: [FestivalLink]) {
-        self.init(content: description, programLinks: links.map(\.core))
-    }
-    var links: [FestivalLink] { programLinks.compactMap(\.native) }
-}
 extension EventDetailsFeature: @unchecked @retroactive Sendable {}
 extension EventDetailContent: @unchecked @retroactive Sendable {}
-extension ProgramAdmission: @unchecked @retroactive Sendable {
-    convenience init(categoryIDs: Set<String>, note: LocalizedText?) {
-        self.init(categoryIDs: categoryIDs, notes: note?.core)
-    }
-    var note: LocalizedText? { notes.map(LocalizedText.init(core:)) }
-}

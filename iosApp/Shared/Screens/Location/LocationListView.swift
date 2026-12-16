@@ -51,9 +51,8 @@ struct LocationListView: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let areas = data.features.areas.value
         let map = data.features.map.value
-        let availableAreas = areas?.areas ?? []
+        let availableAreas = data.areas
         let usesAreas = !availableAreas.isEmpty
         let usesCategories = !usesAreas && map?.categories.isEmpty == false
         let performancePlaces = Set(data.events.map { $0.stage.id })
@@ -63,11 +62,10 @@ struct LocationListView: View {
             : (map?.categories ?? []).map { (id: $0.id, title: $0.title.resolved(locale: locale)) }
         let entries = data.stages.map { place in
             let title = place.name.resolved(locale: locale)
-            let details = data.features.placeDetails.value?.details(for: place.id)?.content?.text
-                .resolved(locale: locale)
+            let details = place.localizedDescriptions?.text.resolved(locale: locale)
             let ids: Set<String>
             if usesAreas {
-                ids = Set((areas?.areaIDs(for: place.id) ?? []).map(String.init))
+                ids = place.area.map { [String($0.id)] } ?? []
             } else if usesCategories, let category = map?.category(for: place.id) {
                 ids = [category.id]
             } else {
@@ -88,7 +86,7 @@ struct LocationListView: View {
         LocationSearchList(
             contents: LocationListContents(
                 entries: entries, sections: sections, sortsSectionsByFirstPlace: usesAreas),
-            plan: data.features.sitePlan.value?.document)
+            plan: data.features.sitePlan.value)
     }
 }
 

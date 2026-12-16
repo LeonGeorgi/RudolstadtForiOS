@@ -120,7 +120,7 @@ program level. Format 1 caches are migrated explicitly: existing inline concert
 content becomes a feature block; caches without such content remain unsupported.
 Current-format caches cannot use the old inline field to bypass the feature.
 
-`ProgramCatalogs` exposes the same optional `EventDetailsFeature` to Android and
+`FestivalProgram.eventDetails` exposes the same optional `EventDetailsFeature` to Android and
 Apple. Swift's `FestivalFeatures.eventDetails` wraps it in `FeatureAvailability`,
 retaining the distinction between unsupported, available, and temporarily
 unavailable. Provider enrichment preserves the feature as part of the immutable

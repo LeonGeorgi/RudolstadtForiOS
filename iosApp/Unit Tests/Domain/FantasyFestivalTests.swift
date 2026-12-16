@@ -70,11 +70,11 @@ struct FantasyFestivalTests {
         #expect(program.features.eventDetails.isSupported)
         #expect(program.features.automaticPlanning.isSupported)
         #expect(program.features.map.value?.maps.count == 1)
-        #expect(program.features.groupings.value?.groupings.contains { $0.id == "genre" } == true)
-        let credits = try #require(program.features.information.value?.page(for: "fantasy-photo-credits"))
+        #expect(program.features.groupings.contains { $0.id == "genre" })
+        let credits = try #require(program.features.information.first { $0.id == "fantasy-photo-credits" })
         #expect(credits.links.filter { $0.id.hasPrefix("photo-") }.count == 150)
         #expect(credits.links.contains { $0.id.hasPrefix("license-") })
-        let textCredits = try #require(program.features.information.value?.page(for: "fantasy-text-credits"))
+        let textCredits = try #require(program.features.information.first { $0.id == "fantasy-text-credits" })
         #expect(textCredits.links.filter { $0.id != "text-license" }.count == 300)
         #expect(program.artists.allSatisfy {
             ($0.descriptionGerman?.count ?? 0) >= 400 && ($0.descriptionEnglish?.count ?? 0) >= 400

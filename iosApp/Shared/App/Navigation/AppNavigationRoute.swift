@@ -128,7 +128,7 @@ struct AppNavigationDestination: View {
         case .place(let id):
             stageDestination(id: id, highlightedEventId: nil)
         case .information(let id):
-            if let page = festivalData.features.information.value?.page(for: id) { FestivalInformationView(page: page) }
+            if let page = festivalData.features.information.first(where: { $0.id == id }) { FestivalInformationView(page: page) }
             else { Text("site_plan.unavailable") }
         case .news(let id): NewsNavigationDestination(target: .festivalLink(id), navigate: navigate)
         }

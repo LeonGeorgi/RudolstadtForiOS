@@ -57,7 +57,7 @@ internal fun PersonalPlanScreen(initialDay: String?) {
     var showRecommendations by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
-    val canRecommend = app.content.capabilities.planning != null
+    val canRecommend = app.content.prepared.planning != null
     val filter =
         if (showRecommendations && canRecommend && recommendations.phase == LoadPhase.READY)
             "optimal"

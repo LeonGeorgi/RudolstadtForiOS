@@ -22,7 +22,7 @@ struct ArtistListToolbar: ToolbarContent {
     }
 
     private var filterGroups: [ArtistOverviewFilterGroup] {
-        (festivalData.features.groupings.value?.groupings ?? []).map { grouping in
+        festivalData.features.groupings.map { grouping in
             .init(id: grouping.id, title: grouping.title.resolved(), options: grouping.groups.map {
                 .init(id: $0.id, title: $0.title.resolved())
             })

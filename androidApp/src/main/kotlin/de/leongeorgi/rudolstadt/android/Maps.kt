@@ -186,12 +186,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
                     foldText(query),
                 ) &&
                 (area == null || place.area?.areaID == area) &&
-                (admission == null ||
-                    admission in
-                        app.content.capabilities.places
-                            .admission(place.placeKey)
-                            ?.categoryIDs
-                            .orEmpty()) &&
+                (admission == null || admission == place.admission?.categoryID) &&
                 (category == null ||
                     app.content.prepared.mapAssignments[place.placeKey] == category)
         }
@@ -688,7 +683,6 @@ private fun PlaceContent(
                 )
             )
         }
-    val info = app.content.capabilities.places.details(place.placeKey)
     val nearby = app.content.details.nearby(place.placeKey)
     val programItems: LazyListScope.() -> Unit = {
         if (days.isNotEmpty()) {
@@ -729,7 +723,7 @@ private fun PlaceContent(
             item {
                 PlaceMapPreview(place, Modifier.padding(horizontal = 16.dp))
             }
-        item { Body(info?.content) }
+        item { Body(place.descriptions) }
         if (place.locationIsApproximate)
             item {
                 Text(
@@ -738,7 +732,7 @@ private fun PlaceContent(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-        items(info?.programLinks.orEmpty()) { WebLink(it) }
+        items(app.content.prepared.placeLinks[place.placeKey].orEmpty()) { WebLink(it) }
         if (showMap) programItems()
         if (nearby.isNotEmpty()) {
             item { Heading(stringResource(R.string.nearby)) }

@@ -338,7 +338,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                             profile.ratings,
                             now(),
                             true,
-                            content.capabilities.planning?.eligibleIDs,
+                            content.prepared.planning?.eligibleIDs,
                             content.transfer,
                         ) {
                             !context.isActive

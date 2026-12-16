@@ -39,12 +39,22 @@ data class FestivalDefinition(
     val metadata
         get() = programMetadata()
 
-    val earliestCalendarDate: CalendarDate?
-        get() {
-            val parts = earliestDate?.split('-')?.mapNotNull { it.toIntOrNull() } ?: return null
-            return if (parts.size == 3) CalendarDate(parts[0], parts[1], parts[2]) else null
-        }
+    val programRules
+        get() = ProgramRules(
+            timeZoneID, dayBoundaryHour, earliestDate, defaultLanguage,
+            includesAreas, includesAdmission, automaticPlanning,
+        )
 }
+
+data class ProgramRules(
+    val zone: String,
+    val boundaryHour: Int,
+    val earliestDate: String?,
+    val defaultLanguage: String,
+    val includesAreas: Boolean,
+    val includesAdmission: Boolean,
+    val automaticPlanning: Boolean,
+)
 
 object FestivalDefinitions {
     const val currentYear = 2026

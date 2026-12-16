@@ -26,7 +26,7 @@ struct MapOverview: View {
     @State private var region = MKCoordinateRegion()
     @State private var focusTrigger = 0
 
-    private var provider: (any FestivalMapProviding)? { data.features.map.value }
+    private var provider: FestivalMapCatalog? { data.features.map.value }
     private var selectedMap: FestivalMap? {
         provider?.maps.first { $0.id == selectedMapID }
             ?? provider?.maps.first { $0.id == provider?.defaultMapID }
@@ -561,14 +561,10 @@ private struct FestivalIllustratedMap<Marker: View>: View {
 
 struct FestivalOriginalPlanView: View {
     let document: SitePlanDocument
-    var position: SitePlanPosition? = nil
     var body: some View {
         VStack(spacing: 0) {
             if let pdf = PDFDocument(url: document.localFileURL) {
-                FestivalPlanDocumentView(
-                    document: pdf,
-                    point: position.map { FestivalPlanPoint(x: $0.point.x, y: $0.point.y) },
-                    pageIndex: position?.pageIndex ?? 0)
+                FestivalPlanDocumentView(document: pdf)
             } else {
                 Label("site_plan.unavailable", systemImage: "doc.badge.exclamationmark")
             }

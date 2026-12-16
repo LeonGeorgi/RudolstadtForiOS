@@ -11,7 +11,7 @@ struct MoreView: View {
                     Label("news.long", systemImage: "megaphone.fill")
                 }
             }
-            ForEach(data.features.information.value?.pages ?? []) { page in
+            ForEach(data.features.information) { page in
                 NavigationLink(value: AppNavigationRoute.festival(.information(page.id))) {
                     Label(page.title.resolved(), systemImage: page.systemImageName ?? "info.circle")
                 }

@@ -72,7 +72,7 @@ internal data class AppUI(
     }
 
     val showsEventDetails: Boolean
-        get() = content.capabilities.eventDetails != null || state.settings.alwaysShowEventDetails
+        get() = content.program.eventDetails != null || state.settings.alwaysShowEventDetails
 
     fun event(id: Long) {
         content.events[id]?.let {

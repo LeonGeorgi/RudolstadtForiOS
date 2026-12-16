@@ -202,7 +202,7 @@ private struct StageDetailAdapter: View {
         }
         return StageDetailScreenData(title: stage.localizedName, badge: badgeData(stage), tags: tags,
             description: stage.localizedDescription,
-            links: (festivalData.features.placeDetails.value?.details(for: stage.id)?.links ?? []).map {
+            links: festivalData.features.links(for: stage).map {
                 DetailExternalLink(id: String(describing: $0.id), title: $0.title.resolved(), destination: $0.destination)
             }, hasLocation: stage.hasLocation, locationIsApproximate: stage.locationIsApproximate)
     }

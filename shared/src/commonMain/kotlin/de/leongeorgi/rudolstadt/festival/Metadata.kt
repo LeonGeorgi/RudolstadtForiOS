@@ -48,8 +48,6 @@ data class ProgramMetadata(
     val userDataPolicy: UserDataPolicy,
 )
 
-data class CalendarDate(val year: Int, val month: Int, val day: Int)
-
 fun FestivalDefinition.programMetadata(): ProgramMetadata {
     val access = if (userAccess == "readOnly") UserDataAccess.READ_ONLY else UserDataAccess.EDITABLE
     val notes = if (artistNotesAccess == "readOnly") UserDataAccess.READ_ONLY else access

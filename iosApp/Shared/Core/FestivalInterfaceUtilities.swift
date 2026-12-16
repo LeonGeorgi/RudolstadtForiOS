@@ -70,12 +70,9 @@ extension FestivalFeatures {
             maps: catalog.maps.map { CoreMapGeometry($0).core },
             defaultID: catalog.defaultMapID, places: Set(stages.map { $0.id.coreID }))
         else { return self }
-        return FestivalFeatures(
-            information: information, artistDetails: artistDetails, placeDetails: placeDetails,
-            eventDetails: eventDetails, admission: admission, summaries: summaries,
-            groupings: groupings,
-            similarities: similarities, areas: areas, map: .unavailable(.invalidData), sitePlan: sitePlan,
-            distances: distances, automaticPlanning: automaticPlanning)
+        var result = self
+        result.map = .unavailable(.invalidData)
+        return result
     }
 }
 

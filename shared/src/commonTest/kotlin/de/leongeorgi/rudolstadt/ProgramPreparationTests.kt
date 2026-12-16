@@ -3,6 +3,7 @@ package de.leongeorgi.rudolstadt
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
 import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import de.leongeorgi.rudolstadt.festival.*
+import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
 import kotlin.test.*
 import kotlinx.serialization.json.*
 
@@ -180,12 +181,9 @@ class ProgramPreparationTests {
     ): PreparedProgram =
         ProgramPreparation.prepare(
             program,
-            "Europe/Berlin",
-            5,
-            earliest,
-            "de",
-            areas,
-            admission,
+            ProgramRules("Europe/Berlin", 5, earliest, "de", areas, admission, true),
+            WalkingDistanceMatrix(emptyMap()),
+            null,
             music,
             listOf(ProgramGroup("folk", mapOf("de" to "Folk"))),
             extras,

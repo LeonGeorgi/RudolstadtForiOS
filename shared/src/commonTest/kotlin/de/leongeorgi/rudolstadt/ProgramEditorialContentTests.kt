@@ -105,18 +105,12 @@ class ProgramEditorialContentTests {
                 emptyMap(),
                 emptyList(),
                 program.events.single().tags,
-            )
-        val capabilities =
-            ProgramCatalogs.build(
-                prepared,
-                de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix(emptyMap()),
                 emptyList(),
+                de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix(emptyMap()),
                 null,
                 false,
-                false,
-                false,
             )
-        assertNull(capabilities.eventDetails)
+        assertNull(prepared.program.eventDetails)
         assertEquals("3", prepared.tags.single().tagID)
     }
 

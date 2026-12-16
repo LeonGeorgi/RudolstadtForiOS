@@ -2,6 +2,7 @@ package de.leongeorgi.rudolstadt.festival
 
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
 import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
+import de.leongeorgi.rudolstadt.planning.*
 import kotlinx.datetime.LocalDate
 
 data class ProgramGroup(val groupID: String, val titles: Map<String, String>)
@@ -29,7 +30,7 @@ data class ProgramTagPolicy(
     val introductions: Map<String, Map<String, String>>,
 )
 
-data class PreparedProgram(
+class PreparedProgram internal constructor(
     val program: FestivalProgram,
     val days: List<ProgramDay>,
     val groupings: List<ProgramGrouping>,
@@ -38,7 +39,44 @@ data class PreparedProgram(
     val mapAssignments: Map<String, String>,
     val coordinates: List<ProgramCoordinate>,
     val tags: List<ProgramTag>,
-)
+    supplementary: List<ProgramSupplementaryPlace>,
+    matrix: WalkingDistanceMatrix,
+    val similarities: ProgramSimilarityCatalog?,
+    automaticPlanning: Boolean,
+) {
+    val placeLinks = supplementary.associate { it.place.placeKey to it.links }
+    val hasSummaries = program.artists.any { it.summaries.isNotEmpty() }
+    val distances: ProgramDistanceCatalog?
+    val planning: ProgramDistanceCatalog?
+
+    init {
+        val valid = program.places.filter { it.isMetadataAvailable }
+        val known = valid.map { it.placeKey }.toSet()
+        val locations =
+            valid.map { PlaceLocation(it.placeKey, it.latitude, it.longitude) } +
+                coordinates
+                    .filter { it.placeKey !in known }
+                    .map {
+                        PlaceLocation(it.placeKey, it.coordinate.latitude, it.coordinate.longitude)
+                    }
+        val catalog =
+            ProgramDistanceCatalog(
+                TransferEstimator(locations, matrix),
+                coordinates,
+                program.places.map { it.placeKey }.toSet(),
+                program.events
+                    .filter {
+                        it.startTimestamp != null &&
+                            it.stage.isMetadataAvailable &&
+                            it.eventDuration != null
+                    }
+                    .map { it.eventID }
+                    .toSet(),
+            )
+        distances = catalog.takeUnless { coordinates.isEmpty() && matrix.placeIDs.isEmpty() }
+        planning = catalog.takeIf { automaticPlanning }
+    }
+}
 
 /** One common preparation path for remote data, old caches, archives and experiments. */
 object ProgramPreparation {
@@ -91,12 +129,9 @@ object ProgramPreparation {
     @Throws(Exception::class)
     fun prepare(
         input: FestivalProgram,
-        zone: String,
-        boundaryHour: Int,
-        earliestDate: String?,
-        defaultLanguage: String,
-        includesAreas: Boolean,
-        includesAdmission: Boolean,
+        rules: ProgramRules,
+        matrix: WalkingDistanceMatrix,
+        similarities: ProgramSimilarityCatalog?,
         musicLinks: Map<String, CuratedArtistLinks>,
         taxonomy: List<ProgramGroup>,
         supplementaryPlaces: List<ProgramSupplementaryPlace>,
@@ -137,7 +172,7 @@ object ProgramPreparation {
                                 else previewURL,
                         )
                     }
-                artist.copy(content = content, defaultLanguage = defaultLanguage)
+                artist.copy(content = content, defaultLanguage = rules.defaultLanguage)
             }
         val validPlaces = input.places.filter { it.isMetadataAvailable }
         val extras = input.sitePlan?.locations.orEmpty().filter { it.stageID == null }
@@ -157,7 +192,7 @@ object ProgramPreparation {
         supplementaryPlaces.forEach { place ->
             place.coordinate?.let { coordinates[place.place.placeKey] = it }
         }
-        val admission = if (includesAdmission) admissionCategories else emptyList()
+        val admission = if (rules.includesAdmission) admissionCategories else emptyList()
         val categories =
             if (input.sitePlan != null) planCategories.toMutableList()
             else admission.map { it.copy(systemImageName = "music.mic") }.toMutableList()
@@ -173,7 +208,7 @@ object ProgramPreparation {
                 assignments[extra.place.placeKey] = category.categoryID
             }
         }
-        val areas = if (includesAreas) input.areas else emptyList()
+        val areas = if (rules.includesAreas) input.areas else emptyList()
         val places =
             (validPlaces +
                     supplementaryPlaces.map { extra ->
@@ -196,7 +231,7 @@ object ProgramPreparation {
                 .map { place ->
                     val coordinate = coordinates[place.placeKey]
                     place.copy(
-                        defaultLanguage = defaultLanguage,
+                        defaultLanguage = rules.defaultLanguage,
                         latitude = coordinate?.latitude ?: place.latitude,
                         longitude = coordinate?.longitude ?: place.longitude,
                         locationIsApproximate =
@@ -213,7 +248,8 @@ object ProgramPreparation {
                 }
         val rawEvents =
             input.events.map { it.planningEvent(it.eventDuration?.minutes, true, false) }
-        val assignment = FestivalDays.assign(rawEvents, zone, boundaryHour, earliestDate)
+        val assignment =
+            FestivalDays.assign(rawEvents, rules.zone, rules.boundaryHour, rules.earliestDate)
         val days = assignment.days.associateBy { it.id }
         val durations = DurationResolver.resolve(rawEvents)
         val tags = tags(input.events, tagPolicy)
@@ -226,14 +262,14 @@ object ProgramPreparation {
                     artist = byArtist[event.artist.artistID] ?: event.artist,
                     stage =
                         byPlace[event.stage.placeKey]
-                            ?: event.stage.copy(defaultLanguage = defaultLanguage),
+                            ?: event.stage.copy(defaultLanguage = rules.defaultLanguage),
                     tags = event.tags.mapNotNull { byTag[it.tagID] },
                     assignedDay =
                         assignment.eventDays[event.eventID]
                             ?.let { days[it] }
                             ?.let { OccurrenceDay(it) },
                     eventDuration = durations[event.eventID],
-                    zoneID = zone,
+                    zoneID = rules.zone,
                 )
             }
         val groupings =
@@ -257,6 +293,10 @@ object ProgramPreparation {
             assignments,
             coordinates.map { ProgramCoordinate(it.key, it.value) },
             tags,
+            supplementaryPlaces,
+            matrix,
+            similarities,
+            rules.automaticPlanning,
         )
     }
 

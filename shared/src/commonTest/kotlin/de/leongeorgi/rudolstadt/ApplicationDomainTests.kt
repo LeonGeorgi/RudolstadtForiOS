@@ -251,15 +251,9 @@ class ApplicationDomainTests {
                 emptyMap(),
                 emptyList(),
                 emptyList(),
-            )
-        val catalog =
-            ProgramCatalogs.build(
-                prepared,
-                WalkingDistanceMatrix(emptyMap()),
                 listOf(extra),
+                WalkingDistanceMatrix(emptyMap()),
                 null,
-                false,
-                false,
                 false,
             )
         val parking = RudolstadtContent.parking { key, language -> "$key/$language" }
@@ -279,10 +273,10 @@ class ApplicationDomainTests {
         val tags = RudolstadtContent.eventTags()
         assertEquals(setOf("Bühne", "Straßenmusik"), tags.hiddenTimelineNames)
         assertTrue(tags.titleOverrides.isEmpty())
-        assertNull(catalog.planning)
-        assertNull(catalog.areas)
-        assertNull(catalog.admission)
-        assertEquals(listOf(link), catalog.places.details(place.placeKey)!!.programLinks)
+        assertNull(prepared.planning)
+        assertTrue(prepared.program.areas.isEmpty())
+        assertTrue(prepared.admission.isEmpty())
+        assertEquals(listOf(link), prepared.placeLinks[place.placeKey])
         assertEquals(
             EditionKind.ARCHIVE,
             FestivalDefinitions.rudolstadt(2025, true).metadata.editionKind,

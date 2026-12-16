@@ -130,7 +130,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings-schedule-day-selection")
             }
 
-            if dataStore.features.summaries.isSupported {
+            if dataStore.features.hasSummaries {
                 Toggle(isOn: $settings.aiSummaryEnabled) {
                     Label("settings.show_ai_summaries", systemImage: "sparkles")
                 }

@@ -31,8 +31,11 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             userDataPolicy: FestivalUserDataPolicy(
                 savedEvents: .editable, artistRatings: .editable, artistNotes: .editable))
         return FestivalSourceAdapter(
-            metadata: metadata, services: FestivalServices(), source: provider, bundledSource: .bundledExperiment, dayBoundaryHour: 5,
-            includesAreas: true, includesAdmission: false, offersAutomaticPlanning: true,
+            metadata: metadata, services: FestivalServices(), source: provider, bundledSource: .bundledExperiment,
+            rules: ProgramRules(
+                zone: metadata.timeZone.identifier, boundaryHour: 5, earliestDate: nil,
+                defaultLanguage: metadata.defaultContentLanguage.identifier,
+                includesAreas: true, includesAdmission: false, automaticPlanning: true),
             informationPages: [FestivalInformationPage(
                 id: "fantasy-about", title: bilingual("Über das Testfestival", "About the test festival"),
                 content: .article(FestivalContent(text: introduction, format: .plainText)),

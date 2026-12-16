@@ -151,9 +151,10 @@ die Apple in sein bestehendes Watch-Transportformat schreibt. Der alte,
 ausschließlich noch getestete Swift-Projektor ist entfernt.
 
 Metadaten, Inhalte, Künstlerdetails, Gruppen und Kategorien sind ebenfalls
-Typaliase gemeinsamer Werte. `ProgramCatalogs` entscheidet über fachliche
-Fähigkeiten; `RudolstadtContent` besitzt Festivalregeln, Zusatzorte und
-Informationsdefinitionen. Die gemeinsame Bibliothek benötigt für diese Aufgaben
+Typaliase gemeinsamer Werte. `FestivalDefinition.programRules` bündelt die
+Regeln für Tagesgrenzen, Sprache, Bereiche, Eintritt und automatische Planung.
+`RudolstadtContent` besitzt die Zusatzorte und Informationsdefinitionen.
+Die gemeinsame Bibliothek benötigt für diese Aufgaben
 keine Swift-Servicehierarchie. Native Adapter ergänzen Lokalisierung, Foundation-
 Werte, Symbole und geprüfte PDF-/Kartenressourcen.
 
@@ -250,9 +251,11 @@ Rohdaten neu erzeugt. Seine Wiederherstellung benötigt kein API-Parsing.
 
 `ProgramPreparation` erzeugt Tageszuordnungen, Dauern, Musiklinks, Gruppen,
 Tag-Regeln, Eintrittskategorien, zusätzliche Orte und Karten-Zuordnungen. Die aufbereiteten Modelle sind die kanonische Quelle für Künstler- und Ortsmetadaten.
-Apple sortiert Bühnen und Veranstaltungen vor der Aufbereitung. `FestivalData`
-behält das aufbereitete `FestivalProgram` mit seinen Referenzen und den zugehörigen
-Katalogen. Für die Entdeckung zählt auf Apple die erste Verwendung eines Tags,
+Beide Apps verwenden das Ergebnis `PreparedProgram` direkt. Es ergänzt
+das Programm um Zusatzlinks, Ähnlichkeiten und Gehzeiten. Gruppen, Bereiche,
+Beschreibungen und Eintrittskategorien lesen die Apps direkt am Künstler oder Ort.
+Apple sortiert Bühnen und Veranstaltungen vor der Aufbereitung.
+Für die Entdeckung zählt auf Apple die erste Verwendung eines Tags,
 auf Android die Reihenfolge der gemeinsamen Tag-Regel. Nur frei gelieferte
 Programme ohne passenden Kontext benötigen beim Einsetzen noch `bindContext`.
 Ungültige optionale Karten werden als nicht verfügbar markiert.

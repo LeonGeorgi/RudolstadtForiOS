@@ -752,13 +752,13 @@ extension FestivalDataStoreTests {
         #expect(loaded.events.map(\.id) == [901])
         #expect(loaded.omittedRecordCount == 2)
         #expect(loaded.artistSimilarities?.similarArtistIDsByArtistID == [901: [902]])
-        #expect(store.features.distances.isSupported)
+        #expect(store.features.prepared?.distances != nil)
         #expect(loaded.artists[0].thumbImageUrlString == data.artists[0].thumbImageUrlString)
         #expect(store.browseTaxonomy == taxonomy)
         #expect(store.localizedBrowseGenreLabel(for: "custom") == taxonomy[0].localizedLabel)
-        #expect(store.features.artistDetails.value?.details(for: data.artists[0].id)?.links.contains {
-                $0.linkID == "spotify" && $0.destination == links.spotifyURL
-            } == true)
+        #expect(loaded.artists[0].content.links.contains {
+            $0.linkID == "spotify" && $0.destination == links.spotifyURL
+        })
         #expect(loaded.artists[0].musicLinks?.spotifyURL == links.spotifyURL)
         #expect(loaded.artists[0].musicLinks?.appleMusicPreviewSelection == .disabled)
         #expect(store.festivalDataProvenance?.source == .cache)

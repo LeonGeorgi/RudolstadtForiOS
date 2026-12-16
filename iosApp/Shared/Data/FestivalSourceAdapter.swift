@@ -9,12 +9,8 @@ struct FestivalSourceAdapter: FestivalAdapter {
     var services: FestivalServices
     let source: any FestivalDataProviding
     let bundledSource: FestivalDataSource
-    let dayBoundaryHour: Int
-    let includesAreas: Bool
-    let includesAdmission: Bool
-    let offersAutomaticPlanning: Bool
+    let rules: ProgramRules
     let informationPages: [FestivalInformationPage]
-    var earliestProgramDate: FestivalCalendarDate? = nil
     var eventTagPresentation = FestivalEventTagPresentation()
     var supplementaryPlaces: [FestivalSupplementaryPlace] = []
 
@@ -81,13 +77,11 @@ struct FestivalSourceAdapter: FestivalAdapter {
             throw FestivalLoadingError.wrongIdentity
         }
         let prepared = try ProgramPreparation.shared.prepare(
-            input: input.coreProgram, zone: metadata.timeZone.identifier,
-            boundaryHour: Int32(dayBoundaryHour), earliestDate: earliestProgramDate?.stableID,
-            defaultLanguage: metadata.defaultContentLanguage.identifier,
-            includesAreas: includesAreas, includesAdmission: includesAdmission,
-            musicLinks: liveSource?.loadArtistLinks().mapValues(\.core) ?? [:],
+            input: input.coreProgram, rules: rules, matrix: input.walkingDistanceMatrix,
+            similarities: input.artistSimilarities?.coreCatalog(for: input.festivalYear),
+            musicLinks: liveSource?.loadArtistLinks() ?? [:],
             taxonomy: source.loadBrowseTaxonomy().map { $0.group() },
-            supplementaryPlaces: supplementaryPlaces.map(\.core),
+            supplementaryPlaces: supplementaryPlaces,
             planCategories: FestivalPlanCategory.allCases.map { category in
                 MapCategory(id: category.rawValue,
                     title: bilingual(
@@ -95,9 +89,9 @@ struct FestivalSourceAdapter: FestivalAdapter {
                         String(localized: String.LocalizationValue(category.localizationKey), locale: Locale(identifier: "en"))),
                     systemImageName: category.symbolName,
                     tintHex: category == .stage ? nil : "#007AFF",
-                    darkTintHex: category == .stage ? nil : "#0A84FF").core
+                    darkTintHex: category == .stage ? nil : "#0A84FF")
             },
-            tagPolicy: eventTagPresentation.core,
+            tagPolicy: eventTagPresentation,
             normalizeLinkKey: normalizeArtistLinkKey,
             resolveURL: { value, requiresScheme in
                 guard let url = URL(string: value), !requiresScheme.boolValue || url.scheme != nil else { return nil }
@@ -106,16 +100,6 @@ struct FestivalSourceAdapter: FestivalAdapter {
         let coordinates = Dictionary(uniqueKeysWithValues: prepared.coordinates.map {
                 (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate.native)
             })
-        let catalogs = ProgramCatalogs.shared.build(
-            prepared: prepared, matrix: input.walkingDistanceMatrix,
-            supplementary: supplementaryPlaces.map(\.core),
-            similarities: input.artistSimilarities.map {
-                $0.similarArtistIDsByArtistID.map {
-                    SimilarArtistIDs(artistID: Int64($0.key), similarIDs: KotlinCore.ids($0.value))
-                }
-            },
-            includesAreas: includesAreas, includesAdmission: includesAdmission,
-            automaticPlanning: offersAutomaticPlanning)
         let categories = prepared.mapCategories
         let assignments = Dictionary(
             uniqueKeysWithValues: prepared.mapAssignments.map {
@@ -128,7 +112,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     id: "geographic", title: bilingual("Karte", "Map"),
                     content: .geographic(coordinates: coordinates)))
         }
-        var sitePlan: FeatureAvailability<any FestivalSitePlanProviding> = .unsupported
+        var sitePlan: FeatureAvailability<SitePlanDocument> = .unsupported
         if let plan = input.sitePlan {
             do {
                 guard let url = plan.resourceURL(), let document = PDFDocument(url: url),
@@ -175,32 +159,19 @@ struct FestivalSourceAdapter: FestivalAdapter {
                         id: "site-plan", title: title,
                         content: .illustrated(artwork: artwork, positions: positions)))
                 sitePlan = .available(
-                    FestivalPlanCatalog(
-                        document: SitePlanDocument(
-                            title: title, localFileURL: url, sourceURL: plan.sourceURL),
-                        positions: positions.mapValues { SitePlanPosition(pageIndex: 0, point: $0) }
-                    ))
+                    SitePlanDocument(title: title, localFileURL: url, sourceURL: plan.sourceURL))
             } catch { sitePlan = .unavailable(.loadFailed(error)) }
         }
         let features = FestivalFeatures(
-            information: informationPages.isEmpty
-                ? .unsupported : .available(FestivalInformationCatalog(pages: informationPages)),
-            artistDetails: .available(catalogs.artists), placeDetails: .available(catalogs.places),
-            eventDetails: catalogs.eventDetails.map { .available($0) } ?? input.features.eventDetails,
-            admission: catalogs.admission.map { .available($0) } ?? .unsupported,
-            summaries: catalogs.summaries.map { .available($0) } ?? .unsupported,
-            groupings: .available(catalogs.artists),
-            similarities: catalogs.similarities.map { .available($0) } ?? .unsupported,
-            areas: catalogs.areas.map { .available($0) } ?? .unsupported,
+            prepared: prepared, information: informationPages,
+            eventDetails: prepared.program.eventDetails.map { .available($0) } ?? input.features.eventDetails,
             map: maps.first.map {
                 .available(
                     FestivalMapCatalog(
                         maps: maps, defaultMapID: $0.id, categories: categories,
                         assignments: assignments))
             } ?? .unsupported,
-            sitePlan: sitePlan,
-            distances: catalogs.distances.map { .available($0) } ?? .unsupported,
-            automaticPlanning: catalogs.planning.map { .available($0) } ?? .unsupported)
+            sitePlan: sitePlan)
         return FestivalData(
             program: prepared.program, artistSimilarities: input.artistSimilarities,
             walkingDistanceMatrix: input.walkingDistanceMatrix, sitePlan: input.sitePlan,
@@ -214,6 +185,4 @@ struct FestivalSourceAdapter: FestivalAdapter {
 }
 
 typealias FestivalSupplementaryPlace = ProgramSupplementaryPlace
-extension ProgramSupplementaryPlace: @unchecked @retroactive Sendable {
-    var core: ProgramSupplementaryPlace { self }
-}
+extension ProgramSupplementaryPlace: @unchecked @retroactive Sendable {}

@@ -49,10 +49,8 @@ enum FestivalRegistry {
         let ludwigsburg = FestivalSourceAdapter(
             metadata: definition.metadata,
             services: FestivalServices(), source: LudwigsburgFestivalDataProvider(), bundledSource: .bundledExperiment,
-            dayBoundaryHour: Int(definition.dayBoundaryHour),
-            includesAreas: definition.includesAreas,
-            includesAdmission: definition.includesAdmission,
-            offersAutomaticPlanning: definition.automaticPlanning, informationPages: [])
+            rules: definition.programRules,
+            informationPages: [])
         var adapters: [any FestivalAdapter] = [current] + archives + [ludwigsburg]
         #if DEBUG
         adapters.append(FantasyFestivalDataProvider.makeAdapter())
@@ -68,11 +66,8 @@ enum FestivalRegistry {
             metadata: definition.metadata,
             services: FestivalServices(publicLinks: .available(RudolstadtPublicLinks(year: year))),
             source: source, bundledSource: archive ? .bundledArchive : .bundledBackup,
-            dayBoundaryHour: Int(definition.dayBoundaryHour),
-            includesAreas: definition.includesAreas,
-            includesAdmission: definition.includesAdmission,
-            offersAutomaticPlanning: definition.automaticPlanning, informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
-            earliestProgramDate: definition.earliestProgramDate,
+            rules: definition.programRules,
+            informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
             eventTagPresentation: rudolstadtEventTags,
             supplementaryPlaces: archive || !includesSupplementaryInformation ? [] : parkingPlaces)
     }

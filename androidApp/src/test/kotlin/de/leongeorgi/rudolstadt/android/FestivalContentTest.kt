@@ -27,7 +27,7 @@ class FestivalContentTest {
         )
         assertEquals(37, content.places.size)
         assertTrue("t:parking-raiffeisen" in content.places)
-        assertNull(content.capabilities.planning)
+        assertNull(content.prepared.planning)
     }
 
     @Test
@@ -44,7 +44,7 @@ class FestivalContentTest {
             assertTrue(content.days.all { it.year == edition.year })
             assertEquals(
                 edition.definition.automaticPlanning,
-                content.capabilities.planning != null,
+                content.prepared.planning != null,
             )
             assertTrue(
                 content.program.events.all {
@@ -122,7 +122,7 @@ class FestivalContentTest {
                 mapOf(artist.artistID.toString() to 3),
                 after,
                 true,
-                content.capabilities.planning!!.eligibleIDs,
+                content.prepared.planning!!.eligibleIDs,
                 content.transfer,
             ) {
                 false

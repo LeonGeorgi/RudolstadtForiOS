@@ -178,13 +178,6 @@ extension FriendProfile {
 }
 
 typealias CoreFestivalDefinition = FestivalDefinition
-extension FestivalDefinition {
-    var earliestProgramDate: FestivalCalendarDate? {
-        earliestCalendarDate.map {
-            FestivalCalendarDate(year: Int($0.year), month: Int($0.month), day: Int($0.day))
-        }
-    }
-}
 
 private final class CoreTextCollation: NSObject, TextCollation {
     let localized: Bool

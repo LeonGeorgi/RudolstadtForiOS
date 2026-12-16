@@ -6,9 +6,8 @@ struct ArtistBrowseGenresBlock: View {
     @EnvironmentObject var dataStore: DataStore
 
     private var localizedBrowseGenres: [String] {
-        let provider = dataStore.features.groupings.value
-        return (provider?.groupings ?? []).flatMap { grouping in
-            let ids = provider?.groupIDs(for: artist.id, in: grouping.id) ?? []
+        dataStore.features.groupings.flatMap { grouping in
+            let ids = artist.groups[grouping.id] ?? []
             return grouping.groups.filter { ids.contains($0.id) }.map { $0.title.resolved() }
         }
     }

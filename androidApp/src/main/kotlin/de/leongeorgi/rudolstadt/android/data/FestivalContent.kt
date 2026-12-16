@@ -54,7 +54,6 @@ internal data class Edition(val definition: FestivalDefinition) {
 internal data class FestivalContent(
     val edition: Edition,
     val prepared: PreparedProgram,
-    val capabilities: ProgramCapabilities,
 ) {
     val program: FestivalProgram
         get() = prepared.program
@@ -67,14 +66,14 @@ internal data class FestivalContent(
         get() = prepared.days
 
     val transfer: TransferSource =
-        capabilities.planning ?: capabilities.distances ?: TransferSource { _, _ -> null }
+        prepared.planning ?: prepared.distances ?: TransferSource { _, _ -> null }
     val details =
         ProgramDetailCatalog(
             program.artists,
             program.places,
             program.events,
             transfer,
-            capabilities.similarities,
+            prepared.similarities,
         )
 }
 
@@ -144,15 +143,25 @@ internal class FestivalContentLoader(
             Json.decodeFromString<List<BrowseTaxonomyEntry>>(resource("browse_taxonomy.json")).map {
                 it.group()
             }
+        val matrix =
+            if (rudolstadt) WalkingMatrices.decode(resource("stage_walk_distances.json"))
+            else WalkingDistanceMatrix(emptyMap())
+        val similarities =
+            if (edition.live) {
+                val root =
+                    Json.parseToJsonElement(resource("${edition.year}_artist_similarities.json"))
+                        .jsonObject
+                require(root.getValue("festivalYear").jsonPrimitive.int == edition.year)
+                root.getValue("similarArtistIDsByArtistID").jsonObject.map { (id, values) ->
+                    SimilarArtistIDs(id.toLong(), values.jsonArray.map { it.jsonPrimitive.long })
+                }
+            } else null
         val prepared =
             ProgramPreparation.prepare(
                 ProgramModels(::foldText).program(source),
-                definition.timeZoneID,
-                definition.dayBoundaryHour,
-                definition.earliestDate,
-                definition.defaultLanguage,
-                definition.includesAreas,
-                definition.includesAdmission,
+                definition.programRules,
+                matrix,
+                similarities?.let(::ProgramSimilarityCatalog),
                 curated,
                 taxonomy,
                 supplements,
@@ -174,32 +183,7 @@ internal class FestivalContentLoader(
                 ::foldText,
                 { url, _ -> validWebURL(url) },
             )
-        val matrix =
-            if (rudolstadt) WalkingMatrices.decode(resource("stage_walk_distances.json"))
-            else WalkingDistanceMatrix(emptyMap())
-        val similarities =
-            if (edition.live) {
-                val root =
-                    Json.parseToJsonElement(resource("${edition.year}_artist_similarities.json"))
-                        .jsonObject
-                require(root.getValue("festivalYear").jsonPrimitive.int == edition.year)
-                root.getValue("similarArtistIDsByArtistID").jsonObject.map { (id, values) ->
-                    SimilarArtistIDs(id.toLong(), values.jsonArray.map { it.jsonPrimitive.long })
-                }
-            } else null
-        return FestivalContent(
-            edition,
-            prepared,
-            ProgramCatalogs.build(
-                prepared,
-                matrix,
-                supplements,
-                similarities,
-                definition.includesAreas,
-                definition.includesAdmission,
-                definition.automaticPlanning,
-            ),
-        )
+        return FestivalContent(edition, prepared)
     }
 }
 

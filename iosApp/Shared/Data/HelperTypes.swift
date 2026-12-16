@@ -347,21 +347,16 @@ extension FestivalData {
     }
 
     func makeDetailCatalog() -> ProgramDetailCatalog {
-        let similarities: ProgramSimilarityCatalog?
-        if let source = artistSimilarities, source.festivalYear != festivalYear {
-            similarities = nil
-        } else if metadata != nil {
-            similarities = features.similarities.value
-        } else {
-            similarities = artistSimilarities?.coreCatalog(for: festivalYear)
-        }
+        let similarities = metadata == nil
+            ? artistSimilarities?.coreCatalog(for: festivalYear)
+            : features.prepared?.similarities
         return ProgramDetailCatalog(
             artists: artists, places: stages, events: events, transfer: coreWalkingTransfers,
             similarities: similarities)
     }
 
     var coreWalkingTransfers: any TransferSource {
-        if let catalog = features.distances.value { return catalog }
+        if let catalog = features.prepared?.distances { return catalog }
         if metadata != nil { return TransferEstimator(stages: [], matrix: .empty) }
         return TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
     }
