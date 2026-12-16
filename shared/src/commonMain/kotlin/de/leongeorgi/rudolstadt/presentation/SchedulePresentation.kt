@@ -2,6 +2,7 @@ package de.leongeorgi.rudolstadt.presentation
 
 import de.leongeorgi.rudolstadt.discovery.ScheduleFilter
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
+import de.leongeorgi.rudolstadt.profile.ProfileState
 
 data class ScheduleState(
     val phase: LoadPhase,

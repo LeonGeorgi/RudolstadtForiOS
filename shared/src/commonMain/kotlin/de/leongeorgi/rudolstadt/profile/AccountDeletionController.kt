@@ -1,6 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
-import de.leongeorgi.rudolstadt.presentation.StateCell
+import de.leongeorgi.rudolstadt.state.StateCell
 import kotlin.coroutines.resume
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*

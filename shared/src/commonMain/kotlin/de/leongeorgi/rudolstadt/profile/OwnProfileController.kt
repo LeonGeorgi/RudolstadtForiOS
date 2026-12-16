@@ -1,7 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
-import de.leongeorgi.rudolstadt.presentation.ProfileState
-import de.leongeorgi.rudolstadt.presentation.StateCell
+import de.leongeorgi.rudolstadt.state.StateCell
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.round

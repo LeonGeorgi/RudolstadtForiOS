@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.presentation
 
 import de.leongeorgi.rudolstadt.planning.EventMinutes
+import de.leongeorgi.rudolstadt.state.StateCell
 
 data class RecommendationState(
     val phase: LoadPhase = LoadPhase.LOADING,

@@ -1,5 +1,7 @@
 package de.leongeorgi.rudolstadt.presentation
 
+import de.leongeorgi.rudolstadt.state.StateCell
+
 data class DiscoveryState(
     val artistType: String? = null,
     val browseGenre: String? = null,

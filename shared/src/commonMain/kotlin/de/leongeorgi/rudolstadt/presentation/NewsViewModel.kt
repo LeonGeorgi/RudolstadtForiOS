@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.presentation
 
 import de.leongeorgi.rudolstadt.news.*
+import de.leongeorgi.rudolstadt.state.StateCell
 
 enum class NewsSource {
     REMOTE,

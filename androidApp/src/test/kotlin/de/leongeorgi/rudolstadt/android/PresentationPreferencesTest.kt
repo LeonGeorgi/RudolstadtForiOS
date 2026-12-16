@@ -2,8 +2,8 @@ package de.leongeorgi.rudolstadt.android
 
 import de.leongeorgi.rudolstadt.android.data.LocalSettings
 import de.leongeorgi.rudolstadt.android.data.SettingsSerializer
-import de.leongeorgi.rudolstadt.presentation.ProfileState
 import de.leongeorgi.rudolstadt.profile.PersonalProfile
+import de.leongeorgi.rudolstadt.profile.ProfileState
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
