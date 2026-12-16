@@ -2,9 +2,6 @@ import Foundation
 import CryptoKit
 import RudolstadtCore
 
-typealias FestivalProfileRecordValue = ProfileRecordValue
-typealias FestivalProfileChange = ProfileRecordChange
-typealias FestivalProfileChangeVersion = ProfileVersion
 typealias FestivalProfileMutation = ProfileMutation
 
 /// Existing JSON representation, including Foundation's Date encoding, stays at the storage boundary.

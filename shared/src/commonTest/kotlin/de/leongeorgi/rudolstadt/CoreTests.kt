@@ -9,13 +9,11 @@ import de.leongeorgi.rudolstadt.festival.FestivalTime
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
 import de.leongeorgi.rudolstadt.interop.CoreBridge
-import de.leongeorgi.rudolstadt.interop.WalkingEngine
 import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import de.leongeorgi.rudolstadt.planning.PlanningRequest
 import de.leongeorgi.rudolstadt.planning.RecommendationPlanner
 import de.leongeorgi.rudolstadt.planning.Transfer
 import de.leongeorgi.rudolstadt.planning.TransferEstimator
-import de.leongeorgi.rudolstadt.planning.TransferPolicy
 import de.leongeorgi.rudolstadt.planning.TransitionEvaluator
 import de.leongeorgi.rudolstadt.planning.TransitionPolicy
 import de.leongeorgi.rudolstadt.planning.TransitionStatus
@@ -281,12 +279,11 @@ class CoreTests {
     }
 
     @Test
-    fun typedBridgeKeepsNonFiniteCoordinatesUnknown() {
+    fun nonFiniteCoordinatesCannotProvideAWalkingEstimate() {
         val value =
-            WalkingEngine(
-                listOf(PlaceLocation("a", Double.NaN, Double.NaN)),
-                emptyMap(),
-                TransferPolicy(),
+            TransferEstimator(
+                listOf(PlaceLocation("a", Double.NaN, Double.NaN), PlaceLocation("b", 50.7, 11.3)),
+                WalkingDistanceMatrix(emptyMap()),
             )
         assertNull(value.estimate("a", "b"))
     }

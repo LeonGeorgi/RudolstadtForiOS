@@ -1,11 +1,6 @@
 import Foundation
 import RudolstadtCore
 
-typealias FestivalArtistCatalog = ProgramArtistCatalog
-typealias FestivalPlaceCatalog = ProgramPlaceCatalog
-typealias FestivalSimilarityProvider = ProgramSimilarityCatalog
-typealias FestivalDistanceCatalog = ProgramDistanceCatalog
-
 extension ProgramArtistCatalog: @unchecked @retroactive Sendable
 {
     convenience init(artists: [Int: Artist], groupings: [ArtistGrouping]) {

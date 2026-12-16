@@ -1,12 +1,6 @@
 #if os(iOS)
 import SwiftUI
 
-struct FriendsSeeAllRow: View {
-    var body: some View {
-        Label("friends.together.see_all", systemImage: "list.bullet")
-    }
-}
-
 struct FriendEventSuggestionRow: View {
     let event: Event
     let profiles: [SharedFestivalProfile]
@@ -103,15 +97,6 @@ private extension FriendArtistRecommendation.Contribution {
                 Int64(preference.rating)
             )
         }
-    }
-}
-
-struct FriendProfileListRow: View {
-    let profile: SharedFestivalProfile
-    let subtitle: String
-
-    var body: some View {
-        ProfileListRowContent(badge: profile.badge.displayData, subtitle: subtitle)
     }
 }
 

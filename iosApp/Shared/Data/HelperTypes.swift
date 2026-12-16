@@ -10,11 +10,6 @@ enum FileLoadingResult<T> {
     case unparsable
 }
 
-struct EntityHelper<T, S> where S: StringProtocol {
-    let filename: String
-    let converter: ([S]) -> [T]
-}
-
 private struct FestivalEditionEnvironmentKey: EnvironmentKey {
     static let defaultValue = FestivalEdition.current
 }
@@ -107,16 +102,6 @@ enum FestivalDataDownloadFailureOwner {
     case appSide
     case connection
     case unknown
-}
-
-enum DownloadResult {
-    case success
-    case failure(DownloadFailureReason)
-}
-
-enum DownloadFailureReason {
-    case downloadError
-    case unableToSave
 }
 
 #if DEBUG

@@ -31,10 +31,6 @@ import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
 import de.leongeorgi.rudolstadt.festival.RudolstadtRecords
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
 import de.leongeorgi.rudolstadt.planning.PlaceLocation
-import de.leongeorgi.rudolstadt.planning.Transfer
-import de.leongeorgi.rudolstadt.planning.TransferEstimator
-import de.leongeorgi.rudolstadt.planning.TransferPolicy
-import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
 import kotlinx.serialization.*
 import kotlinx.serialization.json.*
 
@@ -197,16 +193,6 @@ class CoreBridge {
 
     fun decodeCharacterReferences(value: String): String =
         TextFormatting.decodeCharacterReferences(value)
-}
-
-class WalkingEngine(
-    locations: List<PlaceLocation>,
-    matrix: Map<String, Map<String, Double>>,
-    policy: TransferPolicy,
-) {
-    private val estimator = TransferEstimator(locations, WalkingDistanceMatrix(matrix), policy)
-
-    fun estimate(from: String, to: String): Transfer? = estimator.estimate(from, to)
 }
 
 // NSDictionary copies numeric keys as NSNumber, losing Kotlin's boxed subclass.

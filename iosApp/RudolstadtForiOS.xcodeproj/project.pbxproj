@@ -87,8 +87,6 @@
 		35143ABF2F8E700C006DA6B7 /* ZoomableRemoteImageViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143ABD2F8E700C006DA6B7 /* ZoomableRemoteImageViewer.swift */; };
 		35143AC12F8E7094006DA6B7 /* ArtistDetailHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC02F8E7094006DA6B7 /* ArtistDetailHeaderView.swift */; };
 		35143AC22F8E7094006DA6B7 /* ArtistDetailHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC02F8E7094006DA6B7 /* ArtistDetailHeaderView.swift */; };
-		35143AC42F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC32F8E71AE006DA6B7 /* ArtistDetailSections.swift */; };
-		35143AC52F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC32F8E71AE006DA6B7 /* ArtistDetailSections.swift */; };
 		35143AC72F8E793E006DA6B7 /* AppNavigationRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC62F8E793E006DA6B7 /* AppNavigationRoute.swift */; };
 		35143AC82F8E793E006DA6B7 /* AppNavigationRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35143AC62F8E793E006DA6B7 /* AppNavigationRoute.swift */; };
 		353596F52F921E2900723570 /* OKHSLColorConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 353596F42F921E2900723570 /* OKHSLColorConverter.swift */; };
@@ -511,7 +509,6 @@
 		35143AB42F8E2510006DA6B7 /* ArtistImageNavigationTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistImageNavigationTransition.swift; sourceTree = "<group>"; };
 		35143ABD2F8E700C006DA6B7 /* ZoomableRemoteImageViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomableRemoteImageViewer.swift; sourceTree = "<group>"; };
 		35143AC02F8E7094006DA6B7 /* ArtistDetailHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDetailHeaderView.swift; sourceTree = "<group>"; };
-		35143AC32F8E71AE006DA6B7 /* ArtistDetailSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDetailSections.swift; sourceTree = "<group>"; };
 		35143AC62F8E793E006DA6B7 /* AppNavigationRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationRoute.swift; sourceTree = "<group>"; };
 		353596F42F921E2900723570 /* OKHSLColorConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OKHSLColorConverter.swift; sourceTree = "<group>"; };
 		353596F72F922C0B00723570 /* ../shared/src/commonMain/resources/browse_taxonomy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/browse_taxonomy.json; sourceTree = SOURCE_ROOT; };
@@ -855,7 +852,6 @@
 				E200000E2FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift */,
 				A70000042FF20001004F9471 /* ArtistSimilarArtistsBlock.swift */,
 				35143AC02F8E7094006DA6B7 /* ArtistDetailHeaderView.swift */,
-				35143AC32F8E71AE006DA6B7 /* ArtistDetailSections.swift */,
 				32A11EB2094A0029C6472DB7 /* ArtistEventCell.swift */,
 				E20000032FE10001004F9471 /* ArtistEventsBlock.swift */,
 				351359AF2BE7A9D0007C0480 /* ArtistRatingView.swift */,
@@ -1956,7 +1952,6 @@
 				D10000072FD10001004F9471 /* SharedFestivalProfileRows.swift in Sources */,
 				3568C7AD29F968DE00A7AA7D /* ScheduleContentView.swift in Sources */,
 				350573372854FA4C008932A9 /* EventSavedIcon.swift in Sources */,
-				35143AC52F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */,
 				E20000022FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000052FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
 				E20000092FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */,
@@ -2034,7 +2029,6 @@
 				A70000032FF20001004F9471 /* ArtistSimilarityCatalog.swift in Sources */,
 				C20000082FE00001004F9471 /* FestivalDataGate.swift in Sources */,
 				32A11EB5EC53FC5A4C48B3D8 /* NewsItemDetailView.swift in Sources */,
-				35143AC42F8E71AE006DA6B7 /* ArtistDetailSections.swift in Sources */,
 				E20000012FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000042FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
 				E20000082FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */,

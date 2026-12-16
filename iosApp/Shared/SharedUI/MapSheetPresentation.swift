@@ -55,20 +55,3 @@ extension EnvironmentValues {
         set { self[MapSheetPresentationKey.self] = newValue }
     }
 }
-
-struct MapSheetNavigationBackground: ViewModifier {
-    @Environment(\.isPresentedInMapSheet) private var isPresentedInMapSheet
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        if isPresentedInMapSheet {
-            content.containerBackground(.clear, for: .navigation)
-        } else {
-            content
-        }
-        #else
-        content
-        #endif
-    }
-}
