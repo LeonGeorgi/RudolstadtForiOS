@@ -1,11 +1,12 @@
 package de.leongeorgi.rudolstadt
 
+import de.leongeorgi.rudolstadt.discovery.LocalizedContent
+import de.leongeorgi.rudolstadt.discovery.TextFormatting
 import de.leongeorgi.rudolstadt.festival.DurationResolver
 import de.leongeorgi.rudolstadt.festival.EventDuration
 import de.leongeorgi.rudolstadt.festival.FestivalTime
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
-import de.leongeorgi.rudolstadt.interop.CoreBridge
 import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import de.leongeorgi.rudolstadt.planning.PlanningRequest
 import de.leongeorgi.rudolstadt.planning.RecommendationPlanner
@@ -230,14 +231,13 @@ class CoreTests {
 
     @Test
     fun localizationFallsBackByRegionThenDefaultThenStableOrder() {
-        val bridge = CoreBridge()
         assertEquals(
             "Bonjour",
-            bridge.resolveText(mapOf("fr" to "Bonjour", "en" to "Hello"), "fr_CA", "en"),
+            LocalizedContent.resolve(mapOf("fr" to "Bonjour", "en" to "Hello"), "fr_CA", "en"),
         )
         assertEquals(
             "Hello",
-            bridge.resolveText(mapOf("fr" to "Bonjour", "en" to "Hello"), "ja", "en"),
+            LocalizedContent.resolve(mapOf("fr" to "Bonjour", "en" to "Hello"), "ja", "en"),
         )
     }
 
@@ -245,7 +245,7 @@ class CoreTests {
     fun htmlNumericEntitiesPreserveEmojiAndInvalidScalars() {
         assertEquals(
             "🎵 & invalid: &#xD800;",
-            CoreBridge().decodeCharacterReferences("&#x1F3B5; &#38; invalid: &#xD800;"),
+            TextFormatting.decodeCharacterReferences("&#x1F3B5; &#38; invalid: &#xD800;"),
         )
     }
 

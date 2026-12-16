@@ -44,7 +44,7 @@ struct ArtistShareLink: Equatable {
 
         let canonical = "https://" + host + "/" + url.pathComponents.dropFirst().joined(separator: "/")
             + (components.percentEncodedQuery.map { "?" + $0 } ?? "")
-        let value = KotlinCore.bridge.parseArtistLink(value: canonical)
+        let value = ArtistPublicLink.companion.parse(value: canonical)
         guard let value else { return nil }
         let year = Int(value.year)
         let artistID = Int(value.artistID)

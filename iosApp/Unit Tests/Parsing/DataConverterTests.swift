@@ -736,7 +736,7 @@ extension CoreBoundaryContractTests {
         let id = 136107827955517
         let event = TestFixtures.event(id: id, dayInJuly: 3, timeAsString: "20:00",
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 2))
-        let resolved = FestivalDurationResolver.resolve([event])
+        let resolved = DurationResolver.shared.withDurations(events: [event])
         #expect(resolved.first?.id == id)
         #expect(resolved.first?.duration?.minutes == 60)
         let adapter = FestivalRegistry.rudolstadt(year: 2026,

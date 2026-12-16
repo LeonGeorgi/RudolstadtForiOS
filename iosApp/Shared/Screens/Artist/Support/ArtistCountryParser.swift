@@ -1,12 +1,13 @@
 import Foundation
+import RudolstadtCore
 
 // ISO data and parsing are shared; native Locale supplies display names and Unicode folding.
-private let manualCountryDisplayNamesEN = KotlinCore.bridge.countryTable(name: "manualNamesEN")
-private let manualCountryDisplayNamesDE = KotlinCore.bridge.countryTable(name: "manualNamesDE")
-private let ukNationDisplayNamesEN = KotlinCore.bridge.countryTable(name: "ukNamesEN")
-private let ukNationDisplayNamesDE = KotlinCore.bridge.countryTable(name: "ukNamesDE")
-private let alpha3CodeAliases = KotlinCore.bridge.countryTable(name: "alpha3Aliases")
-private let isoA3ToA2 = KotlinCore.bridge.countryTable(name: "isoA3ToA2")
+private let manualCountryDisplayNamesEN = CountryParser.companion.table(name: "manualNamesEN")
+private let manualCountryDisplayNamesDE = CountryParser.companion.table(name: "manualNamesDE")
+private let ukNationDisplayNamesEN = CountryParser.companion.table(name: "ukNamesEN")
+private let ukNationDisplayNamesDE = CountryParser.companion.table(name: "ukNamesDE")
+private let alpha3CodeAliases = CountryParser.companion.table(name: "alpha3Aliases")
+private let isoA3ToA2 = CountryParser.companion.table(name: "isoA3ToA2")
 
 func parseArtistCountryCodes(_ rawValue: String) -> [String] {
     var seen = Set<String>()
@@ -103,17 +104,17 @@ func localizedCountryName(
 }
 
 func alpha2CountryCode(forRegionCode code: String) -> String? {
-    KotlinCore.bridge.alpha2CountryCode(value: code)
-    }
+    CountryParser.companion.alpha2(code: code)
+}
 
 func emojiFlag(forRegionCode code: String) -> String? {
-    KotlinCore.bridge.countryFlag(value: code)
-    }
+    CountryParser.companion.flag(code: code)
+}
 
 private func parseCountryCodesRecursively(from rawValue: String, preservingUKNations: Bool = false) -> [String] {
-    KotlinCore.bridge.countryCodes(value: rawValue, preservingUKNations: preservingUKNations, fold: { value in
+    CountryParser { value in
         value.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-    })
+    }.parse(value: rawValue, preservingUKNations: preservingUKNations)
 }
 
 private func localizedArtistCountryName(for code: String, locale: Locale) -> String {

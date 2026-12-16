@@ -23,10 +23,6 @@ struct LanguageTag: Hashable, Sendable {
 struct LocalizedText: Sendable {
     let values: [LanguageTag: String]
 
-    var availableLanguages: Set<LanguageTag> {
-        Set(values.keys)
-    }
-
     func text(in language: LanguageTag) -> String? {
         values[language]
     }
@@ -331,8 +327,6 @@ extension ProgramContent: @unchecked @retroactive Sendable {
     }
     var text: LocalizedText { LocalizedText(core: texts) }
     var format: FestivalContentFormat { html ? .html : .plainText }
-    var core: ProgramContent { self }
-    var native: FestivalContent { self }
 }
 extension ProgramEditorialContent: @unchecked @retroactive Sendable {
     convenience init(
@@ -373,8 +367,6 @@ extension ProgramArtistDetails: @unchecked @retroactive Sendable {
                 uniqueKeysWithValues: keywords.map { ($0.key.identifier, $0.value) }),
             previewKind: kind, previewURL: url)
     }
-    var core: ProgramArtistDetails { self }
-    var native: ArtistDetails { self }
 }
 extension ProgramSummary: @unchecked @retroactive Sendable {
     convenience init(text: String, language: LanguageTag, origin: SummaryOrigin, sourceURL: URL?) {
@@ -382,8 +374,6 @@ extension ProgramSummary: @unchecked @retroactive Sendable {
             text: text, language: language.identifier, aiGenerated: origin == .aiGenerated,
             sourceURL: sourceURL?.absoluteString)
     }
-    var core: ProgramSummary { self }
-    var native: ArtistSummary { self }
 }
 extension ProgramGroup: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { groupID }
@@ -420,9 +410,6 @@ extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Se
             systemImageName: systemImageName,
             tintHex: tintHex, darkTintHex: darkTintHex)
     }
-    var core: ProgramCategory { self }
-    var nativeAdmission: FestivalAdmissionCategory { self }
-    var nativeMap: MapCategory { self }
 }
 
 typealias FestivalEditionKind = EditionKind

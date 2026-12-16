@@ -43,7 +43,7 @@ final class RecommendationService: RecommendationProviding {
     }
     func estimateEventDurations(events: [Event]) -> [Int: Int] {
         Dictionary(
-            uniqueKeysWithValues: FestivalDurationResolver.resolve(events).compactMap { event in
+            uniqueKeysWithValues: DurationResolver.shared.withDurations(events: events).compactMap { event in
                 event.duration.map { (event.id, $0.minutes) }
             })
     }

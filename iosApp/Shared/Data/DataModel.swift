@@ -105,9 +105,9 @@ struct AIArtistData: Sendable {
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(artistID) }
-    var details: ArtistDetails { content.native }
+    var details: ArtistDetails { content }
     var localizedSummaries: [LanguageTag: ArtistSummary] {
-        Dictionary(uniqueKeysWithValues: summaries.map { (LanguageTag($0.language), $0.native) })
+        Dictionary(uniqueKeysWithValues: summaries.map { (LanguageTag($0.language), $0) })
     }
     var groupIDs: [String: Set<String>] { groups.mapValues(Set.init) }
     var defaultContentLanguage: LanguageTag? { defaultLanguage.map(LanguageTag.init) }
@@ -118,9 +118,9 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         defaultContentLanguage: LanguageTag?? = nil
     ) -> Artist {
         withMetadata(
-            content: details?.core ?? content,
+            content: details ?? content,
             groups: groupIDs?.mapValues { $0.sorted() } ?? groups,
-            summaries: summaries?.values.map(\.core) ?? self.summaries,
+            summaries: summaries.map { Array($0.values) } ?? self.summaries,
             defaultLanguage: defaultContentLanguage.map { $0?.identifier } ?? defaultLanguage)
     }
 
@@ -134,7 +134,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         } ?? ""
     }
     var countryCodes: [String] { content.countryCodes }
-    var localizedDescriptions: FestivalContent? { content.descriptions.native }
+    var localizedDescriptions: FestivalContent? { content.descriptions }
     var localizedKeywords: [LanguageTag: [String]] {
         Dictionary(uniqueKeysWithValues: content.keywords.map { (LanguageTag($0.key), $0.value) })
     }
@@ -154,8 +154,8 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
                 thumbnailURL: nil, imageURL: nil, countryCodes: [], links: [])
         self.init(
             artistID: Int64(id), name: name, hiddenFromArtistList: !isListed,
-            content: details.core, groups: groupIDs.mapValues { $0.sorted() },
-            summaries: summaries.values.map(\.core), defaultLanguage: nil,
+            content: details, groups: groupIDs.mapValues { $0.sorted() },
+            summaries: Array(summaries.values), defaultLanguage: nil,
             isMetadataAvailable: !name.isEmpty, fallbackCountryFlags: [])
     }
 
@@ -194,11 +194,11 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
             countryDescription: bilingual(countries, countries),
             keywords: [LanguageTag("de"): ai?.tagsDE ?? [], LanguageTag("en"): ai?.tagsEN ?? []])
         let summaries = bilingual(ai?.summaryDE, ai?.summaryEN).values.map { language, text in
-            ArtistSummary(text: text, language: language, origin: .aiGenerated, sourceURL: nil).core
+            ArtistSummary(text: text, language: language, origin: .aiGenerated, sourceURL: nil)
         }
         self.init(
             artistID: Int64(id), name: name, hiddenFromArtistList: hiddenFromArtistList,
-            content: details.core,
+            content: details,
             groups: [
                 "artist-kind": [String(artistType.rawValue)], "genre": ai?.browseGenreIDs ?? [],
             ],
@@ -264,7 +264,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         let fields = [name, formattedDescription(locale: locale) ?? ""].map {
             normalize(string: $0, locale: locale)
         }
-        return KotlinCore.bridge.search(fields: fields, term: searchTerm, requireAllTerms: false)
+        return TextSearch.shared.any(fields: fields, search: searchTerm)
     }
 
     static let example = Artist(
@@ -531,7 +531,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
             shortWeekDay(locale: locale),
         ]
         .map { normalize(string: $0, locale: locale) }
-        return KotlinCore.bridge.search(fields: fields, term: searchTerm, requireAllTerms: true)
+        return TextSearch.shared.all(fields: fields, search: searchTerm)
     }
 
     var date: Date? { startDate }
@@ -617,7 +617,7 @@ extension NewsMessage: @retroactive Identifiable, @unchecked @retroactive Sendab
             dateAsString, timeAsString, shortDescription, formattedLongDescription,
             formattedContent,
         ].map { normalize(string: $0, locale: locale) }
-        return KotlinCore.bridge.search(fields: fields, term: searchTerm, requireAllTerms: true)
+        return TextSearch.shared.all(fields: fields, search: searchTerm)
     }
 
     static let example = NewsItem(
@@ -648,9 +648,9 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     var stageNumber: Int? { stageCode.flatMap(Int.init) }
     var defaultContentLanguage: LanguageTag? { defaultLanguage.map(LanguageTag.init) }
     var localizedNames: LocalizedText? { LocalizedText(core: names) }
-    var localizedDescriptions: FestivalContent? { descriptions?.native }
-    var admissionCategory: FestivalAdmissionCategory? { admission?.nativeAdmission }
-    var mapCategory: MapCategory? { mapGrouping?.nativeMap }
+    var localizedDescriptions: FestivalContent? { descriptions }
+    var admissionCategory: FestivalAdmissionCategory? { admission }
+    var mapCategory: MapCategory? { mapGrouping }
 
     func replacing(
         localizedDescriptions: FestivalContent?? = nil,
@@ -660,14 +660,14 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
         mapCategory: MapCategory?? = nil
     ) -> Stage {
         withMetadata(
-            descriptions: localizedDescriptions.map { $0?.core } ?? descriptions,
+            descriptions: localizedDescriptions ?? descriptions,
             latitude: latitude ?? self.latitude, longitude: longitude ?? self.longitude,
             area: area ?? self.area,
             defaultLanguage: defaultContentLanguage.map { $0?.identifier } ?? defaultLanguage,
             locationIsApproximate: locationIsApproximate ?? self.locationIsApproximate,
             stageCode: stageCode ?? self.stageCode,
-            admission: admissionCategory.map { $0?.core } ?? admission,
-            mapGrouping: mapCategory.map { $0?.core } ?? mapGrouping)
+            admission: admissionCategory ?? admission,
+            mapGrouping: mapCategory ?? mapGrouping)
     }
 
     var name: LocalizedText { localizedNames ?? bilingual(nil, nil) }
@@ -730,7 +730,7 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
             localizedName(locale: locale), area?.localizedName(locale: locale) ?? "",
             localizedDescription(locale: locale) ?? "", displayCode ?? "",
         ].map { normalize(string: $0, locale: locale) }
-        return KotlinCore.bridge.search(fields: fields, term: searchTerm, requireAllTerms: false)
+        return TextSearch.shared.any(fields: fields, search: searchTerm)
     }
 
     static let example = Stage(
@@ -830,7 +830,7 @@ extension Stage {
             placeKey: id.coreID, names: bilingual(germanName, englishName).core,
             descriptions: FestivalContent(
                 text: bilingual(germanDescription, englishDescription), format: .plainText
-            ).core,
+            ),
             latitude: latitude, longitude: longitude, area: area,
             typeCode: Int32(stageType.rawValue),
             defaultLanguage: nil, isMetadataAvailable: isMetadataAvailable,

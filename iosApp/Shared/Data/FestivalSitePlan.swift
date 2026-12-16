@@ -3,7 +3,7 @@ import RudolstadtCore
 
 extension FestivalCoordinate {
     var isValid: Bool {
-        KotlinCore.bridge.usableCoordinates(latitude: latitude, longitude: longitude)
+        PlaceLocation(id: "", latitude: latitude, longitude: longitude).hasCoordinates
     }
 }
 

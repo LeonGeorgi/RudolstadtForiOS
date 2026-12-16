@@ -41,11 +41,11 @@ enum FestivalRegistry {
         } catch { preconditionFailure("Cannot resolve festival cache: \(error)") }
         let cache = DataLoader(cacheURL: cacheURL)
         let current = rudolstadt(year: FestivalConfiguration.year, source: RudolstadtFestivalDataProvider(cache: cache), archive: false)
-        let archiveYears = KotlinCore.bridge.archiveYears().map(\.intValue)
+        let archiveYears = FestivalDefinitions.shared.archiveYears.map(\.intValue)
         let archives = archiveYears.map {
             rudolstadt(year: $0, source: RudolstadtArchiveDataProvider(year: $0), archive: true)
         }
-        let definition: CoreFestivalDefinition = KotlinCore.bridge.ludwigsburgDefinition()
+        let definition = FestivalDefinitions.shared.ludwigsburg
         let ludwigsburg = FestivalSourceAdapter(
             metadata: definition.metadata,
             services: FestivalServices(), source: LudwigsburgFestivalDataProvider(), bundledSource: .bundledExperiment,
@@ -60,7 +60,7 @@ enum FestivalRegistry {
     }()
 
     static func rudolstadt(year: Int, source: any FestivalDataProviding, archive: Bool, includesSupplementaryInformation: Bool = true) -> FestivalSourceAdapter {
-        let definition: CoreFestivalDefinition = KotlinCore.bridge.rudolstadtDefinition(
+        let definition = FestivalDefinitions.shared.rudolstadt(
             year: Int32(year), archive: archive)
         return FestivalSourceAdapter(
             metadata: definition.metadata,

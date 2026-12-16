@@ -1,7 +1,6 @@
 package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.festival.FestivalTime
-import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.interop.CoreBridge
 import de.leongeorgi.rudolstadt.loading.*
 import kotlin.test.*
@@ -47,16 +46,5 @@ class LoadingTests {
     @Test
     fun unsupportedSourceDateFormatIsUnknown() {
         assertNull(FestivalTime.parse("2026", "not a supported format", "Europe/Berlin"))
-    }
-
-    @Test
-    fun durationEntriesRetain64BitIDsWithoutNumericDictionaryKeys() {
-        val id = 136107827955517L
-        val bridge = CoreBridge()
-        val event = ProgramEvent(id, 1L, "n:1", 1783108800.0, duration = 45)
-        val duration = bridge.durations(listOf(event)).single()
-        assertEquals(id, duration.eventID)
-        assertEquals(45, duration.duration.minutes)
-
     }
 }

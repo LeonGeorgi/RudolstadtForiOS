@@ -15,8 +15,8 @@ extension FeatureAvailability {
 
 extension LocalizedText {
     func resolved(locale: Locale = .current, defaultLanguage: LanguageTag? = nil) -> String {
-        KotlinCore.bridge.resolveText(
-            values: Dictionary(uniqueKeysWithValues: values.map { ($0.key.identifier, $0.value) }),
+        LocalizedContent.shared.resolve(
+            values: core,
             requested: locale.identifier, defaultLanguage: defaultLanguage?.identifier)
     }
 }
@@ -28,8 +28,6 @@ extension FestivalCalendarDate {
         month = components.month ?? 0
         day = components.day ?? 0
     }
-
-    var stableID: String { String(format: "%04d-%02d-%02d", year, month, day) }
 
     func date(in calendar: Calendar) -> Date? {
         let components = DateComponents(year: year, month: month, day: day)
@@ -66,8 +64,8 @@ extension FestivalData {
 
 extension FestivalFeatures {
     func validatingMaps(for stages: [Stage]) -> FestivalFeatures {
-        guard let catalog = map.value, !KotlinCore.bridge.validMaps(
-            maps: catalog.maps.map { CoreMapGeometry($0).core },
+        guard let catalog = map.value, !MapValidation.shared.valid(
+            maps: catalog.maps.map(MapGeometry.init),
             defaultID: catalog.defaultMapID, places: Set(stages.map { $0.id.coreID }))
         else { return self }
         var result = self

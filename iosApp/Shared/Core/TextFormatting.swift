@@ -15,7 +15,7 @@ func normalize(string: String, locale: Locale = .current) -> String {
 }
 
 func formatString(_ string: String) -> String {
-    KotlinCore.bridge.formatText(value: string)
+    TextFormatting.shared.formatText(value: string)
     }
 
 func detectedURLs(in text: String) -> [URL] {

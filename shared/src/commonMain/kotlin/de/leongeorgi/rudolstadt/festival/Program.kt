@@ -26,6 +26,15 @@ data class ProgramEvent(
 @Serializable data class EventDuration(val minutes: Int, val isEstimated: Boolean)
 
 object DurationResolver {
+    fun withDurations(events: List<ProgramOccurrence>): List<ProgramOccurrence> {
+        val durations = resolve(events.map { it.planningEvent(it.eventDuration?.minutes, true, false) })
+        return events.map { event ->
+            val duration = durations[event.eventID]
+            if (event.eventDuration != null || duration == null) event
+            else event.copy(eventDuration = duration)
+        }
+    }
+
     fun resolve(events: List<ProgramEvent>): Map<Long, EventDuration> {
         val result =
             events

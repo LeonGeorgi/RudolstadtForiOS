@@ -1,6 +1,8 @@
 import Foundation
 
 #if os(iOS) || os(macOS)
+import RudolstadtCore
+
 struct FestivalEdition: Hashable, Identifiable {
     let identity: FestivalIdentity
     private var suppliedMetadata: FestivalMetadata? = nil
@@ -40,7 +42,7 @@ struct FestivalEdition: Hashable, Identifiable {
 
 enum FestivalConfiguration {
     #if os(iOS) || os(macOS)
-    static let year = Int(KotlinCore.bridge.currentYear())
+    static let year = Int(FestivalDefinitions.shared.currentYear)
     #else
     // The standalone Watch transport remains a native companion target.
     static let year = 2026

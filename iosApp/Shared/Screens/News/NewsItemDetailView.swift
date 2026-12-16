@@ -225,13 +225,13 @@ struct NewsItemDetailView: View {
 }
 
 func firstWholeMentionAppearanceIndex(in normalizedText: String, candidate: String) -> Int? {
-    guard let offset = KotlinCore.bridge.firstMention(text: normalizedText, candidate: normalizeForNewsMentionMatch(candidate)) else { return nil }
+    guard let offset = TextSearch.shared.firstMention(text: normalizedText, candidate: normalizeForNewsMentionMatch(candidate)) else { return nil }
     let index = String.Index(utf16Offset: Int(offset.intValue), in: normalizedText)
     return normalizedText.distance(from: normalizedText.startIndex, to: index)
     }
 
 func normalizeForNewsMentionMatch(_ text: String) -> String {
-    KotlinCore.bridge.normalizeMention(value: normalize(string: text))
+    TextSearch.shared.normalizedMention(value: normalize(string: text))
     }
 
 func newsInlineMentions(texts: [String], artists: [Artist], stages: [Stage]) -> [ProgramInlineMention] {

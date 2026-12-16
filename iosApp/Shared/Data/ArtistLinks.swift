@@ -30,7 +30,6 @@ extension CuratedArtistLinks: @unchecked @retroactive Sendable {
         default: return .automatic
         }
     }
-    var core: CuratedArtistLinks { self }
     var hasLinks: Bool {
         spotifyURL != nil || appleMusicURL != nil
     }
@@ -109,9 +108,8 @@ func parseArtistLinks(
     contents: String,
     previewContents: String? = nil
 ) -> [String: ArtistLinks] {
-    let values = KotlinCore.bridge.curatedLinks(contents: contents, previewContents: previewContents,
-        normalize: { normalizeArtistLinkKey($0) })
-    return values
+    CuratedLinks.shared.parse(
+        contents: contents, previewContents: previewContents, normalize: normalizeArtistLinkKey)
 }
 
 private func loadArtistPreviewContents(

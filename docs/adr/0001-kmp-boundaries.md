@@ -23,8 +23,10 @@ Die Fach-Packages heißen `festival`, `planning`, `profile`, `discovery`,
 `loading` und `news`. Das Package `presentation` enthält die ViewModels.
 `ProfileState` gehört zu `profile`. Das gemeinsame Package `state` stellt mit
 `StateCell` und `StateSubscription` die Beobachtung für beide bereit.
-`interop` ist die auf produktive Aufrufer begrenzte Apple-Fassade über diesen APIs. Fachcode importiert keine
-Interop-Klassen. Ein zusätzliches Gradle-Modul wird erst bei einer echten
+Apple ruft die typisierten Fach-APIs direkt auf. `interop.CoreBridge` bündelt
+den Import und die Validierung der Programmquellen sowie das Lesen und Schreiben
+des normalisierten Caches. Fachcode importiert keine Interop-Klassen.
+Ein zusätzliches Gradle-Modul wird erst bei einer echten
 unabhängigen Build- oder Abhängigkeitsgrenze benötigt.
 
 ## Werte und Fehler
@@ -151,7 +153,11 @@ die Apple in sein bestehendes Watch-Transportformat schreibt. Der alte,
 ausschließlich noch getestete Swift-Projektor ist entfernt.
 
 Metadaten, Inhalte, Künstlerdetails, Gruppen und Kategorien sind ebenfalls
-Typaliase gemeinsamer Werte. `FestivalDefinition.programRules` bündelt die
+Typaliase gemeinsamer Werte. `ProgramArtistIndex` filtert und sortiert Künstler.
+`FriendDiscovery` wertet die Auftritte und die aktuellen Profilangaben aus.
+Die Plattformen liefern die Anzeigenamen und bei Bedarf die Sortierregeln.
+
+`FestivalDefinition.programRules` bündelt die
 Regeln für Tagesgrenzen, Sprache, Bereiche, Eintritt und automatische Planung.
 `RudolstadtContent` besitzt die Zusatzorte und Informationsdefinitionen.
 Die gemeinsame Bibliothek benötigt für diese Aufgaben

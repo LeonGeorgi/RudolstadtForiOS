@@ -116,6 +116,16 @@ class ScreenProjectionTests {
         )
 
     @Test
+    fun resolvedDurationsRetainLargeIDsAndPublishedDurations() {
+        val published = event(136107827955517L, "2026-07-04T12:00", 45)
+        val unknown = event(136107827955518L, "2026-07-04T13:00", null)
+        val resolved = DurationResolver.withDurations(listOf(published, unknown))
+        assertSame(published, resolved.first())
+        assertEquals(unknown.eventID, resolved.last().eventID)
+        assertEquals(EventDuration(60, true), resolved.last().eventDuration)
+    }
+
+    @Test
     fun friendsSuggestTheFirstEligibleAppearanceAndRespectCurrentExclusions() {
         val stage = place.copy(typeCode = 1)
         val late = event(1, "2026-07-04T19:00", stage = stage)

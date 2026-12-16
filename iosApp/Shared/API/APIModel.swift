@@ -5,8 +5,6 @@ typealias APITime = NewsTime
 typealias APINewsItem = NewsRecord
 extension NewsTime {
     func getDate() -> Date? { timestamp?.date }
-    func getDateAsGermanString() -> String? { dateText }
-    func getTimeAsGermanString() -> String? { timeText }
 }
 extension NewsRecord {
     var id: Int { Int(recordID) }

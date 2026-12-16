@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import class RudolstadtCore.DurationResolver
 import class RudolstadtCore.EventDetailContent
 import class RudolstadtCore.EventDetailsFeature
 import class RudolstadtCore.ProgramContent
@@ -139,11 +140,12 @@ struct FestivalAdapterContractTests {
         let artist = TestFixtures.artist(id: 1)
         let events = [
             Event(id: 1, startDate: start, knownDate: start, stage: stage, artist: artist, durationMinutes: 25),
-            Event(id: 2, startDate: start.addingTimeInterval(3600), knownDate: start, stage: stage, artist: artist),
+            Event(id: 136107827955517, startDate: start.addingTimeInterval(3600), knownDate: start, stage: stage, artist: artist),
             Event(id: 3, startDate: nil, knownDate: nil, stage: .missing(id: -3), artist: artist)
         ]
-        let resolved = FestivalDurationResolver.resolve(events)
+        let resolved = DurationResolver.shared.withDurations(events: events)
         #expect(resolved[0].duration == FestivalEventDuration(minutes: 25, isEstimated: false))
+        #expect(resolved[1].id == 136107827955517)
         #expect(resolved[1].duration?.isEstimated == true)
         #expect(resolved[2].duration == nil)
     }

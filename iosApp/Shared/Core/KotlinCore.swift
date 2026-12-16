@@ -125,8 +125,6 @@ extension FriendProfile {
     }
 }
 
-typealias CoreFestivalDefinition = FestivalDefinition
-
 private final class CoreTextCollation: NSObject, TextCollation {
     let localized: Bool
     init(localized: Bool) { self.localized = localized }
@@ -227,7 +225,6 @@ extension ProgramDay {
     }
 }
 
-typealias CoreMapGeometry = MapGeometry
 extension MapGeometry {
     convenience init(_ map: FestivalMap) {
         let placeIDs: [String]; let coordinates: [PlaceLocation]; let positions: [MapPoint]
@@ -251,5 +248,4 @@ extension MapGeometry {
             width: width,
             height: height)
     }
-    var core: MapGeometry { self }
 }

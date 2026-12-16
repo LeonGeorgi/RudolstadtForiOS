@@ -17,7 +17,7 @@ enum FestivalDateUtilities {
     }
 
     static func parse(_ value: String, format: String, timeZone: TimeZone? = nil) -> Date? {
-        KotlinCore.bridge.parseDate(value: value, pattern: format, zone: (timeZone ?? festivalTimeZone).identifier)
+        FestivalTime.shared.parse(value: value, pattern: format, zone: (timeZone ?? festivalTimeZone).identifier)
             .map { Date(timeIntervalSince1970: $0.doubleValue) }
     }
 
@@ -104,7 +104,7 @@ enum FestivalDateUtilities {
         festivalYear: Int = FestivalConfiguration.year,
         festivalMonth: Int = 7
     ) -> Int? {
-        KotlinCore.bridge.currentDay(days: eventDays.map { RudolstadtCore.KotlinInt(value: Int32($0)) }, now: now.timeIntervalSince1970,
-            year: Int32(festivalYear), month: Int32(festivalMonth)).map { Int($0.intValue) }
+        FestivalTime.shared.currentDay(days: eventDays.map { RudolstadtCore.KotlinInt(value: Int32($0)) }, now: now.timeIntervalSince1970,
+            year: Int32(festivalYear), month: Int32(festivalMonth), zone: festivalTimeZone.identifier).map { Int($0.intValue) }
     }
 }
