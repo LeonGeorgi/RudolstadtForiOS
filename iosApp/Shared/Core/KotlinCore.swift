@@ -63,9 +63,6 @@ extension ProgramLink {
             openingMode: inAppBrowser ? .inAppBrowser : .externalBrowser)
     }
 }
-extension FestivalEventDuration {
-    var core: EventDuration { EventDuration(minutes: Int32(minutes), isEstimated: isEstimated) }
-}
 extension FestivalDay {
     var core: OccurrenceDay {
         OccurrenceDay(

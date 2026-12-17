@@ -248,3 +248,42 @@ enum TestFixtures {
         }
     }
 }
+
+extension ProgramArtist {
+    func replacing(
+        details: ArtistDetails? = nil, groupIDs: [String: Set<String>]? = nil,
+        defaultContentLanguage: LanguageTag? = nil
+    ) -> Artist {
+        doCopy(
+            artistID: artistID, name: name, hiddenFromArtistList: hiddenFromArtistList,
+            content: details ?? content, groups: groupIDs?.mapValues { $0.sorted() } ?? groups,
+            summaries: summaries, defaultLanguage: defaultContentLanguage?.identifier ?? defaultLanguage,
+            isMetadataAvailable: isMetadataAvailable, fallbackCountryFlags: fallbackCountryFlags)
+    }
+}
+
+extension ProgramPlace {
+    func replacing(latitude: Double? = nil, longitude: Double? = nil, stageCode: String? = nil) -> Stage {
+        doCopy(
+            placeKey: placeKey, names: names, descriptions: descriptions,
+            latitude: latitude ?? self.latitude, longitude: longitude ?? self.longitude,
+            area: area, typeCode: typeCode, defaultLanguage: defaultLanguage,
+            isMetadataAvailable: isMetadataAvailable, locationIsApproximate: locationIsApproximate,
+            stageCode: stageCode ?? self.stageCode, admission: admission, mapGrouping: mapGrouping)
+    }
+}
+
+extension ProgramOccurrence {
+    func replacing(
+        artist: Artist? = nil, tags: [Tag]? = nil, resolvedDuration: FestivalEventDuration? = nil,
+        programDay: FestivalDay? = nil, timeZone: TimeZone? = nil
+    ) -> Event {
+        doCopy(
+            eventID: eventID, startTimestamp: startTimestamp, knownDateTimestamp: knownDateTimestamp,
+            stage: stage, artist: artist ?? self.artist, tags: tags ?? self.tags,
+            eventDuration: resolvedDuration.map {
+                EventDuration(minutes: Int32($0.minutes), isEstimated: $0.isEstimated)
+            } ?? eventDuration,
+            assignedDay: programDay?.core ?? assignedDay, zoneID: timeZone?.identifier ?? zoneID)
+    }
+}

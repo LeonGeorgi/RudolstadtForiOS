@@ -38,24 +38,6 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     var admissionCategory: FestivalAdmissionCategory? { admission }
     var mapCategory: MapCategory? { mapGrouping }
 
-    func replacing(
-        localizedDescriptions: FestivalContent?? = nil,
-        latitude: Double? = nil, longitude: Double? = nil, area: Area?? = nil,
-        defaultContentLanguage: LanguageTag?? = nil, locationIsApproximate: Bool? = nil,
-        stageCode: String?? = nil, admissionCategory: FestivalAdmissionCategory?? = nil,
-        mapCategory: MapCategory?? = nil
-    ) -> Stage {
-        withMetadata(
-            descriptions: localizedDescriptions ?? descriptions,
-            latitude: latitude ?? self.latitude, longitude: longitude ?? self.longitude,
-            area: area ?? self.area,
-            defaultLanguage: defaultContentLanguage.map { $0?.identifier } ?? defaultLanguage,
-            locationIsApproximate: locationIsApproximate ?? self.locationIsApproximate,
-            stageCode: stageCode ?? self.stageCode,
-            admission: admissionCategory ?? admission,
-            mapGrouping: mapCategory ?? mapGrouping)
-    }
-
     var name: LocalizedText { LocalizedText(core: names) }
     var reference: String? { displayCode }
 

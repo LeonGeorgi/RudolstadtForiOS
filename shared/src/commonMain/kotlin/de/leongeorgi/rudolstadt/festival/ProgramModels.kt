@@ -95,20 +95,7 @@ data class ProgramArtist(
     val defaultLanguage: String? = null,
     val isMetadataAvailable: Boolean = true,
     val fallbackCountryFlags: List<String> = emptyList(),
-) {
-    fun withMetadata(
-        content: ProgramArtistDetails,
-        groups: Map<String, List<String>>,
-        summaries: List<ProgramSummary>,
-        defaultLanguage: String?,
-    ): ProgramArtist =
-        copy(
-            content = content,
-            groups = groups,
-            summaries = summaries,
-            defaultLanguage = defaultLanguage,
-        )
-}
+)
 
 @Serializable data class ProgramArea(val areaID: Long, val names: Map<String, String>)
 
@@ -138,29 +125,6 @@ data class ProgramPlace(
     val admission: ProgramCategory? = null,
     val mapGrouping: ProgramCategory? = null,
 ) {
-    fun withMetadata(
-        descriptions: ProgramContent?,
-        latitude: Double,
-        longitude: Double,
-        area: ProgramArea?,
-        defaultLanguage: String?,
-        locationIsApproximate: Boolean,
-        stageCode: String?,
-        admission: ProgramCategory?,
-        mapGrouping: ProgramCategory?,
-    ): ProgramPlace =
-        copy(
-            descriptions = descriptions,
-            latitude = latitude,
-            longitude = longitude,
-            area = area,
-            defaultLanguage = defaultLanguage,
-            locationIsApproximate = locationIsApproximate,
-            stageCode = stageCode,
-            admission = admission,
-            mapGrouping = mapGrouping,
-        )
-
     val hasUsableLocation: Boolean
         get() = isMetadataAvailable && PlaceLocation(placeKey, latitude, longitude).hasCoordinates
 
@@ -254,23 +218,6 @@ data class ProgramOccurrence(
             duration,
             eventDuration?.isEstimated ?: false,
             eligible,
-        )
-
-    fun withMetadata(
-        stage: ProgramPlace,
-        artist: ProgramArtist,
-        tags: List<ProgramTag>,
-        eventDuration: EventDuration?,
-        assignedDay: OccurrenceDay?,
-        zoneID: String,
-    ): ProgramOccurrence =
-        copy(
-            stage = stage,
-            artist = artist,
-            tags = tags,
-            eventDuration = eventDuration,
-            assignedDay = assignedDay,
-            zoneID = zoneID,
         )
 }
 

@@ -79,21 +79,11 @@ class ProgramModelTests {
         val program = program()
         val old = program.events.single()
         val artist =
-            old.artist.withMetadata(
-                old.artist.content.copy(previewKind = MusicPreviewKind.DISABLED),
-                old.artist.groups,
-                old.artist.summaries,
-                "de",
+            old.artist.copy(
+                content = old.artist.content.copy(previewKind = MusicPreviewKind.DISABLED),
+                defaultLanguage = "de",
             )
-        val event =
-            old.withMetadata(
-                old.stage,
-                artist,
-                old.tags,
-                old.eventDuration,
-                old.assignedDay,
-                old.zoneID,
-            )
+        val event = old.copy(artist = artist)
         assertEquals(MusicPreviewKind.AUTOMATIC, old.artist.content.previewKind)
         assertNull(old.artist.defaultLanguage)
         assertEquals(MusicPreviewKind.DISABLED, event.artist.content.previewKind)
@@ -123,16 +113,12 @@ class ProgramModelTests {
     fun placesUseIdentityEqualityAfterEnrichment() {
         val place = program().places.single()
         val enriched =
-            place.withMetadata(
-                place.descriptions,
-                50.72,
-                11.34,
-                place.area,
-                "de",
-                true,
-                "A",
-                null,
-                null,
+            place.copy(
+                latitude = 50.72,
+                longitude = 11.34,
+                defaultLanguage = "de",
+                locationIsApproximate = true,
+                stageCode = "A",
             )
         assertEquals(place, enriched)
         assertEquals(place.hashCode(), enriched.hashCode())

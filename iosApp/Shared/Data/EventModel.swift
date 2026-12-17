@@ -15,18 +15,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     var timeZone: TimeZone { TimeZone(identifier: zoneID) ?? .gmt }
     var durationMinutes: Int? { resolvedDuration?.minutes }
 
-    func replacing(
-        stage: Stage? = nil, artist: Artist? = nil, tags: [Tag]? = nil,
-        resolvedDuration: FestivalEventDuration?? = nil, programDay: FestivalDay?? = nil,
-        timeZone: TimeZone? = nil
-    ) -> Event {
-        withMetadata(
-            stage: stage ?? self.stage, artist: artist ?? self.artist, tags: tags ?? self.tags,
-            eventDuration: resolvedDuration.map { $0?.core } ?? eventDuration,
-            assignedDay: programDay.map { $0?.core } ?? assignedDay,
-            zoneID: timeZone?.identifier ?? zoneID)
-    }
-
     var calendar: Calendar {
         var result = Calendar(identifier: .gregorian)
         result.timeZone = timeZone

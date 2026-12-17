@@ -12,18 +12,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     var groupIDs: [String: Set<String>] { groups.mapValues(Set.init) }
     var defaultContentLanguage: LanguageTag? { defaultLanguage.map(LanguageTag.init) }
 
-    func replacing(
-        details: ArtistDetails? = nil, groupIDs: [String: Set<String>]? = nil,
-        summaries: [LanguageTag: ArtistSummary]? = nil,
-        defaultContentLanguage: LanguageTag?? = nil
-    ) -> Artist {
-        withMetadata(
-            content: details ?? content,
-            groups: groupIDs?.mapValues { $0.sorted() } ?? groups,
-            summaries: summaries.map { Array($0.values) } ?? self.summaries,
-            defaultLanguage: defaultContentLanguage.map { $0?.identifier } ?? defaultLanguage)
-    }
-
     var artistType: ArtistType {
         groups["artist-kind"]?.compactMap(Int.init).first.flatMap(ArtistType.init(rawValue:))
             ?? .other
