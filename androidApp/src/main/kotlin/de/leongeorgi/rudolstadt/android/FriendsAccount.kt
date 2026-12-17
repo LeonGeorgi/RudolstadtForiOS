@@ -43,9 +43,10 @@ internal fun FriendsProfileMenu(
             IconButton(
                 onClick = { expanded = true },
                 enabled = !busy,
-                modifier = Modifier.testTag("friends-profile").semantics {
-                    contentDescription = profileLabel
-                },
+                modifier =
+                    Modifier.testTag("friends-profile").semantics {
+                        contentDescription = profileLabel
+                    },
             ) {
                 ProfileBadgeAvatar(name, hue, 40.dp)
             }
@@ -103,11 +104,12 @@ internal fun FriendsProfileMenu(
 @Composable
 internal fun AccountDeletionFeedback(state: AccountDeletionState, retry: () -> Unit) {
     state.problem?.let {
-        val message = when (it) {
-            AccountDeletionProblem.LOCAL_STORAGE -> R.string.account_delete_error_local
-            AccountDeletionProblem.AUTHENTICATION -> R.string.account_delete_error_auth
-            AccountDeletionProblem.CONNECTION -> R.string.account_delete_error_connection
-        }
+        val message =
+            when (it) {
+                AccountDeletionProblem.LOCAL_STORAGE -> R.string.account_delete_error_local
+                AccountDeletionProblem.AUTHENTICATION -> R.string.account_delete_error_auth
+                AccountDeletionProblem.CONNECTION -> R.string.account_delete_error_connection
+            }
         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
     }
     if (state.pending) {
@@ -120,54 +122,30 @@ internal fun AccountDeletionFeedback(state: AccountDeletionState, retry: () -> U
 }
 
 @Composable
-internal fun DeleteAccountConfirmation(
+internal fun FriendConfirmation(
+    title: Int,
+    message: Int,
     busy: Boolean,
+    action: Int = title,
+    destructive: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.account_delete_title)) },
-        text = { Text(stringResource(R.string.account_delete_warning)) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(message)) },
         confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !busy,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.account_delete_action))
+            val colors =
+                if (destructive)
+                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                else ButtonDefaults.textButtonColors()
+            TextButton(onClick = onConfirm, enabled = !busy, colors = colors) {
+                Text(stringResource(action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.account_cancel))
-            }
-        },
-    )
-}
-
-@Composable
-internal fun RemoveFriendConfirmation(
-    busy: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.firebase_friends_remove)) },
-        text = { Text(stringResource(R.string.firebase_friends_remove_consent)) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !busy,
-            ) {
-                Text(stringResource(R.string.firebase_friends_remove))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.account_cancel))
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.account_cancel)) }
         },
     )
 }

@@ -382,7 +382,14 @@ private fun FriendsContent() {
         )
     }
     if (deletingAccount) {
-        DeleteAccountConfirmation(busy, onDismiss = { deletingAccount = false }) {
+        FriendConfirmation(
+            R.string.account_delete_title,
+            R.string.account_delete_warning,
+            busy,
+            action = R.string.account_delete_action,
+            destructive = true,
+            onDismiss = { deletingAccount = false },
+        ) {
             deletingAccount = false
             app.model.friends.keys.hideKey()
             (context as? Activity)?.let { activity ->
@@ -393,7 +400,12 @@ private fun FriendsContent() {
         }
     }
     removing?.let { friend ->
-        RemoveFriendConfirmation(busy, onDismiss = { removing = null }) {
+        FriendConfirmation(
+            R.string.firebase_friends_remove,
+            R.string.firebase_friends_remove_consent,
+            busy,
+            onDismiss = { removing = null },
+        ) {
             service.removeFriend(friend.uid)
             removing = null
         }

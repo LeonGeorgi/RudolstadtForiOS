@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,30 +39,11 @@ internal fun MoreScreen() {
         LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
             item { SourceNotice() }
             if (app.state.edition.supportsFirebaseFriends)
-                item {
-                    MenuItem(
-                        stringResource(R.string.firebase_friends_title),
-                        Icons.Default.People,
-                    ) {
-                        app.navigate("friends")
-                    }
-                }
-            item {
-                MenuItem(stringResource(R.string.settings), Icons.Default.Settings) {
-                    app.navigate("settings")
-                }
-            }
-            item {
-                MenuItem(stringResource(R.string.world_title), Icons.Default.Public) {
-                    app.navigate("world")
-                }
-            }
+                destination(R.string.firebase_friends_title, Icons.Default.People, "friends")
+            destination(R.string.settings, Icons.Default.Settings, "settings")
+            destination(R.string.world_title, Icons.Default.Public, "world")
             if (app.state.edition.definition.identity.festivalID == "rudolstadt")
-                item {
-                    MenuItem(stringResource(R.string.information), Icons.Default.Info) {
-                        app.navigate("information")
-                    }
-                }
+                destination(R.string.information, Icons.Default.Info, "information")
             item { Heading(stringResource(R.string.browse)) }
             items(app.content.prepared.tags.filter { it.isDiscoverable }, key = { it.tagID }) { tag
                 ->
@@ -70,24 +52,23 @@ internal fun MoreScreen() {
                 }
             }
             item { Heading(stringResource(R.string.about)) }
-            item {
-                MenuItem(stringResource(R.string.about), Icons.Default.Info) {
-                    app.navigate("about")
-                }
-            }
-            item {
-                MenuItem(stringResource(R.string.licenses), Icons.AutoMirrored.Filled.Article) {
-                    app.navigate("licenses")
-                }
-            }
+            destination(R.string.about, Icons.Default.Info, "about")
+            destination(R.string.licenses, Icons.AutoMirrored.Filled.Article, "licenses")
         }
+    }
+}
+
+private fun LazyListScope.destination(title: Int, icon: ImageVector, route: String) {
+    item {
+        val app = LocalApp.current
+        MenuItem(stringResource(title), icon) { app.navigate(route) }
     }
 }
 
 @Composable
 private fun MenuItem(
     text: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     clicked: () -> Unit,
 ) {
     ListItem(
@@ -110,6 +91,19 @@ private fun Toggle(
         trailingContent = { Switch(checked, changed, enabled = enabled) },
         modifier = Modifier.clickable(enabled = enabled) { changed(!checked) },
     )
+}
+
+private fun LazyListScope.setting(
+    title: Int,
+    checked: Boolean,
+    update: LocalSettings.(Boolean) -> LocalSettings,
+) {
+    item {
+        val model = LocalApp.current.model
+        Toggle(stringResource(title), checked) { value ->
+            model.changeSettings { it.update(value) }
+        }
+    }
 }
 
 @Composable
@@ -148,28 +142,11 @@ internal fun SettingsScreen() {
                     }
                 }
             }
-            item {
-                Toggle(stringResource(R.string.dynamic_color), settings.dynamicColor) { value ->
-                    app.model.changeSettings { it.copy(dynamicColor = value) }
-                }
-            }
-            item {
-                Toggle(stringResource(R.string.summaries), settings.summaries) { value ->
-                    app.model.changeSettings { it.copy(summaries = value) }
-                }
-            }
-            item {
-                Toggle(stringResource(R.string.flames), settings.flames) { value ->
-                    app.model.changeSettings { it.copy(flames = value) }
-                }
-            }
-            item {
-                Toggle(
-                    stringResource(R.string.always_show_event_details),
-                    settings.alwaysShowEventDetails,
-                ) { value ->
-                    app.model.changeSettings { it.copy(alwaysShowEventDetails = value) }
-                }
+            setting(R.string.dynamic_color, settings.dynamicColor) { copy(dynamicColor = it) }
+            setting(R.string.summaries, settings.summaries) { copy(summaries = it) }
+            setting(R.string.flames, settings.flames) { copy(flames = it) }
+            setting(R.string.always_show_event_details, settings.alwaysShowEventDetails) {
+                copy(alwaysShowEventDetails = it)
             }
             item { Heading(stringResource(R.string.notifications)) }
             item {
@@ -393,11 +370,7 @@ internal fun AboutScreen() {
             ) { link ->
                 WebLink(ProgramLink(link.id, link.title, link.url))
             }
-            item {
-                MenuItem(stringResource(R.string.licenses), Icons.AutoMirrored.Filled.Article) {
-                    app.navigate("licenses")
-                }
-            }
+            destination(R.string.licenses, Icons.AutoMirrored.Filled.Article, "licenses")
         }
     }
 }
