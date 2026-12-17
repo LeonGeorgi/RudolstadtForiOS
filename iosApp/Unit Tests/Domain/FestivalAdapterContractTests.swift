@@ -420,7 +420,7 @@ struct FestivalAdapterContractTests {
         let start = anchor.addingTimeInterval(25 * 3600)
         let metadata = FestivalMetadata(identity: identity, name: text("Test"), editionLabel: text("Winter"),
             editionKind: .regular, dateRange: nil, timeZone: calendar.timeZone, defaultContentLanguage: LanguageTag("fr"),
-            officialLinks: [], presentation: FestivalPresentation(logoURL: nil, accentColorHex: nil), notices: [],
+            officialLinks: [], presentation: FestivalPresentation(logo: nil, accentColorHex: nil), notices: [],
             userDataPolicy: FestivalUserDataPolicy(savedEvents: .editable, artistRatings: .editable, artistNotes: .readOnly))
         let artist = TestFixtures.artist(id: 1, name: "Artist")
         let stage = Stage(id: .text("courtyard"), name: text("Cour"), reference: "C")

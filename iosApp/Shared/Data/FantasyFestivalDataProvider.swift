@@ -26,7 +26,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             editionLabel: bilingual("2027 · Debug", "2027 · Debug"), editionKind: .experimental,
             dateRange: DateInterval(start: start, end: end), timeZone: calendar.timeZone,
             defaultContentLanguage: LanguageTag("de"), officialLinks: [],
-            presentation: FestivalPresentation(logoURL: nil, accentColorHex: "#9A35C9"),
+            presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"),
             notices: [],
             userDataPolicy: FestivalUserDataPolicy(
                 savedEvents: .editable, artistRatings: .editable, artistNotes: .editable))

@@ -185,14 +185,8 @@ private struct ProgramDiscoveryTagTile: View {
 private struct ProgramEditorialSections: View {
     let content: FestivalEditorialContent
 
-    private var articleText: String {
-        guard let article = content.article else { return "" }
-        let text = article.text.resolved()
-        return (article.format == .html ? formatString(text) : text)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     var body: some View {
+        let articleText = content.articleText
         if !articleText.isEmpty {
             Section {
                 Text(articleText)
@@ -473,14 +467,8 @@ private struct ProgramEventHeroVisibility: ViewModifier {
 private struct ProgramEventEditorialContent: View {
     let content: FestivalEditorialContent
 
-    private var articleText: String {
-        guard let article = content.article else { return "" }
-        let text = article.text.resolved()
-        return (article.format == .html ? formatString(text) : text)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     var body: some View {
+        let articleText = content.articleText
         VStack(alignment: .leading, spacing: 24) {
             if !articleText.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
@@ -495,9 +483,10 @@ private struct ProgramEventEditorialContent: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            if !content.nativeLinks.isEmpty {
+            let links = content.nativeLinks
+            if !links.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(content.nativeLinks) { link in
+                    ForEach(links) { link in
                         if link.openingMode == .inAppBrowser {
                             NavigationLink {
                                 EmbeddedWebView(url: link.destination)

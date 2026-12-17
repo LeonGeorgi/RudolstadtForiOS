@@ -23,12 +23,7 @@ extension ProgramArea: @retroactive Identifiable, @unchecked @retroactive Sendab
 
 extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = FestivalPlaceID
-    public var id: ID {
-        if placeKey.hasPrefix("n:"), let value = Int(placeKey.dropFirst(2)) {
-            return .numeric(value)
-        }
-        return .text(String(placeKey.dropFirst(2)))
-    }
+    public var id: ID { FestivalPlaceID(coreID: placeKey) }
     var stageType: StageType { StageType(rawValue: Int(typeCode)) ?? .unknown }
     var germanName: String { names["de"] ?? "" }
     var englishName: String { names["en"] ?? "" }

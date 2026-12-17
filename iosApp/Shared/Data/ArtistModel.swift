@@ -5,7 +5,6 @@ import RudolstadtCore
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(artistID) }
-    var details: ArtistDetails { content }
     var localizedSummaries: [LanguageTag: ArtistSummary] {
         Dictionary(uniqueKeysWithValues: summaries.map { (LanguageTag($0.language), $0) })
     }

@@ -38,7 +38,7 @@ struct FestivalInformationView: View {
             case .webPage(let url): EmbeddedWebView(url: url)
             case .article(let content):
                 List {
-                    Text(content.format == .html ? formatString(content.text.resolved()) : content.text.resolved())
+                    Text(content.displayText)
                     ForEach(page.relatedPlaceIDs, id: \.self) { id in
                         if let place = data.stages.first(where: { $0.id == id }) {
                             NavigationLink(value: AppNavigationRoute.stage(id: place.id, highlightedEventId: nil)) { Text(place.name.resolved()) }

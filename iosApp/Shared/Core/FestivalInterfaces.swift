@@ -211,11 +211,6 @@ enum SummaryOrigin: Sendable {
     case aiGenerated
 }
 
-
-
-
-
-
 struct FestivalCoordinate: Codable, Equatable, Sendable {
     let latitude: Double
     let longitude: Double
@@ -305,10 +300,8 @@ enum FestivalCatalogError: Error { case invalidRegistration }
 
 typealias FestivalContent = ProgramContent
 typealias FestivalEditorialContent = ProgramEditorialContent
-typealias FestivalInformationField = ProgramInformationField
 typealias ArtistDetails = ProgramArtistDetails
 typealias ArtistSummary = ProgramSummary
-typealias ArtistGroup = ProgramGroup
 typealias ArtistGrouping = ProgramGrouping
 typealias FestivalAdmissionCategory = ProgramCategory
 typealias MapCategory = ProgramCategory
@@ -318,25 +311,22 @@ extension ProgramContent: @unchecked @retroactive Sendable {
         self.init(texts: text.core, html: format == .html)
     }
     var text: LocalizedText { LocalizedText(core: texts) }
-    var format: FestivalContentFormat { html ? .html : .plainText }
+    var displayText: String {
+        let value = text.resolved()
+        return html ? formatString(value) : value
+    }
 }
 extension ProgramEditorialContent: @unchecked @retroactive Sendable {
-    convenience init(
-        article: FestivalContent? = nil,
-        informationFields: [FestivalInformationField] = [],
-        links: [FestivalLink] = []
-    ) {
-        self.init(article: article, fields: informationFields, links: links.map(\.core))
+    var articleText: String {
+        article?.displayText.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
+
     var nativeLinks: [FestivalLink] { links.compactMap(\.native) }
 }
 extension ProgramInformationField: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { fieldID }
     var title: LocalizedText { LocalizedText(core: titles) }
     var value: LocalizedText { LocalizedText(core: values) }
-    convenience init(id: String, title: LocalizedText, value: LocalizedText) {
-        self.init(fieldID: id, titles: title.core, values: value.core)
-    }
 }
 extension ProgramArtistDetails: @unchecked @retroactive Sendable {
     convenience init(
@@ -365,29 +355,14 @@ extension ProgramSummary: @unchecked @retroactive Sendable {
 extension ProgramGroup: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { groupID }
     var title: LocalizedText { LocalizedText(core: titles) }
-    convenience init(id: String, title: LocalizedText) {
-        self.init(groupID: id, titles: title.core)
-    }
 }
 extension ProgramGrouping: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { groupingID }
     var title: LocalizedText { LocalizedText(core: titles) }
-    convenience init(id: String, title: LocalizedText, groups: [ArtistGroup]) {
-        self.init(groupingID: id, titles: title.core, groups: groups)
-    }
 }
 extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { categoryID }
     var title: LocalizedText { LocalizedText(core: titles) }
-    convenience init(
-        id: String, title: LocalizedText, description: LocalizedText?, tintHex: String?,
-        darkTintHex: String? = nil
-    ) {
-        self.init(
-            categoryID: id, titles: title.core, descriptionTexts: description?.core,
-            systemImageName: nil,
-            tintHex: tintHex, darkTintHex: darkTintHex)
-    }
     convenience init(
         id: String, title: LocalizedText, systemImageName: String, tintHex: String?,
         darkTintHex: String? = nil
@@ -402,31 +377,16 @@ extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Se
 typealias FestivalEditionKind = EditionKind
 typealias FestivalUserDataAccess = UserDataAccess
 typealias FestivalUserDataPolicy = UserDataPolicy
-typealias FestivalNoticeSeverity = NoticeSeverity
 typealias FestivalNotice = ProgramNotice
 typealias FestivalPresentation = ProgramPresentation
 typealias FestivalMetadata = ProgramMetadata
 
 extension UserDataPolicy: @unchecked @retroactive Sendable {}
-extension ProgramPresentation: @unchecked @retroactive Sendable {
-    convenience init(logoURL: URL?, accentColorHex: String?) {
-        self.init(logo: logoURL?.absoluteString, accentColorHex: accentColorHex)
-    }
-    var logoURL: URL? { logo.flatMap(URL.init(string:)) }
-}
+extension ProgramPresentation: @unchecked @retroactive Sendable {}
 extension ProgramNotice: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { noticeID }
     var title: LocalizedText { LocalizedText(core: titles) }
     var message: LocalizedText? { messages.map(LocalizedText.init(core:)) }
-    var links: [FestivalLink] { noticeLinks.compactMap(\.native) }
-    convenience init(
-        id: String, severity: FestivalNoticeSeverity, title: LocalizedText, message: LocalizedText?,
-        links: [FestivalLink]
-    ) {
-        self.init(
-            noticeID: id, severity: severity, titles: title.core, messages: message?.core,
-            noticeLinks: links.map(\.core))
-    }
 }
 extension ProgramMetadata: @unchecked @retroactive Sendable {
     var identity: FestivalIdentity {
