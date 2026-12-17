@@ -43,14 +43,12 @@ final class DataStore: ObservableObject {
     var isUsingBundledFestivalDataBackup: Bool { festivalDataProvenance?.source == .bundledBackup }
     @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
-    let recommendationStore = RecommendationStore()
+    let recommendationStore: RecommendationStore
     let edition: FestivalEdition
     let adapter: any FestivalAdapter
-    let recommendationService: any RecommendationProviding
     let festivalProfileStore: FestivalProfileStore
     nonisolated static let year = FestivalConfiguration.year
     var onWatchSnapshotInputsChange: (() -> Void)?
-    private var pendingRecommendationRefreshTask: Task<Void, Never>?
     private var newsRefreshTask: Task<Void, Never>?
     private var downloadTask: Task<FestivalData, Error>?
 
@@ -93,7 +91,7 @@ final class DataStore: ObservableObject {
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
         self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
-        self.recommendationService = recommendationService ?? RecommendationService()
+        self.recommendationStore = RecommendationStore(service: recommendationService ?? RecommendationService())
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
             else {
@@ -120,7 +118,6 @@ final class DataStore: ObservableObject {
     }
 
     deinit {
-        pendingRecommendationRefreshTask?.cancel()
         newsRefreshTask?.cancel()
         downloadTask?.cancel()
     }
@@ -195,7 +192,7 @@ final class DataStore: ObservableObject {
 
     func install(_ input: FestivalData) throws {
         let data = try input.prepared(using: metadata)
-        invalidateRecommendations()
+        recommendationStore.invalidate()
         festivalDataFallbackStatus = nil
         cacheWasDeleted = false
         festivalData = .success(data)
@@ -215,39 +212,11 @@ final class DataStore: ObservableObject {
     }
 
     func refreshRecommendations(now: Date = .now) async {
-        let token = recommendationStore.viewModel.beginCalculation(
-            hasProgram: loadedFestivalData != nil,
-            planning: automaticPlanning.isSupported ? (automaticPlanning.value == nil ? .unavailable : .available)
-                : (loadedFestivalData?.metadata == nil ? .available : .unsupported))
-        guard let current = token?.int64Value, let data = loadedFestivalData else { return }
-        let service = recommendationService
-        let saved = festivalProfileStore.savedEvents
-        let ratings = festivalProfileStore.ratings
-        let result = await withTaskGroup(of: RecommendationSnapshot.self) { group in
-            group.addTask(priority: .userInitiated) {
-                service.buildSnapshot(data: data, savedEventIds: saved, ratings: ratings, now: now)
-            }
-            return await group.next() ?? RecommendationSnapshot(recommendedEventIds: [], estimatedEventDurations: [:])
-        }
-        guard !Task.isCancelled else { return }
-        recommendationStore.update(result, generatedAt: now, token: current, savedEventIDs: saved)
-    }
-
-    private func invalidateRecommendations() {
-        pendingRecommendationRefreshTask?.cancel()
-        pendingRecommendationRefreshTask = nil
-        _ = recommendationStore.viewModel.inputsChanged()
+        await recommendationStore.refresh(data: loadedFestivalData, profile: festivalProfileStore, now: now)
     }
 
     func scheduleRecommendationRefresh(now: Date = .now) {
-        invalidateRecommendations()
-        guard loadedFestivalData?.metadata == nil || automaticPlanning.value != nil else { return }
-        pendingRecommendationRefreshTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(180))
-            } catch { return }
-            await self?.refreshRecommendations(now: now)
-        }
+        recommendationStore.schedule(data: loadedFestivalData, profile: festivalProfileStore, now: now)
     }
 
     func refreshOnAppActive(now: Date = .now) async {

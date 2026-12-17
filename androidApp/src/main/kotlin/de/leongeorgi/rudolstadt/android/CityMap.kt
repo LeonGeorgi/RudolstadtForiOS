@@ -63,6 +63,21 @@ internal data class OfflineCityMapState(
     val limitReached: Boolean = false,
 )
 
+internal class OfflineMapSession(private val context: Context) {
+    private var foreground = true
+    private val map = lazy { OfflineCityMap(context).also { it.foreground(foreground) } }
+    val store by map
+
+    fun foreground(value: Boolean) {
+        foreground = value
+        if (map.isInitialized()) store.foreground(value)
+    }
+
+    fun close() {
+        if (map.isInitialized()) store.close()
+    }
+}
+
 /** One explicitly requested city package; never resumes downloads on launch. Main thread only. */
 internal class OfflineCityMap(context: Context) {
     private val manager: OfflineManager

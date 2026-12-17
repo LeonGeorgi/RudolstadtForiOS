@@ -8,6 +8,7 @@ import de.leongeorgi.rudolstadt.news.*
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -112,3 +113,13 @@ internal class FestivalRepository(private val context: Context) {
         const val API = "https://www.rudolstadt-festival.de/api"
     }
 }
+
+internal suspend fun <T> readOptionalFestivalData(block: suspend () -> T): T? =
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Log.w("FestivalData", "Could not read optional cached or bundled data", failure)
+        null
+    }

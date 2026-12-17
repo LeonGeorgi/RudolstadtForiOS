@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 internal fun OfflineCityMapSheet(onDismiss: () -> Unit) {
-    val store = LocalApp.current.model.offlineMaps
+    val store = LocalApp.current.model.maps.store
     val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     ModalBottomSheet(

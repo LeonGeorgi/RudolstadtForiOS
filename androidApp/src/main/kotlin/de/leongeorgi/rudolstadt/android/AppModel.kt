@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.loading.*
-import de.leongeorgi.rudolstadt.planning.ProgramRecommendations
 import de.leongeorgi.rudolstadt.presentation.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlinx.coroutines.*
@@ -22,7 +21,6 @@ internal data class AppState(
     val refreshFailed: Boolean = false,
     val source: String = "bundledBackup",
     val updatedAt: Double? = null,
-    val newsRefreshing: Boolean = false,
     val syncedProfiles: Map<String, ProfileState> = emptyMap(),
 ) {
     val edition
@@ -34,37 +32,22 @@ internal data class AppState(
 
 internal class AppModel(application: Application) : AndroidViewModel(application) {
     val friends = FirebaseFriends(application)
-    private var cityMap: OfflineCityMap? = null
-    private var mapForeground = true
-    val offlineMaps: OfflineCityMap
-        get() =
-            cityMap
-                ?: OfflineCityMap(getApplication()).also {
-                    it.foreground(mapForeground)
-                    cityMap = it
-                }
-
-    fun mapForeground(value: Boolean) {
-        mapForeground = value
-        cityMap?.foreground(value)
-    }
-
+    val maps = OfflineMapSession(application)
     private val store = application.localSettings
     private val repository = FestivalRepository(application)
     private val mutableState = MutableStateFlow(AppState())
     val state = mutableState.asStateFlow()
     val discovery = DiscoveryViewModel()
-    val recommendations = RecommendationViewModel()
-    val news = NewsViewModel()
+    val recommendations = RecommendationStore(viewModelScope)
+    val news = NewsStore(viewModelScope, repository) { ids ->
+        changeSettings { it.copy(knownNews = it.knownNews + ids, newsBaseline = true) }
+    }
     private val messages = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val storageErrors = messages.asSharedFlow()
     private var settingsJob: Job? = null
     private var loadJob: Job? = null
-    private var newsJob: Job? = null
-    private var recommendationJob: Job? = null
     private val generation = RefreshGeneration()
     private var checkedAt = 0.0
-    private var newsCheckedAt = 0.0
     val ownProfile =
         FirebaseOwnProfile(application, friends, viewModelScope) {
             profileChanged(Edition.current, it)
@@ -207,7 +190,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     }
 
     fun markAllRead() {
-        val ids = news.current.items.map { it.newsID }
+        val ids = news.state.value.items.map { it.newsID }
         changeSettings { it.copy(readNews = it.readNews + ids) }
     }
 
@@ -219,10 +202,8 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     private fun loadEdition() {
         loadJob?.cancel()
         loadJob = null
-        newsJob?.cancel()
-        newsJob = null
-        recommendationJob?.cancel()
         generation.begin()
+        recommendations.reset()
         mutableState.update {
             it.copy(
                 content = null,
@@ -230,24 +211,20 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                 refreshFailed = false,
                 updatedAt = null,
                 refreshing = false,
-                newsRefreshing = false,
             )
         }
-        recommendations.reset()
         discovery.clearFilters()
         discovery.search("")
-        news.present(emptyList(), null, null, null)
         checkedAt = 0.0
-        newsCheckedAt = 0.0
         refresh()
-        refreshNews()
+        news.select(state.value.edition)
     }
 
     fun onForeground() {
         if (state.value.content != null) recalculate()
         if (state.value.settingsReady && now() - checkedAt > CachePolicy.maximumAgeSeconds)
             refresh()
-        if (state.value.settingsReady && now() - newsCheckedAt > 180) refreshNews()
+        if (state.value.settingsReady) news.refreshIfStale()
     }
 
     fun refresh(force: Boolean = false) {
@@ -261,7 +238,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
             try {
                 var cached: Pair<FestivalContent, Double>? = null
                 if (edition.live && !force) {
-                    cached = recover { repository.cached(edition) }
+                    cached = readOptionalFestivalData { repository.cached(edition) }
                     cached?.let {
                         publish(
                             token,
@@ -272,7 +249,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 if (mutableState.value.content == null) {
-                    val bundle = recover { repository.bundle(edition) }
+                    val bundle = readOptionalFestivalData { repository.bundle(edition) }
                     if (bundle != null) {
                         publish(
                             token,
@@ -316,101 +293,16 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     }
 
     private fun recalculate() {
-        recommendationJob?.cancel()
-        recommendations.inputsChanged()
-        val input = state.value
-        val content = input.content ?: return
-        if (!content.edition.definition.automaticPlanning) {
-            recommendations.disable()
-            return
-        }
-        recommendationJob = viewModelScope.launch {
-            delay(180)
-            val token = recommendations.beginRefresh()
-            val profile = input.profile
-            val context = currentCoroutineContext()
-            try {
-                val result =
-                    withContext(Dispatchers.Default) {
-                        ProgramRecommendations.build(
-                            content.program,
-                            profile.profile.savedEventIDs,
-                            profile.ratings,
-                            now(),
-                            true,
-                            content.prepared.planning?.eligibleIDs,
-                            content.transfer,
-                        ) {
-                            !context.isActive
-                        }
-                    }
-                recommendations.complete(token, result, now())
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                Log.e("Planning", "Could not calculate recommendations", failure)
-                recommendations.unavailable()
-            }
-        }
+        val current = state.value
+        recommendations.recalculate(current.content, current.profile)
     }
-
-    fun refreshNews(force: Boolean = false) {
-        if (!state.value.edition.live || newsJob?.isActive == true) return
-        val editionKey = state.value.edition.key
-        newsJob = viewModelScope.launch {
-            mutableState.update { it.copy(newsRefreshing = true) }
-            try {
-                if (!force && news.current.items.isEmpty()) {
-                    val cache = recover { repository.cachedNews() }
-                    if (cache != null) news.cached(cache.first)
-                    else recover { repository.bundledNews() }?.let(news::bundled)
-                }
-                try {
-                    val (items, _) = repository.refreshNews()
-                    ensureActive()
-                    if (state.value.edition.key == editionKey) {
-                        news.downloaded(items, true)
-                        changeSettings {
-                            it.copy(
-                                knownNews =
-                                    it.knownNews + news.current.items.map { item -> item.newsID },
-                                newsBaseline = true,
-                            )
-                        }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    Log.w("FestivalNews", "News refresh failed", failure)
-                    if (news.current.items.isEmpty())
-                        recover { repository.bundledNews() }?.let(news::bundled)
-                    news.failed()
-                }
-            } finally {
-                if (state.value.edition.key == editionKey) {
-                    newsCheckedAt = now()
-                    mutableState.update { it.copy(newsRefreshing = false) }
-                }
-            }
-        }
-    }
-
-    private suspend fun <T> recover(block: suspend () -> T): T? =
-        try {
-            block()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Log.w("FestivalData", "Could not read optional cached or bundled data", failure)
-            null
-        }
 
     override fun onCleared() {
         accountDeletion.close()
         friends.close()
         ownProfile.close()
         archiveProfiles.values.forEach { it.close() }
-        cityMap?.close()
+        maps.close()
         repository.close()
         super.onCleared()
     }

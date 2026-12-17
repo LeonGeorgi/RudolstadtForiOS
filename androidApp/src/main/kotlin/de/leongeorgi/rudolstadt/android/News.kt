@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 internal fun NewsScreen() {
     val app = LocalApp.current
     val news by app.model.news.state.collectAsStateWithLifecycle()
+    val refreshing by app.model.news.refreshing.collectAsStateWithLifecycle()
     val items = news.items.filter { it.languageCode == language }
     Page(
         stringResource(R.string.news_title),
@@ -68,7 +69,7 @@ internal fun NewsScreen() {
                 Icon(Icons.Default.DoneAll, stringResource(R.string.mark_all_read))
             }
             IconButton(
-                onClick = { app.model.refreshNews(true) },
+                onClick = { app.model.news.refresh(force = true) },
                 enabled = app.state.edition.live,
             ) {
                 Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
@@ -78,7 +79,7 @@ internal fun NewsScreen() {
         if (!app.state.edition.live)
             Box(modifier) { Status(stringResource(R.string.news_unavailable)) }
         else
-            PullToRefreshBox(app.state.newsRefreshing, { app.model.refreshNews(true) }, modifier) {
+            PullToRefreshBox(refreshing, { app.model.news.refresh(force = true) }, modifier) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     item {
                         Text(
@@ -105,7 +106,7 @@ internal fun NewsScreen() {
                             Text(
                                 stringResource(
                                     if (news.failure != null) R.string.refresh_failed
-                                    else if (app.state.newsRefreshing) R.string.loading
+                                    else if (refreshing) R.string.loading
                                     else R.string.news_empty
                                 ),
                                 Modifier.padding(24.dp),
@@ -174,6 +175,7 @@ internal fun NewsScreen() {
 internal fun NewsDetail(id: Long?) {
     val app = LocalApp.current
     val news by app.model.news.state.collectAsStateWithLifecycle()
+    val refreshing by app.model.news.refreshing.collectAsStateWithLifecycle()
     val message =
         news.items.firstOrNull { it.newsID == id && it.languageCode == language }
             ?: news.items.firstOrNull { it.newsID == id }
@@ -182,8 +184,8 @@ internal fun NewsDetail(id: Long?) {
         Page(stringResource(R.string.news_title)) { modifier ->
             Box(modifier) {
                 Status(
-                    if (app.state.newsRefreshing) null else stringResource(R.string.not_found),
-                    if (!app.state.newsRefreshing) ({ app.model.refreshNews(true) }) else null,
+                    if (refreshing) null else stringResource(R.string.not_found),
+                    if (!refreshing) ({ app.model.news.refresh(force = true) }) else null,
                 )
             }
         }

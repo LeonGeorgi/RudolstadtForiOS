@@ -78,11 +78,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        model.mapForeground(true)
+        model.maps.foreground(true)
     }
 
     override fun onStop() {
-        model.mapForeground(false)
+        model.maps.foreground(false)
         super.onStop()
     }
 
