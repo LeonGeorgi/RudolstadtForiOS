@@ -178,7 +178,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
                 throw FestivalLoadingError.invalidSnapshot
             }
             return Stage(
-                id: record.id, germanName: record.nameDE, englishName: record.nameEN,
+                id: .numeric(record.id), germanName: record.nameDE, englishName: record.nameEN,
                 germanDescription: "Fiktive Bühne für das Fantasy Festival. Die Kartenposition ist ein Testpunkt.",
                 englishDescription: "Imaginary Fantasy Festival stage. The map position is a test location.",
                 stageNumber: record.id, latitude: record.latitude, longitude: record.longitude,

@@ -143,7 +143,7 @@ enum TestFixtures {
         englishName: String? = nil
     ) -> Stage {
         Stage(
-            id: id,
+            id: .numeric(id),
             germanName: germanName ?? "Stage \(id)",
             englishName: englishName ?? "Stage \(id)",
             germanDescription: nil,

@@ -105,18 +105,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         ProgramSchedule.shared.precedes(first: first, second: second)
     }
 
-    var secondaryInformation: String {
-        secondaryInformation(locale: .current)
-    }
-
-    func secondaryInformation(locale: Locale) -> String {
-        if let tag = tag {
-            return "\(timeAsString) (\(tag.localizedName(locale: locale)))"
-        } else {
-            return timeAsString
-        }
-    }
-
     var shortInformation: String {
         shortInformation(locale: .current)
     }
@@ -133,10 +121,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
 
     var date: Date? { startDate }
 
-    func endDate(durationInMinutes: Int) -> Date? {
-        startDate?.addingTimeInterval(Double(max(0, durationInMinutes)) * 60)
-    }
-
     var festivalDate: Date? {
         if let programDay { return programDay.date.date(in: self.calendar) }
         guard let knownDate else { return nil }
@@ -145,7 +129,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
             value: startDate != nil && festivalHour >= 24 ? -1 : 0, to: knownDate)
     }
 
-    var weekDay: String { weekDay(locale: .current) }
     func weekDay(locale: Locale) -> String {
         guard let knownDate else { return NSLocalizedString("event.date.unknown", comment: "") }
         return knownDate.formatted(
@@ -192,8 +175,6 @@ extension ProgramTag: @retroactive Identifiable, @unchecked @retroactive Sendabl
         self.init(id: String(id), title: bilingual(germanName, englishName))
     }
 
-    var germanName: String { title.text(in: LanguageTag("de")) ?? "" }
-    var englishName: String { title.text(in: LanguageTag("en")) ?? "" }
     var localizedName: String { localizedName(locale: .current) }
     func localizedName(locale: Locale) -> String { title.resolved(locale: locale) }
 
