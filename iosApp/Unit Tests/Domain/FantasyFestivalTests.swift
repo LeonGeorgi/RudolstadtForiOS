@@ -64,7 +64,7 @@ struct FantasyFestivalTests {
         #expect(program.days.map(\.id) == ["2027-07-15", "2027-07-16", "2027-07-17", "2027-07-18"])
         #expect(Set(program.events.map(\.artistID)).count == 150)
         #expect(Set(program.events.map(\.placeID)).count == 12)
-        #expect(program.events.allSatisfy { $0.hasCompleteMetadata && $0.duration?.isEstimated == false })
+        #expect(program.events.allSatisfy { $0.hasCompleteMetadata && $0.eventDuration?.isEstimated == false })
         #expect(program.events.contains { $0.festivalHour >= 24 })
         #expect(Dictionary(grouping: program.events, by: \.festivalDayID).values.allSatisfy { $0.count == 125 })
         #expect(program.features.eventDetails.isSupported)

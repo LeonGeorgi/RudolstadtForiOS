@@ -602,11 +602,11 @@ struct ScheduleTimelineEventPresentationTests {
     @Test
     func preparesLocalizedLabelsAndKeepsKeywordOrder() {
         let details = ArtistDetails(
-            descriptions: FestivalContent(text: LocalizedText(values: [:]), format: .plainText),
+            descriptions: FestivalContent(texts: [:], html: false),
             thumbnailURL: nil, imageURL: nil, countryCodes: ["DEU", "DEU"], links: [],
             keywords: [
-                LanguageTag("de"): [" Tanz ", "Folk", "Folk", "Akustisch", "Weitere"],
-                LanguageTag("en"): ["Dance", "Folk"],
+                "de": [" Tanz ", "Folk", "Folk", "Akustisch", "Weitere"],
+                "en": ["Dance", "Folk"],
             ])
         let artist = TestFixtures.artist(id: 1).replacing(details: details)
         let event = makeEvent(artist: artist)

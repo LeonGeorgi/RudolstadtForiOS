@@ -25,7 +25,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             identity: identity, name: bilingual("Fantasy Festival", "Fantasy Festival"),
             editionLabel: bilingual("2027 · Debug", "2027 · Debug"), editionKind: .experimental,
             dateRange: DateInterval(start: start, end: end), timeZone: calendar.timeZone,
-            defaultContentLanguage: LanguageTag("de"), officialLinks: [],
+            defaultLanguage: "de", officialLinks: [],
             presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"),
             notices: [],
             userDataPolicy: FestivalUserDataPolicy(
@@ -34,11 +34,11 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             metadata: metadata, services: FestivalServices(), source: provider, bundledSource: .bundledExperiment,
             rules: ProgramRules(
                 zone: metadata.timeZone.identifier, boundaryHour: 5, earliestDate: nil,
-                defaultLanguage: metadata.defaultContentLanguage.identifier,
+                defaultLanguage: metadata.defaultLanguage,
                 includesAreas: true, includesAdmission: false, automaticPlanning: true),
             informationPages: [FestivalInformationPage(
                 id: "fantasy-about", title: bilingual("Über das Testfestival", "About the test festival"),
-                content: .article(FestivalContent(text: introduction, format: .plainText)),
+                content: .article(FestivalContent(texts: introduction, html: false)),
                 systemImageName: "wrench.and.screwdriver", links: [], relatedPlaceIDs: [],
                 sourceURL: nil, updatedAt: nil)] + provider.sourceCreditPages())
     }
@@ -103,15 +103,15 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             }
             return [FestivalInformationPage(
                 id: "fantasy-photo-credits", title: bilingual("Bildnachweise", "Photo credits"),
-                content: .article(FestivalContent(text: bilingual(
+                content: .article(FestivalContent(texts: bilingual(
                     "Alle Fotos stammen von Wikimedia Commons. Sie wurden für die Offline-Nutzung verkleinert und als JPEG gespeichert. Die Links nennen die Urheber, Originaldateien und jeweiligen Lizenzen. Die abgebildeten Acts sind nicht mit diesem fiktiven Testfestival verbunden.",
-                    "All photos come from Wikimedia Commons. They were resized and saved as JPEG for offline use. The links identify the authors, original files and individual licenses. The pictured acts are not affiliated with this fictional test festival."), format: .plainText)),
+                    "All photos come from Wikimedia Commons. They were resized and saved as JPEG for offline use. The links identify the authors, original files and individual licenses. The pictured acts are not affiliated with this fictional test festival."), html: false)),
                 systemImageName: "photo", links: links, relatedPlaceIDs: [], sourceURL: nil, updatedAt: nil),
                 FestivalInformationPage(
                     id: "fantasy-text-credits", title: bilingual("Textquellen und Lizenzen", "Text sources and licenses"),
-                    content: .article(FestivalContent(text: bilingual(
+                    content: .article(FestivalContent(texts: bilingual(
                         "Die Künstlerbeschreibungen sind Auszüge aus den deutschen und englischen Wikipedia-Artikeln unter CC BY-SA 4.0. Sie wurden in Klartext umgewandelt und teilweise gekürzt; einzelne Quellenmarkierungen wurden entfernt. Die Links führen zu den verwendeten Artikelversionen. Die Versionsgeschichten nennen die beteiligten Wikipedia-Autorinnen und -Autoren. Die Lizenz gilt für die Artikeltexte.",
-                        "Artist descriptions are excerpts from German and English Wikipedia articles under CC BY-SA 4.0. They were converted to plain text and sometimes shortened, with citation markers removed where present. The links lead to the article revisions used. Article histories identify the Wikipedia contributors. The license applies to the article texts."), format: .plainText)),
+                        "Artist descriptions are excerpts from German and English Wikipedia articles under CC BY-SA 4.0. They were converted to plain text and sometimes shortened, with citation markers removed where present. The links lead to the article revisions used. Article histories identify the Wikipedia contributors. The license applies to the article texts."), html: false)),
                     systemImageName: "text.book.closed",
                     links: [FestivalLink(id: "text-license", title: bilingual("Textlizenz: CC BY-SA 4.0", "Text license: CC BY-SA 4.0"),
                         destination: textLicenseURL, openingMode: .externalBrowser)] + textLinks,
@@ -159,13 +159,13 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
                 id: record.id, name: record.name,
                 details: ArtistDetails(
                     descriptions: FestivalContent(
-                        text: bilingual(
+                        texts: bilingual(
                             record.descriptionDE + "\n\nText: Wikipedia (CC BY-SA 4.0, Auszug).\nFoto: " + record.photoCredit,
-                            record.descriptionEN + "\n\nText: Wikipedia (CC BY-SA 4.0, excerpt).\nPhoto: " + record.photoCredit), format: .plainText),
+                            record.descriptionEN + "\n\nText: Wikipedia (CC BY-SA 4.0, excerpt).\nPhoto: " + record.photoCredit), html: false),
                     thumbnailURL: try imageURL(record.thumbnail, folder: "thumbnails"),
                     imageURL: try imageURL(record.image, folder: "images"),
                     countryCodes: [record.countryCode], links: links,
-                    keywords: [LanguageTag("de"): [record.genre], LanguageTag("en"): [record.genre]]),
+                    keywords: ["de": [record.genre], "en": [record.genre]]),
                 groupIDs: ["artist-kind": ["1"], "genre": [record.genre]])
         }
         let areas = [

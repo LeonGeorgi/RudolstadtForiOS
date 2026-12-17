@@ -104,7 +104,7 @@ enum FestivalRegistry {
                 preconditionFailure("Invalid bundled information page")
             }
             return FestivalInformationPage(
-                id: page.pageID, title: LocalizedText(core: page.titles), content: content,
+                id: page.pageID, title: page.titles, content: content,
                 systemImageName: page.iconKind, links: page.links.compactMap(\.native),
                 relatedPlaceIDs: page.relatedPlaces.map(FestivalPlaceID.init(coreID:)),
                 sourceURL: nil,

@@ -125,7 +125,7 @@ enum TestFixtures {
     ) -> Artist {
         let details = ArtistDetails(
             descriptions: FestivalContent(
-                text: bilingual(descriptionGerman, descriptionEnglish), format: .html),
+                texts: bilingual(descriptionGerman, descriptionEnglish), html: true),
             thumbnailURL: URL(string: "https://example.com/thumb.jpg"),
             imageURL: URL(string: "https://example.com/full.jpg"),
             countryCodes: ["DEU"], links: [], countryDescription: bilingual("Germany", "Germany"))
@@ -252,12 +252,12 @@ enum TestFixtures {
 extension ProgramArtist {
     func replacing(
         details: ArtistDetails? = nil, groupIDs: [String: Set<String>]? = nil,
-        defaultContentLanguage: LanguageTag? = nil
+        defaultLanguage: String? = nil
     ) -> Artist {
         doCopy(
             artistID: artistID, name: name, hiddenFromArtistList: hiddenFromArtistList,
             content: details ?? content, groups: groupIDs?.mapValues { $0.sorted() } ?? groups,
-            summaries: summaries, defaultLanguage: defaultContentLanguage?.identifier ?? defaultLanguage,
+            summaries: summaries, defaultLanguage: defaultLanguage ?? self.defaultLanguage,
             isMetadataAvailable: isMetadataAvailable, fallbackCountryFlags: fallbackCountryFlags)
     }
 }
@@ -275,15 +275,13 @@ extension ProgramPlace {
 
 extension ProgramOccurrence {
     func replacing(
-        artist: Artist? = nil, tags: [Tag]? = nil, resolvedDuration: FestivalEventDuration? = nil,
+        artist: Artist? = nil, tags: [Tag]? = nil, resolvedDuration: EventDuration? = nil,
         programDay: FestivalDay? = nil, timeZone: TimeZone? = nil
     ) -> Event {
         doCopy(
             eventID: eventID, startTimestamp: startTimestamp, knownDateTimestamp: knownDateTimestamp,
             stage: stage, artist: artist ?? self.artist, tags: tags ?? self.tags,
-            eventDuration: resolvedDuration.map {
-                EventDuration(minutes: Int32($0.minutes), isEstimated: $0.isEstimated)
-            } ?? eventDuration,
-            assignedDay: programDay?.core ?? assignedDay, zoneID: timeZone?.identifier ?? zoneID)
+            eventDuration: resolvedDuration ?? eventDuration,
+            assignedDay: programDay ?? assignedDay, zoneID: timeZone?.identifier ?? zoneID)
     }
 }

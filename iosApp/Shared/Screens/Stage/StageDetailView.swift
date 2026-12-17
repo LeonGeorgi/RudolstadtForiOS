@@ -185,7 +185,7 @@ private struct StageDetailAdapter: View {
         festivalData.programDetails.initialPlaceDay(
             id: stage.id.coreID,
             highlighted: highlightedEventId.map { KotlinLong(value: Int64($0)) },
-            days: festivalData.days.map(\.core.date), now: Date.now.timeIntervalSince1970)
+            days: festivalData.days.map(\.date), now: Date.now.timeIntervalSince1970)
     }
 
     private func badgeData(_ stage: Stage) -> DetailStageBadgeData {

@@ -6,14 +6,8 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     public var id: Int { Int(eventID) }
     var startDate: Date? { startTimestamp.map { Date(timeIntervalSince1970: $0.doubleValue) } }
     var knownDate: Date? { knownDateTimestamp.map { Date(timeIntervalSince1970: $0.doubleValue) } }
-    var resolvedDuration: FestivalEventDuration? {
-        eventDuration.map {
-            FestivalEventDuration(minutes: Int($0.minutes), isEstimated: $0.isEstimated)
-        }
-    }
-    var programDay: FestivalDay? { assignedDay?.native }
     var timeZone: TimeZone { TimeZone(identifier: zoneID) ?? .gmt }
-    var durationMinutes: Int? { resolvedDuration?.minutes }
+    var durationMinutes: Int? { eventDuration.map { Int($0.minutes) } }
 
     var calendar: Calendar {
         var result = Calendar(identifier: .gregorian)
@@ -23,8 +17,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
 
     var artistID: Int { artist.id }
     var placeID: FestivalPlaceID? { stage.isMetadataAvailable ? stage.id : nil }
-    var festivalDayID: FestivalDay.ID? { programDay?.id }
-    var duration: FestivalEventDuration? { resolvedDuration }
+    var festivalDayID: FestivalDay.ID? { assignedDay?.id }
     var tag: Tag? { tags.first }
 
     convenience init(
@@ -71,7 +64,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     var hasCompleteMetadata: Bool { eligibleForPlanning }
 
     var dayInJuly: Int {
-        programDay?.date.day ?? knownDate.map { self.calendar.component(.day, from: $0) } ?? 0
+        assignedDay.map { Int($0.date.day) } ?? knownDate.map { self.calendar.component(.day, from: $0) } ?? 0
     }
 
     var timeAsString: String {
@@ -110,7 +103,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     var date: Date? { startDate }
 
     var festivalDate: Date? {
-        if let programDay { return programDay.date.date(in: self.calendar) }
+        if let assignedDay { return assignedDay.calendarDate(in: self.calendar) }
         guard let knownDate else { return nil }
         return self.calendar.date(
             byAdding: .day,
@@ -145,8 +138,8 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
 extension ProgramTag: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = String
     public var id: String { tagID }
-    var title: LocalizedText { LocalizedText(core: titles) }
-    var introduction: LocalizedText? { introductionTexts.map(LocalizedText.init(core:)) }
+    var title: LocalizedText { titles }
+    var introduction: LocalizedText? { introductionTexts }
 
     convenience init(
         id: String, title: LocalizedText, introduction: LocalizedText? = nil,
@@ -154,7 +147,7 @@ extension ProgramTag: @retroactive Identifiable, @unchecked @retroactive Sendabl
         editorialContent: FestivalEditorialContent? = nil
     ) {
         self.init(
-            tagID: id, titles: title.core, introductionTexts: introduction?.core,
+            tagID: id, titles: title, introductionTexts: introduction,
             isDiscoverable: isDiscoverable, showsOnTimeline: showsOnTimeline,
             editorialContent: editorialContent)
     }

@@ -62,7 +62,7 @@ struct LocationListView: View {
             : (map?.categories ?? []).map { (id: $0.id, title: $0.title.resolved(locale: locale)) }
         let entries = data.stages.map { place in
             let title = place.name.resolved(locale: locale)
-            let details = place.localizedDescriptions?.text.resolved(locale: locale)
+            let details = place.descriptions?.texts.resolved(locale: locale)
             let ids: Set<String>
             if usesAreas {
                 ids = place.area.map { [String($0.id)] } ?? []

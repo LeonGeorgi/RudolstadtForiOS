@@ -12,21 +12,7 @@ struct FestivalIdentity: Hashable, Codable, Sendable {
     }
 }
 
-struct LanguageTag: Hashable, Sendable {
-    let identifier: String
-
-    init(_ identifier: String) {
-        self.identifier = Locale.canonicalLanguageIdentifier(from: identifier)
-    }
-}
-
-struct LocalizedText: Sendable {
-    let values: [LanguageTag: String]
-
-    func text(in language: LanguageTag) -> String? {
-        values[language]
-    }
-}
+typealias LocalizedText = [String: String]
 
 struct FestivalCatalog: Sendable {
     let adapters: [any FestivalAdapter]
@@ -52,19 +38,13 @@ struct FestivalCatalog: Sendable {
     }
 }
 
-struct FestivalCalendarDate: Hashable, Codable, Sendable {
-    let year: Int
-    let month: Int
-    let day: Int
-}
+typealias FestivalDay = OccurrenceDay
+extension OccurrenceDay: @retroactive Identifiable, @unchecked @retroactive Sendable {
+    public var id: String { date.id }
 
-struct FestivalDay: Identifiable, Sendable {
-    typealias ID = String
-
-    let id: ID
-    let date: FestivalCalendarDate
-    let title: LocalizedText?
-    let interval: DateInterval
+    var interval: DateInterval {
+        DateInterval(start: Date(timeIntervalSince1970: date.start), end: Date(timeIntervalSince1970: date.end))
+    }
 }
 
 public enum FestivalPlaceID: Hashable, Codable, Sendable, Comparable, ExpressibleByIntegerLiteral, CustomStringConvertible {
@@ -93,11 +73,6 @@ public enum FestivalPlaceID: Hashable, Codable, Sendable, Comparable, Expressibl
         case let (.text(a), .text(b)): return a < b
         }
     }
-}
-
-struct FestivalEventDuration: Codable, Equatable, Sendable {
-    let minutes: Int
-    let isEstimated: Bool
 }
 
 enum FestivalDataSource: Equatable, Sendable {
@@ -170,8 +145,6 @@ enum FeatureIssue: Sendable {
     case loadFailed(any Error)
 }
 
-enum FestivalContentFormat: Equatable, Sendable { case plainText, html }
-
 enum FestivalLinkOpeningMode: Equatable, Sendable {
     case externalBrowser
     case inAppBrowser
@@ -202,11 +175,6 @@ struct FestivalInformationPage: Identifiable, Sendable {
     let relatedPlaceIDs: [FestivalPlaceID]
     let sourceURL: URL?
     let updatedAt: Date?
-}
-
-enum SummaryOrigin: Sendable {
-    case editorial
-    case aiGenerated
 }
 
 struct FestivalCoordinate: Codable, Equatable, Sendable {
@@ -305,12 +273,8 @@ typealias FestivalAdmissionCategory = ProgramCategory
 typealias MapCategory = ProgramCategory
 
 extension ProgramContent: @unchecked @retroactive Sendable {
-    convenience init(text: LocalizedText, format: FestivalContentFormat) {
-        self.init(texts: text.core, html: format == .html)
-    }
-    var text: LocalizedText { LocalizedText(core: texts) }
     var displayText: String {
-        let value = text.resolved()
+        let value = texts.resolved()
         return html ? formatString(value) : value
     }
 }
@@ -323,50 +287,43 @@ extension ProgramEditorialContent: @unchecked @retroactive Sendable {
 }
 extension ProgramInformationField: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { fieldID }
-    var title: LocalizedText { LocalizedText(core: titles) }
-    var value: LocalizedText { LocalizedText(core: values) }
+    var title: LocalizedText { titles }
+    var value: LocalizedText { values }
 }
 extension ProgramArtistDetails: @unchecked @retroactive Sendable {
     convenience init(
         descriptions: FestivalContent, thumbnailURL: URL?, imageURL: URL?, countryCodes: [String],
         links: [FestivalLink], countryDescription: LocalizedText? = nil,
-        keywords: [LanguageTag: [String]] = [:], previewKind: MusicPreviewKind = .automatic,
+        keywords: [String: [String]] = [:], previewKind: MusicPreviewKind = .automatic,
         previewURL: String? = nil
     ) {
         self.init(
             descriptions: descriptions, thumbnail: thumbnailURL?.absoluteString,
             image: imageURL?.absoluteString,
             countryCodes: countryCodes, links: links.map(\.core),
-            countryDescription: countryDescription?.core,
-            keywords: Dictionary(
-                uniqueKeysWithValues: keywords.map { ($0.key.identifier, $0.value) }),
+            countryDescription: countryDescription,
+            keywords: keywords,
             previewKind: previewKind, previewURL: previewURL)
     }
 }
-extension ProgramSummary: @unchecked @retroactive Sendable {
-    convenience init(text: String, language: LanguageTag, origin: SummaryOrigin, sourceURL: URL?) {
-        self.init(
-            text: text, language: language.identifier, aiGenerated: origin == .aiGenerated,
-            sourceURL: sourceURL?.absoluteString)
-    }
-}
+extension ProgramSummary: @unchecked @retroactive Sendable {}
 extension ProgramGroup: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { groupID }
-    var title: LocalizedText { LocalizedText(core: titles) }
+    var title: LocalizedText { titles }
 }
 extension ProgramGrouping: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { groupingID }
-    var title: LocalizedText { LocalizedText(core: titles) }
+    var title: LocalizedText { titles }
 }
 extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { categoryID }
-    var title: LocalizedText { LocalizedText(core: titles) }
+    var title: LocalizedText { titles }
     convenience init(
         id: String, title: LocalizedText, systemImageName: String, tintHex: String?,
         darkTintHex: String? = nil
     ) {
         self.init(
-            categoryID: id, titles: title.core, descriptionTexts: nil,
+            categoryID: id, titles: title, descriptionTexts: nil,
             systemImageName: systemImageName,
             tintHex: tintHex, darkTintHex: darkTintHex)
     }
@@ -383,17 +340,16 @@ extension UserDataPolicy: @unchecked @retroactive Sendable {}
 extension ProgramPresentation: @unchecked @retroactive Sendable {}
 extension ProgramNotice: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { noticeID }
-    var title: LocalizedText { LocalizedText(core: titles) }
-    var message: LocalizedText? { messages.map(LocalizedText.init(core:)) }
+    var title: LocalizedText { titles }
+    var message: LocalizedText? { messages }
 }
 extension ProgramMetadata: @unchecked @retroactive Sendable {
     var identity: FestivalIdentity {
         FestivalIdentity(festivalID: festival.festivalID, editionID: festival.editionID)
     }
-    var name: LocalizedText { LocalizedText(core: names) }
-    var editionLabel: LocalizedText { LocalizedText(core: editionTitles) }
+    var name: LocalizedText { names }
+    var editionLabel: LocalizedText { editionTitles }
     var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .gmt }
-    var defaultContentLanguage: LanguageTag { LanguageTag(defaultLanguage) }
     var officialLinks: [FestivalLink] { links.compactMap(\.native) }
     var dateRange: DateInterval? {
         guard let start = rangeStart, let end = rangeEnd else { return nil }
@@ -402,17 +358,17 @@ extension ProgramMetadata: @unchecked @retroactive Sendable {
     convenience init(
         identity: FestivalIdentity, name: LocalizedText, editionLabel: LocalizedText,
         editionKind: FestivalEditionKind,
-        dateRange: DateInterval?, timeZone: TimeZone, defaultContentLanguage: LanguageTag,
+        dateRange: DateInterval?, timeZone: TimeZone, defaultLanguage: String,
         officialLinks: [FestivalLink],
         presentation: FestivalPresentation, notices: [FestivalNotice],
         userDataPolicy: FestivalUserDataPolicy
     ) {
         self.init(
-            festival: identity.core, names: name.core, editionTitles: editionLabel.core,
+            festival: identity.core, names: name, editionTitles: editionLabel,
             editionKind: editionKind,
             rangeStart: dateRange.map { KotlinDouble(value: $0.start.timeIntervalSince1970) },
             rangeEnd: dateRange.map { KotlinDouble(value: $0.end.timeIntervalSince1970) },
-            timeZoneID: timeZone.identifier, defaultLanguage: defaultContentLanguage.identifier,
+            timeZoneID: timeZone.identifier, defaultLanguage: defaultLanguage,
             links: officialLinks.map(\.core),
             presentation: presentation, notices: notices, userDataPolicy: userDataPolicy)
     }

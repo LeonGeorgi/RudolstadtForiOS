@@ -13,28 +13,14 @@ extension FeatureAvailability {
     }
 }
 
-extension LocalizedText {
-    func resolved(locale: Locale = .current, defaultLanguage: LanguageTag? = nil) -> String {
-        LocalizedContent.shared.resolve(
-            values: core,
-            requested: locale.identifier, defaultLanguage: defaultLanguage?.identifier)
-    }
-}
-
-extension FestivalCalendarDate {
-    init(_ date: Date, calendar: Calendar) {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        year = components.year ?? 0
-        month = components.month ?? 0
-        day = components.day ?? 0
-    }
-
-    func date(in calendar: Calendar) -> Date? {
-        let components = DateComponents(year: year, month: month, day: day)
-        guard let value = calendar.date(from: components),
-            Self(value, calendar: calendar) == self
-        else { return nil }
-        return value
+extension Dictionary where Key == String, Value == String {
+    func resolved(locale: Locale = .current, defaultLanguage: String? = nil) -> String {
+        let values = Dictionary(uniqueKeysWithValues: map {
+            (Locale.canonicalLanguageIdentifier(from: $0.key), $0.value)
+        })
+        return LocalizedContent.shared.resolve(
+            values: values, requested: locale.identifier,
+            defaultLanguage: defaultLanguage.map(Locale.canonicalLanguageIdentifier(from:)))
     }
 }
 
@@ -53,8 +39,8 @@ extension FestivalData {
         }
         if self.metadata == metadata { return self }
         let program = try ProgramPreparation.shared.bindContext(input: coreProgram,
-            days: days.map(\.core), zone: metadata.timeZone.identifier,
-            defaultLanguage: metadata.defaultContentLanguage.identifier)
+            days: days, zone: metadata.timeZone.identifier,
+            defaultLanguage: metadata.defaultLanguage)
         return FestivalData(
             program: program, artistSimilarities: artistSimilarities,
             walkingDistanceMatrix: walkingDistanceMatrix, days: days,
@@ -81,25 +67,36 @@ enum FestivalLoadingError: Error, Equatable {
     case wrongIdentity
 }
 
-extension FestivalDay {
+extension OccurrenceDay {
+    var localDate: DateComponents {
+        DateComponents(year: Int(date.year), month: Int(date.month), day: Int(date.day))
+    }
+
+    func calendarDate(in calendar: Calendar) -> Date? {
+        let components = localDate
+        guard let value = calendar.date(from: components),
+            calendar.date(value, matchesComponents: components)
+        else { return nil }
+        return value
+    }
+
     func scheduleLabel(calendar: Calendar, locale: Locale = .current) -> String {
-        guard let date = date.date(in: calendar) else { return label(calendar: calendar, locale: locale) }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
-        formatter.setLocalizedDateFormatFromTemplate("EEEdMMM")
-        return formatter.string(from: date)
+        guard let value = calendarDate(in: calendar) else { return titles?.resolved(locale: locale) ?? id }
+        return formatted(value, template: "EEEdMMM", calendar: calendar, locale: locale)
     }
 
     func label(calendar: Calendar, locale: Locale = .current) -> String {
-        if let title { return title.resolved(locale: locale) }
-        guard let date = date.date(in: calendar) else { return id }
+        if let titles { return titles.resolved(locale: locale) }
+        guard let value = calendarDate(in: calendar) else { return id }
+        return formatted(value, template: "EEE", calendar: calendar, locale: locale)
+    }
+
+    private func formatted(_ date: Date, template: String, calendar: Calendar, locale: Locale) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.locale = locale
-        formatter.setLocalizedDateFormatFromTemplate("EEE")
+        formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter.string(from: date)
     }
 }

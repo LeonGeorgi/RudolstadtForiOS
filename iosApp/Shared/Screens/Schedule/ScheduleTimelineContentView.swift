@@ -63,7 +63,7 @@ struct ScheduleTimelineContentView: View {
     }
     private func dayLabel(at index: Int) -> String? {
         guard days.indices.contains(index) else { return nil }
-        return days[index].day.native.scheduleLabel(
+        return days[index].day.scheduleLabel(
             calendar: festivalData.metadata?.calendar ?? FestivalDateUtilities.festivalCalendar,
             locale: locale)
     }

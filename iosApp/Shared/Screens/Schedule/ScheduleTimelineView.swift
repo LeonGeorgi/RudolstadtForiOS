@@ -41,7 +41,7 @@ struct ScheduleTimelineView: View {
 
     var body: some View {
         let days = ProgramTimeline.shared.buildDays(
-            events: events, days: festivalData.days.map(\.core),
+            events: events, days: festivalData.days,
             zone: (festivalData.metadata?.calendar ?? FestivalDateUtilities.festivalCalendar)
                 .timeZone.identifier,
             placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })

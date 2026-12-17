@@ -3,7 +3,9 @@ import Testing
 import class RudolstadtCore.DurationResolver
 import class RudolstadtCore.EventDetailContent
 import class RudolstadtCore.EventDetailsFeature
+import class RudolstadtCore.EventDuration
 import class RudolstadtCore.ProgramContent
+import class RudolstadtCore.ProgramDay
 import class RudolstadtCore.ProgramEditorialContent
 @testable import Rudolstadt
 
@@ -49,10 +51,10 @@ struct FestivalAdapterContractTests {
         #expect(snapshot.features.sitePlan.value?.localFileURL.pathExtension == "pdf")
         #expect(snapshot.stages.first { $0.id == .numeric(9) }?.reference == "A")
         let stage = try #require(snapshot.stages.first { $0.id == .numeric(9) })
-        let stageDescription = try #require(stage.localizedDescriptions?.text)
-        #expect(stageDescription.text(in: LanguageTag("de"))?.contains("Stimmkarten") == true)
-        #expect(stageDescription.text(in: LanguageTag("en"))?.contains("Voting-card") == true)
-        #expect(snapshot.events.allSatisfy { $0.duration?.isEstimated == false })
+        let stageDescription = try #require(stage.descriptions?.texts)
+        #expect(stageDescription["de"]?.contains("Stimmkarten") == true)
+        #expect(stageDescription["en"]?.contains("Voting-card") == true)
+        #expect(snapshot.events.allSatisfy { $0.eventDuration?.isEstimated == false })
     }
 
     @Test
@@ -84,9 +86,9 @@ struct FestivalAdapterContractTests {
         let settings = UserSettings(userDefaults: TestFixtures.isolatedUserDefaults())
         let store = DataStore(userSettings: settings, edition: .ludwigsburg2026, loadInitialData: false)
         await store.loadOrRefreshFestivalData()
-        let before = try #require(store.loadedFestivalData).events.compactMap(\.duration)
+        let before = try #require(store.loadedFestivalData).events.compactMap(\.eventDuration)
         await store.refreshRecommendations()
-        let after = try #require(store.loadedFestivalData).events.compactMap(\.duration)
+        let after = try #require(store.loadedFestivalData).events.compactMap(\.eventDuration)
         #expect(before == after)
         #expect(before.count == 219)
         if case .success(let data) = store.festivalData {
@@ -101,7 +103,7 @@ struct FestivalAdapterContractTests {
         let snapshot = try fixture.snapshot.prepared(using: fixture.metadata)
         let data = snapshot
         #expect(data.events.first?.stage.id == .text("courtyard"))
-        #expect(data.events.first?.programDay?.date == FestivalCalendarDate(year: 2027, month: 1, day: 1))
+        #expect(data.events.first?.assignedDay?.localDate == DateComponents(year: 2027, month: 1, day: 1))
         #expect(data.events.first?.knownDate == fixture.snapshot.events.first?.knownDate)
         #expect(data.stages.first?.area == nil)
         #expect(!snapshot.features.map.isSupported)
@@ -144,10 +146,10 @@ struct FestivalAdapterContractTests {
             Event(id: 3, startDate: nil, knownDate: nil, stage: .missing(id: -3), artist: artist)
         ]
         let resolved = DurationResolver.shared.withDurations(events: events)
-        #expect(resolved[0].duration == FestivalEventDuration(minutes: 25, isEstimated: false))
+        #expect(resolved[0].eventDuration == EventDuration(minutes: 25, isEstimated: false))
         #expect(resolved[1].id == 136107827955517)
-        #expect(resolved[1].duration?.isEstimated == true)
-        #expect(resolved[2].duration == nil)
+        #expect(resolved[1].eventDuration?.isEstimated == true)
+        #expect(resolved[2].eventDuration == nil)
     }
 
     @Test
@@ -218,11 +220,21 @@ struct FestivalAdapterContractTests {
     }
 
     @Test
+    func invalidDatesDoNotRollOverAndDayTitlesStillUseTheRequestedLanguage() {
+        let invalid = FestivalDay(date: ProgramDay(
+            id: "extra", year: 2027, month: 2, day: 29, start: 0, end: 86400),
+            titles: ["de": "Zusatztag", "en": "Extra day"])
+        let calendar = Calendar(identifier: .gregorian)
+        #expect(invalid.calendarDate(in: calendar) == nil)
+        #expect(invalid.scheduleLabel(calendar: calendar, locale: Locale(identifier: "en_GB")) == "Extra day")
+    }
+
+    @Test
     func localizedContentSupportsArbitraryLanguagesAndRegionalFallback() {
-        let content = LocalizedText(values: [LanguageTag("fr"): "Bonjour", LanguageTag("ja"): "こんにちは"])
+        let content: LocalizedText = ["fr": "Bonjour", "ja": "こんにちは"]
         #expect(content.resolved(locale: Locale(identifier: "fr_CA")) == "Bonjour")
         #expect(content.resolved(locale: Locale(identifier: "ja_JP")) == "こんにちは")
-        #expect(content.resolved(locale: Locale(identifier: "es"), defaultLanguage: LanguageTag("ja")) == "こんにちは")
+        #expect(content.resolved(locale: Locale(identifier: "es"), defaultLanguage: "ja") == "こんにちは")
     }
 
     @Test
@@ -230,12 +242,12 @@ struct FestivalAdapterContractTests {
         let fixture = try fixture()
         let link = FestivalLink(id: "music", title: text("Musique"),
             destination: try #require(URL(string: "https://example.com/artist")), openingMode: .externalBrowser)
-        let summary = ArtistSummary(text: "Résumé", language: LanguageTag("fr"), origin: .editorial, sourceURL: link.destination)
+        let summary = ArtistSummary(text: "Résumé", language: "fr", aiGenerated: false, sourceURL: link.destination.absoluteString)
         let artist = Artist(id: 1, name: "Artist", details: ArtistDetails(
-                descriptions: FestivalContent(text: text("Description"), format: .plainText),
+                descriptions: FestivalContent(texts: text("Description"), html: false),
             thumbnailURL: link.destination, imageURL: link.destination, countryCodes: ["FR"], links: [link],
-            countryDescription: text("France"), keywords: [LanguageTag("fr"): ["folk"]], previewKind: .disabled),
-            groupIDs: ["custom": ["folk"]], summaries: [LanguageTag("fr"): summary])
+            countryDescription: text("France"), keywords: ["fr": ["folk"]], previewKind: .disabled),
+            groupIDs: ["custom": ["folk"]], summaries: [summary])
         let tag = Tag(id: "opening-workshop", title: text("Atelier"), showsOnTimeline: false)
         let data = fixture.snapshot.replacing(
             artists: [artist], events: [fixture.snapshot.events[0].replacing(tags: [tag])])
@@ -253,7 +265,7 @@ struct FestivalAdapterContractTests {
         #expect(event.artist.thumbImageUrl == link.destination)
         #expect(event.tags.map(\.id) == ["opening-workshop"])
         #expect(event.tag?.showsOnTimeline == false)
-        #expect(event.programDay?.date == FestivalCalendarDate(year: 2027, month: 1, day: 1))
+        #expect(event.assignedDay?.localDate == DateComponents(year: 2027, month: 1, day: 1))
         #expect(again.festivalYear == 2027)
         #expect(again.provenance == data.provenance)
     }
@@ -263,7 +275,7 @@ struct FestivalAdapterContractTests {
         let artist = TestFixtures.artist(id: 10)
         let stage = TestFixtures.stage(id: 20)
         var estimated = TestFixtures.event(id: 30, dayInJuly: 3, timeAsString: "15:00", stage: stage, artist: artist)
-        estimated = estimated.replacing(resolvedDuration: FestivalEventDuration(minutes: 40, isEstimated: true))
+        estimated = estimated.replacing(resolvedDuration: EventDuration(minutes: 40, isEstimated: true))
         estimated = estimated.replacing(tags: [Tag(id: "workshop", title: text("Atelier"))])
         let unknown = Event(id: 31, startDate: nil, knownDate: nil,
             stage: .missing(id: -31), artist: .missing(id: -31))
@@ -274,8 +286,8 @@ struct FestivalAdapterContractTests {
         let data = try adapter.prepare(raw, source: .staleCache)
 
         #expect(data.events.map(\.id) == [30, 31])
-        #expect(data.events[0].duration == FestivalEventDuration(minutes: 40, isEstimated: true))
-        #expect(data.events[0].tag?.title.text(in: LanguageTag("fr")) == "Atelier")
+        #expect(data.events[0].eventDuration == EventDuration(minutes: 40, isEstimated: true))
+        #expect(data.events[0].tag?.title["fr"] == "Atelier")
         #expect(data.events[1].startDate == nil)
         #expect(data.events[1].knownDate == nil)
         #expect(!data.events[1].artist.isMetadataAvailable)
@@ -413,13 +425,13 @@ struct FestivalAdapterContractTests {
     private func fixture() throws -> (metadata: FestivalMetadata, snapshot: FestivalData) {
         let identity = FestivalIdentity(festivalID: "contract-test", editionID: "new-year")
         let calendar = Calendar(identifier: .gregorian)
-        let localDate = FestivalCalendarDate(year: 2027, month: 1, day: 1)
-        let anchor = try #require(localDate.date(in: calendar))
-        let day = FestivalDay(id: "opening", date: localDate, title: nil,
-            interval: DateInterval(start: anchor, duration: 26 * 3600))
+        let anchor = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let day = FestivalDay(date: ProgramDay(id: "opening", year: 2027, month: 1, day: 1,
+            start: anchor.timeIntervalSince1970, end: anchor.addingTimeInterval(26 * 3600).timeIntervalSince1970),
+            titles: nil)
         let start = anchor.addingTimeInterval(25 * 3600)
         let metadata = FestivalMetadata(identity: identity, name: text("Test"), editionLabel: text("Winter"),
-            editionKind: .regular, dateRange: nil, timeZone: calendar.timeZone, defaultContentLanguage: LanguageTag("fr"),
+            editionKind: .regular, dateRange: nil, timeZone: calendar.timeZone, defaultLanguage: "fr",
             officialLinks: [], presentation: FestivalPresentation(logo: nil, accentColorHex: nil), notices: [],
             userDataPolicy: FestivalUserDataPolicy(savedEvents: .editable, artistRatings: .editable, artistNotes: .readOnly))
         let artist = TestFixtures.artist(id: 1, name: "Artist")
@@ -433,7 +445,7 @@ struct FestivalAdapterContractTests {
         return (metadata, data)
     }
 
-    private func text(_ value: String) -> LocalizedText { LocalizedText(values: [LanguageTag("fr"): value]) }
+    private func text(_ value: String) -> LocalizedText { ["fr": value] }
 }
 
 private extension FestivalData {

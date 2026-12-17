@@ -52,7 +52,7 @@ struct FestivalData: Sendable {
         self.provenance = provenance
         self.metadata = metadata
         if let metadata {
-            festivalYear = days.first?.date.year ?? Int(metadata.identity.editionID) ?? Int(program.year)
+            festivalYear = days.first.map { Int($0.date.year) } ?? Int(metadata.identity.editionID) ?? Int(program.year)
             self.features = features.validatingMaps(for: stages)
             detailCatalog = makeDetailCatalog()
         } else {

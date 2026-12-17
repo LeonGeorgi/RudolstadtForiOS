@@ -4,10 +4,10 @@ import RudolstadtCore
 extension ProgramArea: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(areaID) }
-    var name: LocalizedText { LocalizedText(core: names) }
+    var name: LocalizedText { names }
 
     convenience init(id: Int, name: LocalizedText) {
-        self.init(areaID: Int64(id), names: name.core)
+        self.init(areaID: Int64(id), names: name)
     }
     convenience init(id: Int, germanName: String, englishName: String) {
         self.init(id: id, name: bilingual(germanName, englishName))
@@ -28,12 +28,10 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     var germanName: String { names["de"] ?? "" }
     var englishName: String { names["en"] ?? "" }
     var stageNumber: Int? { stageCode.flatMap(Int.init) }
-    var defaultContentLanguage: LanguageTag? { defaultLanguage.map(LanguageTag.init) }
-    var localizedDescriptions: FestivalContent? { descriptions }
     var admissionCategory: FestivalAdmissionCategory? { admission }
     var mapCategory: MapCategory? { mapGrouping }
 
-    var name: LocalizedText { LocalizedText(core: names) }
+    var name: LocalizedText { names }
     var reference: String? { displayCode }
 
     var displayCode: String? {
@@ -69,7 +67,7 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     }
 
     func localizedName(locale: Locale) -> String {
-        name.resolved(locale: locale, defaultLanguage: defaultContentLanguage)
+        name.resolved(locale: locale, defaultLanguage: defaultLanguage)
     }
 
     var localizedDescription: String? {
@@ -77,11 +75,7 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     }
 
     func localizedDescription(locale: Locale) -> String? {
-        if let localizedDescriptions {
-            return localizedDescriptions.text.resolved(
-                locale: locale, defaultLanguage: defaultContentLanguage)
-        }
-        return nil
+        descriptions?.texts.resolved(locale: locale, defaultLanguage: defaultLanguage)
     }
 
     func matches(searchTerm: String, locale: Locale) -> Bool {
@@ -122,9 +116,9 @@ extension Stage {
         isMetadataAvailable: Bool = true, locationIsApproximate: Bool = false
     ) {
         self.init(
-            placeKey: id.coreID, names: bilingual(germanName, englishName).core,
+            placeKey: id.coreID, names: bilingual(germanName, englishName),
             descriptions: FestivalContent(
-                text: bilingual(germanDescription, englishDescription), format: .plainText
+                texts: bilingual(germanDescription, englishDescription), html: false
             ),
             latitude: latitude, longitude: longitude, area: area,
             typeCode: Int32(stageType.rawValue),
@@ -136,7 +130,7 @@ extension Stage {
 
     convenience init(id: FestivalPlaceID, name: LocalizedText, reference: String?) {
         self.init(
-            placeKey: id.coreID, names: name.core, descriptions: nil,
+            placeKey: id.coreID, names: name, descriptions: nil,
             latitude: .nan, longitude: .nan, area: nil, typeCode: Int32(StageType.unknown.rawValue),
             defaultLanguage: nil, isMetadataAvailable: true, locationIsApproximate: false,
             stageCode: reference, admission: nil, mapGrouping: nil)

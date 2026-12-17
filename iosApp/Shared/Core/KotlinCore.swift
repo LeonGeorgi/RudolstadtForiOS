@@ -23,20 +23,10 @@ extension FestivalPlaceID {
     }
 }
 
-extension LocalizedText {
-    init(core: [String: String]) {
-        self.init(
-            values: Dictionary(uniqueKeysWithValues: core.map { (LanguageTag($0.key), $0.value) }))
-    }
-    var core: [String: String] {
-        Dictionary(uniqueKeysWithValues: values.map { ($0.key.identifier, $0.value) })
-    }
-}
-
 extension FestivalLink {
     var core: ProgramLink {
         ProgramLink(
-            linkID: id, titles: title.core, destination: destination.absoluteString,
+            linkID: id, titles: title, destination: destination.absoluteString,
             inAppBrowser: openingMode == .inAppBrowser)
     }
 }
@@ -44,29 +34,8 @@ extension ProgramLink {
     var native: FestivalLink? {
         guard let url = URL(string: destination), url.scheme != nil else { return nil }
         return FestivalLink(
-            id: linkID, title: LocalizedText(core: titles), destination: url,
+            id: linkID, title: titles, destination: url,
             openingMode: inAppBrowser ? .inAppBrowser : .externalBrowser)
-    }
-}
-extension FestivalDay {
-    var core: OccurrenceDay {
-        OccurrenceDay(
-            date: ProgramDay(
-                id: id, year: Int32(date.year), month: Int32(date.month),
-                day: Int32(date.day), start: interval.start.timeIntervalSince1970,
-                end: interval.end.timeIntervalSince1970), titles: title?.core)
-    }
-}
-extension OccurrenceDay {
-    var native: FestivalDay {
-        FestivalDay(
-            id: date.id,
-            date: FestivalCalendarDate(
-                year: Int(date.year), month: Int(date.month), day: Int(date.day)),
-            title: titles.map(LocalizedText.init(core:)),
-            interval: DateInterval(
-                start: Date(timeIntervalSince1970: date.start),
-                end: Date(timeIntervalSince1970: date.end)))
     }
 }
 extension FestivalProgram {
@@ -157,16 +126,6 @@ class KotlinStateStore<State: AnyObject>: ObservableObject {
 
 extension KotlinDouble {
     var date: Date { Date(timeIntervalSince1970: doubleValue) }
-}
-
-extension ProgramDay {
-    var native: FestivalDay {
-        FestivalDay(
-            id: id, date: FestivalCalendarDate(year: Int(year), month: Int(month), day: Int(day)),
-            title: nil,
-            interval: DateInterval(
-                start: Date(timeIntervalSince1970: start), end: Date(timeIntervalSince1970: end)))
-    }
 }
 
 extension MapGeometry {

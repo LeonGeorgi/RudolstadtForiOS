@@ -350,7 +350,7 @@ struct SharedFestivalProfileDetailView: View {
     }
 
     private func eventDay(_ event: Event) -> Date? {
-        (event.programDay?.interval.start ?? event.knownDate ?? event.startDate)
+        (event.assignedDay?.interval.start ?? event.knownDate ?? event.startDate)
             .map { event.calendar.startOfDay(for: $0) }
     }
 

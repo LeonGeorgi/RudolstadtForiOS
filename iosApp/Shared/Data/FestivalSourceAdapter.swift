@@ -11,7 +11,8 @@ struct FestivalSourceAdapter: FestivalAdapter {
     let bundledSource: FestivalDataSource
     let rules: ProgramRules
     let informationPages: [FestivalInformationPage]
-    var eventTagPresentation = FestivalEventTagPresentation()
+    var eventTagPresentation = FestivalEventTagPresentation(
+        discoveryOrder: nil, hiddenTimelineNames: [], titleOverrides: [:], introductions: [:])
     var supplementaryPlaces: [FestivalSupplementaryPlace] = []
 
     private var liveSource: (any RefreshableFestivalDataProviding)? {
@@ -184,7 +185,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
         return FestivalData(
             program: prepared.program, artistSimilarities: input.artistSimilarities,
             walkingDistanceMatrix: input.walkingDistanceMatrix,
-            days: prepared.days.map(\.native),
+            days: prepared.days.map { OccurrenceDay(date: $0, titles: nil) },
             provenance: FestivalDataProvenance(
                 source: dataSource, dataUpdatedAt: updatedAt,
                 refreshCheckedAt: dataSource == .remote ? updatedAt : nil,

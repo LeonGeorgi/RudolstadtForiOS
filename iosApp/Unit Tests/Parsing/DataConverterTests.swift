@@ -574,7 +574,7 @@ struct FestivalDataContractTests {
         let recommendations = data.recommendedEventIDs(
             for: TestFixtures.profileState(ratings: [11: 3]), now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
         #expect(recommendations.isEmpty)
-        #expect(DurationResolver.shared.withDurations(events: [unplaced]).first?.duration == nil)
+        #expect(DurationResolver.shared.withDurations(events: [unplaced]).first?.eventDuration == nil)
         let evaluator = TransferEstimator(stages: data.stages, matrix: .empty)
         let assessment = evaluator.assess(
             first: unplaced, firstDurationMinutes: 60,
@@ -736,7 +736,7 @@ extension CoreBoundaryContractTests {
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 2))
         let resolved = DurationResolver.shared.withDurations(events: [event])
         #expect(resolved.first?.id == id)
-        #expect(resolved.first?.duration?.minutes == 60)
+        #expect(resolved.first?.eventDuration?.minutes == 60)
         let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year,
             source: FestivalDataProviderStub(), archive: true,
             includesSupplementaryInformation: false)
@@ -756,10 +756,10 @@ extension CoreBoundaryContractTests {
         let artist = try #require(data.program.artists.first)
         #expect(artist === program.artists.first)
         #expect(artist.id == 136107827955517)
-        let enriched = artist.replacing(defaultContentLanguage: LanguageTag("de"))
+        let enriched = artist.replacing(defaultLanguage: "de")
         #expect(enriched !== artist)
-        #expect(artist.defaultContentLanguage == nil)
-        #expect(enriched.defaultContentLanguage == LanguageTag("de"))
+        #expect(artist.defaultLanguage == nil)
+        #expect(enriched.defaultLanguage == "de")
         let cached = try KotlinCore.bridge.decodeProgram(cacheJSON: KotlinCore.bridge.encodeProgram(program: program))
         #expect(cached.artists.first?.id == artist.id)
         let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(),

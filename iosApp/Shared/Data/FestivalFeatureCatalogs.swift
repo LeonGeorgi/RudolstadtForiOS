@@ -7,15 +7,6 @@ extension ProgramDistanceCatalog: @unchecked @retroactive Sendable {}
 
 typealias FestivalEventTagPresentation = ProgramTagPolicy
 extension ProgramTagPolicy: @unchecked @retroactive Sendable {
-    convenience init(
-        discoveryOrder: [String]? = nil, hiddenTimelineNames: Set<String> = [],
-        titleOverrides: [String: LocalizedText] = [:], introductions: [String: LocalizedText] = [:]
-    ) {
-        self.init(
-            discoveryOrder: discoveryOrder, hiddenTimelineNames: hiddenTimelineNames,
-            titleOverrides: titleOverrides.mapValues(\.core),
-            introductions: introductions.mapValues(\.core))
-    }
     func tags(in events: [Event]) -> [Tag] {
         ProgramPreparation.shared.tags(events: events, policy: self)
     }
@@ -32,8 +23,8 @@ struct FestivalMapCatalog: Sendable {
 }
 
 func bilingual(_ german: String?, _ english: String?) -> LocalizedText {
-    var values = [LanguageTag: String]()
-    if let german, !german.isEmpty { values[LanguageTag("de")] = german }
-    if let english, !english.isEmpty { values[LanguageTag("en")] = english }
-    return LocalizedText(values: values)
+    var values = [String: String]()
+    if let german, !german.isEmpty { values["de"] = german }
+    if let english, !english.isEmpty { values["en"] = english }
+    return values
 }

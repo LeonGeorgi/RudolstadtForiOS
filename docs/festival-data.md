@@ -26,8 +26,9 @@ single edition identity.
 The program contains artists, places, events and full calendar-based festival
 days. Event durations belong to the program, including whether they were
 estimated. They remain available to the timeline when automatic planning is off.
-`LocalizedText` uses language tags supplied by the source, with regional and
-configured default-language fallback rather than a supported-language enum.
+`LocalizedText` preserves the source language maps. Swift canonicalizes language
+tags for the shared resolver, which handles regional and configured default-language
+fallback. Apple uses the shared occurrence days and event durations directly.
 
 On Apple, `FestivalFeatures` exposes the prepared artist groups, summaries,
 distances and planning rules. Information pages are an ordered list. Event details,

@@ -5,11 +5,7 @@ import RudolstadtCore
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(artistID) }
-    var localizedSummaries: [LanguageTag: ArtistSummary] {
-        Dictionary(uniqueKeysWithValues: summaries.map { (LanguageTag($0.language), $0) })
-    }
     var groupIDs: [String: Set<String>] { groups.mapValues(Set.init) }
-    var defaultContentLanguage: LanguageTag? { defaultLanguage.map(LanguageTag.init) }
 
     var artistType: ArtistType {
         groups["artist-kind"]?.compactMap(Int.init).first.flatMap(ArtistType.init(rawValue:))
@@ -17,28 +13,24 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
     var countries: String {
         content.countryDescription.map {
-            LocalizedText(core: $0).resolved(defaultLanguage: defaultContentLanguage)
+            $0.resolved(defaultLanguage: defaultLanguage)
         } ?? ""
     }
     var countryCodes: [String] { content.countryCodes }
-    var localizedDescriptions: FestivalContent? { content.descriptions }
-    var localizedKeywords: [LanguageTag: [String]] {
-        Dictionary(uniqueKeysWithValues: content.keywords.map { (LanguageTag($0.key), $0.value) })
-    }
     var additionalLinks: [FestivalLink] { content.links.compactMap(\.native) }
     convenience init(
         id: Int, name: String, isListed: Bool = true, details: ArtistDetails? = nil,
-        groupIDs: [String: Set<String>] = [:], summaries: [LanguageTag: ArtistSummary] = [:]
+        groupIDs: [String: Set<String>] = [:], summaries: [ArtistSummary] = []
     ) {
         let details =
             details
             ?? ArtistDetails(
-                descriptions: FestivalContent(text: bilingual(nil, nil), format: .plainText),
+                descriptions: FestivalContent(texts: bilingual(nil, nil), html: false),
                 thumbnailURL: nil, imageURL: nil, countryCodes: [], links: [])
         self.init(
             artistID: Int64(id), name: name, hiddenFromArtistList: !isListed,
             content: details, groups: groupIDs.mapValues { $0.sorted() },
-            summaries: Array(summaries.values), defaultLanguage: nil,
+            summaries: summaries, defaultLanguage: nil,
             isMetadataAvailable: !name.isEmpty, fallbackCountryFlags: [])
     }
 
@@ -46,8 +38,8 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         content.links.lazy.filter { $0.linkID == id }.compactMap { $0.native?.destination }.first
     }
 
-    var descriptionGerman: String? { localizedDescriptions?.text.text(in: LanguageTag("de")) }
-    var descriptionEnglish: String? { localizedDescriptions?.text.text(in: LanguageTag("en")) }
+    var descriptionGerman: String? { content.descriptions.texts["de"] }
+    var descriptionEnglish: String? { content.descriptions.texts["en"] }
 
     func displayName(locale: Locale = .current) -> String {
         isMetadataAvailable
@@ -69,12 +61,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
 
     func formattedDescription(locale: Locale) -> String? {
-        if let localizedDescriptions {
-            return formatString(
-                localizedDescriptions.text.resolved(
-                    locale: locale, defaultLanguage: defaultContentLanguage))
-        }
-        return nil
+        formatString(content.descriptions.texts.resolved(locale: locale, defaultLanguage: defaultLanguage))
     }
 
     var thumbImageUrl: URL? {
@@ -106,15 +93,15 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         }
         let tags = ["Pop", "Rock", "Soul"]
         let details = ArtistDetails(
-            descriptions: FestivalContent(text: descriptions, format: .html),
+            descriptions: FestivalContent(texts: descriptions, html: true),
             thumbnail: image, image: image, countryCodes: ["USA"], links: links,
-            countryDescription: bilingual("USA", "USA").core, keywords: ["de": tags, "en": tags],
+            countryDescription: bilingual("USA", "USA"), keywords: ["de": tags, "en": tags],
             previewKind: .automatic, previewURL: nil)
         return Artist(
             artistID: 0, name: "Michael Jackson", hiddenFromArtistList: false, content: details,
             groups: ["artist-kind": [String(ArtistType.stage.rawValue)], "genre": ["pop", "rock"]],
-            summaries: summaries.values.map { language, text in
-                ArtistSummary(text: text, language: language, origin: .aiGenerated, sourceURL: nil)
+            summaries: summaries.map { language, text in
+                ArtistSummary(text: text, language: language, aiGenerated: true, sourceURL: nil)
             },
             defaultLanguage: nil, isMetadataAvailable: true, fallbackCountryFlags: ["🇺🇸"])
     }()
@@ -152,27 +139,18 @@ enum ArtistType: Int {
 
 extension Artist {
     func summary(locale: Locale = .current) -> String? {
-        if !localizedSummaries.isEmpty {
-            return LocalizedText(values: localizedSummaries.mapValues(\.text)).resolved(
-                locale: locale, defaultLanguage: defaultContentLanguage
-            ).nilIfEmpty()
-        }
-        return nil
+        guard !summaries.isEmpty else { return nil }
+        let texts = Dictionary(uniqueKeysWithValues: summaries.map { ($0.language, $0.text) })
+        return texts.resolved(locale: locale, defaultLanguage: defaultLanguage).nilIfEmpty()
     }
-}
 
-extension Artist {
     func keywordLabels(locale: Locale = .current) -> [String]? {
-        let choices = localizedKeywords.filter { !$0.value.isEmpty }
-        let keyText = LocalizedText(
-            values: Dictionary(uniqueKeysWithValues: choices.keys.map { ($0, $0.identifier) }))
-        if let key = keyText.resolved(locale: locale, defaultLanguage: defaultContentLanguage)
-            .nilIfEmpty()
-        {
-            return choices[LanguageTag(key)]
-        }
-        return nil
+        let choices = content.keywords.filter { !$0.value.isEmpty }
+        let languages = Dictionary(uniqueKeysWithValues: choices.keys.map { ($0, $0) })
+        let key = languages.resolved(locale: locale, defaultLanguage: defaultLanguage)
+        return key.isEmpty ? nil : choices[key]
     }
+
     var flagSymbols: [String] {
         let flags = countryCodes.compactMap(emojiFlag(forRegionCode:))
         return flags.isEmpty ? fallbackCountryFlags : flags

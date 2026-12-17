@@ -103,7 +103,7 @@ struct ScheduleScreen: View {
 
     private var emptyDay: ScheduleEmptyDay {
         let day = days.first { $0.id == selectedDay } ?? days.first
-        let date = day?.date.date(in: dataStore.metadata.calendar)
+        let date = day?.calendarDate(in: dataStore.metadata.calendar)
         let dayName = date?.formatted(Date.VerbatimFormatStyle(
             format: "\(weekday: .wide)", locale: locale, timeZone: dataStore.metadata.calendar.timeZone,
             calendar: dataStore.metadata.calendar))
