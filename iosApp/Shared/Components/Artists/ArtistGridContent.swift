@@ -1,17 +1,9 @@
 import SwiftUI
 
 struct ArtistArtwork<ImageContent: View, Rating: View, Friends: View>: View {
-    private let image: ImageContent
-    private let rating: Rating
-    private let friends: Friends
-
-    init(@ViewBuilder image: () -> ImageContent,
-         @ViewBuilder rating: () -> Rating,
-         @ViewBuilder friends: () -> Friends) {
-        self.image = image()
-        self.rating = rating()
-        self.friends = friends()
-    }
+    @ViewBuilder let image: ImageContent
+    @ViewBuilder let rating: Rating
+    @ViewBuilder let friends: Friends
 
     var body: some View {
         Color.secondary.opacity(0.08)

@@ -38,7 +38,7 @@ struct StageDetailHeader<Badge: View, Tags: View, Info: View>: View {
                         .lineLimit(3).minimumScaleFactor(0.78)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
-                .modifier(StageTitleVisibility(onChange: onTitleVisibilityChange))
+                .onDetailTitleVisibilityChange(onTitleVisibilityChange)
             }
             info().multilineTextAlignment(.leading)
         }
@@ -68,7 +68,7 @@ struct StageDetailSheetHeader<Badge: View, Info: View>: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                .modifier(StageTitleVisibility(onChange: onTitleVisibilityChange))
+                .onDetailTitleVisibilityChange(onTitleVisibilityChange)
                 if let metadata {
                     Text(metadata).font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -112,18 +112,5 @@ struct StageDetailCompactTitle<Badge: View>: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-private struct StageTitleVisibility: ViewModifier {
-    let onChange: (Bool) -> Void
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            content.onScrollVisibilityChange(threshold: 0.1, onChange)
-        } else {
-            content
-        }
     }
 }

@@ -51,7 +51,7 @@ struct ArtistDetailArtwork<ImageContent: View>: View {
 
     private var parallaxImage: some View {
         GeometryReader { proxy in
-            let minY = scrollOffset(in: proxy)
+            let minY = proxy.detailScrollMinY
             let baseHeight = proxy.size.width / ArtistDetailArtworkLayout.edgeToEdgeAspectRatio
             let stretch = reduceMotion ? 0 : max(minY, 0)
             let parallaxOffset =
@@ -76,11 +76,6 @@ struct ArtistDetailArtwork<ImageContent: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
             }
-    }
-
-    private func scrollOffset(in proxy: GeometryProxy) -> CGFloat {
-        if #available(iOS 17.0, macOS 14.0, *) { return proxy.frame(in: .scrollView(axis: .vertical)).minY }
-        return 0
     }
 }
 

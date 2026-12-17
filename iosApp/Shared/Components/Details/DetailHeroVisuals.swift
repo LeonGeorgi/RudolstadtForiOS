@@ -1,5 +1,44 @@
 import SwiftUI
 
+struct DetailHeroLayout: DynamicProperty {
+    @Environment(\.horizontalSizeClass) private var horizontal
+    @Environment(\.verticalSizeClass) private var vertical
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @MainActor private var isPhone: Bool {
+        #if canImport(UIKit)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
+    @MainActor var usesEdgeToEdgeHero: Bool {
+        isPhone && horizontal == .compact && vertical == .regular && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    @MainActor var allowsColumns: Bool { isPhone && vertical == .compact }
+    var horizontalMargin: CGFloat { horizontal == .regular ? 24 : 16 }
+}
+
+extension GeometryProxy {
+    var detailScrollMinY: CGFloat {
+        if #available(iOS 17.0, macOS 14.0, *) { return frame(in: .scrollView(axis: .vertical)).minY }
+        return 0
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func onDetailTitleVisibilityChange(_ action: @escaping (Bool) -> Void) -> some View {
+        if #available(iOS 18.0, macOS 15.0, *) {
+            onScrollVisibilityChange(threshold: 0.1, action)
+        } else {
+            self
+        }
+    }
+}
+
 struct DetailHeroScrim: View {
     var body: some View {
         LinearGradient(
@@ -34,22 +73,12 @@ struct DetailHeroIdentityFade: ViewModifier {
 struct DetailHeroHeader<Tags: View>: View {
     let title: String
     let onTitleVisibilityChange: (Bool) -> Void
-    let tags: Tags
-
-    init(
-        title: String,
-        onTitleVisibilityChange: @escaping (Bool) -> Void,
-        @ViewBuilder tags: () -> Tags
-    ) {
-        self.title = title
-        self.onTitleVisibilityChange = onTitleVisibilityChange
-        self.tags = tags()
-    }
+    @ViewBuilder let tags: Tags
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             tags
-            observedTitle.allowsHitTesting(false)
+            titleLabel.onDetailTitleVisibilityChange(onTitleVisibilityChange).allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -61,14 +90,4 @@ struct DetailHeroHeader<Tags: View>: View {
             .lineLimit(3)
             .accessibilityHeading(.h1)
     }
-
-    @ViewBuilder
-    private var observedTitle: some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            titleLabel.onScrollVisibilityChange(threshold: 0.1) { onTitleVisibilityChange($0) }
-        } else {
-            titleLabel
-        }
-    }
 }
-

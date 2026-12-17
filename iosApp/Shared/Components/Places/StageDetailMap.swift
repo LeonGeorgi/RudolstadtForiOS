@@ -24,7 +24,7 @@ struct StageDetailMap<Preview: View, Tags: View>: View {
     var body: some View {
         if usesEdgeToEdgeHero {
             GeometryReader { proxy in
-                let scrollOffset = max(-scrollMinY(proxy), 0)
+                let scrollOffset = max(-proxy.detailScrollMinY, 0)
                 preview(scrollOffset).allowsHitTesting(false)
                     .frame(width: proxy.size.width, height: proxy.size.width)
                     .overlay {
@@ -58,11 +58,6 @@ struct StageDetailMap<Preview: View, Tags: View>: View {
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .padding(.horizontal, 56)
         }
-    }
-
-    private func scrollMinY(_ proxy: GeometryProxy) -> CGFloat {
-        if #available(iOS 17.0, macOS 14.0, *) { return proxy.frame(in: .scrollView(axis: .vertical)).minY }
-        return 0
     }
 }
 

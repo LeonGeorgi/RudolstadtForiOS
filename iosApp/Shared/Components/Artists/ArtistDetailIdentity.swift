@@ -38,7 +38,7 @@ struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: V
                                 dynamicTypeSize.isAccessibilitySize ? nil : 3
                             )
                             .accessibilityHeading(.h1)
-                            .modifier(ArtistDetailTitleVisibility(onChange: onTitleVisibilityChange))
+                            .onDetailTitleVisibilityChange(onTitleVisibilityChange)
                     }
                     .frame(
                         maxWidth: .infinity,
@@ -99,7 +99,7 @@ struct ArtistDetailHero<ImageContent: View, Tags: View, Rating: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let scrollOffset = offset(in: proxy)
+            let scrollOffset = max(-proxy.detailScrollMinY, 0)
             image()
                 .overlay { DetailHeroScrim() }
                 .overlay(alignment: .bottomLeading) {
@@ -117,25 +117,5 @@ struct ArtistDetailHero<ImageContent: View, Tags: View, Rating: View>: View {
                 }
         }
         .aspectRatio(1, contentMode: .fit)
-    }
-
-    private func offset(in proxy: GeometryProxy) -> CGFloat {
-        if #available(iOS 17.0, macOS 14.0, *) {
-            return max(-proxy.frame(in: .scrollView(axis: .vertical)).minY, 0)
-        }
-        return 0
-    }
-}
-
-private struct ArtistDetailTitleVisibility: ViewModifier {
-    let onChange: (Bool) -> Void
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            content.onScrollVisibilityChange(threshold: 0.1, onChange)
-        } else {
-            content
-        }
     }
 }

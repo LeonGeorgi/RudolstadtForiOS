@@ -67,8 +67,7 @@ private struct StageDetailAdapter: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.festivalData) private var festivalData
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    private var hero = DetailHeroLayout()
     @Environment(\.isPresentedInMapSheet) private var isPresentedInMapSheet
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
@@ -83,20 +82,7 @@ private struct StageDetailAdapter: View {
     let stageDistances: [StageDistance]
     private var hasEvents: Bool { !eventsByDay.isEmpty }
 
-    private var usesEdgeToEdgeHero: Bool {
-        showsMap && stage.hasLocation && isPhone
-            && horizontalSizeClass == .compact
-            && verticalSizeClass == .regular
-            && !dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var isPhone: Bool {
-        #if canImport(UIKit)
-            UIDevice.current.userInterfaceIdiom == .phone
-        #else
-            false
-        #endif
-    }
+    private var usesEdgeToEdgeHero: Bool { showsMap && stage.hasLocation && hero.usesEdgeToEdgeHero }
 
     private var navigationBarBackgroundVisibility: Visibility {
         usesEdgeToEdgeHero && isStageTitleVisible ? .hidden : .automatic

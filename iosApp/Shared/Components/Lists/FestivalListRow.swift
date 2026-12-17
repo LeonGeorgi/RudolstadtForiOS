@@ -15,29 +15,14 @@ enum FestivalListRowStyle {
 struct FestivalListRow<Leading: View, Content: View, Accessories: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private let hasThirdLine: Bool
-    private let alignment: VerticalAlignment
-    private let leading: Leading
-    private let content: Content
-    private let accessories: Accessories?
-
-    init(
-        hasThirdLine: Bool = false,
-        alignment: VerticalAlignment = .center,
-        @ViewBuilder leading: () -> Leading,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder accessories: () -> Accessories
-    ) {
-        self.hasThirdLine = hasThirdLine
-        self.alignment = alignment
-        self.leading = leading()
-        self.content = content()
-        self.accessories = accessories()
-    }
+    var hasThirdLine = false
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let content: Content
+    @ViewBuilder let accessories: Accessories
 
     var body: some View {
         HStack(
-            alignment: dynamicTypeSize.isAccessibilitySize ? .top : alignment,
+            alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center,
             spacing: FestivalListRowStyle.columnSpacing
         ) {
             leading
@@ -52,7 +37,7 @@ struct FestivalListRow<Leading: View, Content: View, Accessories: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let accessories {
+            if Accessories.self != EmptyView.self {
                 HStack(spacing: 8) {
                     accessories
                 }
@@ -65,15 +50,10 @@ struct FestivalListRow<Leading: View, Content: View, Accessories: View>: View {
 extension FestivalListRow where Accessories == EmptyView {
     init(
         hasThirdLine: Bool = false,
-        alignment: VerticalAlignment = .center,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder content: () -> Content
     ) {
-        self.hasThirdLine = hasThirdLine
-        self.alignment = alignment
-        self.leading = leading()
-        self.content = content()
-        self.accessories = nil
+        self.init(hasThirdLine: hasThirdLine, leading: leading, content: content, accessories: { EmptyView() })
     }
 }
 

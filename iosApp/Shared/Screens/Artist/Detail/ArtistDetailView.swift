@@ -18,11 +18,9 @@ struct ArtistDetailView: View {
     let navigate: ((AppNavigationRoute) -> Void)?
 
     @Environment(\.colorScheme) private var systemColorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.festivalData) private var festivalData
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var hero = DetailHeroLayout()
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.locale) private var locale
     @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject var profile: FestivalProfileStore
@@ -55,30 +53,7 @@ struct ArtistDetailView: View {
         profile.noteText(for: artist)
     }
 
-    private var horizontalContentMargin: CGFloat {
-        horizontalSizeClass == .regular
-            ? 24
-            : 16
-    }
-
-    private var usesEdgeToEdgeHero: Bool {
-        isPhone
-            && horizontalSizeClass == .compact
-            && verticalSizeClass == .regular
-            && !dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var isPhone: Bool {
-        #if canImport(UIKit)
-        UIDevice.current.userInterfaceIdiom == .phone
-        #else
-        false
-        #endif
-    }
-
-    private var navigationBarBackgroundVisibility: Visibility {
-        usesEdgeToEdgeHero && isArtistTitleVisible ? .hidden : .automatic
-    }
+    private var heroTitleVisible: Bool { hero.usesEdgeToEdgeHero && isArtistTitleVisible }
 
     private func presentNoteEditor() {
         guard profile.userDataPolicy.artistNotes == .editable, artist.isMetadataAvailable else { return }
@@ -152,8 +127,8 @@ struct ArtistDetailView: View {
     var body: some View {
         let events = artistEvents
         let similarArtists = similarArtists
-        ArtistDetailScreenContent(data: screenData(events: events, similarArtists: similarArtists), usesEdgeToEdgeHero: usesEdgeToEdgeHero,
-            allowsColumns: isPhone && verticalSizeClass == .compact, horizontalMargin: horizontalContentMargin,
+        ArtistDetailScreenContent(data: screenData(events: events, similarArtists: similarArtists), usesEdgeToEdgeHero: hero.usesEdgeToEdgeHero,
+            allowsColumns: hero.allowsColumns, horizontalMargin: hero.horizontalMargin,
             isTitleVisible: isArtistTitleVisible, scrollRequestID: highlightedEventId, scrollTargetID: scrollTargetID(in: events),
             onTitleVisibilityChange: { isArtistTitleVisible = $0 }, onCountrySelected: onCountrySelected,
             onEditNote: presentNoteEditor) { presentation in
@@ -199,11 +174,11 @@ struct ArtistDetailView: View {
                 }
             }
             .toolbarBackgroundVisibility(
-                navigationBarBackgroundVisibility,
+                heroTitleVisible ? .hidden : .automatic,
                 for: .navigationBar
             )
         #if os(iOS)
-            .modifier(ArtistHeroStatusBarStyle(isVisible: usesEdgeToEdgeHero && isArtistTitleVisible))
+            .modifier(ArtistHeroStatusBarStyle(isVisible: heroTitleVisible))
         #endif
             .toolbar {
                 if let url = dataStore.adapter.publicLinks?.url(for: .artist(artist.id)) {

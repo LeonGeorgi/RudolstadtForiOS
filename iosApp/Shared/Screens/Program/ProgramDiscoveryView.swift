@@ -410,7 +410,7 @@ struct ProgramEventDetailView: View {
                 .background(.background)
             }
         }
-        .modifier(ProgramEventHeroVisibility(isVisible: $heroIsVisible))
+        .onDetailTitleVisibilityChange { heroIsVisible = $0 }
     }
 
     private var fullDate: String {
@@ -446,19 +446,6 @@ struct ProgramEventDetailView: View {
                     Label("program.event.open_map", systemImage: "map")
                 }
             #endif
-        }
-    }
-}
-
-private struct ProgramEventHeroVisibility: ViewModifier {
-    @Binding var isVisible: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            content.onScrollVisibilityChange(threshold: 0.1) { isVisible = $0 }
-        } else {
-            content
         }
     }
 }
