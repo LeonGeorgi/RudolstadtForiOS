@@ -179,8 +179,12 @@ final class DataStore: ObservableObject {
     }
 
     func deleteCachedFestivalData() async -> Bool {
+        let token = generation.begin()
+        downloadTask?.cancel()
+        downloadTask = nil
         do {
             try await adapter.deleteCache()
+            guard generation.isCurrent(token: token) else { return true }
             initialCacheRestored = false
             objectWillChange.send()
             cacheWasDeleted = true

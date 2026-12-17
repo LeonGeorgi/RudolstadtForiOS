@@ -25,7 +25,7 @@ protocol RefreshableFestivalDataProviding: FestivalDataProviding {
     func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput>
     /// Returns downloaded data even if caching fails.
     func refresh() async throws -> FestivalProgramInput
-    func deleteCache() -> Bool
+    func deleteCache() async -> Bool
     func loadArtistLinks() -> [String: ArtistLinks]
 }
 
@@ -103,8 +103,9 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
         }
     }
 
-    nonisolated func deleteCache() -> Bool {
-        cache.deleteCachedFestivalData()
+    func deleteCache() -> Bool {
+        _ = refreshGeneration.begin()
+        return cache.deleteCachedFestivalData()
     }
 
     nonisolated func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] {

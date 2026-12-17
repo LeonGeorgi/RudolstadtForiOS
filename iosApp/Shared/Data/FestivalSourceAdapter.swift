@@ -69,7 +69,9 @@ struct FestivalSourceAdapter: FestivalAdapter {
     }
 
     func deleteCache() async throws {
-        if let liveSource, !liveSource.deleteCache() { throw FestivalLoadingError.cacheDeletionFailed }
+        if let liveSource, await !liveSource.deleteCache() {
+            throw FestivalLoadingError.cacheDeletionFailed
+        }
     }
 
     func prepare(

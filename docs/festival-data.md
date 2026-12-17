@@ -48,7 +48,8 @@ once, with metadata, provenance, and the native features. Apple derives discover
 tags in order of first use in the sorted events. The store validates the edition
 before publishing. Adapters supplying their own programs can bind missing calendar
 and language context explicitly. Deleting the on-disk cache leaves the visible
-program and its provenance intact.
+program and its provenance intact. A pending refresh cannot
+restore the deleted cache or replace the visible program after deletion.
 Invalid optional map data cannot replace the whole program with an error. Remote, cached, stale, bundled, preview and screenshot provenance stay
 explicit. News loads independently and routes include both festival and edition.
 Local saved-event, rating and note permissions can differ independently.

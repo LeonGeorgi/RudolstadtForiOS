@@ -584,6 +584,22 @@ struct FestivalDataStoreTests {
     }
 
     @Test
+    func lateDownloadCannotRecreateADeletedCacheOrReplaceVisibleData() async {
+        let fetcher = ControlledFestivalDataFetcher()
+        let cache = FestivalDataCacheStub()
+        let store = makeStore(fetcher: fetcher, cache: cache)
+        store.festivalData = .success(TestFixtures.festivalData(events: [fixtureEvent(id: 41)]))
+        let refresh = Task { await store.loadOrRefreshFestivalData() }
+        await waitForFetchCount(1, fetcher: fetcher)
+        #expect(await store.deleteCachedFestivalData())
+        await fetcher.resumeFetch(at: 0, with: TestFixtures.apiFestivalData(artistID: 42))
+        await refresh.value
+        #expect(successfulEventIDs(in: store) == [41])
+        #expect(cache.storeCallCount == 0)
+        #expect(store.festivalDataLastDownloadDate == nil)
+    }
+
+    @Test
     func lateProviderRefreshCannotOverwriteTheNewerDiskCache() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
