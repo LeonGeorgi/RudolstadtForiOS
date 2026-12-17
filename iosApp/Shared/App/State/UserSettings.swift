@@ -229,14 +229,6 @@ final class UserPreferencesStore: ObservableObject {
         }
     }
 
-    func toggleArtistViewType() {
-        if artistViewType == 0 {
-            artistViewType = 1
-        } else {
-            artistViewType = 0
-        }
-    }
-
     func setScheduleFilterType(type: ScheduleFilter) {
         scheduleFilterType = type.storedCode
     }

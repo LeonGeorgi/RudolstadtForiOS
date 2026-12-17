@@ -245,13 +245,6 @@ final class FestivalProfileStore: ObservableObject {
     // publish and persist at the existing transaction boundaries.
     var cacheSnapshot: FestivalProfileCache { cache }
 
-    func updateCache(_ update: (inout FestivalProfileCache) -> Void) {
-        update(&cache)
-        // Import native persistence payloads at this boundary. Local actions
-        // mutate the shared state directly and only export a transport snapshot.
-        restoreDomainProfile()
-    }
-
     private func restoreDomainProfile() {
         let profile = cache.currentProfile
         viewModel.restore(
@@ -333,7 +326,7 @@ final class FestivalProfileStore: ObservableObject {
         guard !FirebaseFriendsRuntime.isEnabled else { return }
         #endif
         let updatedProfiles = cache.sharedProfiles
-            .map(Self.makeSharedProfile)
+            .map(\.domain)
             .sorted { lhs, rhs in
                 lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
             }

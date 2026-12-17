@@ -103,10 +103,6 @@ func localizedCountryName(
     return manualCountryDisplayNamesEN[uppercasedCode] ?? uppercasedCode
 }
 
-func alpha2CountryCode(forRegionCode code: String) -> String? {
-    CountryParser.companion.alpha2(code: code)
-}
-
 func emojiFlag(forRegionCode code: String) -> String? {
     CountryParser.companion.flag(code: code)
 }

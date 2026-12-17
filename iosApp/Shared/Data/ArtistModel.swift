@@ -223,11 +223,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
 }
 
-enum ArtistType: Int, Identifiable, CaseIterable {
-    public var id: Int {
-        self.rawValue
-    }
-
+enum ArtistType: Int {
     case stage = 1
     case dance = 2
     case street = 3
@@ -239,36 +235,6 @@ enum ArtistType: Int, Identifiable, CaseIterable {
         case .dance: return 0.25
         case .street: return 0.5
         case .other: return 0.75
-        }
-    }
-
-    var germanName: String {
-        switch self {
-        case .stage: return "Bühnenmusik"
-        case .dance: return "Tanz"
-        case .street: return "Straßenmusik"
-        case .other: return "Sonstige"
-        }
-    }
-
-    var englishName: String {
-        switch self {
-        case .stage: return "Stage music"
-        case .dance: return "Dance"
-        case .street: return "Street music"
-        case .other: return "Other"
-        }
-    }
-
-    var localizedName: String {
-        localizedName(locale: .current)
-    }
-
-    func localizedName(locale: Locale) -> String {
-        if locale.appLanguageCodeIdentifier == "de" {
-            return germanName
-        } else {
-            return englishName
         }
     }
 }

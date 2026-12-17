@@ -39,26 +39,6 @@ enum LoadingEntity<T> {
     case loading
     case success(T)
     case failure(FailureReason)
-
-    init(from result: LoadingResult<T>) {
-        switch result {
-        case .failure(let reason):
-            self = .failure(reason)
-        case .success(let value):
-            self = .success(value)
-        }
-    }
-
-    func map<R>(mapper: (T) -> R) -> LoadingEntity<R> {
-        switch self {
-        case .loading:
-            return .loading
-        case .success(let t):
-            return .success(mapper(t))
-        case .failure(let failureReason):
-            return .failure(failureReason)
-        }
-    }
 }
 
 enum LoadingResult<T> {
@@ -163,11 +143,6 @@ enum PreviewMockData {
         festivalData.events.first { $0.artist.id == featuredArtist.id }?.id
     }
 
-    static var featuredArtistEvent: Event {
-        festivalData.events.first { $0.artist.id == featuredArtist.id }
-            ?? .example
-    }
-
     static func makeEnvironment(
         suiteName: String = "PreviewMockData"
     ) -> PreviewAppEnvironment {
@@ -256,7 +231,7 @@ enum PreviewMockData {
         }
 
         profile.friendProfilesStore.viewModel.restore(
-            profiles: (seed?.friendProfiles ?? []).map(FestivalProfileStore.makeSharedProfile))
+            profiles: (seed?.friendProfiles ?? []).map(\.domain))
         return profile
     }
 

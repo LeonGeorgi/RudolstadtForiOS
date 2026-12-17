@@ -44,16 +44,6 @@ final class IAPManager: ObservableObject {
         }
     }
 
-    func purchaseProduct(productID: String) {
-        guard let product = products.first(where: { $0.id == productID }) else {
-            AppLog.commerce.error(
-                "Tried to purchase unloaded product \(productID, privacy: .public)"
-            )
-            return
-        }
-        buyProduct(product)
-    }
-
     private func purchase(_ product: Product) async {
         do {
             AppLog.commerce.info(

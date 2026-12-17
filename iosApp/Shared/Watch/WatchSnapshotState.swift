@@ -34,14 +34,6 @@ struct WatchSnapshotFreshnessPolicy: Equatable, Sendable {
         )
         .compactMap(WatchSnapshotStaleReason.init(rawValue:))
     }
-    func eventScheduleStaleReasons(for envelope: WatchSnapshotEnvelope, now: Date)
-        -> [WatchSnapshotStaleReason]
-    {
-        core.staleReasons(
-            input: envelope.coreFreshness, now: now.timeIntervalSince1970, scheduleOnly: true
-        )
-        .compactMap(WatchSnapshotStaleReason.init(rawValue:))
-    }
 }
 
 enum WatchSnapshotUnavailableReason: Equatable, Sendable {
