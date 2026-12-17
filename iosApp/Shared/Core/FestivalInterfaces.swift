@@ -154,7 +154,7 @@ struct FestivalFeatures: Sendable {
     }
 
     func links(for place: Stage) -> [FestivalLink] {
-        (prepared?.placeLinks[place.placeKey] ?? []).compactMap(\.native)
+        (prepared?.locations.links[place.placeKey] ?? []).compactMap(\.native)
     }
 }
 

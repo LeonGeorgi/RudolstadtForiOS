@@ -166,7 +166,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
     }
     LaunchedEffect(selected) {
         if (selected.isNotEmpty()) {
-            category = app.content.prepared.mapAssignments[selected]
+            category = app.content.prepared.locations.mapAssignments[selected]
             area = null
             admission = null
         }
@@ -187,7 +187,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
                 (area == null || place.area?.areaID == area) &&
                 (admission == null || admission == place.admission?.categoryID) &&
                 (category == null ||
-                    app.content.prepared.mapAssignments[place.placeKey] == category)
+                    app.content.prepared.locations.mapAssignments[place.placeKey] == category)
         }
     val activeFilters = area != null || admission != null || category != null
     LaunchedEffect(places.map { it.placeKey }) {
@@ -318,11 +318,11 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
                     ) {
                         area = it?.toLongOrNull()
                     }
-                    if (app.content.prepared.admission.isNotEmpty())
+                    if (app.content.prepared.locations.admission.isNotEmpty())
                         ChoiceChip(
                             stringResource(R.string.admission),
                             admission,
-                            app.content.prepared.admission.map {
+                            app.content.prepared.locations.admission.map {
                                 it.categoryID to it.titles.text(language)
                             },
                         ) {
@@ -331,7 +331,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
                     ChoiceChip(
                         stringResource(R.string.places),
                         category,
-                        app.content.prepared.mapCategories.map {
+                        app.content.prepared.locations.mapCategories.map {
                             it.categoryID to it.titles.text(language)
                         },
                     ) {
@@ -731,7 +731,7 @@ private fun PlaceContent(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-        items(app.content.prepared.placeLinks[place.placeKey].orEmpty()) { WebLink(it) }
+        items(app.content.prepared.locations.links[place.placeKey].orEmpty()) { WebLink(it) }
         if (showMap) programItems()
         if (nearby.isNotEmpty()) {
             item { Heading(stringResource(R.string.nearby)) }

@@ -3,8 +3,7 @@ package de.leongeorgi.rudolstadt.android.data
 import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
-import de.leongeorgi.rudolstadt.preparation.PreparedProgram
-import de.leongeorgi.rudolstadt.preparation.ProgramPreparation
+import de.leongeorgi.rudolstadt.preparation.*
 import de.leongeorgi.rudolstadt.presentation.ProgramDetailCatalog
 import java.net.URI
 import java.text.Normalizer
@@ -162,28 +161,28 @@ internal class FestivalContentLoader(
             ProgramPreparation.prepare(
                 ProgramModels(::foldText).program(source),
                 definition.programRules,
-                matrix,
-                similarities?.let(::ProgramSimilarityCatalog),
-                curated,
-                taxonomy,
-                supplements,
-                listOf(
-                    ProgramCategory("stage", mapOf("de" to "Bühnen", "en" to "Stages")),
-                    ProgramCategory("entrance", mapOf("de" to "Eingänge", "en" to "Entrances")),
-                    ProgramCategory(
-                        "food",
-                        mapOf("de" to "Essen & Trinken", "en" to "Food & drink"),
+                ArtistResources(
+                    similarities?.let(::ProgramSimilarityCatalog), curated, taxonomy,
+                    ::foldText, { url, _ -> validWebURL(url) },
+                ),
+                PlaceResources(
+                    matrix, supplements,
+                    listOf(
+                        ProgramCategory("stage", mapOf("de" to "Bühnen", "en" to "Stages")),
+                        ProgramCategory("entrance", mapOf("de" to "Eingänge", "en" to "Entrances")),
+                        ProgramCategory(
+                            "food",
+                            mapOf("de" to "Essen & Trinken", "en" to "Food & drink"),
+                        ),
+                        ProgramCategory("parking", mapOf("de" to "Parkplätze", "en" to "Parking")),
+                        ProgramCategory("toilets", mapOf("de" to "Toiletten", "en" to "Toilets")),
+                        ProgramCategory("firstAid", mapOf("de" to "Erste Hilfe", "en" to "First aid")),
+                        ProgramCategory("service", mapOf("de" to "Service", "en" to "Services")),
+                        ProgramCategory("activity", mapOf("de" to "Aktivitäten", "en" to "Activities")),
                     ),
-                    ProgramCategory("parking", mapOf("de" to "Parkplätze", "en" to "Parking")),
-                    ProgramCategory("toilets", mapOf("de" to "Toiletten", "en" to "Toilets")),
-                    ProgramCategory("firstAid", mapOf("de" to "Erste Hilfe", "en" to "First aid")),
-                    ProgramCategory("service", mapOf("de" to "Service", "en" to "Services")),
-                    ProgramCategory("activity", mapOf("de" to "Aktivitäten", "en" to "Activities")),
                 ),
                 if (rudolstadt) RudolstadtContent.eventTags()
                 else ProgramTagPolicy(null, emptySet(), emptyMap(), emptyMap()),
-                ::foldText,
-                { url, _ -> validWebURL(url) },
             )
         return FestivalContent(edition, prepared)
     }

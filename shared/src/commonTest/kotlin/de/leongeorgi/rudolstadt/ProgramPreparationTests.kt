@@ -3,8 +3,7 @@ package de.leongeorgi.rudolstadt
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
-import de.leongeorgi.rudolstadt.preparation.PreparedProgram
-import de.leongeorgi.rudolstadt.preparation.ProgramPreparation
+import de.leongeorgi.rudolstadt.preparation.*
 import kotlin.test.*
 import kotlinx.serialization.json.*
 
@@ -183,15 +182,13 @@ class ProgramPreparationTests {
         ProgramPreparation.prepare(
             program,
             ProgramRules("Europe/Berlin", 5, earliest, "de", areas, admission, true),
-            WalkingDistanceMatrix(emptyMap()),
-            null,
-            music,
-            listOf(ProgramGroup("folk", mapOf("de" to "Folk"))),
-            extras,
-            emptyList(),
+            ArtistResources(
+                null, music, listOf(ProgramGroup("folk", mapOf("de" to "Folk"))),
+                { it.lowercase() },
+                { value, absolute -> value.takeIf { !absolute || it.startsWith("https:") } },
+            ),
+            PlaceResources(WalkingDistanceMatrix(emptyMap()), extras, emptyList()),
             tagPolicy,
-            { it.lowercase() },
-            { value, absolute -> value.takeIf { !absolute || it.startsWith("https:") } },
         )
 
     @Test
@@ -248,11 +245,11 @@ class ProgramPreparationTests {
             )
         val prepared = prepare(areas = false, admission = false, extras = listOf(extra))
         assertTrue(prepared.program.areas.isEmpty())
-        assertTrue(prepared.admission.isEmpty())
+        assertTrue(prepared.locations.admission.isEmpty())
         assertTrue(prepared.program.places.all { it.area == null && it.admission == null })
-        assertEquals("parking", prepared.mapAssignments["t:parking"])
+        assertEquals("parking", prepared.locations.mapAssignments["t:parking"])
         assertTrue(
-            prepared.coordinates.single { it.placeKey == "t:parking" }.coordinate.isApproximate
+            prepared.locations.coordinates.single { it.placeKey == "t:parking" }.coordinate.isApproximate
         )
         assertEquals("Hinweise", prepared.program.places.last().descriptions?.texts?.get("de"))
     }

@@ -3,7 +3,7 @@ package de.leongeorgi.rudolstadt
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.news.*
 import de.leongeorgi.rudolstadt.planning.*
-import de.leongeorgi.rudolstadt.preparation.PreparedProgram
+import de.leongeorgi.rudolstadt.preparation.*
 import de.leongeorgi.rudolstadt.presentation.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
@@ -222,13 +222,13 @@ class ApplicationDomainTests {
     }
 
     @Test
-    fun catalogCapabilitiesRetainSupplementaryLinksAndDisabledFeatures() {
+    fun preparationRetainsSupplementaryLinksAndDisabledFeatures() {
         val occurrence = event(1, 0)
         val program =
             FestivalProgram(
                 listOf(occurrence.artist),
                 emptyList(),
-                listOf(place),
+                emptyList(),
                 listOf(occurrence),
                 0,
                 2026,
@@ -243,19 +243,12 @@ class ApplicationDomainTests {
                 listOf(link),
             )
         val prepared =
-            PreparedProgram(
+            ProgramPreparation.prepare(
                 program,
-                emptyList(),
-                emptyList(),
-                emptyList(),
-                emptyList(),
-                emptyMap(),
-                emptyList(),
-                emptyList(),
-                listOf(extra),
-                WalkingDistanceMatrix(emptyMap()),
-                null,
-                false,
+                ProgramRules("Europe/Berlin", 5, null, "de", false, false, false),
+                ArtistResources(null, emptyMap(), emptyList(), { it }, { url, _ -> url }),
+                PlaceResources(WalkingDistanceMatrix(emptyMap()), listOf(extra), emptyList()),
+                ProgramTagPolicy(null, emptySet(), emptyMap(), emptyMap()),
             )
         val parking = RudolstadtContent.parking { key, language -> "$key/$language" }
         assertEquals(
@@ -276,8 +269,8 @@ class ApplicationDomainTests {
         assertTrue(tags.titleOverrides.isEmpty())
         assertNull(prepared.planning)
         assertTrue(prepared.program.areas.isEmpty())
-        assertTrue(prepared.admission.isEmpty())
-        assertEquals(listOf(link), prepared.placeLinks[place.placeKey])
+        assertTrue(prepared.locations.admission.isEmpty())
+        assertEquals(listOf(link), prepared.locations.links[place.placeKey])
         assertEquals(
             EditionKind.ARCHIVE,
             FestivalDefinitions.rudolstadt(2025, true).metadata.editionKind,

@@ -2,8 +2,8 @@ package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.interop.CoreBridge
-import de.leongeorgi.rudolstadt.preparation.PreparedProgram
-import de.leongeorgi.rudolstadt.preparation.ProgramPreparation
+import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
+import de.leongeorgi.rudolstadt.preparation.*
 import kotlin.test.*
 import kotlinx.serialization.json.*
 
@@ -98,19 +98,12 @@ class ProgramEditorialContentTests {
         val program = program().copy(eventDetails = null)
         assertTrue(program.events.single().tags.single().editorialContent!!.hasContent)
         val prepared =
-            PreparedProgram(
+            ProgramPreparation.prepare(
                 program,
-                emptyList(),
-                emptyList(),
-                emptyList(),
-                emptyList(),
-                emptyMap(),
-                emptyList(),
-                program.events.single().tags,
-                emptyList(),
-                de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix(emptyMap()),
-                null,
-                false,
+                ProgramRules("Europe/Berlin", 5, null, "de", false, false, false),
+                ArtistResources(null, emptyMap(), emptyList(), { it }, { url, _ -> url }),
+                PlaceResources(WalkingDistanceMatrix(emptyMap()), emptyList(), emptyList()),
+                ProgramTagPolicy(null, emptySet(), emptyMap(), emptyMap()),
             )
         assertNull(prepared.program.eventDetails)
         assertEquals("3", prepared.tags.single().tagID)

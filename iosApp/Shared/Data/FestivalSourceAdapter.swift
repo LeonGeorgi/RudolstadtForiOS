@@ -76,12 +76,17 @@ struct FestivalSourceAdapter: FestivalAdapter {
         if let expectedYear = Int(metadata.identity.editionID), input.festivalYear != expectedYear {
             throw FestivalLoadingError.wrongIdentity
         }
-        let prepared = try ProgramPreparation.shared.prepare(
-            input: input.coreProgram, rules: rules, matrix: input.walkingDistanceMatrix,
+        let artists = ArtistResources(
             similarities: input.artistSimilarities?.coreCatalog(for: input.festivalYear),
             musicLinks: liveSource?.loadArtistLinks() ?? [:],
             taxonomy: source.loadBrowseTaxonomy().map { $0.group() },
-            supplementaryPlaces: supplementaryPlaces,
+            normalizeLinkKey: normalizeArtistLinkKey,
+            resolveURL: { value, requiresScheme in
+                guard let url = URL(string: value), !requiresScheme.boolValue || url.scheme != nil else { return nil }
+                return url.absoluteString
+            })
+        let places = PlaceResources(
+            matrix: input.walkingDistanceMatrix, supplementaryPlaces: supplementaryPlaces,
             planCategories: FestivalPlanCategory.allCases.map { category in
                 MapCategory(id: category.rawValue,
                     title: bilingual(
@@ -90,19 +95,16 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     systemImageName: category.symbolName,
                     tintHex: category == .stage ? nil : "#007AFF",
                     darkTintHex: category == .stage ? nil : "#0A84FF")
-            },
-            tagPolicy: eventTagPresentation,
-            normalizeLinkKey: normalizeArtistLinkKey,
-            resolveURL: { value, requiresScheme in
-                guard let url = URL(string: value), !requiresScheme.boolValue || url.scheme != nil else { return nil }
-                return url.absoluteString
             })
-        let coordinates = Dictionary(uniqueKeysWithValues: prepared.coordinates.map {
+        let prepared = try ProgramPreparation.shared.prepare(
+            input: input.coreProgram, rules: rules, artistResources: artists,
+            placeResources: places, tagPolicy: eventTagPresentation)
+        let coordinates = Dictionary(uniqueKeysWithValues: prepared.locations.coordinates.map {
                 (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate.native)
             })
-        let categories = prepared.mapCategories
+        let categories = prepared.locations.mapCategories
         let assignments = Dictionary(
-            uniqueKeysWithValues: prepared.mapAssignments.map {
+            uniqueKeysWithValues: prepared.locations.mapAssignments.map {
                 (FestivalPlaceID(coreID: $0.key), $0.value)
             })
         var maps = [FestivalMap]()
