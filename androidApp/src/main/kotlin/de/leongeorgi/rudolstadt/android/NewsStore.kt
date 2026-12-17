@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal class NewsStore(
     private val scope: CoroutineScope,
-    private val repository: FestivalRepository,
+    private val repository: NewsRepository,
     private val onDownloaded: (List<Long>) -> Unit,
 ) {
     private val news = NewsViewModel()
@@ -30,6 +30,12 @@ internal class NewsStore(
         refresh()
     }
 
+    private suspend fun loadBundle() {
+        val bundled = readOptionalFestivalData { repository.bundledNews() }
+        currentCoroutineContext().ensureActive()
+        bundled?.let(news::bundled)
+    }
+
     fun refreshIfStale() {
         if (now() - checkedAt > 180) refresh()
     }
@@ -42,11 +48,12 @@ internal class NewsStore(
             try {
                 if (!force && news.current.items.isEmpty()) {
                     val cache = readOptionalFestivalData { repository.cachedNews() }
-                    if (cache != null) news.cached(cache.first)
-                    else readOptionalFestivalData { repository.bundledNews() }?.let(news::bundled)
+                    ensureActive()
+                    if (cache != null) news.cached(cache)
+                    else loadBundle()
                 }
                 try {
-                    val (items, _) = repository.refreshNews()
+                    val items = repository.refreshNews()
                     ensureActive()
                     if (edition == current) {
                         news.downloaded(items, true)
@@ -55,9 +62,9 @@ internal class NewsStore(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
+                    ensureActive()
                     Log.w("FestivalNews", "News refresh failed", failure)
-                    if (news.current.items.isEmpty())
-                        readOptionalFestivalData { repository.bundledNews() }?.let(news::bundled)
+                    if (news.current.items.isEmpty()) loadBundle()
                     news.failed()
                 }
             } finally {

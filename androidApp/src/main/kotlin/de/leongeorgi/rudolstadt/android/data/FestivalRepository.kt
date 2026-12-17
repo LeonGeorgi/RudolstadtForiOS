@@ -16,7 +16,13 @@ import kotlinx.serialization.json.Json
 
 @Serializable internal data class CachedDocument(val timestamp: Double, val content: String)
 
-internal class FestivalRepository(private val context: Context) {
+internal interface NewsRepository {
+    suspend fun bundledNews(): List<NewsMessage>
+    suspend fun cachedNews(): List<NewsMessage>?
+    suspend fun refreshNews(): List<NewsMessage>
+}
+
+internal class FestivalRepository(private val context: Context) : NewsRepository {
     private val remote = RemoteAPI()
     private val loader =
         FestivalContentLoader(
@@ -67,25 +73,25 @@ internal class FestivalRepository(private val context: Context) {
             content to now
         }
 
-    suspend fun bundledNews(): List<NewsMessage> =
+    override suspend fun bundledNews(): List<NewsMessage> =
         withContext(Dispatchers.IO) {
             NewsWire.decodeMessages(resourceText("FestivalBackup/2026_news.json"))
         }
 
-    suspend fun cachedNews(): Pair<List<NewsMessage>, Double>? =
+    override suspend fun cachedNews(): List<NewsMessage>? =
         withContext(Dispatchers.IO) {
             read("news-2026")?.let {
-                NewsWire.decodeMessages(it.content) to it.timestamp
+                NewsWire.decodeMessages(it.content)
             }
         }
 
-    suspend fun refreshNews(): Pair<List<NewsMessage>, Double> =
+    override suspend fun refreshNews(): List<NewsMessage> =
         withContext(Dispatchers.IO) {
             val records = remote.news(API)
             val now = System.currentTimeMillis() / 1000.0
             val items = records.map { it.message() }
             write("news-2026", CachedDocument(now, NewsWire.encode(records)))
-            items to now
+            items
         }
 
     private fun file(name: String) = AtomicFile(File(context.cacheDir, "$name.json"))

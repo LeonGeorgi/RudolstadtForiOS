@@ -550,15 +550,13 @@ private fun NewsUrlChip(
                     }
                 } else
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (email != null) {
-                            Icon(
-                                Icons.Default.MailOutline,
-                                null,
-                                Modifier.size(with(density) { 16.sp.toDp() }),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                            Spacer(Modifier.width(with(density) { 6.sp.toDp() }))
-                        }
+                        Icon(
+                            Icons.Default.MailOutline,
+                            null,
+                            Modifier.size(with(density) { 16.sp.toDp() }),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        Spacer(Modifier.width(with(density) { 6.sp.toDp() }))
                         Text(
                             label,
                             style = style,

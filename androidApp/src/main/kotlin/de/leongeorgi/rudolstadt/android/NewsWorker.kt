@@ -49,7 +49,7 @@ class NewsWorker(context: Context, parameters: WorkerParameters) :
                         settings.newsBaseline,
                     )
                 }
-            val items = repository.refreshNews().first
+            val items = repository.refreshNews()
             val baseline = history.initialize(items)
             val language =
                 if (applicationContext.resources.configuration.locales[0].language == "de") "de"
