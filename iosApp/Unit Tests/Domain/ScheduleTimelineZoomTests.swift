@@ -334,7 +334,7 @@ struct ScheduleTimelineEventCellLayoutTests {
             for hasFriends in [false, true] {
                 let layout = ScheduleEventTileLayout(
                     width: width, height: height, hasRating: hasRating,
-                    hasFriends: hasFriends, hasTag: true)
+                    friendCount: hasFriends ? 1 : 0, hasTag: true)
                 #expect(layout.showsTag)
                 #expect(layout.titleMode != .hidden)
                 #expect(layout.titleFontSize == 11.5)
@@ -367,7 +367,7 @@ struct ScheduleTimelineEventCellLayoutTests {
         let sizes: [CGFloat] = [4, 6, 8, 12, 12]
         for (height, size) in zip(heights, sizes) {
             let layout = ScheduleEventTileLayout(
-                width: 48, height: height, hasRating: true, hasFriends: true)
+                width: 48, height: height, hasRating: true, friendCount: 1)
             #expect(layout.indicatorSize == size)
             #expect(layout.titleMode == .hidden)
         }
@@ -407,9 +407,9 @@ struct ScheduleTimelineEventCellLayoutTests {
     func onlyActualIconsReserveHorizontalSpace() {
         let empty = ScheduleEventTileLayout(width: 48, height: 18)
         let rating = ScheduleEventTileLayout(width: 48, height: 18, hasRating: true)
-        let friend = ScheduleEventTileLayout(width: 48, height: 18, hasFriends: true)
+        let friend = ScheduleEventTileLayout(width: 48, height: 18, friendCount: 1)
         let both = ScheduleEventTileLayout(
-            width: 48, height: 18, hasRating: true, hasFriends: true)
+            width: 48, height: 18, hasRating: true, friendCount: 1)
         #expect(empty.titleFrame.width > rating.titleFrame.width)
         #expect(rating.titleMode != .hidden && rating.titleFontSize == 9.5)
         #expect(friend.titleMode != .hidden && friend.titleFontSize == 9.5)
@@ -421,9 +421,9 @@ struct ScheduleTimelineEventCellLayoutTests {
     @Test
     func narrowCardsWithBothIconsUseSmallerTextAboveTheirFooter() {
         let small = ScheduleEventTileLayout(
-            width: 48, height: 36, hasRating: true, hasFriends: true)
+            width: 48, height: 36, hasRating: true, friendCount: 1)
         let regular = ScheduleEventTileLayout(
-            width: 48, height: 40, hasRating: true, hasFriends: true)
+            width: 48, height: 40, hasRating: true, friendCount: 1)
         #expect(small.titleMode != .hidden && small.titleFontSize == 8)
         #expect(regular.titleMode != .hidden && regular.titleFontSize == 11.5)
     }
@@ -432,7 +432,7 @@ struct ScheduleTimelineEventCellLayoutTests {
     func tallRatedCardUsesFullWidthAboveTheRatingInsteadOfANarrowSideColumn() {
         for hasFriends in [false, true] {
             let layout = ScheduleEventTileLayout(
-                width: 64, height: 76, hasRating: true, hasFriends: hasFriends)
+                width: 64, height: 76, hasRating: true, friendCount: hasFriends ? 1 : 0)
             #expect(layout.titleMode == .stacked)
             #expect(layout.titleFontSize == 11.5)
             #expect(layout.titleFrame.minX == 2)
@@ -440,9 +440,26 @@ struct ScheduleTimelineEventCellLayoutTests {
             #expect(layout.titleFrame.maxY < layout.ratingFrame.minY)
         }
         let friendsOnly = ScheduleEventTileLayout(
-            width: 64, height: 76, hasFriends: true)
+            width: 64, height: 76, friendCount: 1)
         #expect(friendsOnly.titleMode == .stacked)
         #expect(friendsOnly.titleFrame.width == 60)
+    }
+
+    @Test(arguments: [48, 71, 142])
+    func multipleBadgesFitBesideTheRatingAndKeepTheTitleClear(width: CGFloat) {
+        for count in [2, 3, 20] {
+            for height: CGFloat in [12, 18, 26, 36, 58, 88, 168] {
+                let layout = ScheduleEventTileLayout(
+                    width: width, height: height, hasRating: true, friendCount: count, hasTag: true)
+                #expect(layout.visibleFriendCount >= 2)
+                #expect(layout.visibleFriendCount <= count)
+                if width >= 71 && count == 3 { #expect(layout.visibleFriendCount == 3) }
+                #expect(layout.showsBadgeText == (height >= 16))
+                #expect(layout.ratingFrame.maxX < layout.friendFrame.minX)
+                #expect(layout.friendFrame.maxX <= width)
+                if layout.titleMode != .hidden { #expect(!layout.titleFrame.intersects(layout.friendFrame)) }
+            }
+        }
     }
 
     @Test
@@ -452,7 +469,7 @@ struct ScheduleTimelineEventCellLayoutTests {
                 for width in stride(from: CGFloat(48), through: 142, by: 2) {
                     for height in stride(from: CGFloat(0), through: 240, by: 0.5) {
                         let layout = ScheduleEventTileLayout(
-                            width: width, height: height, hasRating: hasRating, hasFriends: hasFriends)
+                            width: width, height: height, hasRating: hasRating, friendCount: hasFriends ? 1 : 0)
                         for frame in [layout.ratingFrame, layout.friendFrame] {
                             #expect(frame.minX >= 0 && frame.maxX <= width)
                             #expect(frame.minY >= 0 && frame.maxY <= height)
@@ -636,7 +653,7 @@ struct ScheduleTimelineEventPresentationTests {
     }
 
     @Test
-    func friendBadgeAggregatesCountWithoutLosingNamesForVoiceOver() {
+    func friendBadgesKeepIndividualInitialsColorsAndNamesForVoiceOver() {
         let event = makeEvent(artist: TestFixtures.artist(id: 1))
         let yuna = SharedFestivalProfile(
             id: "yuna", title: "Yuna", ownerName: "Yuna", badgeName: "Yuna", badgeHue: 345,
@@ -648,11 +665,12 @@ struct ScheduleTimelineEventPresentationTests {
         let single = prepare(event, friends: [yuna])
         let multiple = prepare(event, friends: [yuna, sam])
 
-        #expect(empty.tileData.friendBadgeText == nil)
-        #expect(empty.tileData.friendBadgeColor == .clear)
-        #expect(single.tileData.friendBadgeText == "YU")
-        #expect(multiple.tileData.friendBadgeText == "2")
-        #expect(single.tileData.friendBadgeColor == multiple.tileData.friendBadgeColor)
+        #expect(empty.tileData.friendBadges.isEmpty)
+        #expect(single.tileData.friendBadges.map(\.initials) == ["YU"])
+        #expect(multiple.tileData.friendBadges.map(\.initials) == ["YU", "SA"])
+        #expect(multiple.tileData.friendBadges.map(\.fillColor) == [
+            yuna.badge.displayData.fillColor, sam.badge.displayData.fillColor,
+        ])
         #expect(multiple.accessibilityValue.contains("Yuna"))
         #expect(multiple.accessibilityValue.contains("Sam"))
     }

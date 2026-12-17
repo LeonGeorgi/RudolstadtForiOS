@@ -9,15 +9,16 @@
 import SwiftUI
 
 struct SaveEventButton: View {
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @Environment(\.festivalEdition) private var edition
+    private let bookmarkAction = EventBookmarkAction()
     let event: Event
     let isSaved: Bool
     let onToggle: () -> Void
 
     var body: some View {
-        if profile.userDataPolicy.savedEvents == .editable {
-            Button(action: onToggle) {
+        if bookmarkAction.isEditable {
+            Button {
+                bookmarkAction(event, isSaved, onToggle)
+            } label: {
                 Label {
                     Text(LocalizedStringKey(isSaved ? "event.remove" : "event.save"))
                 } icon: {

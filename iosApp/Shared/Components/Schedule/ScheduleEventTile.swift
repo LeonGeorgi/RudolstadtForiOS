@@ -17,8 +17,7 @@ struct ScheduleEventTileData {
     let isSaved: Bool
     let rating: Int
     let ratingIconName: String?
-    let friendBadgeText: String?
-    let friendBadgeColor: Color
+    let friendBadges: [ProfileBadgeData]
 }
 
 /// The visual tile only. Navigation, context menus and the full accessibility
@@ -33,7 +32,7 @@ struct ScheduleEventTile: View {
     var body: some View {
         let layout = ScheduleEventTileLayout(
             width: width, height: height, contentPadding: horizontalContentPadding,
-            hasRating: data.rating != 0, hasFriends: data.friendBadgeText != nil,
+            hasRating: data.rating != 0, friendCount: data.friendBadges.count,
             hasTag: data.tagText != nil)
         let shape = RoundedRectangle(cornerRadius: min(4, max(0, height) / 3), style: .continuous)
         return ZStack(alignment: .topLeading) {
@@ -264,26 +263,16 @@ struct ScheduleEventTile: View {
                 .position(x: layout.ratingFrame.midX, y: layout.ratingFrame.midY)
             }
 
-            if let text = data.friendBadgeText {
-                friendBadgeBackground
-                    .overlay {
-                        Text(text)
-                            .font(
-                                .system(
-                                    size: layout.indicatorSize * 4 / 9,
-                                    weight: .medium, design: .rounded)
-                            )
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            .transaction { $0.animation = nil }
-                            .opacity(layout.showsBadgeText ? 1 : 0)
-                            .animation(
-                                reduceMotion ? nil : .linear(duration: 0.12),
-                                value: layout.showsBadgeText)
+            if layout.visibleFriendCount > 0 {
+                HStack(spacing: layout.friendBadgeSpacing) {
+                    ForEach(0..<layout.visibleFriendCount, id: \.self) { index in
+                        ProfileBadgeAvatar(
+                            data: data.friendBadges[index], diameter: layout.friendBadgeSize,
+                            showsInitials: layout.showsBadgeText)
+                            .zIndex(-Double(index))
                     }
-                    .frame(width: layout.indicatorSize, height: layout.indicatorSize)
-                    .position(x: layout.friendFrame.midX, y: layout.friendFrame.midY)
+                }
+                .position(x: layout.friendFrame.midX, y: layout.friendFrame.midY)
             }
         }
         .allowsHitTesting(false)
@@ -292,16 +281,7 @@ struct ScheduleEventTile: View {
     }
 
     private var showsFooterIndicators: Bool {
-        data.rating != 0 || data.friendBadgeText != nil
-    }
-
-    @ViewBuilder
-    private var friendBadgeBackground: some View {
-        if #available(iOS 16.0, macOS 13.0, *) {
-            Circle().fill(data.friendBadgeColor.gradient)
-        } else {
-            Circle().fill(data.friendBadgeColor)
-        }
+        data.rating != 0 || !data.friendBadges.isEmpty
     }
 
     private var cellForegroundColor: Color { data.foregroundColor }

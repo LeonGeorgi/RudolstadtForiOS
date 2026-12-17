@@ -39,12 +39,13 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
     let onShowEndTimeInformation: () -> Void
     let onDayPull: (ScheduleTimelineDayPull.Direction) -> Void
     var showsZoomMenu = true
+    var emptyState = ScheduleEmptyDay()
     @ViewBuilder let stageHeader: (Stage, ScheduleTimelineStageHeading) -> StageHeader
     @ViewBuilder let eventTile: (Entry, CGFloat, CGFloat) -> EventTile
 
     private let timeWidth: CGFloat = 56
     private let columnSpacing: CGFloat = 4
-    private let stageHeaderHeight = timelineStageHeaderHeight
+    private var stageHeaderHeight: CGFloat { stages.isEmpty ? 0 : timelineStageHeaderHeight }
 
     var body: some View {
         GeometryReader { geometry in
@@ -61,25 +62,29 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
                 scrollState: scrollState, heightPerHour: $heightPerHour,
                 columnWidth: $columnWidth, horizontalLayout: horizontalLayout, dayLayout: layout,
                 previousDayLabel: previousDayLabel, nextDayLabel: nextDayLabel,
-                initialAtEnd: initialAtEnd, onDayPull: onDayPull, showsZoomMenu: showsZoomMenu
+                initialAtEnd: initialAtEnd, onDayPull: onDayPull, showsZoomMenu: showsZoomMenu && !stages.isEmpty
             ) {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    Section {
-                        ScheduleTimelineDayBody(
-                            ticks: ticks, stages: stages, clock: clock, timeLabel: timeLabel,
-                            scrollState: scrollState, width: width,
-                            height: layout.bodyHeight(heightPerHour: heightPerHour),
-                            viewportWidth: geometry.size.width, columnWidth: columnWidth,
-                            timeWidth: timeWidth, columnSpacing: columnSpacing,
-                            heightPerHour: heightPerHour, eventTile: eventTile
-                        )
-                        .background(Color.timelineBackground)
-                    } header: {
-                        ScheduleTimelineStageBar(
-                            stages: stages, scrollState: scrollState,
-                            width: width, columnWidth: columnWidth, timeWidth: timeWidth,
-                            columnSpacing: columnSpacing, height: stageHeaderHeight,
-                            onShowEndTimeInformation: onShowEndTimeInformation, stageHeader: stageHeader)
+                    if stages.isEmpty {
+                        emptyState.frame(minHeight: geometry.size.height)
+                    } else {
+                        Section {
+                            ScheduleTimelineDayBody(
+                                ticks: ticks, stages: stages, clock: clock, timeLabel: timeLabel,
+                                scrollState: scrollState, width: width,
+                                height: layout.bodyHeight(heightPerHour: heightPerHour),
+                                viewportWidth: geometry.size.width, columnWidth: columnWidth,
+                                timeWidth: timeWidth, columnSpacing: columnSpacing,
+                                heightPerHour: heightPerHour, eventTile: eventTile
+                            )
+                            .background(Color.timelineBackground)
+                        } header: {
+                            ScheduleTimelineStageBar(
+                                stages: stages, scrollState: scrollState,
+                                width: width, columnWidth: columnWidth, timeWidth: timeWidth,
+                                columnSpacing: columnSpacing, height: stageHeaderHeight,
+                                onShowEndTimeInformation: onShowEndTimeInformation, stageHeader: stageHeader)
+                        }
                     }
                 }
                 .frame(width: width, alignment: .leading)
@@ -113,6 +118,7 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
                     Rectangle().fill(Color.timelineSeparator).frame(height: timelineGridLineThickness)
                 }
                 .frame(height: stageHeaderHeight)
+                .opacity(stages.isEmpty ? 0 : 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
@@ -230,27 +236,17 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
     @ViewBuilder let eventTile: (Entry, CGFloat, CGFloat) -> EventTile
 
     var body: some View {
-        if stages.isEmpty {
-            Text("schedule.empty.description")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(width: viewportWidth, height: height)
-                .offset(x: -scrollState.horizontalOffset)
-                .frame(width: width, alignment: .leading)
-        } else {
-            Group {
-                switch clock {
-                case .minuteUpdates:
-                    TimelineView(.everyMinute) { context in
-                        grid(currentTime: context.date)
-                    }
-                case .fixed(let date):
-                    grid(currentTime: date)
+        Group {
+            switch clock {
+            case .minuteUpdates:
+                TimelineView(.everyMinute) { context in
+                    grid(currentTime: context.date)
                 }
+            case .fixed(let date):
+                grid(currentTime: date)
             }
-            .frame(width: width, height: height)
         }
+        .frame(width: width, height: height)
     }
 
     private func grid(currentTime: Date) -> some View {

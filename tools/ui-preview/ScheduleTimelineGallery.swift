@@ -72,7 +72,7 @@ private struct ScheduleTimelineGalleryScreen: View {
                     } displayControl: {
                         ScheduleDisplayControl(showsTimeline: true) {}
                     } filterControl: {
-                        ScheduleFilterControl(isPersonalPlan: false, isActive: false) {
+                        ScheduleFilterControl(isActive: false) {
                             Text("schedule.type.all")
                         }
                     }
@@ -109,7 +109,9 @@ private struct ScheduleTimelineGalleryScreen: View {
                 let id = days[destination].id
                 previousDayAtEnd = direction == .previous ? id : nil
                 selectedDay = id
-            }, showsZoomMenu: showsNavigation
+            }, showsZoomMenu: showsNavigation,
+            emptyState: ScheduleEmptyDay(dayName: days[index].label.components(separatedBy: ",").first,
+                                         hasOtherDays: days.count > 1)
         ) { _, label in
             label
         } eventTile: { concert, width, height in

@@ -20,6 +20,8 @@ struct ScheduleContentView: View {
     let displayMode: ScheduleDisplayMode
     @Binding var selectedDay: String?
     var showsPlanTransitions = false
+    let filter: ScheduleFilter
+    let emptyState: ScheduleEmptyDay
 
     private var sections: ScheduleEventSections {
         ScheduleEventSections(events: events, selectedProgramDay: selectedDay)
@@ -64,7 +66,9 @@ struct ScheduleContentView: View {
                         )
                         .id(selectedDay)
                     } else if effectiveDisplayMode == .timeline {
-                        ScheduleTimelineView(events: events, selectedDay: $selectedDay)
+                        ScheduleTimelineView(events: events, selectedDay: $selectedDay, emptyState: emptyState)
+                    } else if sections.scheduled.isEmpty {
+                        emptyState
                     } else {
                         ScheduleListView(events: sections.scheduled)
                     }
@@ -77,6 +81,7 @@ struct ScheduleContentView: View {
         .sheet(isPresented: $isShowingUnplacedEvents) {
             NavigationStack(path: $unplacedNavigationPath) {
                 ScheduleListView(events: unplacedEvents)
+                    .modifier(ScheduleBookmarkUndo(filter: filter))
                     .navigationTitle("event.time.unplaced")
                     .navigationDestination(for: AppNavigationRoute.self) { route in
                         AppNavigationDestination(

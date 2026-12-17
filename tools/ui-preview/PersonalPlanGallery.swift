@@ -56,9 +56,7 @@ private struct PersonalPlanGalleryScreen: View {
         } displayControl: {
             EmptyView()
         } filterControl: {
-            ScheduleFilterControl(isPersonalPlan: true, isActive: showsRecommendations) {
-                Toggle("schedule.plan.show_recommendations", isOn: $showsRecommendations)
-            }
+            PersonalPlanRecommendationsButton(isOn: $showsRecommendations)
         }
     }
 

@@ -53,7 +53,8 @@ struct ScheduleScreen: View {
     var body: some View {
         ScheduleScreenContent(
             days: displayedDays, selectedDay: $selectedDay, isPersonalPlan: isPersonalPlan,
-            showsDayTabs: settings.scheduleDaySelectionStyle == .tabs
+            showsDayTabs: settings.scheduleDaySelectionStyle == .tabs,
+            showsFilterControl: !isPersonalPlan || dataStore.automaticPlanning.isSupported
         ) {
             switch presenter.shownEvents {
             case .loading:
@@ -63,13 +64,15 @@ struct ScheduleScreen: View {
                     Text("events.loading")
                 }
             case .failure(let reason):
-                Text("Failed to load: " + reason.rawValue)
+                Text(reason.localizedDescription).multilineTextAlignment(.center).padding()
             case .success(let events):
                 ScheduleContentView(
                     events: events,
                     displayMode: isPersonalPlan ? .list : settings.scheduleDisplayMode,
                     selectedDay: $selectedDay,
-                    showsPlanTransitions: isPersonalPlan
+                    showsPlanTransitions: isPersonalPlan,
+                    filter: selectedFilter,
+                    emptyState: emptyDay
                 )
             }
         } planLink: {
@@ -81,43 +84,56 @@ struct ScheduleScreen: View {
                 settings.toggleScheduleDisplayMode()
             }
         } filterControl: {
-            filterMenu
+            if isPersonalPlan {
+                PersonalPlanRecommendationsButton(
+                    isOn: Binding(
+                        get: { selectedFilter == .optimal },
+                        set: { personalPlanFilter = $0 ? .optimal : .saved }
+                    )
+                )
+            } else {
+                filterMenu
+            }
         }
+        .modifier(ScheduleBookmarkUndo(filter: selectedFilter))
         .onAppear { ensureSelectedDay() }
         .onChange(of: days.map(\.id), initial: false) { _, _ in ensureSelectedDay() }
     }
 
+    private var emptyDay: ScheduleEmptyDay {
+        let day = days.first { $0.id == selectedDay } ?? days.first
+        let date = day?.date.date(in: dataStore.metadata.calendar)
+        let dayName = date?.formatted(Date.VerbatimFormatStyle(
+            format: "\(weekday: .wide)", locale: locale, timeZone: dataStore.metadata.calendar.timeZone,
+            calendar: dataStore.metadata.calendar))
+        let filtered = !isPersonalPlan && selectedFilter != .all
+        return ScheduleEmptyDay(dayName: dayName, hasOtherDays: days.count > 1,
+            clearFilters: filtered ? {
+                settings.setScheduleFilter(.all, for: dataStore.metadata.identity)
+            } : nil)
+    }
+
     private var filterMenu: some View {
-        ScheduleFilterControl(isPersonalPlan: isPersonalPlan, isActive: selectedFilter != .all) {
-            if isPersonalPlan {
-                if dataStore.automaticPlanning.isSupported {
-                    Toggle("schedule.plan.show_recommendations", isOn: Binding(
-                        get: { selectedFilter == .optimal },
-                        set: { personalPlanFilter = $0 ? .optimal : .saved }
-                    ))
-                    .accessibilityIdentifier("personal-plan-show-recommendations")
-                }
-            } else {
-                Picker(
-                    "filter.button",
-                    selection: Binding<ScheduleFilter>(
-                        get: { selectedFilter },
-                        set: { type in
-                            settings.setScheduleFilter(type, for: dataStore.metadata.identity)
-                        }
-                    )
-                ) {
-                    Text("schedule.type.saved")
-                        .tag(ScheduleFilter.saved)
-                    if dataStore.automaticPlanning.isSupported {
-                        Text("schedule.type.optimal")
-                            .tag(ScheduleFilter.optimal)
+        ScheduleFilterControl(isActive: selectedFilter != .all) {
+            Picker(
+                "filter.button",
+                selection: Binding<ScheduleFilter>(
+                    get: { selectedFilter },
+                    set: { type in
+                        settings.setScheduleFilter(type, for: dataStore.metadata.identity)
                     }
-                    Text("schedule.type.interesting")
-                        .tag(ScheduleFilter.interesting)
-                    Text("schedule.type.all")
-                        .tag(ScheduleFilter.all)
+                )
+            ) {
+                Text("schedule.type.saved")
+                    .tag(ScheduleFilter.saved)
+                if dataStore.automaticPlanning.isSupported {
+                    Text("schedule.type.optimal")
+                        .tag(ScheduleFilter.optimal)
                 }
+                Text("schedule.type.interesting")
+                    .tag(ScheduleFilter.interesting)
+                Text("schedule.type.all")
+                    .tag(ScheduleFilter.all)
             }
         }
     }
@@ -134,6 +150,14 @@ struct ScheduleScreen: View {
 
 enum ScheduleFilter: String, Equatable {
     case saved, optimal, interesting, all
+
+    func canHideAfterRemoval(artistRating: Int) -> Bool {
+        switch self {
+        case .all: return false
+        case .interesting: return artistRating <= 0
+        case .saved, .optimal: return true
+        }
+    }
 
     var storedCode: Int {
         switch self {
@@ -167,3 +191,70 @@ struct ScheduleScreen_Previews: PreviewProvider {
     }
 }
 #endif
+
+struct ScheduleBookmarkRemoval: Identifiable {
+    let id = UUID()
+    let event: Event
+    private let storeID: ObjectIdentifier
+    private let ownerID: String?
+
+    @MainActor init(event: Event, profile: FestivalProfileStore) {
+        self.event = event
+        storeID = ObjectIdentifier(profile)
+        ownerID = profile.activeOwnerID
+    }
+
+    @MainActor func canRestore(in profile: FestivalProfileStore) -> Bool {
+        storeID == ObjectIdentifier(profile) && ownerID == profile.activeOwnerID
+            && profile.userDataPolicy.savedEvents == .editable && !profile.isEventSaved(event.id)
+    }
+
+    @MainActor func restore(in profile: FestivalProfileStore) {
+        guard canRestore(in: profile) else { return }
+        profile.toggleSavedEvent(event)
+    }
+}
+
+struct ScheduleBookmarkContext {
+    let filter: ScheduleFilter
+    @Binding var removal: ScheduleBookmarkRemoval?
+
+    @MainActor func rememberRemoval(_ event: Event, in profile: FestivalProfileStore) {
+        guard filter.canHideAfterRemoval(artistRating: profile.rating(for: event.artist.id)) else { return }
+        removal = ScheduleBookmarkRemoval(event: event, profile: profile)
+    }
+}
+
+struct ScheduleBookmarkUndo: ViewModifier {
+    let filter: ScheduleFilter
+    @EnvironmentObject private var profile: FestivalProfileStore
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var removal: ScheduleBookmarkRemoval?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.scheduleBookmarkContext, ScheduleBookmarkContext(filter: filter, removal: $removal))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // A synced profile may publish the result after the tap.
+                if let removal, removal.canRestore(in: profile) {
+                    let event = removal.event
+                    let time = event.knownDate == nil ? event.timeAsString : "\(event.shortWeekDay), \(event.timeAsString)"
+                    ScheduleBookmarkUndoBar(title: event.artist.formattedName, time: time) {
+                        removal.restore(in: profile)
+                        self.removal = nil
+                    }
+                    .task(id: voiceOver) {
+                        guard !voiceOver else { return }
+                        do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                        if self.removal?.id == removal.id { self.removal = nil }
+                    }
+                    .onDisappear {
+                        if self.removal?.id == removal.id { self.removal = nil }
+                    }
+                    .id(removal.id)
+                }
+            }
+            .onChange(of: profile.activeOwnerID) { removal = nil }
+            .onChange(of: filter) { removal = nil }
+    }
+}

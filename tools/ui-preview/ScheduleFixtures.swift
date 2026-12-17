@@ -12,8 +12,14 @@ struct TileFixture: Identifiable {
     let dark: Bool
 
     var iconName: String? { rating < 0 ? "questionmark.circle.fill" : nil }
-    var friendBadgeText: String? { friendCount > 1 ? String(friendCount) : friendCount == 1 ? "MA" : nil }
-    var friendBadgeColor: Color { Color(.sRGB, red: 0.808208704414, green: 0.282893886423, blue: 0.617797149199) }
+    var friendBadges: [ProfileBadgeData] {
+        let badges = [
+            ProfileBadgeData(displayName: "Mara", initials: "MA", fillColor: .pink),
+            ProfileBadgeData(displayName: "Yuna", initials: "YU", fillColor: .blue),
+            ProfileBadgeData(displayName: "Sam", initials: "SA", fillColor: .teal),
+        ]
+        return Array(badges.prefix(friendCount))
+    }
     var timeText: String { "17:00" }
     var tagText: String? { hasTag ? "Workshop" : nil }
     var originText: String? { "🇩🇪 Deutschland" }
@@ -40,7 +46,7 @@ struct TileFixture: Identifiable {
             backgroundColor: backgroundColor, foregroundColor: foregroundColor,
             secondaryForegroundColor: secondaryForegroundColor, metadataColor: metadataColor,
             tertiaryColor: tertiaryColor, isSaved: isSaved, rating: rating, ratingIconName: iconName,
-            friendBadgeText: friendBadgeText, friendBadgeColor: friendBadgeColor)
+            friendBadges: friendBadges)
     }
 
     static func cases(dark: Bool) -> [TileFixture] {

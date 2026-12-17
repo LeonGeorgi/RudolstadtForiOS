@@ -35,6 +35,7 @@ extension ScheduleTimelineStagePresentation {
 struct ScheduleTimelineView: View {
     let events: [Event]
     @Binding var selectedDay: String?
+    var emptyState = ScheduleEmptyDay()
     @Environment(\.festivalData) private var festivalData
     @State private var isShowingEndTimeInformation = false
 
@@ -45,7 +46,7 @@ struct ScheduleTimelineView: View {
                 .timeZone.identifier,
             placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })
         ScheduleTimelineContentView(
-            days: days, selectedDay: $selectedDay,
+            days: days, selectedDay: $selectedDay, emptyState: emptyState,
             onShowEndTimeInformation: { isShowingEndTimeInformation = true }
         )
         .alert("schedule.endtimes.notice", isPresented: $isShowingEndTimeInformation) {

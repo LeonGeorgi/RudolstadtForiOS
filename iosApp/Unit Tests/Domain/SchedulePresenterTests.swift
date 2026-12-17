@@ -95,6 +95,40 @@ struct SchedulePresenterTests {
         #expect(entries.last?.previousConflicts.map(\.id) == [851])
     }
 
+    @Test
+    func removalOffersUndoOnlyInFiltersThatCanHideTheConcert() {
+        #expect(!ScheduleFilter.all.canHideAfterRemoval(artistRating: 0))
+        #expect(!ScheduleFilter.interesting.canHideAfterRemoval(artistRating: 1))
+        #expect(ScheduleFilter.interesting.canHideAfterRemoval(artistRating: 0))
+        #expect(ScheduleFilter.interesting.canHideAfterRemoval(artistRating: -1))
+        #expect(ScheduleFilter.saved.canHideAfterRemoval(artistRating: 3))
+        #expect(ScheduleFilter.optimal.canHideAfterRemoval(artistRating: 0))
+    }
+
+    #if os(iOS)
+    @MainActor @Test
+    func undoRestoresOnlyTheMissingBookmarkInItsOriginalProfile() {
+        let profile = TestFixtures.festivalProfileStore()
+        let other = TestFixtures.festivalProfileStore()
+        let events = makeEvents(startingAt: 901, count: 2)
+        let removed = events[0]
+        profile.toggleSavedEvent(removed)
+        let undo = ScheduleBookmarkRemoval(event: removed, profile: profile)
+        #expect(!undo.canRestore(in: profile))
+        profile.toggleSavedEvent(removed)
+        #expect(profile.savedEvents.isEmpty)
+        #expect(undo.canRestore(in: profile))
+        #expect(!undo.canRestore(in: other))
+        undo.restore(in: other)
+        #expect(other.savedEvents.isEmpty)
+        profile.toggleSavedEvent(events[1])
+        undo.restore(in: profile)
+        #expect(Set(profile.savedEvents) == [901, 902])
+        undo.restore(in: profile)
+        #expect(Set(profile.savedEvents) == [901, 902])
+    }
+    #endif
+
     private func makeEvents(startingAt firstID: Int, count: Int) -> [Event] {
         (0..<count).map { offset in
             let id = firstID + offset

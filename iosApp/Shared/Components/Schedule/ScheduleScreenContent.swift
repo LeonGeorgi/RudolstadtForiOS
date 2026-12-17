@@ -11,6 +11,7 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
     @Binding var selectedDay: String?
     let isPersonalPlan: Bool
     let showsDayTabs: Bool
+    var showsFilterControl: Bool = true
     @ViewBuilder let content: () -> Content
     @ViewBuilder let planLink: () -> PlanLink
     @ViewBuilder let displayControl: () -> DisplayControl
@@ -111,7 +112,9 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
             scheduleAction { displayControl() }
         }
 
-        scheduleAction(prioritizeVisibility: true) { filterControl() }
+        if showsFilterControl {
+            scheduleAction(prioritizeVisibility: true) { filterControl() }
+        }
     }
 
     @ToolbarContentBuilder
@@ -151,7 +154,7 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
         ToolbarItem(placement: .primaryAction) {
             HStack {
                 if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize { displayControl() }
-                filterControl()
+                if showsFilterControl { filterControl() }
             }
         }
     }
@@ -175,7 +178,6 @@ struct ScheduleDisplayControl: View {
 }
 
 struct ScheduleFilterControl<Options: View>: View {
-    let isPersonalPlan: Bool
     let isActive: Bool
     @ViewBuilder let options: () -> Options
 
@@ -184,14 +186,109 @@ struct ScheduleFilterControl<Options: View>: View {
             Label {
                 Text("filter.button")
             } icon: {
-                if isPersonalPlan {
-                    Image(systemName: "ellipsis")
-                } else {
-                    FilterToolbarIcon(isActive: isActive)
-                }
+                FilterToolbarIcon(isActive: isActive)
             }
         }
         .labelStyle(.iconOnly)
         .accessibilityLabel(Text("filter.button"))
+    }
+}
+
+struct PersonalPlanRecommendationsButton: View {
+    @Binding var isOn: Bool
+    @Environment(\.festivalAccentColor) private var accent
+
+    private var labelKey: LocalizedStringKey {
+        isOn ? "schedule.plan.hide_recommendations" : "schedule.plan.show_recommendations"
+    }
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+        } label: {
+            if isOn {
+                ZStack {
+                    Circle().fill(accent).frame(width: 26, height: 26)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+            } else {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(.primary)
+            }
+        }
+        .accessibilityLabel(Text(labelKey))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("personal-plan-show-recommendations")
+        .help(Text(labelKey))
+    }
+}
+
+struct ScheduleBookmarkUndoBar: View {
+    let title: String
+    let time: String
+    let undo: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AccessibilityFocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) { controls }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            } else {
+                HStack(spacing: 12) { controls }
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+            }
+        }
+        .background(.bar)
+        .onAppear { focused = true }
+    }
+
+    @ViewBuilder private var controls: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.subheadline.weight(.semibold))
+            Text("schedule.removed \(time)").font(.footnote).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($focused)
+        Button("schedule.undo", action: undo)
+            .font(.headline)
+            .frame(minHeight: 44)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("schedule-undo-removal")
+    }
+}
+
+struct ScheduleEmptyDay: View {
+    var dayName: String? = nil
+    var hasOtherDays = false
+    var clearFilters: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if let clearFilters {
+                Text("schedule.empty.filtered").font(.headline)
+                Button("filter.clear", action: clearFilters).frame(minHeight: 44)
+            } else {
+                if let dayName {
+                    Text("schedule.empty.day \(dayName)").font(.headline)
+                } else {
+                    Text("schedule.empty.description").font(.headline)
+                }
+                if hasOtherDays {
+                    Text("schedule.empty.change_day").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

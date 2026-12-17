@@ -12,6 +12,7 @@ struct ScheduleTimelineContentView: View {
 
     let days: [ProgramTimelineDay]
     @Binding var selectedDay: String?
+    let emptyState: ScheduleEmptyDay
     let onShowEndTimeInformation: () -> Void
 
     var body: some View {
@@ -36,7 +37,7 @@ struct ScheduleTimelineContentView: View {
         {
             let day = days[index]
             ScheduleTimelineSelectedDay(
-                day: day, heightPerHour: $heightPerHour, columnWidth: $columnWidth,
+                day: day, emptyState: emptyState, heightPerHour: $heightPerHour, columnWidth: $columnWidth,
                 previousDayLabel: dayLabel(at: index - 1), nextDayLabel: dayLabel(at: index + 1),
                 initialAtEnd: enteringAtEnd == day.day.date.id,
                 onShowEndTimeInformation: onShowEndTimeInformation,
@@ -57,9 +58,7 @@ struct ScheduleTimelineContentView: View {
                 if enteringAtEnd != id { enteringAtEnd = nil }
             }
         } else {
-            Text("schedule.empty.description")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+            emptyState
         }
     }
     private func dayLabel(at index: Int) -> String? {
@@ -78,6 +77,7 @@ private struct ScheduleTimelineSelectedDay: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     let day: ProgramTimelineDay
+    let emptyState: ScheduleEmptyDay
     @Binding var heightPerHour: CGFloat
     @Binding var columnWidth: CGFloat
     let previousDayLabel: String?
@@ -104,7 +104,7 @@ private struct ScheduleTimelineSelectedDay: View {
             heightPerHour: $heightPerHour, columnWidth: $columnWidth,
             previousDayLabel: previousDayLabel, nextDayLabel: nextDayLabel,
             initialAtEnd: initialAtEnd, onShowEndTimeInformation: onShowEndTimeInformation,
-            onDayPull: onDayPull
+            onDayPull: onDayPull, emptyState: emptyState
         ) { stage, label in
             NavigationLink(value: AppNavigationRoute.stage(id: stage.id, highlightedEventId: nil)) {
                 label

@@ -10,6 +10,9 @@ struct ScheduleEventTileLayout {
 
     let ratingFrame: CGRect
     let friendFrame: CGRect
+    let visibleFriendCount: Int
+    let friendBadgeSize: CGFloat
+    let friendBadgeSpacing: CGFloat
     let titleFrame: CGRect
     let titleMode: TitleMode
     let titleFontSize: CGFloat
@@ -22,7 +25,7 @@ struct ScheduleEventTileLayout {
 
     init(
         width: CGFloat, height: CGFloat, contentPadding: CGFloat = 4,
-        hasRating: Bool = false, hasFriends: Bool = false, hasTag: Bool = false
+        hasRating: Bool = false, friendCount: Int = 0, hasTag: Bool = false
     ) {
         let width = max(0, width)
         let height = max(0, height)
@@ -42,7 +45,21 @@ struct ScheduleEventTileLayout {
         let footerProgress = Self.progress(height, from: 26, to: 38)
         let indicatorY = centeredY + (footerY - centeredY) * footerProgress
         ratingFrame = CGRect(x: inset, y: indicatorY, width: side, height: side)
-        friendFrame = CGRect(x: width - inset - side, y: indicatorY, width: side, height: side)
+        let hasFriends = friendCount > 0
+        let leftLimit = hasRating ? ratingFrame.maxX + 2 : inset
+        let available = max(0, width - inset - leftLimit)
+        // Reserve room for the initials even at the narrowest timeline zoom.
+        let overlap: CGFloat = 0.1875
+        let minimum = min(side, 12)
+        let capacity = minimum > 0 ? 1 + Int(max(0, available - minimum) / (minimum * (1 - overlap))) : 0
+        visibleFriendCount = min(friendCount, capacity)
+        let span = 1 + CGFloat(max(0, visibleFriendCount - 1)) * (1 - overlap)
+        friendBadgeSize = min(side, available / span)
+        friendBadgeSpacing = -overlap * friendBadgeSize
+        let groupWidth = friendBadgeSize * span
+        friendFrame = CGRect(
+            x: width - inset - groupWidth, y: indicatorY + (side - friendBadgeSize) / 2,
+            width: groupWidth, height: friendBadgeSize)
 
         let padding = min(contentPadding, 2)
         let verticalPadding: CGFloat = height < 20 ? 1 : 2
@@ -83,7 +100,7 @@ struct ScheduleEventTileLayout {
             titleFrame = CGRect(
                 x: padding, y: titleTop, width: max(0, width - padding * 2), height: 10)
         }
-        showsBadgeText = side >= 12
+        showsBadgeText = friendBadgeSize >= 12
     }
 
     private struct TitleFit {

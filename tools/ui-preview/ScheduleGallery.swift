@@ -82,7 +82,7 @@ private struct ScheduleGalleryScreen: View {
         } displayControl: {
             ScheduleDisplayControl(showsTimeline: false) {}
         } filterControl: {
-            ScheduleFilterControl(isPersonalPlan: false, isActive: savedOnly) {
+            ScheduleFilterControl(isActive: savedOnly) {
                 Toggle("schedule.type.saved", isOn: $savedOnly)
             }
         }

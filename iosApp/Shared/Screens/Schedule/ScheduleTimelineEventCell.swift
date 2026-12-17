@@ -43,16 +43,6 @@ struct ScheduleTimelineEventPresentation: Identifiable {
         let metadataColor = foregroundColor.opacity(isSaved ? 0.82 : (isDark ? 0.78 : 0.68))
         let tertiaryColor = metadataColor.opacity(0.9)
         let friends = contextPreviewState.friendProfilesWhoSavedEvent
-        let friendBadgeText: String?
-        let friendBadgeColor: Color
-        if let badge = friends.first?.badge {
-            let rgb = ProfileColors.shared.rgb(hue: badge.hue)
-            friendBadgeColor = Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: 1)
-            friendBadgeText = friends.count > 1 ? String(friends.count) : badge.initials
-        } else {
-            friendBadgeColor = .clear
-            friendBadgeText = nil
-        }
         tileData = ScheduleEventTileData(
             artistName: artistName, timeText: timeText, tagText: tagText,
             originText: originText, tagsText: tagsText, summaryText: summaryText,
@@ -60,7 +50,7 @@ struct ScheduleTimelineEventPresentation: Identifiable {
             secondaryForegroundColor: secondaryForegroundColor, metadataColor: metadataColor,
             tertiaryColor: tertiaryColor, isSaved: isSaved,
             rating: contextPreviewState.artistRating, ratingIconName: contextPreviewState.artistIconName,
-            friendBadgeText: friendBadgeText, friendBadgeColor: friendBadgeColor)
+            friendBadges: friends.map(\.badge.displayData))
         var accessibilityParts = [timeText, event.stage.localizedName]
         if let tagText {
             accessibilityParts.append(tagText)

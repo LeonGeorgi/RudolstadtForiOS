@@ -8,8 +8,7 @@
 import SwiftUI
 
 struct EventSavedIcon: View {
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @Environment(\.festivalEdition) private var edition
+    private let bookmarkAction = EventBookmarkAction()
     let event: Event
     let isSaved: Bool
     var symbolAlignment: Alignment = .center
@@ -17,36 +16,21 @@ struct EventSavedIcon: View {
     var showsEmptyWhenReadOnly = false
     let onToggle: () -> Void
 
-    @State var isAlertShown = false
-
     private func bookmark(animates: Bool = false) -> some View {
         EventSavedControlLabel(
             isSaved: isSaved, symbolAlignment: symbolAlignment,
             foregroundColor: foregroundColor, animatesChanges: animates)
     }
 
-    private var removalAlertTitle: String {
-        String(
-            format: NSLocalizedString("event.remove.alert.title", comment: ""),
-            event.artist.formattedName,
-            event.shortWeekDay,
-            event.timeAsString
-        )
-    }
-
     var body: some View {
-        if profile.userDataPolicy.savedEvents != .editable {
+        if !bookmarkAction.isEditable {
             if isSaved || showsEmptyWhenReadOnly {
                 bookmark()
                     .accessibilityLabel(Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved"))
             }
         } else {
             Button {
-                if isSaved {
-                    isAlertShown = true
-                } else {
-                    onToggle()
-                }
+                bookmarkAction(event, isSaved, onToggle)
             } label: {
                 bookmark(animates: true)
             }
@@ -58,16 +42,6 @@ struct EventSavedIcon: View {
                 Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved")
             )
             .accessibilityAddTraits(isSaved ? .isSelected : [])
-            .alert(removalAlertTitle, isPresented: $isAlertShown) {
-                Button("event.remove") {
-                    if isSaved {
-                        onToggle()
-                    }
-                }
-                Button("event.remove.alert.cancel", role: .cancel) {}
-            } message: {
-                Text("event.remove.alert.message")
-            }
         }
     }
 }
@@ -75,5 +49,23 @@ struct EventSavedIcon: View {
 struct EventSavedIcon_Previews: PreviewProvider {
     static var previews: some View {
         EventSavedIcon(event: .example, isSaved: false, onToggle: {})
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var scheduleBookmarkContext: ScheduleBookmarkContext?
+}
+
+@MainActor
+struct EventBookmarkAction: DynamicProperty {
+    @EnvironmentObject private var profile: FestivalProfileStore
+    @Environment(\.scheduleBookmarkContext) private var schedule
+
+    var isEditable: Bool { profile.userDataPolicy.savedEvents == .editable }
+
+    func callAsFunction(_ event: Event, _ isSaved: Bool, _ toggle: () -> Void) {
+        guard isEditable, profile.isEventSaved(event.id) == isSaved else { return }
+        if isSaved { schedule?.rememberRemoval(event, in: profile) }
+        toggle()
     }
 }

@@ -479,7 +479,6 @@ final class NavigationRegressionTests: XCTestCase {
         app.alerts.firstMatch.buttons["Abbrechen"].tap()
         require(id("personal-plan-event-219", in: app))
 
-        tapText("Filtern", in: app)
         tapID("personal-plan-show-recommendations", in: app)
         require(app.scrollViews["schedule-personal-plan-screen"])
         require(app.descendants(matching: .any).matching(

@@ -13,11 +13,7 @@ struct ScheduleListContent<Entry: Identifiable, Row: View>: View {
 
     var body: some View {
         if dated.isEmpty && undated.isEmpty {
-            Text("schedule.empty.description")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScheduleEmptyDay()
         } else if #available(iOS 16.0, macOS 13.0, *) {
             list.scrollContentBackground(.hidden).background(Color.clear)
         } else {

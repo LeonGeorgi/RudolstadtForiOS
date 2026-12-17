@@ -77,6 +77,5 @@ struct ScheduleEventRowContent<Artwork: View, Accessories: View>: View {
                 accessories()
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
