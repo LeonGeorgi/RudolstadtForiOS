@@ -56,9 +56,9 @@ struct UserPreferencesStoreTests {
         let defaults = TestFixtures.isolatedUserDefaults()
         defaults.set(2024, forKey: "festival/selectedYear/v1")
         let settings = UserSettings(userDefaults: defaults)
-        #expect(settings.festivalEdition == .archive2024)
-        #expect(FestivalEdition.archive2026.id != FestivalEdition.ludwigsburg2026.id)
-        #expect(FestivalEdition(year: 2026) == .archive2026)
+        #expect(settings.festivalEdition == .archive(2024))
+        #expect(FestivalEdition.archive(2026).id != FestivalEdition.ludwigsburg2026.id)
+        #expect(FestivalEdition(year: 2026) == .archive(2026))
         #expect(FestivalEdition(year: FestivalConfiguration.year) == .current)
         settings.festivalEdition = .ludwigsburg2026
         #expect(UserSettings(userDefaults: defaults).festivalEdition == .ludwigsburg2026)
@@ -100,7 +100,7 @@ struct UserPreferencesStoreTests {
         #expect(settings.festivalEdition == .current)
         settings.festivalEdition = FestivalEdition(identity: FestivalIdentity(festivalID: "removed", editionID: "2021"))
         #expect(settings.festivalEdition == .current)
-        settings.festivalEdition = .archive2024
+        settings.festivalEdition = .archive(2024)
 
         #expect(settings.readNews == [42])
         #expect(defaults.array(forKey: newsKey) as? [Int] == [42])
@@ -109,7 +109,7 @@ struct UserPreferencesStoreTests {
     @Test
     func screenshotPreferencesStartWithCurrentEdition() {
         let settings = TestFixtures.userSettings()
-        settings.festivalEdition = .archive2024
+        settings.festivalEdition = .archive(2024)
 
         ScreenshotRuntime.configure(userSettings: settings)
 

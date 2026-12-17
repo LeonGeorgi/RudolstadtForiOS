@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.leongeorgi.rudolstadt.android.data.foldText
 import de.leongeorgi.rudolstadt.android.data.text
+import de.leongeorgi.rudolstadt.android.data.year
 import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence

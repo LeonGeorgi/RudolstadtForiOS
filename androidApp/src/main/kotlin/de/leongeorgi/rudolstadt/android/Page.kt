@@ -119,7 +119,7 @@ private fun SourceDetails(dismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.error,
                     )
                 Text(
-                    stringResource(R.string.festival_time, app.state.edition.definition.timeZoneID)
+                    stringResource(R.string.festival_time, app.state.edition.timeZoneID)
                 )
             }
         },

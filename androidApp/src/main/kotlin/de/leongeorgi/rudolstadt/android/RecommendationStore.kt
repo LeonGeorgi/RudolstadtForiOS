@@ -22,7 +22,7 @@ internal class RecommendationStore(private val scope: CoroutineScope) {
         job?.cancel()
         model.inputsChanged()
         if (content == null) return
-        if (!content.edition.definition.automaticPlanning) {
+        if (!content.edition.programRules.automaticPlanning) {
             model.disable()
             return
         }

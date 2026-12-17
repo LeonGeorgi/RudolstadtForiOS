@@ -173,8 +173,9 @@ Typaliase gemeinsamer Werte. `ProgramArtistIndex` filtert und sortiert Künstler
 `FriendDiscovery` wertet die Auftritte und die aktuellen Profilangaben aus.
 Die Plattformen liefern die Anzeigenamen und bei Bedarf die Sortierregeln.
 
-`FestivalDefinition.programRules` bündelt die
-Regeln für Tagesgrenzen, Sprache, Bereiche, Eintritt und automatische Planung.
+Beide Apps verwenden `FestivalDefinition` direkt für Metadaten, Ausgabenart, Links
+und Schreibrechte. Ihre `programRules` legen Tagesgrenzen, Sprache, Bereiche,
+Eintritt und automatische Planung fest.
 `RudolstadtContent` besitzt die Zusatzorte und Informationsdefinitionen.
 Die gemeinsame Bibliothek benötigt für diese Aufgaben
 keine Swift-Servicehierarchie. Native Adapter ergänzen Lokalisierung, Foundation-

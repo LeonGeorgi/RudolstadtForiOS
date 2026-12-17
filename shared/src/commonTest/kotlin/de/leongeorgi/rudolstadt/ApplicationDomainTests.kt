@@ -316,13 +316,13 @@ class ApplicationDomainTests {
         assertEquals(listOf(link), prepared.locations.links[place.placeKey])
         assertEquals(
             EditionKind.ARCHIVE,
-            FestivalDefinitions.rudolstadt(2025, true).metadata.editionKind,
+            FestivalDefinitions.rudolstadt(2025, true).editionKind,
         )
         assertEquals(
             UserDataAccess.EDITABLE,
-            FestivalDefinitions.rudolstadt(2025, true).metadata.userDataPolicy.savedEvents,
+            FestivalDefinitions.rudolstadt(2025, true).userDataPolicy.savedEvents,
         )
-        val archivePolicy = FestivalDefinitions.rudolstadt(2025, true).metadata.userDataPolicy
+        val archivePolicy = FestivalDefinitions.rudolstadt(2025, true).userDataPolicy
         assertEquals(UserDataAccess.EDITABLE, archivePolicy.artistRatings)
         assertEquals(UserDataAccess.READ_ONLY, archivePolicy.artistNotes)
     }

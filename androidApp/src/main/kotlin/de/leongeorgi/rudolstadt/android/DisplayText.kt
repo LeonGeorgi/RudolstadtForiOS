@@ -26,4 +26,4 @@ internal fun dateTime(
         .atZone(ZoneId.of(zone))
         .format(DateTimeFormatter.ofPattern(pattern, locale))
 
-internal fun editionName(edition: Edition, lang: String) = edition.definition.name.text(lang)
+internal fun editionName(edition: Edition, lang: String) = edition.names.text(lang)

@@ -168,7 +168,7 @@ internal fun ScheduleScreen() {
                             Text(
                                 stringResource(
                                     R.string.festival_time,
-                                    app.state.edition.definition.timeZoneID,
+                                    app.state.edition.timeZoneID,
                                 ),
                                 Modifier.padding(16.dp),
                                 style = MaterialTheme.typography.bodySmall,

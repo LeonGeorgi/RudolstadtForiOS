@@ -11,7 +11,7 @@ class CityMapTest {
     fun offlineAreaCoversEveryLocatedRudolstadtVenueIncludingCampsitesAndParking() {
         val loader = FestivalContentLoader()
         val editions =
-            Edition.all.filter { it.definition.identity.festivalID == "rudolstadt" && it.archive }
+            Edition.all.filter { it.isRudolstadt && it.archive }
         assertTrue(editions.isNotEmpty())
         editions.forEach { edition ->
             val places = loader.bundled(edition).program.places.filter { it.hasUsableLocation }

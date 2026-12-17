@@ -307,7 +307,7 @@ typealias FestivalUserDataAccess = UserDataAccess
 typealias FestivalUserDataPolicy = UserDataPolicy
 typealias FestivalNotice = ProgramNotice
 typealias FestivalPresentation = ProgramPresentation
-typealias FestivalMetadata = ProgramMetadata
+typealias FestivalMetadata = FestivalDefinition
 
 extension UserDataPolicy: @unchecked @retroactive Sendable {}
 extension ProgramPresentation: @unchecked @retroactive Sendable {}
@@ -316,7 +316,7 @@ extension ProgramNotice: @retroactive Identifiable, @unchecked @retroactive Send
     var title: LocalizedText { titles }
     var message: LocalizedText? { messages }
 }
-extension ProgramMetadata: @unchecked @retroactive Sendable {
+extension FestivalDefinition: @unchecked @retroactive Sendable {
     var identity: FestivalIdentity {
         FestivalIdentity(festivalID: festival.festivalID, editionID: festival.editionID)
     }
@@ -328,20 +328,7 @@ extension ProgramMetadata: @unchecked @retroactive Sendable {
         guard let start = rangeStart, let end = rangeEnd else { return nil }
         return DateInterval(start: start.date, end: end.date)
     }
-    convenience init(
-        identity: FestivalIdentity, name: LocalizedText, editionLabel: LocalizedText,
-        editionKind: FestivalEditionKind, dateRange: DateInterval?, timeZone: TimeZone,
-        defaultLanguage: String, officialLinks: [FestivalLink], presentation: FestivalPresentation,
-        notices: [FestivalNotice], userDataPolicy: FestivalUserDataPolicy
-    ) {
-        self.init(
-            festival: identity.core, names: name, editionTitles: editionLabel, editionKind: editionKind,
-            rangeStart: dateRange.map { KotlinDouble(value: $0.start.timeIntervalSince1970) },
-            rangeEnd: dateRange.map { KotlinDouble(value: $0.end.timeIntervalSince1970) },
-            timeZoneID: timeZone.identifier, defaultLanguage: defaultLanguage,
-            links: officialLinks.map(\.core), presentation: presentation, notices: notices,
-            userDataPolicy: userDataPolicy)
-    }
+
 }
 
 extension EventDetailsFeature: @unchecked @retroactive Sendable {}

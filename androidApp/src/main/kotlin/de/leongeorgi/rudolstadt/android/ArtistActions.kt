@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.leongeorgi.rudolstadt.android.data.text
+import de.leongeorgi.rudolstadt.android.data.year
 import de.leongeorgi.rudolstadt.discovery.ArtistPublicLink
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
@@ -310,7 +311,7 @@ internal fun ConcertActions(
                     app.event(event.eventID)
                 }
             }
-            if (app.state.edition.definition.identity.festivalID == "rudolstadt") {
+            if (app.state.edition.isRudolstadt) {
                 item {
                     ActionRow(stringResource(R.string.share_concert), Icons.Default.Share) {
                         val url =

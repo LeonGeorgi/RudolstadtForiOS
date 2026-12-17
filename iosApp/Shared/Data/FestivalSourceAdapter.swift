@@ -9,7 +9,6 @@ struct FestivalSourceAdapter: FestivalAdapter {
     var news: NewsService?
     var publicLinks: (any FestivalPublicLinksProviding)?
     let source: any FestivalDataProviding
-    let rules: ProgramRules
     let informationPages: [FestivalInformationPage]
     var eventTagPresentation = FestivalEventTagPresentation(
         discoveryOrder: nil, hiddenTimelineNames: [], titleOverrides: [:], introductions: [:])
@@ -112,7 +111,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     darkTintHex: category == .stage ? nil : "#0A84FF")
             })
         let prepared = try ProgramPreparation.shared.prepare(
-            input: input.program, rules: rules, artistResources: artists, placeResources: places,
+            input: input.program, rules: metadata.programRules, artistResources: artists, placeResources: places,
             tagPolicy: eventTagPresentation)
         let coordinates = Dictionary(
             uniqueKeysWithValues: prepared.locations.coordinates.map {

@@ -532,7 +532,7 @@ struct NewsNotificationContractTests {
     @Test
     func clearingAnOlderNavigationRequestPreservesTheNewerOne() {
         let navigation = NewsNotificationNavigationController()
-        let older = FestivalRoute(identity: FestivalEdition.archive2025.identity, destination: .news("42"))
+        let older = FestivalRoute(identity: FestivalEdition.archive(2025).identity, destination: .news("42"))
         let newer = FestivalRoute(identity: FestivalEdition.current.identity, destination: .news("42"))
         navigation.requestOpening(older)
         navigation.requestOpening(newer)

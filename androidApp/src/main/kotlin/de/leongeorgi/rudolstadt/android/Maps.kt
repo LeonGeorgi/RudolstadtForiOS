@@ -71,7 +71,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
         else stringResource(R.string.map_title),
         back = back,
         actions = {
-            if (app.state.edition.definition.identity.festivalID == "rudolstadt")
+            if (app.state.edition.isRudolstadt)
                 ActionIcon(Icons.Default.DownloadForOffline, R.string.offline_map) {
                     offlineMap = true
                 }

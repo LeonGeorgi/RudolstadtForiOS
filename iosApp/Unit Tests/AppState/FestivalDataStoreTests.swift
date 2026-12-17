@@ -903,9 +903,9 @@ struct FestivalArchiveTests {
         #expect(FestivalEdition.current.year == 2027)
         #expect(!FestivalEdition.current.isArchive)
         #expect(TestFixtures.userSettings().festivalEdition == .current)
-        #expect(FestivalEdition(year: 2026) == .archive2026)
-        #expect(FestivalEdition(id: "rudolstadt-2026") == .archive2026)
-        #expect(FestivalEdition.archive2026.isArchive)
+        #expect(FestivalEdition(year: 2026) == .archive(2026))
+        #expect(FestivalEdition(id: "rudolstadt-2026") == .archive(2026))
+        #expect(FestivalEdition.archive(2026).isArchive)
     }
 
     @Test(arguments: [2019, 2022, 2023, 2024, 2025, 2026])
@@ -1084,7 +1084,7 @@ struct FestivalArchiveTests {
         var watchInputChanges = 0
         services.dataStore.onWatchSnapshotInputsChange = { watchInputChanges += 1 }
 
-        settings.festivalEdition = .archive2024
+        settings.festivalEdition = .archive(2024)
         let archive = services.dataStore(for: settings.festivalEdition)
         await archive.loadFestivalContentForAppLaunch()
         guard case .success(let data) = archive.festivalData else {
@@ -1164,7 +1164,7 @@ struct FestivalArchiveTests {
         let archive = FestivalProfileStore(
             userDefaults: defaults, readOnlyFestivalYear: 2024, cloudSyncEnabled: true
         )
-        let adapter = try #require(FestivalRegistry.catalog.adapter(for: FestivalEdition.archive2024.identity))
+        let adapter = try #require(FestivalRegistry.catalog.adapter(for: FestivalEdition.archive(2024).identity))
         let data = try #require(try await adapter.loadBundledProgram())
         let artist = try #require(data.artists.first)
         let event = try #require(data.events.first)

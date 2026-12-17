@@ -10,47 +10,9 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlinx.serialization.json.*
 
-internal data class Edition(val definition: FestivalDefinition) {
-    val key: String
-        get() = definition.identity.storageKey
+internal typealias Edition = FestivalDefinition
 
-    val year: Int
-        get() = definition.identity.editionID.toInt()
-
-    val archive: Boolean
-        get() = definition.editionKind == "archive"
-
-    val live: Boolean
-        get() = definition.identity.festivalID == "rudolstadt" && !archive
-
-    val supportsFirebaseFriends: Boolean
-        get() = definition.identity.festivalID == "rudolstadt"
-
-    val friendsEdition: String
-        get() = "${definition.identity.festivalID}-${definition.identity.editionID}"
-
-    val experimental: Boolean
-        get() = definition.editionKind == "experimental"
-
-    val editable: Boolean
-        get() = definition.userAccess == "editable"
-
-    val notesEditable: Boolean
-        get() = editable && definition.artistNotesAccess == "editable"
-
-    companion object {
-        val current =
-            Edition(FestivalDefinitions.rudolstadt(FestivalDefinitions.currentYear, false))
-        val all =
-            listOf(current) +
-                FestivalDefinitions.archiveYears.map {
-                    Edition(FestivalDefinitions.rudolstadt(it, true))
-                } +
-                Edition(FestivalDefinitions.ludwigsburg)
-
-        fun find(key: String) = all.firstOrNull { it.key == key } ?: current
-    }
-}
+internal val Edition.year: Int get() = festival.editionID.toInt()
 
 internal data class FestivalContent(
     val edition: Edition,
@@ -135,13 +97,12 @@ internal class FestivalContentLoader(
             source.events
                 .mapNotNull { it.start ?: it.knownDate }
                 .all {
-                    FestivalTime.local(it, edition.definition.timeZoneID).year == edition.year
+                    FestivalTime.local(it, edition.timeZoneID).year == edition.year
                 }
         ) {
             "Program belongs to a different year"
         }
-        val definition = edition.definition
-        val rudolstadt = definition.identity.festivalID == "rudolstadt"
+        val rudolstadt = edition.isRudolstadt
         val supplements = if (rudolstadt) RudolstadtContent.parking(localize) else emptyList()
         val curated =
             if (edition.live)
@@ -177,13 +138,17 @@ internal class FestivalContentLoader(
         val prepared =
             ProgramPreparation.prepare(
                 ProgramModels(::foldText).program(source),
-                definition.programRules,
+                edition.programRules,
                 ArtistResources(
-                    similarities?.let(::ProgramSimilarityCatalog), curated, taxonomy,
-                    ::foldText, { url, _ -> validWebURL(url) },
+                    similarities?.let(::ProgramSimilarityCatalog),
+                    curated,
+                    taxonomy,
+                    ::foldText,
+                    { url, _ -> validWebURL(url) },
                 ),
                 PlaceResources(
-                    matrix, supplements,
+                    matrix,
+                    supplements,
                     listOf(
                         ProgramCategory("stage", mapOf("de" to "Bühnen", "en" to "Stages")),
                         ProgramCategory("entrance", mapOf("de" to "Eingänge", "en" to "Entrances")),
@@ -193,9 +158,15 @@ internal class FestivalContentLoader(
                         ),
                         ProgramCategory("parking", mapOf("de" to "Parkplätze", "en" to "Parking")),
                         ProgramCategory("toilets", mapOf("de" to "Toiletten", "en" to "Toilets")),
-                        ProgramCategory("firstAid", mapOf("de" to "Erste Hilfe", "en" to "First aid")),
+                        ProgramCategory(
+                            "firstAid",
+                            mapOf("de" to "Erste Hilfe", "en" to "First aid"),
+                        ),
                         ProgramCategory("service", mapOf("de" to "Service", "en" to "Services")),
-                        ProgramCategory("activity", mapOf("de" to "Aktivitäten", "en" to "Activities")),
+                        ProgramCategory(
+                            "activity",
+                            mapOf("de" to "Aktivitäten", "en" to "Activities"),
+                        ),
                     ),
                 ),
                 if (rudolstadt) RudolstadtContent.eventTags()

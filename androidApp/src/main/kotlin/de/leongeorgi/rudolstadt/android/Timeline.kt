@@ -64,7 +64,7 @@ internal fun ScheduleTimeline(
                     .thenBy { it.names.text(app.language) }
             ProgramTimeline.build(
                 events,
-                app.state.edition.definition.timeZoneID,
+                app.state.edition.timeZoneID,
                 TimelineLayout.POSITIONED,
             ) { a, b ->
                 order.compare(a, b) < 0
@@ -277,7 +277,7 @@ internal fun ScheduleTimeline(
                     Text(
                         stringResource(
                             R.string.festival_time,
-                            app.state.edition.definition.timeZoneID,
+                            app.state.edition.timeZoneID,
                         )
                     )
                     Text(stringResource(R.string.timeline_current_time))

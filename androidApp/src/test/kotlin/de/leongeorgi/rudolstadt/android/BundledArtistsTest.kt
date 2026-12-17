@@ -1,5 +1,6 @@
 package de.leongeorgi.rudolstadt.android
 
+import de.leongeorgi.rudolstadt.android.data.year
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

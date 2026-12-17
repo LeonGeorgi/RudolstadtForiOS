@@ -111,7 +111,7 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                                 val target =
                                     Edition.all.firstOrNull {
                                         it.year == link.year &&
-                                            it.definition.identity.festivalID == "rudolstadt"
+                                            it.isRudolstadt
                                     }
                                 if (target == null) {
                                     Toast.makeText(context, R.string.not_found, Toast.LENGTH_LONG)

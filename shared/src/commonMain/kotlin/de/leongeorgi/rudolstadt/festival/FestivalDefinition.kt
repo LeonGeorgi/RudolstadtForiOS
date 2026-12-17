@@ -1,6 +1,5 @@
 package de.leongeorgi.rudolstadt.festival
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -16,41 +15,84 @@ data class FestivalIdentity(val festivalID: String, val editionID: String) {
         }
 }
 
-@Serializable data class PublicLink(val id: String, val title: Map<String, String>, val url: String)
+enum class EditionKind {
+    REGULAR,
+    ARCHIVE,
+    EXPERIMENTAL,
+}
 
-@Serializable
+enum class UserDataAccess {
+    UNSUPPORTED,
+    READ_ONLY,
+    EDITABLE,
+}
+
+enum class NoticeSeverity {
+    INFORMATION,
+    WARNING,
+}
+
+data class UserDataPolicy(
+    val savedEvents: UserDataAccess = UserDataAccess.EDITABLE,
+    val artistRatings: UserDataAccess = UserDataAccess.EDITABLE,
+    val artistNotes: UserDataAccess = UserDataAccess.EDITABLE,
+)
+
+data class ProgramPresentation(val logo: String?, val accentColorHex: String?)
+
+data class ProgramNotice(
+    val noticeID: String,
+    val severity: NoticeSeverity,
+    val titles: Map<String, String>,
+    val messages: Map<String, String>?,
+    val noticeLinks: List<ProgramLink>,
+)
+
 data class FestivalDefinition(
-    val identity: FestivalIdentity,
-    val name: Map<String, String>,
-    val editionKind: String,
-    @SerialName("zone") val timeZoneID: String = "Europe/Berlin",
-    val defaultLanguage: String = "de",
-    val links: List<PublicLink>,
-    val noticeID: String? = null,
-    val notice: Map<String, String>? = null,
-    val userAccess: String = "editable",
-    val dayBoundaryHour: Int,
-    val includesAreas: Boolean,
-    val includesAdmission: Boolean,
-    val automaticPlanning: Boolean,
-    val earliestDate: String? = null,
-    val artistNotesAccess: String = userAccess,
+    val festival: FestivalIdentity,
+    val names: Map<String, String>,
+    val editionKind: EditionKind,
+    val programRules: ProgramRules,
+    val links: List<ProgramLink>,
+    val notices: List<ProgramNotice>,
+    val userDataPolicy: UserDataPolicy = UserDataPolicy(),
+    val editionTitles: Map<String, String> =
+        mapOf("de" to festival.editionID, "en" to festival.editionID),
+    val presentation: ProgramPresentation = ProgramPresentation(null, null),
+    val rangeStart: Double? = null,
+    val rangeEnd: Double? = null,
 ) {
-    val metadata
-        get() = programMetadata()
+    val timeZoneID = programRules.zone
+    val defaultLanguage = programRules.defaultLanguage
+    val key = festival.storageKey
+    val archive = editionKind == EditionKind.ARCHIVE
+    val experimental = editionKind == EditionKind.EXPERIMENTAL
+    val isRudolstadt = festival.festivalID == "rudolstadt"
+    val live = isRudolstadt && !archive
+    val supportsFirebaseFriends = isRudolstadt
+    val friendsEdition = "${festival.festivalID}-${festival.editionID}"
+    val editable = userDataPolicy.savedEvents == UserDataAccess.EDITABLE
+    val notesEditable = editable && userDataPolicy.artistNotes == UserDataAccess.EDITABLE
 
-    val programRules
-        get() = ProgramRules(
-            timeZoneID, dayBoundaryHour, earliestDate, defaultLanguage,
-            includesAreas, includesAdmission, automaticPlanning,
-        )
+    companion object {
+        val current by lazy {
+            FestivalDefinitions.rudolstadt(FestivalDefinitions.currentYear, false)
+        }
+        val all by lazy {
+            listOf(current) +
+                FestivalDefinitions.archiveYears.map { FestivalDefinitions.rudolstadt(it, true) } +
+                FestivalDefinitions.ludwigsburg
+        }
+
+        fun find(key: String) = all.firstOrNull { it.key == key } ?: current
+    }
 }
 
 data class ProgramRules(
-    val zone: String,
+    val zone: String = "Europe/Berlin",
     val boundaryHour: Int,
-    val earliestDate: String?,
-    val defaultLanguage: String,
+    val earliestDate: String? = null,
+    val defaultLanguage: String = "de",
     val includesAreas: Boolean,
     val includesAdmission: Boolean,
     val automaticPlanning: Boolean,
@@ -64,31 +106,35 @@ object FestivalDefinitions {
         FestivalDefinition(
             FestivalIdentity("rudolstadt", year.toString()),
             mapOf("de" to "Rudolstadt", "en" to "Rudolstadt"),
-            if (archive) "archive" else "regular",
+            if (archive) EditionKind.ARCHIVE else EditionKind.REGULAR,
+            ProgramRules(
+                boundaryHour = 5,
+                includesAreas = true,
+                includesAdmission = true,
+                automaticPlanning = !archive,
+                earliestDate = if (year == 2023) "2023-07-06" else null,
+            ),
             links =
                 listOf(
-                    PublicLink(
+                    ProgramLink(
                         "website",
                         mapOf("de" to "Offizielle Website", "en" to "Official website"),
                         "https://www.rudolstadt-festival.de",
                     ),
-                    PublicLink(
+                    ProgramLink(
                         "official-app",
                         mapOf("de" to "Offizielle App", "en" to "Official app"),
                         "https://apps.apple.com/app/id534902145",
                     ),
                 ),
-            noticeID = if (archive) "archive" else null,
-            notice =
+            notices =
                 if (archive)
-                    mapOf("de" to "Archiv · Rudolstadt $year", "en" to "Archive · Rudolstadt $year")
-                else null,
-            artistNotesAccess = if (archive) "readOnly" else "editable",
-            dayBoundaryHour = 5,
-            includesAreas = true,
-            includesAdmission = true,
-            automaticPlanning = !archive,
-            earliestDate = if (year == 2023) "2023-07-06" else null,
+                    warning("archive", "Archiv · Rudolstadt $year", "Archive · Rudolstadt $year")
+                else emptyList(),
+            userDataPolicy =
+                UserDataPolicy(
+                    artistNotes = if (archive) UserDataAccess.READ_ONLY else UserDataAccess.EDITABLE
+                ),
         )
 
     val ludwigsburg =
@@ -98,24 +144,37 @@ object FestivalDefinitions {
                 "de" to "Straßenmusikfestival Ludwigsburg",
                 "en" to "Ludwigsburg Street Music Festival",
             ),
-            "experimental",
+            EditionKind.EXPERIMENTAL,
+            ProgramRules(
+                boundaryHour = 0,
+                includesAreas = false,
+                includesAdmission = false,
+                automaticPlanning = false,
+            ),
             links =
                 listOf(
-                    PublicLink(
+                    ProgramLink(
                         "website",
                         mapOf("de" to "Website", "en" to "Website"),
                         "https://strassenmusikfestival.de",
                     )
                 ),
-            noticeID = "experimental",
-            notice =
-                mapOf(
-                    "de" to "Testfestival · Straßenmusikfestival Ludwigsburg 2026",
-                    "en" to "Trial festival · Ludwigsburg Street Music Festival 2026",
+            notices =
+                warning(
+                    "experimental",
+                    "Testfestival · Straßenmusikfestival Ludwigsburg 2026",
+                    "Trial festival · Ludwigsburg Street Music Festival 2026",
                 ),
-            dayBoundaryHour = 0,
-            includesAreas = false,
-            includesAdmission = false,
-            automaticPlanning = false,
+        )
+
+    private fun warning(id: String, de: String, en: String) =
+        listOf(
+            ProgramNotice(
+                id,
+                NoticeSeverity.WARNING,
+                mapOf("de" to de, "en" to en),
+                null,
+                emptyList(),
+            )
         )
 }

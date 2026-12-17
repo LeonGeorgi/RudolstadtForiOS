@@ -7,6 +7,7 @@ import class RudolstadtCore.EventDuration
 import class RudolstadtCore.FestivalDays
 import class RudolstadtCore.ProgramContent
 import class RudolstadtCore.ProgramDay
+import class RudolstadtCore.ProgramRules
 import class RudolstadtCore.ProgramEditorialContent
 @testable import Rudolstadt
 
@@ -29,10 +30,10 @@ struct FestivalAdapterContractTests {
 
     @Test
     func publishedArchiveKeepsChronologicalDiscoveryAndHistoricalPlaces() async throws {
-        let store = DataStore(userSettings: TestFixtures.userSettings(), edition: .archive2025, loadInitialData: false)
+        let store = DataStore(userSettings: TestFixtures.userSettings(), edition: .archive(2025), loadInitialData: false)
         await store.loadOrRefreshFestivalData()
         let data = try #require(store.loadedFestivalData)
-        #expect(data.identity == FestivalEdition.archive2025.identity)
+        #expect(data.identity == FestivalEdition.archive(2025).identity)
         #expect(data.provenance?.source == .bundledArchive)
         #expect(data.stages.count == 35)
         #expect(data.walkingDistanceMatrix == .empty)
@@ -451,10 +452,14 @@ struct FestivalAdapterContractTests {
             start: anchor.timeIntervalSince1970, end: anchor.addingTimeInterval(26 * 3600).timeIntervalSince1970),
             titles: nil)
         let start = anchor.addingTimeInterval(25 * 3600)
-        let metadata = FestivalMetadata(identity: identity, name: text("Test"), editionLabel: text("Winter"),
-            editionKind: .regular, dateRange: nil, timeZone: calendar.timeZone, defaultLanguage: "fr",
-            officialLinks: [], presentation: FestivalPresentation(logo: nil, accentColorHex: nil), notices: [],
-            userDataPolicy: FestivalUserDataPolicy(savedEvents: .editable, artistRatings: .editable, artistNotes: .readOnly))
+        let metadata = FestivalMetadata(
+            festival: identity.core, names: text("Test"), editionKind: .regular,
+            programRules: ProgramRules(zone: calendar.timeZone.identifier, boundaryHour: 0, earliestDate: nil,
+                defaultLanguage: "fr", includesAreas: false, includesAdmission: false, automaticPlanning: false),
+            links: [], notices: [],
+            userDataPolicy: FestivalUserDataPolicy(savedEvents: .editable, artistRatings: .editable, artistNotes: .readOnly),
+            editionTitles: text("Winter"), presentation: FestivalPresentation(logo: nil, accentColorHex: nil),
+            rangeStart: nil, rangeEnd: nil)
         let artist = TestFixtures.artist(id: 1, name: "Artist")
         let stage = Stage(id: .text("courtyard"), name: text("Cour"), reference: "C")
         var event = Event(id: 1, startDate: start, knownDate: start, stage: stage, artist: artist, durationMinutes: 25,

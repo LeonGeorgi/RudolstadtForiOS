@@ -21,20 +21,20 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             "150 echte Acts, frei erfundene Konzerte und Bühnen. Kein angekündigtes Festival. Nur für Debug-Tests; alle Bilder sind offline verfügbar.",
             "150 real acts with imaginary concerts and stages. This is not an announced festival. For Debug testing only; all images are available offline."
         )
+        let rules = ProgramRules(
+            zone: calendar.timeZone.identifier, boundaryHour: 5, earliestDate: nil, defaultLanguage: "de",
+            includesAreas: true, includesAdmission: false, automaticPlanning: true)
         let metadata = FestivalMetadata(
-            identity: identity, name: bilingual("Fantasy Festival", "Fantasy Festival"),
-            editionLabel: bilingual("2027 · Debug", "2027 · Debug"), editionKind: .experimental,
-            dateRange: DateInterval(start: start, end: end), timeZone: calendar.timeZone,
-            defaultLanguage: "de", officialLinks: [],
-            presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"), notices: [],
+            festival: identity.core, names: bilingual("Fantasy Festival", "Fantasy Festival"),
+            editionKind: .experimental, programRules: rules, links: [], notices: [],
             userDataPolicy: FestivalUserDataPolicy(
-                savedEvents: .editable, artistRatings: .editable, artistNotes: .editable))
+                savedEvents: .editable, artistRatings: .editable, artistNotes: .editable),
+            editionTitles: bilingual("2027 · Debug", "2027 · Debug"),
+            presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"),
+            rangeStart: KotlinDouble(value: start.timeIntervalSince1970),
+            rangeEnd: KotlinDouble(value: end.timeIntervalSince1970))
         return FestivalSourceAdapter(
             metadata: metadata, source: provider,
-            rules: ProgramRules(
-                zone: metadata.timeZone.identifier, boundaryHour: 5, earliestDate: nil,
-                defaultLanguage: metadata.defaultLanguage, includesAreas: true, includesAdmission: false,
-                automaticPlanning: true),
             informationPages: [
                 FestivalInformationPage(
                     id: "fantasy-about", title: bilingual("Über das Testfestival", "About the test festival"),

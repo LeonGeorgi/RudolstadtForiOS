@@ -50,7 +50,7 @@ class FestivalContentTest {
                 assertTrue("Missing days for ${edition.key}", content.days.isNotEmpty())
                 assertTrue(content.days.all { it.year == edition.year })
                 assertEquals(
-                    edition.definition.automaticPlanning,
+                    edition.programRules.automaticPlanning,
                     content.prepared.planning != null,
                 )
                 assertTrue(

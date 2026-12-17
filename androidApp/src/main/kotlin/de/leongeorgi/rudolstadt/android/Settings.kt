@@ -29,7 +29,7 @@ import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.presentation.FestivalEditionOptions
 
 private val festivalEditionOptions =
-    FestivalEditionOptions(Edition.all.map { it.definition.identity })
+    FestivalEditionOptions(Edition.all.map { it.festival })
 private val festivals = festivalEditionOptions.festivals.map { Edition.find(it.storageKey) }
 
 @Composable
@@ -42,7 +42,7 @@ internal fun MoreScreen() {
                 destination(R.string.firebase_friends_title, Icons.Default.People, "friends")
             destination(R.string.settings, Icons.Default.Settings, "settings")
             destination(R.string.world_title, Icons.Default.Public, "world")
-            if (app.state.edition.definition.identity.festivalID == "rudolstadt")
+            if (app.state.edition.isRudolstadt)
                 destination(R.string.information, Icons.Default.Info, "information")
             item { Heading(stringResource(R.string.browse)) }
             items(app.content.prepared.tags.filter { it.isDiscoverable }, key = { it.tagID }) { tag
@@ -225,11 +225,11 @@ internal fun SettingsScreen() {
 private fun FestivalSettings() {
     val app = LocalApp.current
     val selected = app.state.edition
-    val identity = selected.definition.identity
+    val identity = selected.festival
     val locale = language
     val editions =
         festivalEditionOptions.editions(identity.festivalID).map { Edition.find(it.storageKey) }
-    val festival = festivals.first { it.definition.identity.festivalID == identity.festivalID }
+    val festival = festivals.first { it.festival.festivalID == identity.festivalID }
 
     Column {
         FestivalSetting(
@@ -240,7 +240,7 @@ private fun FestivalSettings() {
         ) { choice ->
             val edition =
                 festivalEditionOptions.selectingFestival(
-                    choice.definition.identity.festivalID,
+                    choice.festival.festivalID,
                     identity.editionID,
                 )
             if (edition != null) app.model.selectEdition(edition.storageKey)
@@ -366,9 +366,9 @@ internal fun AboutScreen() {
                 }
             }
             items(
-                app.state.edition.definition.links.filter { !it.url.contains("apps.apple.com") }
+                app.state.edition.links.filter { !it.destination.contains("apps.apple.com") }
             ) { link ->
-                WebLink(ProgramLink(link.id, link.title, link.url))
+                WebLink(link)
             }
             destination(R.string.licenses, Icons.AutoMirrored.Filled.Article, "licenses")
         }

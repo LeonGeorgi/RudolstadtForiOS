@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import de.leongeorgi.rudolstadt.android.data.year
 import de.leongeorgi.rudolstadt.discovery.ArtistPublicLink
 import de.leongeorgi.rudolstadt.discovery.ProgramInlineMention
 import de.leongeorgi.rudolstadt.festival.ProgramArtist

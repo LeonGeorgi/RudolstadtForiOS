@@ -52,8 +52,7 @@ enum FestivalRegistry {
         }
         let definition = FestivalDefinitions.shared.ludwigsburg
         let ludwigsburg = FestivalSourceAdapter(
-            metadata: definition.metadata, source: LudwigsburgFestivalDataProvider(),
-            rules: definition.programRules, informationPages: [])
+            metadata: definition, source: LudwigsburgFestivalDataProvider(), informationPages: [])
         var adapters: [any FestivalAdapter] = [current] + archives + [ludwigsburg]
         #if DEBUG
         adapters.append(FantasyFestivalDataProvider.makeAdapter())
@@ -69,8 +68,7 @@ enum FestivalRegistry {
     ) -> FestivalSourceAdapter {
         let definition = FestivalDefinitions.shared.rudolstadt(year: Int32(year), archive: archive)
         return FestivalSourceAdapter(
-            metadata: definition.metadata, publicLinks: RudolstadtPublicLinks(year: year), source: source,
-            rules: definition.programRules,
+            metadata: definition, publicLinks: RudolstadtPublicLinks(year: year), source: source,
             informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
             eventTagPresentation: rudolstadtEventTags,
             supplementaryPlaces: archive || !includesSupplementaryInformation ? [] : parkingPlaces)
@@ -137,13 +135,7 @@ extension FestivalEdition {
     static let current = FestivalRegistry.catalog.defaultAdapter.edition
     static let ludwigsburg2026 = FestivalEdition(
         identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
-    static let archive2026 = archive(2026)
-    static let archive2025 = archive(2025)
-    static let archive2024 = archive(2024)
-    static let archive2023 = archive(2023)
-    static let archive2022 = archive(2022)
-    static let archive2019 = archive(2019)
-    private static func archive(_ year: Int) -> FestivalEdition {
+    static func archive(_ year: Int) -> FestivalEdition {
         FestivalEdition(identity: FestivalIdentity(festivalID: "rudolstadt", editionID: String(year)))
     }
     var usesLiveServices: Bool { self == .current }

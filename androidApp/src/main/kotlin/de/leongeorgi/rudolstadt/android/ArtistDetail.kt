@@ -195,7 +195,7 @@ internal fun ArtistScreen(
                         )
                     }
                 }
-                if (app.state.edition.definition.identity.festivalID == "rudolstadt") {
+                if (app.state.edition.isRudolstadt) {
                     ArtistToolbarButton(
                         overPhoto,
                         {
