@@ -7,28 +7,26 @@ protocol FestivalDataCaching: Sendable {
     /// Fast launch path: never converts raw API data or performs network I/O.
     func loadConvertedFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData>
+    ) -> FileLoadingResult<FestivalProgramInput>
     func storeConvertedFestivalDataToFile(
         program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection)
     func loadFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData>
+    ) -> FileLoadingResult<FestivalProgramInput>
     func loadBundledFestivalDataBackup(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData>
+    ) -> FileLoadingResult<FestivalProgramInput>
     func storeFestivalSourceToFile(
         data: RudolstadtPayload,
         fileName: String
     ) -> Bool
     func deleteCachedFestivalData() -> Bool
-    func cachedFestivalDataModificationDate() -> Date?
-    func isFileStale(fileName: String) -> Bool
 }
 
 extension FestivalDataCaching {
     func loadConvertedFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> { .notFound }
+    ) -> FileLoadingResult<FestivalProgramInput> { .notFound }
     func storeConvertedFestivalDataToFile(
         program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
     ) {}
@@ -72,18 +70,18 @@ final class DataLoader: @unchecked Sendable {
 
     func loadFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> {
+    ) -> FileLoadingResult<FestivalProgramInput> {
         loadCachedProgram(extraData: extraData, convertedOnly: false)
     }
 
     func loadConvertedFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> {
+    ) -> FileLoadingResult<FestivalProgramInput> {
         loadCachedProgram(extraData: extraData, convertedOnly: true)
     }
 
     private func loadCachedProgram(extraData: ExtraDataCollection, convertedOnly: Bool)
-        -> FileLoadingResult<FestivalData>
+        -> FileLoadingResult<FestivalProgramInput>
     {
         do {
             let source = try Data(contentsOf: cacheFileURL(for: "rudolstadt_data.json"))
@@ -103,8 +101,9 @@ final class DataLoader: @unchecked Sendable {
                 }
             }
             guard program.year == FestivalConfiguration.year else { return .unparsable }
-            let data = try program.native()
-            return isFileStale(fileName: "rudolstadt_data.json") ? .stale(data) : .loaded(data)
+            let date = cachedFestivalDataModificationDate()
+            let input = try program.sourceInput(cachedAt: date)
+            return isStale(date) ? .stale(input) : .loaded(input)
         } catch {
             if isMissingFile(error) { return .notFound }
             if !convertedOnly {
@@ -159,7 +158,7 @@ final class DataLoader: @unchecked Sendable {
 
     func loadBundledFestivalDataBackup(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> {
+    ) -> FileLoadingResult<FestivalProgramInput> {
         guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_rudolstadt_data") else {
             return .notFound
         }
@@ -168,7 +167,7 @@ final class DataLoader: @unchecked Sendable {
                 sourceJSON: String(contentsOf: url, encoding: .utf8))
             try KotlinCore.bridge.validateRudolstadtYear(
                 payload: payload, year: Int32(FestivalConfiguration.year))
-            return .loaded(try convertFestivalSourceToEntities(apiData: payload, extraData: extraData))
+            return .loaded(try convertFestivalSourceToProgram(apiData: payload, extraData: extraData).sourceInput())
         } catch {
             AppLog.data.error("Invalid bundled program: \(error.localizedDescription)")
             return .unparsable
@@ -231,7 +230,13 @@ final class DataLoader: @unchecked Sendable {
     }
 
     func isFileStale(fileName: String) -> Bool {
-        CachePolicy.shared.isStale(modifiedAt: modificationDate(for: fileName).map { KotlinDouble(value: $0.timeIntervalSince1970) }, now: now().timeIntervalSince1970)
+        isStale(modificationDate(for: fileName))
+    }
+
+    private func isStale(_ date: Date?) -> Bool {
+        CachePolicy.shared.isStale(
+            modifiedAt: date.map { KotlinDouble(value: $0.timeIntervalSince1970) },
+            now: now().timeIntervalSince1970)
     }
 
     func cacheFileURL(for fileName: String) -> URL {

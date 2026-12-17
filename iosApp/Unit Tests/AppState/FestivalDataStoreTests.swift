@@ -49,10 +49,11 @@ struct FestivalDataStoreTests {
     @Test
     func ludwigsburgLoadsJuneProgramWithPublishedDurationsAndIndependentMetadata() async throws {
         let provider = LudwigsburgFestivalDataProvider()
-        guard case .loaded(let data) = provider.loadBundledData() else {
+        guard case .loaded(let input) = provider.loadBundledData() else {
             Issue.record("Bundled program is missing or invalid")
             return
         }
+        let data = input.fixtureData
         #expect(data.artists.count == 37)
         #expect(data.events.count == 219)
         #expect(data.stages.count == 11)
@@ -603,15 +604,15 @@ struct FestivalDataStoreTests {
         await fetcher.resumeFetch(at: 0, with: olderSource)
         let olderResult = await olderRefresh.result
 
-        #expect(try newerResult.get().artists.map(\.id) == [62])
-        #expect(try olderResult.get().artists.map(\.id) == [61])
+        #expect(try newerResult.get().program.artists.map(\.id) == [62])
+        #expect(try olderResult.get().program.artists.map(\.id) == [61])
         let cachedSource = try Data(contentsOf: loader.cacheFileURL(for: "rudolstadt_data.json"))
         #expect(cachedSource == Data(newerSource.sourceJSON.utf8))
         guard case .loaded(let cached) = provider.loadInitialCachedData() else {
             Issue.record("Expected the converted cache for the newer payload")
             return
         }
-        #expect(cached.artists.map(\.id) == [62])
+        #expect(cached.program.artists.map(\.id) == [62])
     }
 
     @Test
@@ -741,7 +742,7 @@ extension FestivalDataStoreTests {
             appleMusicPreviewSelection: .disabled
         )
         let provider = FestivalDataProviderStub(
-            cachedData: .loaded(data), cacheModificationDate: date, isCacheStale: false,
+            cachedData: .loaded(data), cacheModificationDate: date,
             taxonomy: taxonomy, links: [data.artists[0].name: links]
         )
         let store = makeStore(provider: provider, loadInitialData: true)
@@ -1007,11 +1008,12 @@ struct FestivalArchiveTests {
     @Test
     func bundled2024ArchivePreservesDatesTypesReferencesAndImages() async throws {
         let provider = RudolstadtArchiveDataProvider(year: 2024)
-        guard case .loaded(let data) = provider.loadBundledData() else {
+        guard case .loaded(let input) = provider.loadBundledData() else {
             Issue.record("Bundled program is missing or invalid")
             return
         }
 
+        let data = input.fixtureData
         #expect(data.festivalYear == 2024)
         #expect(data.artists.count == 151)
         #expect(data.events.count == 304)

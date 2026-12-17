@@ -6,7 +6,7 @@ struct LudwigsburgFestivalDataProvider: FestivalDataProviding {
 
     init(bundle: Bundle = .main) { self.bundle = bundle }
 
-    func loadBundledData() -> FileLoadingResult<FestivalData> {
+    func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
         guard let url = snapshotURL else { return .notFound }
         do { return .loaded(try Self.decode(Data(contentsOf: url))) } catch { return .unparsable }
     }
@@ -18,12 +18,12 @@ struct LudwigsburgFestivalDataProvider: FestivalDataProviding {
                 subdirectory: "FestivalBackup")
     }
 
-    static func decode(_ data: Data) throws -> FestivalData {
+    static func decode(_ data: Data) throws -> FestivalProgramInput {
         let result = try KotlinCore.bridge.convertLudwigsburg(
             sourceJSON: String(decoding: data, as: UTF8.self), fold: KotlinCore.foldProgramText)
         guard let program = result.program else { throw SnapshotError.invalidData }
         guard program.sitePlan != nil else { throw SnapshotError.invalidData }
-        return try program.native(festivalID: "ludwigsburg", curated: false)
+        return try program.sourceInput(festivalID: "ludwigsburg", curated: false)
     }
 
     enum SnapshotError: Error { case unavailable, invalidData }

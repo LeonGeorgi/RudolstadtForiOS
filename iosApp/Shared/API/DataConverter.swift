@@ -9,13 +9,6 @@ func sourceJSONString(_ data: Data) throws -> String {
     return json
 }
 
-func convertFestivalSourceToEntities(
-    apiData: RudolstadtPayload,
-    extraData: ExtraDataCollection
-) throws -> FestivalData {
-    try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData).native()
-}
-
 func convertFestivalSourceToProgram(
     apiData: RudolstadtPayload, extraData: ExtraDataCollection
 ) throws -> FestivalProgram {

@@ -11,7 +11,7 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
         self.bundle = bundle
     }
 
-    func loadBundledData() -> FileLoadingResult<FestivalData> {
+    func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
         guard let url = snapshotURL else { return .notFound }
         do {
             return .loaded(try Self.decode(Data(contentsOf: url), year: year))
@@ -30,7 +30,7 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
         return nil
     }
 
-    static func decode(_ data: Data, year: Int) throws -> FestivalData {
+    static func decode(_ data: Data, year: Int) throws -> FestivalProgramInput {
         let result = try KotlinCore.bridge.convertArchive(
             sourceJSON: String(decoding: data, as: UTF8.self), year: Int32(year),
             fold: KotlinCore.foldProgramText)
@@ -41,7 +41,7 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
             default: throw ArchiveError.invalidData
             }
         }
-        return try program.native(festivalID: "rudolstadt", curated: false)
+        return try program.sourceInput(festivalID: "rudolstadt", curated: false)
     }
 
     enum ArchiveError: Error {

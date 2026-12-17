@@ -34,11 +34,8 @@ struct FestivalSourceAdapter: FestivalAdapter {
 
     private func cachedProgram(_ source: any RefreshableFestivalDataProviding, initial: Bool) throws -> FestivalData? {
         switch initial ? source.loadInitialCachedData() : source.loadCachedData() {
-        case .loaded(let data):
-            return try prepare(data, source: source.isCacheStale ? .staleCache : .cache,
-                               updatedAt: source.cacheModificationDate)
-        case .stale(let data):
-            return try prepare(data, source: .staleCache, updatedAt: source.cacheModificationDate)
+        case .loaded(let data): return try prepare(data, source: .cache, updatedAt: data.cachedAt)
+        case .stale(let data): return try prepare(data, source: .staleCache, updatedAt: data.cachedAt)
         case .notFound: return nil
         case .unparsable:
             if initial { return nil }
@@ -67,17 +64,17 @@ struct FestivalSourceAdapter: FestivalAdapter {
     }
 
     func prepare(
-        _ input: FestivalData, source dataSource: FestivalDataSource,
+        _ input: FestivalProgramInput, source dataSource: FestivalDataSource,
         updatedAt: Date? = nil
     ) throws -> FestivalData {
         guard input.identity == nil || input.identity == metadata.identity else {
             throw FestivalLoadingError.wrongIdentity
         }
-        if let expectedYear = Int(metadata.identity.editionID), input.festivalYear != expectedYear {
+        if let expectedYear = Int(metadata.identity.editionID), Int(input.program.year) != expectedYear {
             throw FestivalLoadingError.wrongIdentity
         }
         let artists = ArtistResources(
-            similarities: input.artistSimilarities?.coreCatalog(for: input.festivalYear),
+            similarities: input.artistSimilarities?.coreCatalog(for: Int(input.program.year)),
             musicLinks: liveSource?.loadArtistLinks() ?? [:],
             taxonomy: source.loadBrowseTaxonomy().map { $0.group() },
             normalizeLinkKey: normalizeArtistLinkKey,
@@ -97,7 +94,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     darkTintHex: category == .stage ? nil : "#0A84FF")
             })
         let prepared = try ProgramPreparation.shared.prepare(
-            input: input.coreProgram, rules: rules, artistResources: artists,
+            input: input.program, rules: rules, artistResources: artists,
             placeResources: places, tagPolicy: eventTagPresentation)
         let coordinates = Dictionary(uniqueKeysWithValues: prepared.locations.coordinates.map {
                 (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate.native)
@@ -115,7 +112,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     content: .geographic(coordinates: coordinates)))
         }
         var sitePlan: FeatureAvailability<SitePlanDocument> = .unsupported
-        if let plan = input.coreProgram.sitePlan {
+        if let plan = input.program.sitePlan {
             let sourceURL = URL(string: plan.sourceURL)
             do {
                 guard let url = plan.resourceURL(), let document = PDFDocument(url: url),
@@ -165,7 +162,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
         }
         let features = FestivalFeatures(
             prepared: prepared, information: informationPages,
-            eventDetails: prepared.program.eventDetails.map { .available($0) } ?? input.features.eventDetails,
+            eventDetails: prepared.program.eventDetails.map { .available($0) } ?? input.eventDetails,
             map: maps.first.map {
                 .available(
                     FestivalMapCatalog(
@@ -180,7 +177,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             provenance: FestivalDataProvenance(
                 source: dataSource, dataUpdatedAt: updatedAt,
                 refreshCheckedAt: dataSource == .remote ? updatedAt : nil,
-                omittedRecordCount: input.omittedRecordCount),
+                omittedRecordCount: Int(input.program.omittedRecordCount)),
             features: features, metadata: metadata)
     }
 }

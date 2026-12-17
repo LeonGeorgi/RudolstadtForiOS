@@ -47,7 +47,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
         Self.genres.map { BrowseTaxonomyEntry(id: $0, labelDE: $0, labelEN: $0) }
     }
 
-    func loadBundledData() -> FileLoadingResult<FestivalData> {
+    func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
         do { return .loaded(try load()) }
         catch {
             AppLog.data.error("Cannot load Fantasy Festival: \(error.localizedDescription)")
@@ -122,7 +122,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
         }
     }
 
-    private func load() throws -> FestivalData {
+    private func load() throws -> FestivalProgramInput {
         let (fixture, directory) = try readFixture()
         guard fixture.schemaVersion == 1, fixture.festivalID == Self.identity.festivalID,
               String(fixture.year) == Self.identity.editionID, fixture.timeZone == "Europe/Berlin",
@@ -198,10 +198,13 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             return Event(id: record.id, startDate: record.start, knownDate: nil,
                 stage: stage, artist: artist, tag: tag, durationMinutes: record.durationMinutes)
         }
-        return FestivalData(
-            artists: artists, areas: areas, stages: stages, events: events,
-            festivalYear: fixture.year, identity: Self.identity,
-            features: FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: []))))
+        let details = EventDetailsFeature(contents: [])
+        return FestivalProgramInput(
+            program: FestivalProgram(
+                artists: artists, areas: areas, places: stages, events: events, omittedRecordCount: 0,
+                year: Int32(fixture.year), sitePlan: nil, eventDetails: details),
+            artistSimilarities: nil, walkingDistanceMatrix: .empty, identity: Self.identity,
+            eventDetails: .available(details), cachedAt: nil)
     }
 
     private static let genres = [

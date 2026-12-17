@@ -29,26 +29,26 @@ estimated. They remain available to the timeline when automatic planning is off.
 `LocalizedText` uses language tags supplied by the source, with regional and
 configured default-language fallback rather than a supported-language enum.
 
-Features are independent `FeatureAvailability` values: information, artist/place/
-event details, admission, artist summaries, groupings, similarities, areas, maps,
-original site plans, distances and automatic planning. An integration implements
-only the small provider protocols it supports. `unsupported` omits a function;
-`unavailable` represents a supported function that currently failed. Providers
-serve immutable loaded values; views do not perform per-row network requests.
+On Apple, `FestivalFeatures` exposes the prepared artist groups, summaries,
+distances and planning rules. Information pages are an ordered list. Event details,
+maps and the original site plan distinguish unsupported features from temporary
+failures through `FeatureAvailability`. Artist and place details, areas and admission
+live on the program objects. Views read these values without per-row requests.
 A map provider can offer geographic and illustrated SVG/image/PDF maps together,
 with source-defined categories and normalized positions. Distances and planning
 are separate capabilities. When automatic planning is enabled, approximate
 positions can supply estimated walking times; the approximate-position flag and
 estimate source remain available to clients. Missing transfers remain unknown.
 
-Sources, calculations and screens use the same `FestivalData`, `Artist`, `Stage`
-and `Event` values. There is no intermediate snapshot model or presentation
-round trip. Artist details hold localized content and links once; event durations
-retain whether they were published or estimated. `DataStore` validates the program
-identity and references, then publishes the whole program together with its
-provenance. Derived source/backup properties read that same published value. Cache metadata
-remains independent so deleting the on-disk cache does not change the provenance
-of the still-visible program.
+Apple providers return `FestivalProgramInput` with the shared program and its
+supplementary resources. A cache read returns the original modification date
+alongside the program and uses that same date to determine freshness.
+`FestivalSourceAdapter` runs the shared preparation and constructs `FestivalData`
+once, with metadata, provenance, and the native features. Apple derives discovery
+tags in order of first use in the sorted events. The store validates the edition
+before publishing. Adapters supplying their own programs can bind missing calendar
+and language context explicitly. Deleting the on-disk cache leaves the visible
+program and its provenance intact.
 Invalid optional map data cannot replace the whole program with an error. Remote, cached, stale, bundled, preview and screenshot provenance stay
 explicit. News loads independently and routes include both festival and edition.
 Local saved-event, rating and note permissions can differ independently.

@@ -2,8 +2,17 @@ import Foundation
 import RudolstadtCore
 import OSLog
 
+struct FestivalProgramInput: Sendable {
+    let program: FestivalProgram
+    let artistSimilarities: ArtistSimilarityCatalog?
+    let walkingDistanceMatrix: StageWalkingDistanceMatrix
+    let identity: FestivalIdentity?
+    let eventDetails: FeatureAvailability<EventDetailsFeature>
+    let cachedAt: Date?
+}
+
 protocol FestivalDataProviding: Sendable {
-    func loadBundledData() -> FileLoadingResult<FestivalData>
+    func loadBundledData() -> FileLoadingResult<FestivalProgramInput>
     func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry]
 }
 
@@ -12,19 +21,16 @@ extension FestivalDataProviding {
 }
 
 protocol RefreshableFestivalDataProviding: FestivalDataProviding {
-    var cacheModificationDate: Date? { get }
-    var isCacheStale: Bool { get }
-
-    func loadCachedData() -> FileLoadingResult<FestivalData>
-    func loadInitialCachedData() -> FileLoadingResult<FestivalData>
+    func loadCachedData() -> FileLoadingResult<FestivalProgramInput>
+    func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput>
     /// Returns downloaded data even if caching fails.
-    func refresh() async throws -> FestivalData
+    func refresh() async throws -> FestivalProgramInput
     func deleteCache() -> Bool
     func loadArtistLinks() -> [String: ArtistLinks]
 }
 
 extension RefreshableFestivalDataProviding {
-    func loadInitialCachedData() -> FileLoadingResult<FestivalData> { .notFound }
+    func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput> { .notFound }
 }
 
 struct FestivalDataProviderError: LocalizedError {
@@ -52,27 +58,19 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
         self.extraData = extraData
     }
 
-    nonisolated var cacheModificationDate: Date? {
-        cache.cachedFestivalDataModificationDate()
-    }
-
-    nonisolated var isCacheStale: Bool {
-        cache.isFileStale(fileName: Self.cacheFileName)
-    }
-
-    nonisolated func loadCachedData() -> FileLoadingResult<FestivalData> {
+    nonisolated func loadCachedData() -> FileLoadingResult<FestivalProgramInput> {
         cache.loadFestivalDataFromFile(extraData: resolvedExtraData())
     }
 
-    nonisolated func loadInitialCachedData() -> FileLoadingResult<FestivalData> {
+    nonisolated func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput> {
         cache.loadConvertedFestivalDataFromFile(extraData: resolvedExtraData())
     }
 
-    nonisolated func loadBundledData() -> FileLoadingResult<FestivalData> {
+    nonisolated func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
         cache.loadBundledFestivalDataBackup(extraData: resolvedExtraData())
     }
 
-    func refresh() async throws -> FestivalData {
+    func refresh() async throws -> FestivalProgramInput {
         let generation = refreshGeneration.begin()
         do {
             try Task.checkCancellation()
@@ -83,7 +81,7 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
             let extraData = resolvedExtraData()
             let program = try convertFestivalSourceToProgram(
                 apiData: apiData, extraData: extraData)
-            let data = try program.native()
+            let data = try program.sourceInput()
             try Task.checkCancellation()
             if refreshGeneration.isCurrent(token: generation) {
                 let stored = cache.storeFestivalSourceToFile(

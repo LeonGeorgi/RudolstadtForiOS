@@ -99,13 +99,15 @@ extension OccurrenceDay {
     }
 }
 extension FestivalProgram {
-    func native(festivalID: String = "rudolstadt", curated: Bool = true) throws -> FestivalData {
+    func sourceInput(
+        festivalID: String = "rudolstadt", curated: Bool = true, cachedAt: Date? = nil
+    ) throws -> FestivalProgramInput {
         if let sitePlan {
             guard URL(string: sitePlan.sourceURL) != nil,
                 sitePlan.locations.allSatisfy({ FestivalPlanCategory(rawValue: $0.category) != nil })
             else { throw FestivalLoadingError.invalidSnapshot }
         }
-        return FestivalData(
+        return FestivalProgramInput(
             program: FestivalProgram(
                 artists: artists, areas: areas, places: places.sorted(by: Stage.precedes),
                 events: events.sorted(by: Event.precedes), omittedRecordCount: omittedRecordCount,
@@ -113,7 +115,8 @@ extension FestivalProgram {
             artistSimilarities: curated ? .bundled : nil,
             walkingDistanceMatrix: curated ? StageWalkingDistanceProvider.bundled : .empty,
             identity: FestivalIdentity(festivalID: festivalID, editionID: String(year)),
-            features: FestivalFeatures(eventDetails: eventDetails.map { .available($0) } ?? .unsupported))
+            eventDetails: eventDetails.map { .available($0) } ?? .unsupported,
+            cachedAt: cachedAt)
     }
 }
 

@@ -78,6 +78,37 @@ final class FestivalDataFetcherStub: @unchecked Sendable, FestivalDataFetching {
     }
 }
 
+extension FestivalProgramInput {
+    init(fixture: FestivalData, cachedAt: Date? = nil) {
+        self.init(program: fixture.coreProgram, artistSimilarities: fixture.artistSimilarities,
+            walkingDistanceMatrix: fixture.walkingDistanceMatrix, identity: fixture.identity,
+            eventDetails: fixture.features.eventDetails, cachedAt: cachedAt)
+    }
+
+    var fixtureData: FestivalData {
+        FestivalData(program: program, artistSimilarities: artistSimilarities,
+            walkingDistanceMatrix: walkingDistanceMatrix, identity: identity,
+            features: FestivalFeatures(eventDetails: eventDetails))
+    }
+}
+
+extension FestivalSourceAdapter {
+    func prepare(_ fixture: FestivalData, source: FestivalDataSource) throws -> FestivalData {
+        try prepare(FestivalProgramInput(fixture: fixture), source: source)
+    }
+}
+
+private extension FileLoadingResult where T == FestivalData {
+    func inputs(cachedAt: Date? = nil) -> FileLoadingResult<FestivalProgramInput> {
+        switch self {
+        case .loaded(let data): return .loaded(FestivalProgramInput(fixture: data, cachedAt: cachedAt))
+        case .stale(let data): return .stale(FestivalProgramInput(fixture: data, cachedAt: cachedAt))
+        case .notFound: return .notFound
+        case .unparsable: return .unparsable
+        }
+    }
+}
+
 final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
     private let lock = NSLock()
     private var loadResult: FileLoadingResult<FestivalData>
@@ -117,10 +148,10 @@ final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
 
     func loadFestivalDataFromFile(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> {
+    ) -> FileLoadingResult<FestivalProgramInput> {
         lock.withLock {
             storedLoadCallCount += 1
-            return loadResult
+            return loadResult.inputs(cachedAt: modificationDate)
         }
     }
 
@@ -130,11 +161,11 @@ final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
 
     func loadBundledFestivalDataBackup(
         extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalData> {
+    ) -> FileLoadingResult<FestivalProgramInput> {
         lock.withLock {
             storedBundledFestivalLoadCallCount += 1
         }
-        return bundledFestivalResult
+        return bundledFestivalResult.inputs()
     }
 
     func storeFestivalSourceToFile(
@@ -149,14 +180,6 @@ final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
 
     func deleteCachedFestivalData() -> Bool {
         true
-    }
-
-    func cachedFestivalDataModificationDate() -> Date? {
-        modificationDate
-    }
-
-    func isFileStale(fileName: String) -> Bool {
-        false
     }
 
     func loadBundledNewsBackup() -> FileLoadingResult<[NewsItem]> {
@@ -184,7 +207,6 @@ actor ControlledFestivalDataFetcher: FestivalDataFetching {
 
 final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @unchecked Sendable {
     let cacheModificationDate: Date?
-    let isCacheStale: Bool
     private let cachedData: FileLoadingResult<FestivalData>
     private let bundledData: FileLoadingResult<FestivalData>
     private let refreshResult: Result<FestivalData, Error>
@@ -196,7 +218,6 @@ final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @uncheck
         bundledData: FileLoadingResult<FestivalData> = .notFound,
         refreshResult: Result<FestivalData, Error> = .failure(URLError(.notConnectedToInternet)),
         cacheModificationDate: Date? = nil,
-        isCacheStale: Bool = true,
         taxonomy: [BrowseTaxonomyEntry] = [],
         links: [String: ArtistLinks] = [:]
     ) {
@@ -204,14 +225,17 @@ final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @uncheck
         self.bundledData = bundledData
         self.refreshResult = refreshResult
         self.cacheModificationDate = cacheModificationDate
-        self.isCacheStale = isCacheStale
         self.taxonomy = taxonomy
         self.links = links
     }
 
-    func loadCachedData() -> FileLoadingResult<FestivalData> { cachedData }
-    func loadBundledData() -> FileLoadingResult<FestivalData> { bundledData }
-    func refresh() async throws -> FestivalData { try refreshResult.get() }
+    func loadCachedData() -> FileLoadingResult<FestivalProgramInput> {
+        cachedData.inputs(cachedAt: cacheModificationDate)
+    }
+    func loadBundledData() -> FileLoadingResult<FestivalProgramInput> { bundledData.inputs() }
+    func refresh() async throws -> FestivalProgramInput {
+        FestivalProgramInput(fixture: try refreshResult.get())
+    }
     func deleteCache() -> Bool { true }
     func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { taxonomy }
     func loadArtistLinks() -> [String: ArtistLinks] { links }

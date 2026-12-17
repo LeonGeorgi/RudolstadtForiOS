@@ -131,12 +131,12 @@ enum PreviewMockData {
         }
 
         do {
-            let raw = try convertFestivalSourceToEntities(
+            let raw = try convertFestivalSourceToProgram(
                 apiData: apiData,
                 extraData: loadExtraDataFromResource(fileName: "extra_data")
                     ?? ExtraDataCollection.empty()
-            )
-            let adapter = FestivalRegistry.rudolstadt(year: raw.festivalYear,
+            ).sourceInput()
+            let adapter = FestivalRegistry.rudolstadt(year: Int(raw.program.year),
                 source: RudolstadtFestivalDataProvider(cache: DataStore.makeDefaultDataLoader()), archive: false)
             return try adapter.prepare(raw, source: .preview)
         } catch {

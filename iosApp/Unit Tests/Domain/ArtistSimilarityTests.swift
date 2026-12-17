@@ -71,7 +71,7 @@ struct ArtistSimilarityTests {
         let url = try #require(Bundle.main.url(
             forResource: "2026_rudolstadt_data", withExtension: "json"
         ))
-        let program = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026)
+        let program = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026).program
         let catalogURL = try #require(Bundle.main.url(
             forResource: "2026_artist_similarities", withExtension: "json"))
         let catalog = try JSONDecoder().decode(

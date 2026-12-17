@@ -19,7 +19,7 @@ struct DataLoaderCacheMetadataTests {
         if converted {
             let program = try RudolstadtArchiveDataProvider.decode(original, year: 2026)
             loader.storeConvertedFestivalDataToFile(
-                program: program.coreProgram,
+                program: program.program,
                 source: payload, extraData: .empty())
         }
         let result = converted
@@ -203,8 +203,10 @@ struct DataLoaderCacheMetadataTests {
             Issue.record("Expected the migrated fast cache")
             return
         }
-        #expect(migrated.artists.map(\.id) == [1])
-        #expect(restored.artists.map(\.id) == [1])
+        #expect(migrated.cachedAt == date)
+        #expect(restored.cachedAt == date)
+        #expect(migrated.program.artists.map(\.id) == [1])
+        #expect(restored.program.artists.map(\.id) == [1])
         #expect(loader.cachedFestivalDataModificationDate() == date)
     }
 
@@ -233,7 +235,7 @@ struct DataLoaderCacheMetadataTests {
             Issue.record("A derived cache must be replaceable from the original cache")
             return
         }
-        #expect(recovered.artists.map(\.id) == [1])
+        #expect(recovered.program.artists.map(\.id) == [1])
     }
 
     @Test
@@ -251,7 +253,7 @@ struct DataLoaderCacheMetadataTests {
             Issue.record("Expected the changed raw cache")
             return
         }
-        #expect(refreshed.artists.map(\.id) == [2])
+        #expect(refreshed.program.artists.map(\.id) == [2])
         let changedExtras = try KotlinCore.bridge.decodeProgramExtras(sourceJSON: #"{"data":{"Changed":{"browse_genres":[]}}}"#)
         guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: changedExtras),
             case .loaded = loader.loadFestivalDataFromFile(extraData: changedExtras),
@@ -277,7 +279,7 @@ struct DataLoaderCacheMetadataTests {
             Issue.record("Converted data must not make an old download look fresh")
             return
         }
-        #expect(data.artists.map(\.id) == [1])
+        #expect(data.program.artists.map(\.id) == [1])
         #expect(loader.deleteCachedFestivalData())
         #expect(
             !FileManager.default.fileExists(
