@@ -246,7 +246,7 @@ class ProgramPreparationTests {
         assertTrue(prepared.program.places.all { it.area == null && it.admission == null })
         assertEquals("parking", prepared.locations.mapAssignments["t:parking"])
         assertTrue(
-            prepared.locations.coordinates.single { it.placeKey == "t:parking" }.coordinate.isApproximate
+            prepared.locations.coordinates.getValue("t:parking").isApproximate
         )
         assertEquals("Hinweise", prepared.program.places.last().descriptions?.texts?.get("de"))
     }

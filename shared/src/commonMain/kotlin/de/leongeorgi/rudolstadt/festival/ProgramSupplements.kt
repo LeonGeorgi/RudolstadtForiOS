@@ -8,8 +8,6 @@ data class ProgramGrouping(
     val groups: List<ProgramGroup>,
 )
 
-data class ProgramCoordinate(val placeKey: String, val coordinate: PlanCoordinate)
-
 data class ProgramSupplementaryPlace(
     val place: ProgramPlace,
     val descriptions: ProgramContent?,

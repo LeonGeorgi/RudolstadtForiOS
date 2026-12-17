@@ -115,7 +115,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             tagPolicy: eventTagPresentation)
         let coordinates = Dictionary(
             uniqueKeysWithValues: prepared.locations.coordinates.map {
-                (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate)
+                (FestivalPlaceID(coreID: $0.key), $0.value)
             })
         let categories = prepared.locations.mapCategories
         let assignments = Dictionary(

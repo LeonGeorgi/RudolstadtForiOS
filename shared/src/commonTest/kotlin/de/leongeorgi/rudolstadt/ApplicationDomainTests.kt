@@ -210,7 +210,7 @@ class ApplicationDomainTests {
             )
         val transfers =
             TransferEstimator(
-                listOf(PlaceLocation(place.placeKey, place.latitude, place.longitude)),
+                listOf(place),
                 WalkingDistanceMatrix(emptyMap()),
             )
         val result =

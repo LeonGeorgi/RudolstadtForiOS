@@ -1,22 +1,19 @@
 package de.leongeorgi.rudolstadt.planning
 
-import de.leongeorgi.rudolstadt.festival.ProgramCoordinate
+import de.leongeorgi.rudolstadt.festival.PlanCoordinate
 
 data class ProgramWalkingTransfer(val transfer: Transfer, val approximate: Boolean)
 
 class ProgramDistanceCatalog(
-    val estimator: TransferEstimator,
-    coordinates: List<ProgramCoordinate>,
-    private val knownPlaceIDs: Set<String>,
+    private val estimator: TransferEstimator,
+    private val coordinates: Map<String, PlanCoordinate>,
     val eligibleIDs: Set<Long>,
 ) : TransferSource {
     override fun transfer(from: String, to: String): Transfer? =
         walking(from, to)?.transfer
 
-    private val coordinates = coordinates.associate { it.placeKey to it.coordinate }
-
     fun walking(from: String, to: String): ProgramWalkingTransfer? {
-        if (from !in knownPlaceIDs || to !in knownPlaceIDs) return null
+        if (from !in estimator.locations || to !in estimator.locations) return null
         return estimator.estimate(from, to)?.let {
             ProgramWalkingTransfer(
                 it,

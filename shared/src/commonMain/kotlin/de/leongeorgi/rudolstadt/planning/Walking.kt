@@ -1,6 +1,6 @@
 package de.leongeorgi.rudolstadt.planning
 
-import de.leongeorgi.rudolstadt.festival.PlaceLocation
+import de.leongeorgi.rudolstadt.festival.ProgramPlace
 import kotlin.math.*
 import kotlinx.serialization.Serializable
 
@@ -93,11 +93,11 @@ class WalkingDistanceMatrix(distances: Map<String, Map<String, Double>>) {
 }
 
 class TransferEstimator(
-    locations: List<PlaceLocation>,
+    locations: List<ProgramPlace>,
     private val matrix: WalkingDistanceMatrix,
     policy: TransferPolicy = TransferPolicy(),
 ) : TransferSource {
-    private val locations = locations.associateBy { it.id }
+    internal val locations = locations.associateBy { it.placeKey }
     private val policy = policy.normalized()
 
     override fun transfer(from: String, to: String): Transfer? =
@@ -105,7 +105,7 @@ class TransferEstimator(
             estimate(from, to)
         else null
 
-    private data class Anchor(val location: PlaceLocation, val connector: Double)
+    private data class Anchor(val location: ProgramPlace, val connector: Double)
 
     fun estimate(from: String, to: String): Transfer? {
         if (from == to) return Transfer(0.0, 0, "sameStage")
@@ -137,20 +137,30 @@ class TransferEstimator(
         return make(best.first, best.second)
     }
 
-    private fun known(a: PlaceLocation, b: PlaceLocation): Double? {
-        val distance = matrix.distance(a.id, b.id, locations.keys + a.id + b.id) ?: return null
+    private fun ProgramPlace.airDistance(other: ProgramPlace): Double? {
+        if (!hasCoordinates || !other.hasCoordinates) return null
+        val lat1 = latitude * PI / 180
+        val lat2 = other.latitude * PI / 180
+        val dLat = (other.latitude - latitude) * PI / 180
+        val dLon = (other.longitude - longitude) * PI / 180
+        val h = sin(dLat / 2).pow(2) + cos(lat1) * cos(lat2) * sin(dLon / 2).pow(2)
+        return 6_371_000 * 2 * atan2(sqrt(h), sqrt(maxOf(0.0, 1 - h)))
+    }
+
+    private fun known(a: ProgramPlace, b: ProgramPlace): Double? {
+        val distance = matrix.distance(a.placeKey, b.placeKey, locations.keys) ?: return null
         val air = a.airDistance(b)
         return distance.takeUnless {
             air != null && distance + policy.knownRouteAirDistanceToleranceInMeters < air
         }
     }
 
-    private fun anchors(location: PlaceLocation): List<Anchor> {
-        if (location.id in matrix.placeIDs) return listOf(Anchor(location, 0.0))
+    private fun anchors(location: ProgramPlace): List<Anchor> {
+        if (location.placeKey in matrix.placeIDs) return listOf(Anchor(location, 0.0))
         if (!location.hasCoordinates) return emptyList()
         return locations.values
             .mapNotNull { candidate ->
-                if (candidate.id == location.id || candidate.id !in matrix.placeIDs) null
+                if (candidate.placeKey == location.placeKey || candidate.placeKey !in matrix.placeIDs) null
                 else
                     location
                         .airDistance(candidate)
@@ -159,7 +169,7 @@ class TransferEstimator(
             }
             .sortedWith(
                 compareBy<Anchor> { it.connector }
-                    .thenComparator { a, b -> comparePlaceIDs(a.location.id, b.location.id) }
+                    .thenComparator { a, b -> comparePlaceIDs(a.location.placeKey, b.location.placeKey) }
             )
             .take(policy.maximumAnchorCount)
     }

@@ -5,23 +5,16 @@ import de.leongeorgi.rudolstadt.planning.*
 import kotlin.test.*
 
 class ApproximatePlanningTests {
-    private val locations =
-        listOf(
-            PlaceLocation("n:1", 50.7180, 11.3320),
-            PlaceLocation("n:2", 50.7198, 11.3345),
-            PlaceLocation("n:3", 50.7216, 11.3370),
-        )
+    private val locations = listOf(
+        ProgramPlace("n:1", emptyMap(), latitude = 50.7180, longitude = 11.3320),
+        ProgramPlace("n:2", emptyMap(), latitude = 50.7198, longitude = 11.3345),
+        ProgramPlace("n:3", emptyMap(), latitude = 50.7216, longitude = 11.3370),
+    )
 
-    private fun catalog(places: List<PlaceLocation> = locations) =
+    private fun catalog(places: List<ProgramPlace> = locations) =
         ProgramDistanceCatalog(
             TransferEstimator(places, WalkingDistanceMatrix(emptyMap())),
-            places.map {
-                ProgramCoordinate(
-                    it.id,
-                    PlanCoordinate(it.latitude, it.longitude, true, null),
-                )
-            },
-            places.map { it.id }.toSet(),
+            places.associate { it.placeKey to PlanCoordinate(it.latitude, it.longitude, true) },
             setOf(1L, 2L, 3L, 4L),
         )
 
@@ -87,8 +80,9 @@ class ApproximatePlanningTests {
 
     @Test
     fun missingPositionsAndUnknownStagesDoNotAcquireInventedWalkingTimes() {
-        val catalog = catalog(locations + PlaceLocation("n:4", Double.NaN, Double.NaN))
+        val catalog = catalog(locations + ProgramPlace("n:4", emptyMap()))
         assertNull(catalog.walking("n:1", "n:4"))
         assertNull(catalog.walking("n:1", "unknown"))
+        assertNull(catalog.walking("unknown", "unknown"))
     }
 }

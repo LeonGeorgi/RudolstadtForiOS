@@ -9,7 +9,7 @@ class PreparedPlaces internal constructor(
     val admission: List<ProgramCategory>,
     val mapCategories: List<ProgramCategory>,
     val mapAssignments: Map<String, String>,
-    val coordinates: List<ProgramCoordinate>,
+    val coordinates: Map<String, PlanCoordinate>,
     val links: Map<String, List<ProgramLink>>,
 )
 
@@ -61,7 +61,7 @@ class PlaceResources(
                 }
         return PreparedPlaces(
             places, areas, admission, categories, assignments,
-            coordinates.map { ProgramCoordinate(it.key, it.value) },
+            coordinates,
             supplementaryPlaces.associate { it.place.placeKey to it.links },
         )
     }

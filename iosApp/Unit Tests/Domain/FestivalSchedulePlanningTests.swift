@@ -222,7 +222,7 @@ struct StageTransferEstimatorTests {
     func invalidCoordinatesProduceUnknownInsteadOfHugeDistance() {
         let estimator = PlanningTestFixtures.estimator(
             locations: [
-                PlaceLocation(id: "n:26", latitude: 0, longitude: 0),
+                TestFixtures.stage(id: 26, latitude: 0, longitude: 0),
                 PlanningTestFixtures.location(id: 1, northMeters: 0),
             ],
             matrix: .empty
@@ -572,16 +572,12 @@ struct RecommendationTransferResilienceTests {
 }
 
 private enum PlanningTestFixtures {
-    static func location(id: Int, northMeters: Double) -> PlaceLocation {
-        PlaceLocation(
-            id: FestivalPlaceID.numeric(id).coreID,
-            latitude: 50 + northMeters / 111_195,
-            longitude: 11
-        )
+    static func location(id: Int, northMeters: Double) -> Stage {
+        TestFixtures.stage(id: id, latitude: 50 + northMeters / 111_195, longitude: 11)
     }
 
     static func estimator(
-        locations: [PlaceLocation],
+        locations: [Stage],
         matrix: StageWalkingDistanceMatrix
     ) -> TransferEstimator {
         TransferEstimator(locations: locations, matrix: matrix, policy: .companion.standard)

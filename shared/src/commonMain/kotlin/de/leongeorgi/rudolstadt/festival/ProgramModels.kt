@@ -124,8 +124,11 @@ data class ProgramPlace(
     val admission: ProgramCategory? = null,
     val mapGrouping: ProgramCategory? = null,
 ) {
+    internal val hasCoordinates: Boolean
+        get() = coordinatesInBounds(latitude, longitude) && (latitude != 0.0 || longitude != 0.0)
+
     val hasUsableLocation: Boolean
-        get() = isMetadataAvailable && PlaceLocation(placeKey, latitude, longitude).hasCoordinates
+        get() = isMetadataAvailable && hasCoordinates
 
     // Native place selection has always used identity equality, independent of enrichment.
     override fun equals(other: Any?): Boolean = other is ProgramPlace && placeKey == other.placeKey

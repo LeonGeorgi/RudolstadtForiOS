@@ -107,7 +107,10 @@ class CoreTests {
     @Test
     fun transferUsesKnownRouteAndRoundsUpMinutes() {
         val locations =
-            listOf(PlaceLocation("n:1", 50.0, 11.0), PlaceLocation("n:2", 50.0001, 11.0))
+            listOf(
+                ProgramPlace("n:1", emptyMap(), latitude = 50.0, longitude = 11.0),
+                ProgramPlace("n:2", emptyMap(), latitude = 50.0001, longitude = 11.0),
+            )
         val estimator =
             TransferEstimator(
                 locations,
@@ -400,7 +403,10 @@ class CoreTests {
     fun nonFiniteCoordinatesCannotProvideAWalkingEstimate() {
         val value =
             TransferEstimator(
-                listOf(PlaceLocation("a", Double.NaN, Double.NaN), PlaceLocation("b", 50.7, 11.3)),
+                listOf(
+                    ProgramPlace("a", emptyMap()),
+                    ProgramPlace("b", emptyMap(), latitude = 50.7, longitude = 11.3),
+                ),
                 WalkingDistanceMatrix(emptyMap()),
             )
         assertNull(value.estimate("a", "b"))
