@@ -21,8 +21,8 @@ struct DataConverterTests {
     func timelineAdapterKeepsSharedEventIdentity() throws {
         let event = TestFixtures.event(id: 42, dayInJuly: 4, timeAsString: "12:15", stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))
         let timeline = ProgramTimeline.shared.build(
-            events: [event], durations: [42: 60].coreMinutes, zone: "Europe/Berlin",
-            alignedColumns: true, longerFirst: true,
+            events: [event], zone: "Europe/Berlin",
+            layout: .stacked,
             placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })
         let locale = Locale(identifier: "de_DE")
         let formatter = ListFormatter()

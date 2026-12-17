@@ -12,7 +12,6 @@ struct ScheduleTimelineContentView: View {
 
     let days: [ProgramTimelineDay]
     @Binding var selectedDay: String?
-    let estimatedEventDurations: [Int: Int]?
     let onShowEndTimeInformation: () -> Void
 
     var body: some View {
@@ -38,7 +37,6 @@ struct ScheduleTimelineContentView: View {
             let day = days[index]
             ScheduleTimelineSelectedDay(
                 day: day, heightPerHour: $heightPerHour, columnWidth: $columnWidth,
-                estimatedEventDurations: estimatedEventDurations,
                 previousDayLabel: dayLabel(at: index - 1), nextDayLabel: dayLabel(at: index + 1),
                 initialAtEnd: enteringAtEnd == day.day.date.id,
                 onShowEndTimeInformation: onShowEndTimeInformation,
@@ -82,7 +80,6 @@ private struct ScheduleTimelineSelectedDay: View {
     let day: ProgramTimelineDay
     @Binding var heightPerHour: CGFloat
     @Binding var columnWidth: CGFloat
-    let estimatedEventDurations: [Int: Int]?
     let previousDayLabel: String?
     let nextDayLabel: String?
     let initialAtEnd: Bool
@@ -94,7 +91,7 @@ private struct ScheduleTimelineSelectedDay: View {
         formatter.locale = locale
         let stages = day.timeline.nativeColumns(locale: locale, colorScheme: colorScheme) { event in
             ScheduleTimelineEventPresentation(
-                event: event, duration: estimatedEventDurations?[event.id] ?? 60,
+                event: event, duration: event.durationMinutes ?? 60,
                 contextPreviewState: EventContextPreviewState(
                     event: event, profile: profile, friends: friends, settings: settings),
                 locale: locale, colorScheme: colorScheme, countryFormatter: formatter)

@@ -13,11 +13,15 @@ data class ProgramTimelineData(val ticks: List<Double>, val columns: List<Timeli
 
 data class ProgramTimelineDay(val day: OccurrenceDay, val timeline: ProgramTimelineData)
 
+enum class TimelineLayout {
+    STACKED,
+    POSITIONED,
+}
+
 object ProgramTimeline {
     fun buildDays(
         events: List<ProgramOccurrence>,
         days: List<OccurrenceDay>,
-        durations: List<EventMinutes>,
         zone: String,
         placePrecedes: (ProgramPlace, ProgramPlace) -> Boolean,
     ): List<ProgramTimelineDay> {
@@ -28,10 +32,8 @@ object ProgramTimeline {
                 day,
                 build(
                     grouped[day.date.id].orEmpty(),
-                    durations,
                     zone,
-                    alignedColumns = true,
-                    longerFirst = true,
+                    TimelineLayout.STACKED,
                     placePrecedes = placePrecedes,
                 ),
             )
@@ -40,24 +42,24 @@ object ProgramTimeline {
 
     fun build(
         events: List<ProgramOccurrence>,
-        durations: List<EventMinutes>,
         zone: String,
-        alignedColumns: Boolean,
-        longerFirst: Boolean,
+        layout: TimelineLayout,
         placePrecedes: (ProgramPlace, ProgramPlace) -> Boolean,
     ): ProgramTimelineData {
-        val minutes = durations.associate { it.eventID to it.minutes }
         fun end(event: ProgramOccurrence) =
-            event.startTimestamp?.plus((minutes[event.eventID] ?: 60).coerceAtLeast(0) * 60.0)
+            event.startTimestamp?.plus((event.eventDuration?.minutes ?: 60).coerceAtLeast(0) * 60.0)
         val first = events.mapNotNull { it.startTimestamp }.minOrNull()
         val last = events.mapNotNull(::end).maxOrNull()
         val columns =
             events
                 .groupBy { it.stage }
                 .map { (place, values) ->
+                    // Positioned tiles retain input order, including overlapping events.
+                    if (layout == TimelineLayout.POSITIONED) {
+                        return@map TimelineColumn(place, values.map { TimelineItem(it) })
+                    }
                     val sorted = values.sortedWith { a, b ->
                         if (
-                            longerFirst &&
                                 a.startTimestamp != null &&
                                 b.startTimestamp != null &&
                                 a.startTimestamp == b.startTimestamp
@@ -67,9 +69,7 @@ object ProgramTimeline {
                         else if (ProgramSchedule.precedes(a, b)) -1
                         else if (ProgramSchedule.precedes(b, a)) 1 else 0
                     }
-                    var cursor =
-                        if (alignedColumns) first
-                        else values.mapNotNull { it.startTimestamp }.minOrNull()
+                    var cursor = first
                     val items = mutableListOf<TimelineItem>()
                     for (event in sorted) {
                         val start = event.startTimestamp ?: continue

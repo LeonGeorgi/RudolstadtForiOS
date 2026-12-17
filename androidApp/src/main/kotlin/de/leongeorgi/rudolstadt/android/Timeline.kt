@@ -36,6 +36,7 @@ import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import de.leongeorgi.rudolstadt.presentation.ProgramTimeline
+import de.leongeorgi.rudolstadt.presentation.TimelineLayout
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -65,12 +66,8 @@ internal fun ScheduleTimeline(
                     .thenBy { it.names.text(app.language) }
             ProgramTimeline.build(
                 events,
-                events.mapNotNull { e ->
-                    e.eventDuration?.let { EventMinutes(e.eventID, it.minutes) }
-                },
                 app.state.edition.definition.timeZoneID,
-                true,
-                true,
+                TimelineLayout.POSITIONED,
             ) { a, b ->
                 order.compare(a, b) < 0
             }
@@ -78,7 +75,6 @@ internal fun ScheduleTimeline(
     val start = data.ticks.firstOrNull() ?: return
     val end = data.ticks.lastOrNull() ?: return
     val height = ((end - start) / 60 * minuteHeight).dp + 32.dp
-    val columns = remember(events) { events.groupBy { it.stage.placeKey } }
     val clock by
         produceState(now()) {
             while (true) {
@@ -234,7 +230,8 @@ internal fun ScheduleTimeline(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f),
                             )
                         }
-                        columns[column.place.placeKey].orEmpty().forEach { event ->
+                        column.items.forEach { item ->
+                            val event = requireNotNull(item.event)
                             val cellHeight =
                                 ((event.eventDuration?.minutes ?: 60) * minuteHeight).dp
                             TimelineConcert(

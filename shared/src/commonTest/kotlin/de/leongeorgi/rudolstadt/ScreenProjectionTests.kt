@@ -151,10 +151,8 @@ class ScreenProjectionTests {
         val result =
             ProgramTimeline.build(
                 listOf(first, longest, overlap, last, other),
-                listOf(EventMinutes(1, 30), EventMinutes(2, 90), EventMinutes(3, 30)),
                 "Europe/Berlin",
-                true,
-                true,
+                TimelineLayout.STACKED,
             ) { a, b ->
                 a.placeKey < b.placeKey
             }
@@ -164,12 +162,32 @@ class ScreenProjectionTests {
         assertEquals(3600.0, result.columns.last().items.first().gapSeconds)
         assertEquals(time("2026-07-04T15:00"), result.ticks.last())
         assertTrue(
-            ProgramTimeline.build(emptyList(), emptyList(), "Europe/Berlin", true, true) { _, _ ->
+            ProgramTimeline.build(emptyList(), "Europe/Berlin", TimelineLayout.STACKED) { _, _ ->
                     false
                 }
                 .ticks
                 .isEmpty()
         )
+    }
+
+    @Test
+    fun positionedTilesKeepOverlapsInDrawOrderAndUseTheSameTimeGrid() {
+        val events =
+            listOf(
+                event(370, "2026-07-04T12:30", null),
+                event(278, "2026-07-04T12:00", 75),
+                event(144, "2026-07-04T12:00", 30),
+            )
+        fun timeline(layout: TimelineLayout) =
+            ProgramTimeline.build(events, "Europe/Berlin", layout) { a, b ->
+                a.placeKey < b.placeKey
+            }
+        val tiles = timeline(TimelineLayout.POSITIONED)
+        val stacked = timeline(TimelineLayout.STACKED)
+        assertEquals(events, tiles.columns.single().items.map { it.event })
+        assertEquals(listOf(278L), stacked.columns.single().items.map { it.event?.eventID })
+        assertEquals(time("2026-07-04T13:30"), tiles.ticks.last())
+        assertEquals(stacked.ticks, tiles.ticks)
     }
 
     @Test
@@ -182,14 +200,13 @@ class ScreenProjectionTests {
         val saturday = day("2026-07-04", 4)
         val sunday = day("2026-07-05", 5)
         val monday = day("2026-07-06", 6)
-        val late = event(4294967297, "2026-07-05T01:00").copy(assignedDay = saturday)
-        val noon = event(2, "2026-07-05T12:00").copy(assignedDay = sunday)
+        val late = event(4294967297, "2026-07-05T01:00", 90).copy(assignedDay = saturday)
+        val noon = event(2, "2026-07-05T12:00", 45).copy(assignedDay = sunday)
         val unknown = event(3, null).copy(assignedDay = saturday)
         val result =
             ProgramTimeline.buildDays(
                 listOf(noon, unknown, late),
                 listOf(saturday, sunday, monday),
-                listOf(EventMinutes(late.eventID, 90), EventMinutes(noon.eventID, 45)),
                 "Europe/Berlin",
             ) { a, b ->
                 a.placeKey < b.placeKey

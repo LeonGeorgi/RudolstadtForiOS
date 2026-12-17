@@ -41,13 +41,11 @@ struct ScheduleTimelineView: View {
     var body: some View {
         let days = ProgramTimeline.shared.buildDays(
             events: events, days: festivalData.days.map(\.core),
-            durations: festivalData.eventDurations.coreMinutes,
             zone: (festivalData.metadata?.calendar ?? FestivalDateUtilities.festivalCalendar)
                 .timeZone.identifier,
             placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })
         ScheduleTimelineContentView(
             days: days, selectedDay: $selectedDay,
-            estimatedEventDurations: festivalData.eventDurations,
             onShowEndTimeInformation: { isShowingEndTimeInformation = true }
         )
         .alert("schedule.endtimes.notice", isPresented: $isShowingEndTimeInformation) {
@@ -58,11 +56,6 @@ struct ScheduleTimelineView: View {
     }
 }
 
-extension Dictionary where Key == Int, Value == Int {
-    var coreMinutes: [EventMinutes] {
-        map { EventMinutes(eventID: Int64($0.key), minutes: Int32($0.value)) }
-    }
-}
 extension ProgramTimelineData {
     var nativeTicks: [Date] { ticks.map { Date(timeIntervalSince1970: $0.doubleValue) } }
     func nativeColumns(

@@ -199,8 +199,10 @@ zugehörigen Tests ist entfernt. Die Künstlerdetailansicht verwendet native
 Systemfarben. Die weiterhin für Timeline und Veranstaltungsvorschauen benötigte
 OKHSL/OKLab-Konvertierung bleibt im gemeinsamen Kern.
 
-`ProgramTimeline` erzeugt Zeitraster, Bühnenspalten und Lücken einschließlich der
-bisherigen Behandlung überlappender Einträge. `ProgramDetails` liefert Konflikte,
+`ProgramTimeline` berechnet das Zeitraster direkt aus den Veranstaltungsdauern.
+Bei fehlender Dauer gelten 60 Minuten. Die gestapelten Apple-Spalten enthalten
+Lücken und überspringen Überschneidungen. Die frei positionierten Android-Kacheln
+behalten alle Veranstaltungen in ihrer ursprünglichen Zeichenreihenfolge. `ProgramDetails` liefert Konflikte,
 Bühnentage, initiale Tagesauswahl und nahe Orte. SwiftUI zeichnet diese Ergebnisse;
 native numerische Textsortierung wird als Vergleichsfunktion übergeben. Die
 bisherigen Berechnungen in Views und die separate Preview-Implementierung sind
