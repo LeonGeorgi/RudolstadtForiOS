@@ -18,7 +18,7 @@ struct RecommendationDataStoreTests {
         let source = FestivalDataProviderStub(refreshResult: .success(program(hour: 18, duration: 90)))
         let adapter = FestivalRegistry.rudolstadt(year: DataStore.year, source: source, archive: false)
         let store = DataStore(userSettings: TestFixtures.userSettings(),
-            festivalAdapter: adapter, loadInitialData: false)
+            edition: adapter.edition, loadInitialData: false)
         try store.install(adapter.prepare(program(hour: 14, duration: 45), source: .cache))
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let recommendations = store.recommendationStore

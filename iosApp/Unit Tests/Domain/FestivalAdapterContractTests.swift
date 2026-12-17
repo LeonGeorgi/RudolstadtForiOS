@@ -12,6 +12,21 @@ import class RudolstadtCore.ProgramEditorialContent
 @MainActor
 struct FestivalAdapterContractTests {
     @Test
+    func archiveIgnoresLiveCacheAndRefreshEvenWithARefreshableProvider() async throws {
+        let raw = TestFixtures.festivalData(events: [])
+        let adapter = FestivalRegistry.rudolstadt(
+            year: raw.festivalYear,
+            source: FestivalDataProviderStub(cachedData: .loaded(raw), bundledData: .loaded(raw),
+                refreshResult: .success(raw)),
+            archive: true)
+        let store = DataStore(userSettings: TestFixtures.userSettings(), edition: adapter.edition, loadInitialData: false)
+        await store.loadOrRefreshFestivalData()
+        #expect(!store.adapter.canRefresh)
+        #expect(store.festivalDataProvenance?.source == .bundledArchive)
+        #expect(store.edition.isArchive)
+    }
+
+    @Test
     func publishedArchiveKeepsChronologicalDiscoveryAndHistoricalPlaces() async throws {
         let store = DataStore(userSettings: TestFixtures.userSettings(), edition: .archive2025, loadInitialData: false)
         await store.loadOrRefreshFestivalData()
@@ -157,7 +172,7 @@ struct FestivalAdapterContractTests {
         let fixture = try fixture()
         let adapter = ContractAdapter(metadata: fixture.metadata, value: fixture.snapshot)
         let store = DataStore(userSettings: UserSettings(userDefaults: TestFixtures.isolatedUserDefaults()),
-            festivalAdapter: adapter, loadInitialData: false)
+            edition: adapter.edition, loadInitialData: false)
         try store.install(fixture.snapshot)
         let other = fixture.snapshot.replacing(identity: FestivalIdentity(festivalID: "other", editionID: "2027"))
         #expect(throws: (any Error).self) { try store.install(other) }
@@ -176,7 +191,7 @@ struct FestivalAdapterContractTests {
         original.setArtistNote(for: artist, note: "Existing note")
         await original.flushPendingPersistence()
         let store = DataStore(userSettings: UserSettings(userDefaults: defaults),
-            festivalAdapter: ContractAdapter(metadata: fixture.metadata, value: fixture.snapshot), loadInitialData: false)
+            edition: ContractAdapter(metadata: fixture.metadata, value: fixture.snapshot).edition, loadInitialData: false)
         try store.install(fixture.snapshot)
         let profile = store.festivalProfileStore
         profile.setArtistNote(forArtistID: 1, note: "Replacement")
@@ -306,7 +321,7 @@ struct FestivalAdapterContractTests {
     func installingProgramPublishesDataAndProvenanceTogether() throws {
         let fixture = try fixture()
         let store = DataStore(userSettings: TestFixtures.userSettings(),
-            festivalAdapter: ContractAdapter(metadata: fixture.metadata, value: fixture.snapshot), loadInitialData: false)
+            edition: ContractAdapter(metadata: fixture.metadata, value: fixture.snapshot).edition, loadInitialData: false)
         var publishedSources = [FestivalDataSource]()
         store.onWatchSnapshotInputsChange = { [weak store] in
             if let source = store?.loadedFestivalData?.provenance?.source { publishedSources.append(source) }
@@ -325,7 +340,7 @@ struct FestivalAdapterContractTests {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         data.provenance = FestivalDataProvenance(source: .cache, dataUpdatedAt: date, refreshCheckedAt: date)
         let store = DataStore(userSettings: TestFixtures.userSettings(),
-            festivalAdapter: ContractAdapter(metadata: fixture.metadata, value: data), loadInitialData: false)
+            edition: ContractAdapter(metadata: fixture.metadata, value: data).edition, loadInitialData: false)
         try store.install(data)
         #expect(store.festivalDataLastDownloadDate == date)
 
@@ -462,8 +477,7 @@ private extension FestivalData {
 private struct ContractAdapter: FestivalAdapter {
     let metadata: FestivalMetadata
     let value: FestivalData
-    var loadingStrategy: FestivalLoadingStrategy { .bundledOnly }
-    var services: FestivalServices { FestivalServices() }
+    let canRefresh = false
     func loadCachedProgram() async throws -> FestivalData? { nil }
     func loadBundledProgram() async throws -> FestivalData? { value }
     func refresh() async throws -> FestivalData { value }

@@ -206,7 +206,7 @@ struct ArtistDetailView: View {
             .modifier(ArtistHeroStatusBarStyle(isVisible: usesEdgeToEdgeHero && isArtistTitleVisible))
         #endif
             .toolbar {
-                if let url = dataStore.adapter.services.publicLinks.value?.url(for: .artist(artist.id)) {
+                if let url = dataStore.adapter.publicLinks?.url(for: .artist(artist.id)) {
                     ToolbarItem(placement: .primaryAction) {
                         FestivalShareButton(url: url, subject: artist.formattedName, title: "artist.share")
                             .accessibilityIdentifier("artist-share")

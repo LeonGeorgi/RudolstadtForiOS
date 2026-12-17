@@ -13,8 +13,11 @@ steht im [Projektüberblick](../README.md).
 contract. A registered adapter provides metadata, a complete `FestivalData` program,
 its cache/bundle/refresh lifecycle, and optional independent services.
 `iosApp/Shared/Data/FestivalRegistry.swift` is the composition and registration point.
-Add an adapter to its catalog to make an edition selectable throughout the app;
-`AppServices(festivalAdapter:)` also accepts an adapter for explicit injection.
+Add an adapter to its catalog to make an edition selectable throughout the app.
+Each edition carries the adapter that supplies its metadata and program. For
+explicit injection, pass the adapter to AppServices or its edition to DataStore.
+The edition kind determines bundle provenance. Only a regular edition with a
+refreshable provider can read the live cache or download updates.
 
 In iOS and Android Settings, **Festival** chooses the festival and **Festival year**
 lists only that festival's editions. A festival with one edition shows its year

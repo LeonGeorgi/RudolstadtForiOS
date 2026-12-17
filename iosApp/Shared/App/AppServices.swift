@@ -35,12 +35,12 @@ final class AppServices {
         } else {
             resolvedProfileStore = festivalProfileStore ?? FestivalProfileStore(userDefaults: userSettings.userDefaults)
         }
-        let newsService = festivalAdapter?.services.news ?? NewsService(userSettings: userSettings)
+        let newsService = festivalAdapter?.news ?? NewsService(userSettings: userSettings)
         let dataStore = DataStore(
             festivalProfileStore: resolvedProfileStore,
             userSettings: userSettings,
             newsService: festivalAdapter == nil ? newsService : nil,
-            festivalAdapter: festivalAdapter
+            edition: festivalAdapter?.edition ?? .current
         )
         if ScreenshotRuntime.isEnabled {
             ScreenshotRuntime.configure(

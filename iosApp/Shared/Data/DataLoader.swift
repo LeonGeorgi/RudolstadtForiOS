@@ -43,6 +43,13 @@ final class DataLoader: FestivalDataCaching {
     private let calendar: Calendar
     private let now: @Sendable () -> Date
 
+    static func festivalCache() -> DataLoader {
+        do {
+            return DataLoader(cacheURL: try FileManager.default.url(
+                for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+        } catch { preconditionFailure("Cannot resolve festival cache: \(error)") }
+    }
+
     init(
         cacheURL: URL,
         calendar: Calendar = .current,

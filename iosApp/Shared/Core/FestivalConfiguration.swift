@@ -4,25 +4,29 @@ import RudolstadtCore
 #if os(iOS) || os(macOS)
 struct FestivalEdition: Hashable, Identifiable {
     let identity: FestivalIdentity
-    private var suppliedMetadata: FestivalMetadata? = nil
+    let adapter: (any FestivalAdapter)?
     var id: String { identity.storageKey }
     var legacySelectionID: String { "\(identity.festivalID)-\(identity.editionID)" }
-    static var availableEditions: [Self] {
-        FestivalRegistry.catalog.festivals.map { Self(identity: $0.identity) }
-    }
+    static let availableEditions = FestivalRegistry.catalog.adapters.map(\.edition)
+
     var metadata: FestivalMetadata {
-        if let suppliedMetadata { return suppliedMetadata }
-        guard let adapter = FestivalRegistry.catalog.adapter(for: identity) else {
-            preconditionFailure("Unregistered festival selection")
-        }
+        guard let adapter else { preconditionFailure("Unregistered festival selection") }
         return adapter.metadata
     }
     var year: Int { Int(identity.editionID) ?? metadata.dateRange.map { metadata.calendar.component(.year, from: $0.start) } ?? 0 }
     var isArchive: Bool { metadata.editionKind == .archive }
     var isExperimental: Bool { metadata.editionKind == .experimental }
     var displayName: String { metadata.name.resolved() + " " + metadata.editionLabel.resolved() }
-    init(identity: FestivalIdentity) { self.identity = identity }
-    init(metadata: FestivalMetadata) { self.identity = metadata.identity; self.suppliedMetadata = metadata }
+    init(identity: FestivalIdentity) {
+        self.identity = identity
+        adapter = FestivalRegistry.catalog.adapter(for: identity)
+    }
+
+    init(adapter: any FestivalAdapter) {
+        self.adapter = adapter
+        identity = adapter.metadata.identity
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.identity == rhs.identity }
     func hash(into hasher: inout Hasher) { hasher.combine(identity) }
     init?(id: String) {

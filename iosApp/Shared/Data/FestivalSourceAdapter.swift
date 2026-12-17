@@ -6,9 +6,9 @@ import RudolstadtCore
 /// Loads and prepares the same program values consumed by the app.
 struct FestivalSourceAdapter: FestivalAdapter {
     let metadata: FestivalMetadata
-    let services: FestivalServices
+    var news: NewsService?
+    var publicLinks: (any FestivalPublicLinksProviding)?
     let source: any FestivalDataProviding
-    let bundledSource: FestivalDataSource
     let rules: ProgramRules
     let informationPages: [FestivalInformationPage]
     var eventTagPresentation = FestivalEventTagPresentation(
@@ -16,11 +16,11 @@ struct FestivalSourceAdapter: FestivalAdapter {
     var supplementaryPlaces: [FestivalSupplementaryPlace] = []
 
     private var liveSource: (any RefreshableFestivalDataProviding)? {
-        guard bundledSource == .bundledBackup else { return nil }
+        guard metadata.editionKind == .regular else { return nil }
         return source as? any RefreshableFestivalDataProviding
     }
 
-    var loadingStrategy: FestivalLoadingStrategy { liveSource == nil ? .bundledOnly : .refreshable }
+    var canRefresh: Bool { liveSource != nil }
 
     func loadInitialCachedProgram() throws -> FestivalData? {
         try cachedProgram(.convertedOnly)
@@ -45,7 +45,13 @@ struct FestivalSourceAdapter: FestivalAdapter {
 
     func loadBundledProgram() async throws -> FestivalData? {
         try Task.checkCancellation()
-        return try bundledProgram(origin: bundledSource)
+        let origin: FestivalDataSource
+        switch metadata.editionKind {
+        case .archive: origin = .bundledArchive
+        case .experimental: origin = .bundledExperiment
+        default: origin = .bundledBackup
+        }
+        return try bundledProgram(origin: origin)
     }
 
     func loadScreenshotProgram(at date: Date) throws -> FestivalData? {

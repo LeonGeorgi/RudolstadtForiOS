@@ -56,7 +56,7 @@ struct FantasyFestivalTests {
         let program = try #require(try await adapter.loadBundledProgram())
         #expect(program.identity == FantasyFestivalDataProvider.identity)
         #expect(program.provenance?.source == .bundledExperiment)
-        #expect(adapter.loadingStrategy == .bundledOnly)
+        #expect(!adapter.canRefresh)
         #expect(adapter.metadata.notices.isEmpty)
         #expect(program.artists.count == 150)
         #expect(program.stages.count == 12)
@@ -82,8 +82,8 @@ struct FantasyFestivalTests {
         #expect(program.artists.contains { ($0.descriptionGerman?.count ?? 0) > 3000 })
         #expect(program.artists.contains { ($0.descriptionEnglish?.count ?? 0) > 3000 })
         #expect(program.artists.contains { $0.name == "Michael Jackson" })
-        #expect(adapter.services.news == nil)
-        #expect(!adapter.services.publicLinks.isSupported)
+        #expect(adapter.news == nil)
+        #expect(adapter.publicLinks == nil)
     }
 
     @Test

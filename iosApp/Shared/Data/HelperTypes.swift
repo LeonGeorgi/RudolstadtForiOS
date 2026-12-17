@@ -117,7 +117,7 @@ enum PreviewMockData {
                     ?? ExtraDataCollection.empty()
             ).sourceInput()
             let adapter = FestivalRegistry.rudolstadt(year: Int(raw.program.year),
-                source: RudolstadtFestivalDataProvider(cache: DataStore.makeDefaultDataLoader()), archive: false)
+                source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
             return try adapter.prepare(raw, source: .preview)
         } catch {
             AppLog.data.error("Invalid festival preview: \(error.localizedDescription)")

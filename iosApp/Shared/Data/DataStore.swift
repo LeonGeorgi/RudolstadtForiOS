@@ -10,8 +10,8 @@ extension StringProtocol {
 @MainActor
 final class DataStore: ObservableObject {
     private let generation = RefreshGeneration()
-    private var initialCacheRestored = false
-    private var launchLoaded = false
+    private enum LaunchState { case initial, restoredCache, loaded }
+    private var launchState = LaunchState.initial
     private var activeRefresh = false
     private var lastActive: Date?
     private var cacheWasDeleted = false
@@ -33,7 +33,7 @@ final class DataStore: ObservableObject {
     @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
     let recommendationStore = RecommendationStore()
-    let edition: FestivalEdition
+    var edition: FestivalEdition { adapter.edition }
     let adapter: any FestivalAdapter
     let festivalProfileStore: FestivalProfileStore
     nonisolated static let year = FestivalConfiguration.year
@@ -46,53 +46,38 @@ final class DataStore: ObservableObject {
     var supportsAutomaticPlanning: Bool { features.planning != nil }
     var isFestivalDataCacheStale: Bool {
         guard let source = festivalDataProvenance?.source else { return true }
-        return source == .staleCache || source == .bundledBackup
+        return source.fallback != nil
     }
 
-    init(festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
-        newsService: NewsService? = nil,
-        edition: FestivalEdition = .current, festivalAdapter: (any FestivalAdapter)? = nil,
-         loadInitialData: Bool = true) {
-        let resolvedAdapter: any FestivalAdapter
-        if let festivalAdapter { resolvedAdapter = festivalAdapter }
-        else if let registered = FestivalRegistry.catalog.adapter(for: edition.identity) { resolvedAdapter = registered }
-        else { preconditionFailure("Unregistered festival") }
-        let resolvedEdition = FestivalEdition(metadata: resolvedAdapter.metadata)
-        self.edition = resolvedEdition
-        self.adapter = resolvedAdapter
-        if let festivalProfileStore { self.festivalProfileStore = festivalProfileStore }
-        else {
-            self.festivalProfileStore = FestivalRegistry.makeProfileStore(
-                metadata: resolvedAdapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
-        }
-        let declared = resolvedAdapter.metadata.userDataPolicy
+    init(
+        festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
+        newsService: NewsService? = nil, edition: FestivalEdition = .current,
+        loadInitialData: Bool = true
+    ) {
+        guard let adapter = edition.adapter else { preconditionFailure("Unregistered festival") }
+        self.adapter = adapter
+        self.festivalProfileStore = festivalProfileStore ?? FestivalRegistry.makeProfileStore(
+            metadata: adapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
+        let declared = adapter.metadata.userDataPolicy
         precondition(declared.savedEvents != .readOnly || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
-        self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
-        if loadInitialData {
-            if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
-            else {
-                do {
-                    if let cached = try resolvedAdapter.loadInitialCachedProgram() {
-                        try install(cached)
-                        initialCacheRestored = true
-                        lastActive = .now
-                    }
-                } catch {
-                    AppLog.data.error(
-                        "Cannot restore initial program cache: \(error.localizedDescription)")
-                }
-                newsStore.loadCachedNewsIfAvailable()
-            }
+        self.newsStore = NewsStore(service: newsService ?? adapter.news)
+        guard loadInitialData else { return }
+        if ScreenshotRuntime.isEnabled {
+            loadBundledScreenshotData()
+            return
         }
-    }
-
-    static func makeDefaultDataLoader() -> DataLoader {
         do {
-            return DataLoader(cacheURL: try FileManager.default.url(for: .cachesDirectory,
-                    in: .userDomainMask, appropriateFor: nil, create: true))
-        } catch { preconditionFailure("Cannot resolve cache directory: \(error)") }
+            if let cached = try adapter.loadInitialCachedProgram() {
+                try install(cached)
+                launchState = .restoredCache
+                lastActive = .now
+            }
+        } catch {
+            AppLog.data.error("Cannot restore initial program cache: \(error.localizedDescription)")
+        }
+        newsStore.loadCachedNewsIfAvailable()
     }
 
     deinit {
@@ -102,29 +87,34 @@ final class DataStore: ObservableObject {
     func loadOrRefreshFestivalData(now: Date = .now) async {
         let token = generation.begin()
         await loadProgram(token: token)
-        guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+        guard isCurrent(token) else { return }
         await refreshRecommendations(now: now)
+    }
+
+    private func isCurrent(_ token: Int64) -> Bool {
+        !Task.isCancelled && generation.isCurrent(token: token)
     }
 
     private func loadProgram(token: Int64) async {
         downloadTask?.cancel()
-        var cached: FestivalData?
-        do {
-            cached = try await adapter.loadCachedProgram()
-            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
-            if let cached { try install(cached) }
-        } catch {
-            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
-            cached = nil
-        }
-        if cached?.provenance?.source == .cache { return }
-        if adapter.loadingStrategy == .bundledOnly {
-            let loaded = await loadBundle(token: token)
-            if !loaded, !Task.isCancelled, generation.isCurrent(token: token), loadedFestivalData == nil {
+        guard adapter.canRefresh else {
+            await loadBundle(token: token)
+            if isCurrent(token), loadedFestivalData == nil {
                 festivalData = .failure(.couldNotLoadFromFile)
             }
             return
         }
+        do {
+            if let cached = try await adapter.loadCachedProgram() {
+                guard isCurrent(token) else { return }
+                try install(cached)
+                if cached.provenance?.source == .cache { return }
+            }
+        } catch {
+            guard isCurrent(token) else { return }
+            AppLog.data.error("Cannot restore program cache: \(error.localizedDescription)")
+        }
+        guard isCurrent(token) else { return }
         let adapter = self.adapter
         let task = Task { try await adapter.refresh() }
         downloadTask = task
@@ -132,41 +122,41 @@ final class DataStore: ObservableObject {
         do {
             let data = try await withTaskCancellationHandler { try await task.value }
                 onCancel: { task.cancel() }
-            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
+            guard isCurrent(token) else { return }
             try install(data)
         } catch {
-            guard !Task.isCancelled, generation.isCurrent(token: token), !(error is CancellationError) else { return }
-            let providerError = error as? FestivalDataProviderError
-            if loadedFestivalData == nil { _ = await loadBundle(token: token) }
-            guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
-            if var data = loadedFestivalData {
-                let checkedAt = Date.now
-                if let provenance = data.provenance {
-                    data.provenance = FestivalDataProvenance(source: provenance.source,
-                        dataUpdatedAt: provenance.dataUpdatedAt, refreshCheckedAt: checkedAt,
-                        omittedRecordCount: provenance.omittedRecordCount)
-                }
-                festivalData = .success(data)
-                if data.provenance?.source == .staleCache || data.provenance?.source == .bundledBackup {
-                    festivalDataFallbackStatus = FestivalDataFallbackStatus(
-                        source: data.provenance?.source == .bundledBackup ? .bundledBackup : .staleCache,
-                        failure: providerError?.failure ?? FestivalDataDownloadFailure(
-                            owner: error is URLError ? .connection : .unknown),
-                        checkedAt: checkedAt)
-                }
-            } else {
-                festivalData = .failure(providerError?.reason ?? .apiNotResponding)
-            }
+            guard isCurrent(token), !(error is CancellationError) else { return }
+            if loadedFestivalData == nil { await loadBundle(token: token) }
+            guard isCurrent(token) else { return }
+            reportRefreshFailure(error)
         }
     }
 
-    private func loadBundle(token: Int64) async -> Bool {
+    private func reportRefreshFailure(_ error: Error) {
+        let providerError = error as? FestivalDataProviderError
+        guard var data = loadedFestivalData else {
+            festivalData = .failure(providerError?.reason ?? .apiNotResponding)
+            return
+        }
+        let checkedAt = Date.now
+        data.provenance?.refreshCheckedAt = checkedAt
+        festivalData = .success(data)
+        guard let source = data.provenance?.source.fallback else { return }
+        festivalDataFallbackStatus = FestivalDataFallbackStatus(
+            source: source,
+            failure: providerError?.failure ?? FestivalDataDownloadFailure(
+                owner: error is URLError ? .connection : .unknown),
+            checkedAt: checkedAt)
+    }
+
+    private func loadBundle(token: Int64) async {
         do {
-            guard let data = try await adapter.loadBundledProgram(),
-                !Task.isCancelled, generation.isCurrent(token: token) else { return false }
+            guard let data = try await adapter.loadBundledProgram(), isCurrent(token) else { return }
             try install(data)
-            return true
-        } catch { return false }
+        } catch {
+            guard isCurrent(token) else { return }
+            AppLog.data.error("Cannot load bundled program: \(error.localizedDescription)")
+        }
     }
 
     func install(_ input: FestivalData) throws {
@@ -184,7 +174,7 @@ final class DataStore: ObservableObject {
         do {
             try await adapter.deleteCache()
             guard generation.isCurrent(token: token) else { return true }
-            initialCacheRestored = false
+            if launchState == .restoredCache { launchState = .initial }
             objectWillChange.send()
             cacheWasDeleted = true
             return true
@@ -202,7 +192,7 @@ final class DataStore: ObservableObject {
         guard !activeRefresh else { return }
         activeRefresh = true
         defer { activeRefresh = false; lastActive = now }
-        let needsProgram = loadedFestivalData == nil || (adapter.loadingStrategy == .refreshable &&
+        let needsProgram = loadedFestivalData == nil || (adapter.canRefresh &&
             (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20))
         await refreshSchedule(reloadProgram: needsProgram, now: now)
         guard !Task.isCancelled, !ScreenshotRuntime.isEnabled else { return }
@@ -220,9 +210,9 @@ final class DataStore: ObservableObject {
     }
 
     func loadFestivalContentForAppLaunch(now: Date = .now) async {
-        if launchLoaded { await refreshOnAppActive(now: now); return }
-        defer { initialCacheRestored = false; launchLoaded = loadedFestivalData != nil }
-        await refreshSchedule(reloadProgram: !initialCacheRestored || isFestivalDataCacheStale, now: now)
+        if launchState == .loaded { await refreshOnAppActive(now: now); return }
+        defer { launchState = loadedFestivalData == nil ? .initial : .loaded }
+        await refreshSchedule(reloadProgram: launchState != .restoredCache || isFestivalDataCacheStale, now: now)
         guard !Task.isCancelled else { return }
         newsStore.scheduleLaunchRefresh()
     }
@@ -237,5 +227,15 @@ final class DataStore: ObservableObject {
             festivalData = .failure(.couldNotLoadFromFile)
         }
         newsStore.loadBundledScreenshotData()
+    }
+}
+
+private extension FestivalDataSource {
+    var fallback: FestivalDataFallbackSource? {
+        switch self {
+        case .staleCache: .staleCache
+        case .bundledBackup: .bundledBackup
+        default: nil
+        }
     }
 }

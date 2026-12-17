@@ -16,21 +16,18 @@ typealias LocalizedText = [String: String]
 
 struct FestivalCatalog: Sendable {
     let adapters: [any FestivalAdapter]
-    let defaultIdentity: FestivalIdentity
+    let defaultAdapter: any FestivalAdapter
 
     init(adapters: [any FestivalAdapter], defaultIdentity: FestivalIdentity) throws {
         let identities = adapters.map { $0.metadata.identity }
-        guard !adapters.isEmpty, Set(identities).count == identities.count,
-            identities.contains(defaultIdentity),
-              identities.allSatisfy({ !$0.festivalID.isEmpty && !$0.editionID.isEmpty }) else {
+        guard Set(identities).count == identities.count,
+            identities.allSatisfy({ !$0.festivalID.isEmpty && !$0.editionID.isEmpty }),
+            let defaultAdapter = adapters.first(where: { $0.metadata.identity == defaultIdentity })
+        else {
             throw FestivalCatalogError.invalidRegistration
         }
         self.adapters = adapters
-        self.defaultIdentity = defaultIdentity
-    }
-
-    var festivals: [FestivalMetadata] {
-        adapters.map { $0.metadata }
+        self.defaultAdapter = defaultAdapter
     }
 
     func adapter(for identity: FestivalIdentity) -> (any FestivalAdapter)? {
@@ -89,19 +86,15 @@ enum FestivalDataSource: Equatable, Sendable {
 struct FestivalDataProvenance: Equatable, Sendable {
     let source: FestivalDataSource
     let dataUpdatedAt: Date?
-    let refreshCheckedAt: Date?
+    var refreshCheckedAt: Date?
     var omittedRecordCount: Int = 0
-}
-
-enum FestivalLoadingStrategy: Equatable, Sendable {
-    case refreshable
-    case bundledOnly
 }
 
 protocol FestivalAdapter: Sendable {
     var metadata: FestivalMetadata { get }
-    var services: FestivalServices { get }
-    var loadingStrategy: FestivalLoadingStrategy { get }
+    var news: NewsService? { get }
+    var publicLinks: (any FestivalPublicLinksProviding)? { get }
+    var canRefresh: Bool { get }
 
     func loadCachedProgram() async throws -> FestivalData?
     /// Restores only an already converted cache, before the first UI frame.
@@ -113,6 +106,9 @@ protocol FestivalAdapter: Sendable {
 }
 
 extension FestivalAdapter {
+    var edition: FestivalEdition { FestivalEdition(adapter: self) }
+    var news: NewsService? { nil }
+    var publicLinks: (any FestivalPublicLinksProviding)? { nil }
     func loadInitialCachedProgram() throws -> FestivalData? { nil }
     func loadScreenshotProgram(at date: Date) throws -> FestivalData? { nil }
 }
@@ -247,19 +243,6 @@ struct FestivalRoute: Hashable, Codable, Sendable {
 protocol FestivalPublicLinksProviding: Sendable {
     func url(for destination: FestivalDestination) -> URL?
     func destination(for url: URL) -> FestivalDestination?
-}
-
-struct FestivalServices: Sendable {
-    let news: NewsService?
-    let publicLinks: FeatureAvailability<any FestivalPublicLinksProviding>
-
-    init(
-        news: NewsService? = nil,
-        publicLinks: FeatureAvailability<any FestivalPublicLinksProviding> = .unsupported
-    ) {
-        self.news = news
-        self.publicLinks = publicLinks
-    }
 }
 
 enum FestivalCatalogError: Error { case invalidRegistration }

@@ -31,7 +31,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             userDataPolicy: FestivalUserDataPolicy(
                 savedEvents: .editable, artistRatings: .editable, artistNotes: .editable))
         return FestivalSourceAdapter(
-            metadata: metadata, services: FestivalServices(), source: provider, bundledSource: .bundledExperiment,
+            metadata: metadata, source: provider,
             rules: ProgramRules(
                 zone: metadata.timeZone.identifier, boundaryHour: 5, earliestDate: nil,
                 defaultLanguage: metadata.defaultLanguage,

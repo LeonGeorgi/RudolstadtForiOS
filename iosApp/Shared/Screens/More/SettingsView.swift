@@ -145,7 +145,7 @@ struct SettingsView: View {
                     Label("settings.language", systemImage: "globe")
                 }
             }
-            if SettingsFeatureFlags.showsCacheManagementActions && dataStore.adapter.loadingStrategy == .refreshable {
+            if SettingsFeatureFlags.showsCacheManagementActions && dataStore.adapter.canRefresh {
                 Button(role: .destructive) {
                     isShowingClearCacheAlert = true
                 } label: {

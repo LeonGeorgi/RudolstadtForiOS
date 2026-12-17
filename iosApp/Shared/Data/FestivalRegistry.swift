@@ -34,13 +34,8 @@ enum FestivalRegistry {
     }
 
     static let catalog: FestivalCatalog = {
-        let cacheURL: URL
-        do {
-            cacheURL = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask,
-                appropriateFor: nil, create: true)
-        } catch { preconditionFailure("Cannot resolve festival cache: \(error)") }
-        let cache = DataLoader(cacheURL: cacheURL)
-        let current = rudolstadt(year: FestivalConfiguration.year, source: RudolstadtFestivalDataProvider(cache: cache), archive: false)
+        let current = rudolstadt(year: FestivalConfiguration.year,
+            source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
         let archiveYears = FestivalDefinitions.shared.archiveYears.map(\.intValue)
         let archives = archiveYears.map {
             rudolstadt(year: $0, source: RudolstadtArchiveDataProvider(year: $0), archive: true)
@@ -48,7 +43,7 @@ enum FestivalRegistry {
         let definition = FestivalDefinitions.shared.ludwigsburg
         let ludwigsburg = FestivalSourceAdapter(
             metadata: definition.metadata,
-            services: FestivalServices(), source: LudwigsburgFestivalDataProvider(), bundledSource: .bundledExperiment,
+            source: LudwigsburgFestivalDataProvider(),
             rules: definition.programRules,
             informationPages: [])
         var adapters: [any FestivalAdapter] = [current] + archives + [ludwigsburg]
@@ -64,8 +59,8 @@ enum FestivalRegistry {
             year: Int32(year), archive: archive)
         return FestivalSourceAdapter(
             metadata: definition.metadata,
-            services: FestivalServices(publicLinks: .available(RudolstadtPublicLinks(year: year))),
-            source: source, bundledSource: archive ? .bundledArchive : .bundledBackup,
+            publicLinks: RudolstadtPublicLinks(year: year),
+            source: source,
             rules: definition.programRules,
             informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
             eventTagPresentation: rudolstadtEventTags,
@@ -130,7 +125,7 @@ struct RudolstadtPublicLinks: FestivalPublicLinksProviding {
 
 // Compatibility names for saved selection and the existing Rudolstadt sync composition.
 extension FestivalEdition {
-    static let current = FestivalEdition(identity: FestivalIdentity(festivalID: "rudolstadt", editionID: String(FestivalConfiguration.year)))
+    static let current = FestivalRegistry.catalog.defaultAdapter.edition
     static let ludwigsburg2026 = FestivalEdition(identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
     static let archive2026 = archive(2026)
     static let archive2025 = archive(2025)

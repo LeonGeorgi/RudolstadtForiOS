@@ -80,7 +80,7 @@ private struct FestivalRootView: View {
         #endif
         .onChange(of: newsNavigation.requestedRoute, initial: true) { _, route in
             guard let route, let adapter = FestivalRegistry.catalog.adapter(for: route.identity) else { return }
-            settings.festivalEdition = FestivalEdition(metadata: adapter.metadata)
+            settings.festivalEdition = adapter.edition
             pendingFestivalRoute = route
         }
         .onOpenURL { url in
@@ -103,10 +103,9 @@ private struct FestivalRootView: View {
         }
         #endif
         for adapter in FestivalRegistry.catalog.adapters {
-            if let destination = adapter.services.publicLinks.value?.destination(for: url) {
-                let metadata = adapter.metadata
-                settings.festivalEdition = FestivalEdition(metadata: metadata)
-                pendingFestivalRoute = FestivalRoute(identity: metadata.identity, destination: destination)
+            if let destination = adapter.publicLinks?.destination(for: url) {
+                settings.festivalEdition = adapter.edition
+                pendingFestivalRoute = FestivalRoute(identity: adapter.metadata.identity, destination: destination)
                 return
             }
         }

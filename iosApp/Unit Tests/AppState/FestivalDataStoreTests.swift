@@ -699,11 +699,11 @@ struct FestivalDataStoreTests {
             festivalProfileStore: TestFixtures.festivalProfileStore(),
             userSettings: userSettings,
             newsService: newsService,
-            festivalAdapter: FestivalRegistry.rudolstadt(
+            edition: FestivalRegistry.rudolstadt(
                 year: FestivalConfiguration.year,
                 source: RudolstadtFestivalDataProvider(
                     fetcher: fetcher, cache: cache, extraData: extraData
-                ), archive: false, includesSupplementaryInformation: false),
+                ), archive: false, includesSupplementaryInformation: false).edition,
             loadInitialData: loadInitialData
         )
     }
@@ -895,7 +895,7 @@ extension FestivalDataStoreTests {
                 dataLoader: NewsCacheStub(loadResult: .notFound),
                 apiClient: NewsAPIStub(), userSettings: settings, notifier: NewsNotifierStub()
             ),
-            festivalAdapter: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: provider, archive: false, includesSupplementaryInformation: false),
+            edition: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: provider, archive: false, includesSupplementaryInformation: false).edition,
             loadInitialData: loadInitialData
         )
     }
@@ -1132,8 +1132,7 @@ struct FestivalArchiveTests {
     @Test
     func unavailableArchiveNeverUsesCurrentFestivalData() async {
         let archive = DataStore(
-            edition: .archive2024,
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2024, source: RudolstadtArchiveDataProvider(year: 1900), archive: true, includesSupplementaryInformation: false),
+            edition: FestivalRegistry.rudolstadt(year: 2024, source: RudolstadtArchiveDataProvider(year: 1900), archive: true, includesSupplementaryInformation: false).edition,
             loadInitialData: false
         )
         await archive.loadFestivalContentForAppLaunch()
@@ -1148,8 +1147,7 @@ struct FestivalArchiveTests {
     func wrongYearFromAnInjectedProviderIsRejected() async {
         let currentData = TestFixtures.festivalData(events: [])
         let archive = DataStore(
-            edition: .archive2024,
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2024, source: FestivalDataProviderStub(bundledData: .loaded(currentData)), archive: true, includesSupplementaryInformation: false),
+            edition: FestivalRegistry.rudolstadt(year: 2024, source: FestivalDataProviderStub(bundledData: .loaded(currentData)), archive: true, includesSupplementaryInformation: false).edition,
             loadInitialData: false
         )
 

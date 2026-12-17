@@ -37,7 +37,7 @@ private struct EventContextMenu<AdditionalActions: View>: ViewModifier {
         content.contextMenu {
             additionalActions()
             SaveEventButton(event: event, isSaved: state.isSaved)
-            if let url = FestivalRegistry.catalog.adapter(for: edition.identity)?.services.publicLinks.value?.url(
+            if let url = edition.adapter?.publicLinks?.url(
                 for: .artist(event.artist.id, highlightedEventID: event.id)) {
                 FestivalShareButton(url: url, subject: event.artist.formattedName, title: "event.share")
             }
