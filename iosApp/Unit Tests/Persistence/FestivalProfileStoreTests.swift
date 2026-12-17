@@ -122,10 +122,7 @@ struct FestivalProfileStoreTests {
         #expect(profileStore.savedEvents == [17, 19])
         #expect(profileStore.rating(for: 42) == 3)
         #expect(profileStore.rating(for: 43) == -1)
-        #expect(
-            profileStore.getArtistIcon(for: TestFixtures.artist(id: 43))
-                == "questionmark.circle.fill"
-        )
+        #expect(profileStore.iconName(forArtistID: 43) == "questionmark.circle.fill")
         #expect(
             profileStore.noteText(for: TestFixtures.artist(id: 42))
                 == "Bring earplugs"
@@ -211,6 +208,13 @@ struct FestivalProfileStoreTests {
         #expect(changeCount > 0)
     }
 
+    @Test(arguments: [
+        ("  Ada-Lovelace Smith ", "AL"), ("Émile", "ÉM"), ("🎵 A", "A"), ("🎵", "?"), ("A  7", "A7")
+    ])
+    func badgeInitialsUseTheFirstTwoWordsOrLetters(name: String, expected: String) {
+        #expect(FestivalProfileBadge.initials(from: name) == expected)
+    }
+
     @Test
     func badgeConfigurationUpdatesOwnerBadge() {
         let profileStore = TestFixtures.festivalProfileStore()
@@ -259,8 +263,8 @@ struct FestivalProfileStoreTests {
 
         let updatedProfile = ProfileReducer.shared.apply(
             profile: profile.domainProfile,
-            mutation: FestivalProfileMutation.setArtistNote(
-                artistID: 42, noteText: "  Bring earplugs  "))
+            mutation: ProfileMutation.SetArtistNote(
+                id: 42, text: "  Bring earplugs  "))
 
         #expect(updatedProfile.savedEventIDs.map(\.intValue) == [3, 9])
         #expect(
@@ -291,8 +295,9 @@ struct FirebaseLocalProfileImportTests {
     func versionedNotesRoundTripThroughFirebasePayloadWithoutChangingTheirDates() throws {
         let profile = PersonalProfile(badgeName: "Local", badgeHue: 30, savedEventIDs: [], artistPreferences: [], artistNotes: [ArtistNote(artistID: 7, noteText: "Note")])
         let version = ProfileVersion(modifiedAt: 1234.123, changeID: "local-edit")
-        let value = ProfileRecordValue.artistNote(FestivalArtistNote(artistID: 7, noteText: "Note"))
-        let record = OwnProfileData.shared.record(change: ProfileRecordChange(value: value, version: version))
+        let value = try #require(ProfileRecords.shared.value(profile: profile, key: "note:7"))
+        let record = OwnProfileData.shared.record(
+            change: ProfileRecordChange(key: value.key, value: value, version: version))
         let payload = OwnProfileData.shared.encodeRecords(value: [record])
         #expect(payload.contains("1234.123"))
         #expect(profile.artistNotes.first?.noteText == record.value?.noteText)

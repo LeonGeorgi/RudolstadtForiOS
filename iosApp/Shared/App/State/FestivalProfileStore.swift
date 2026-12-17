@@ -164,7 +164,7 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     func toggleSavedEvent(_ event: Event) {
-        updateCurrentProfile(.toggleSavedEvent(eventID: event.id))
+        updateCurrentProfile(ProfileMutation.ToggleSavedEvent(id: event.eventID))
     }
 
     func idFor(event: Event) -> String {
@@ -204,17 +204,14 @@ final class FestivalProfileStore: ObservableObject {
 
     func setArtistRating(for artist: Artist, rating: Int) {
         updateCurrentProfile(
-            .setArtistRating(artistID: artist.id, rating: rating),
+            ProfileMutation.SetArtistRating(id: artist.artistID, rating: Int32(rating)),
             metadataAvailable: artist.isMetadataAvailable)
-    }
-
-    func getArtistIcon(for artist: Artist) -> String? {
-        iconName(forArtistID: artist.id)
     }
 
     func setArtistIcon(for artist: Artist, icon: String) {
         updateCurrentProfile(
-            .setArtistIcon(artistID: artist.id, iconName: icon), metadataAvailable: artist.isMetadataAvailable
+            ProfileMutation.SetArtistIcon(id: artist.artistID, iconName: icon),
+            metadataAvailable: artist.isMetadataAvailable
         )
     }
 
@@ -224,12 +221,13 @@ final class FestivalProfileStore: ObservableObject {
 
     func setArtistNote(for artist: Artist, note: String) {
         updateCurrentProfile(
-            .setArtistNote(artistID: artist.id, noteText: note), metadataAvailable: artist.isMetadataAvailable
+            ProfileMutation.SetArtistNote(id: artist.artistID, text: note),
+            metadataAvailable: artist.isMetadataAvailable
         )
     }
 
     func setArtistNote(forArtistID artistID: Int, note: String) {
-        updateCurrentProfile(.setArtistNote(artistID: artistID, noteText: note))
+        updateCurrentProfile(ProfileMutation.SetArtistNote(id: Int64(artistID), text: note))
     }
 
     func refreshFromCloud() {
@@ -259,13 +257,10 @@ final class FestivalProfileStore: ObservableObject {
             uniqueKeysWithValues: state.changes.map {
                 ($0.key, CachedProfileChangeVersion($0.version))
             })
-        cache.pendingProfileRecords = Set(
-            state.pending.compactMap {
-                $0 == "profile" ? .profile : FestivalProfileSyncRecord(key: $0)
-            })
+        cache.pendingProfileRecords = pendingProfileRecords
     }
 
-    private func updateCurrentProfile(_ mutation: FestivalProfileMutation, metadataAvailable: Bool = true) {
+    private func updateCurrentProfile(_ mutation: ProfileMutation, metadataAvailable: Bool = true) {
         #if os(iOS)
             if usesFirebaseSync {
                 guard viewModel.permits(mutation: mutation, metadataAvailable: metadataAvailable) else { return }
@@ -284,10 +279,7 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     var pendingProfileRecords: Set<FestivalProfileSyncRecord> {
-        Set(
-            viewModel.current.pending.compactMap {
-                $0 == "profile" ? .profile : FestivalProfileSyncRecord(key: $0)
-            })
+        Set(viewModel.current.pending.compactMap(FestivalProfileSyncRecord.init(key:)))
     }
 
     func bindFirebaseProfile(_ controller: OwnProfileController) {

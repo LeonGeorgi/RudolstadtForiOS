@@ -2,71 +2,28 @@ import Foundation
 import CryptoKit
 import RudolstadtCore
 
-typealias FestivalProfileMutation = ProfileMutation
-
 /// Existing JSON representation, including Foundation's Date encoding, stays at the storage boundary.
 struct CachedProfileChangeVersion: Codable, Equatable, Sendable {
     let modifiedAt: Date
     let changeID: String
-    init(modifiedAt: Date, changeID: String) {
-        self.modifiedAt = Date(
-            timeIntervalSince1970: (modifiedAt.timeIntervalSince1970 * 1_000).rounded() / 1_000)
-        self.changeID = changeID
+    init(_ value: ProfileVersion) {
+        modifiedAt = Date(timeIntervalSince1970: (value.modifiedAt * 1_000).rounded() / 1_000)
+        changeID = value.changeID
     }
-    init(_ value: ProfileVersion) { self.init(modifiedAt: value.date, changeID: value.changeID) }
+
     var core: ProfileVersion {
         ProfileVersion(modifiedAt: modifiedAt.timeIntervalSince1970, changeID: changeID)
     }
 }
-extension ProfileVersion: @unchecked @retroactive Sendable {
-    convenience init(modifiedAt: Date, changeID: String) {
-        self.init(
-            modifiedAt: (modifiedAt.timeIntervalSince1970 * 1_000).rounded() / 1_000,
-            changeID: changeID)
-    }
-    var date: Date { Date(timeIntervalSince1970: modifiedAt) }
-}
-extension ProfileRecordChange: @unchecked @retroactive Sendable {
-    convenience init(value: ProfileRecordValue, version: ProfileVersion) {
-        self.init(key: value.key, value: value, version: version)
-    }
-}
-extension ProfileRecordValue: @unchecked @retroactive Sendable {
-    static func savedEvent(eventID: Int, isSaved: Bool) -> ProfileRecordValue {
-        ProfileRecordValue(
-            kind: "event", id: Int64(eventID), isSaved: isSaved, rating: 0, iconName: nil,
-            noteText: "")
-    }
-    static func artistPreference(_ value: FestivalArtistPreference) -> ProfileRecordValue {
-        ProfileRecordValue(
-            kind: "rating", id: Int64(value.artistID), isSaved: false, rating: Int32(value.rating),
-            iconName: value.iconName, noteText: "")
-    }
-    static func artistNote(_ value: FestivalArtistNote) -> ProfileRecordValue {
-        ProfileRecordValue(
-            kind: "note", id: Int64(value.artistID), isSaved: false, rating: 0, iconName: nil,
-            noteText: value.noteText)
-    }
-}
+
 private func profileContentHash(_ value: String) -> String {
     SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
 }
+
 extension ProfileMutation {
-    static func toggleSavedEvent(eventID: Int) -> ProfileMutation {
-        ProfileMutation.ToggleSavedEvent(id: Int64(eventID))
-    }
     static func updateBadge(name: String, hue: Double) -> ProfileMutation {
-        ProfileMutation.UpdateBadge(name: FestivalProfileBadge.normalizedName(name) ?? "",
-            hue: FestivalProfileBadge.resolvedHue(hue))
-    }
-    static func setArtistRating(artistID: Int, rating: Int) -> ProfileMutation {
-        ProfileMutation.SetArtistRating(id: Int64(artistID), rating: Int32(rating))
-    }
-    static func setArtistIcon(artistID: Int, iconName: String) -> ProfileMutation {
-        ProfileMutation.SetArtistIcon(id: Int64(artistID), iconName: iconName)
-    }
-    static func setArtistNote(artistID: Int, noteText: String) -> ProfileMutation {
-        ProfileMutation.SetArtistNote(id: Int64(artistID), text: noteText)
+        ProfileMutation.UpdateBadge(
+            name: FestivalProfileBadge.normalizedName(name) ?? "", hue: FestivalProfileBadge.resolvedHue(hue))
     }
 }
 

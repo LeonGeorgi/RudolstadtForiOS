@@ -28,14 +28,8 @@ struct FestivalProfileBadge: Hashable, Sendable {
     }
 
     static func normalizedName(_ rawName: String?) -> String? {
-        guard let rawName else {
-            return nil
-        }
-        let trimmedName = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else {
-            return nil
-        }
-        return String(trimmedName.prefix(40))
+        guard let name = rawName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+        return String(name.prefix(40))
     }
 
     static func resolvedHue(_ rawHue: Double?) -> Double {
@@ -68,26 +62,10 @@ struct FestivalProfileBadge: Hashable, Sendable {
     }
 
     static func initials(from displayName: String) -> String {
-        let components = displayName
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-            .filter { !$0.isEmpty }
-
-        if components.count >= 2 {
-            return String(components.prefix(2).compactMap { component in
-                    component.first.map { Character(String($0).uppercased()) }
-                })
-        }
-
-        let compactCharacters = displayName.filter { $0.isLetter || $0.isNumber }
-        if compactCharacters.count >= 2 {
-            return String(compactCharacters.prefix(2)).uppercased()
-        }
-
-        if let firstCharacter = compactCharacters.first {
-            return String(firstCharacter).uppercased()
-        }
-
-        return "?"
+        let words = displayName.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        guard let first = words.first else { return "?" }
+        if words.count == 1 { return first.prefix(2).uppercased() }
+        return String(words.prefix(2).compactMap(\.first)).uppercased()
     }
 }
 
