@@ -8,6 +8,8 @@ import de.leongeorgi.rudolstadt.news.*
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -120,12 +122,15 @@ internal class FestivalRepository(private val context: Context) : NewsRepository
     }
 }
 
-internal suspend fun <T> readOptionalFestivalData(block: suspend () -> T): T? =
+internal suspend fun <T> readOptionalFestivalData(
+    message: String = "Could not read optional cached or bundled data",
+    block: suspend () -> T,
+): T? =
     try {
         block()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
-        Log.w("FestivalData", "Could not read optional cached or bundled data", failure)
+        Logger.getLogger("FestivalData").log(Level.WARNING, message, failure)
         null
     }

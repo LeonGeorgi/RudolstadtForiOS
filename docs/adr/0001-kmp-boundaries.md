@@ -182,7 +182,10 @@ Kotlin direkt. `NewsService` besitzt Abruf, Cache und Auslieferungsplanung;
 Cache-Löschung setzt nur den Service zurück, bereits angezeigte Inhalte bleiben
 bis zur nächsten Aktualisierung erhalten. Der zusätzliche generische Artikelpfad,
 dessen Adapter und die Konvertierungen zwischen Artikeln und Nachrichten sind
-entfernt. Nur die aktuelle Rudolstadt-Ausgabe bietet Nachrichten an. Baseline,
+entfernt. Nur die aktuelle Rudolstadt-Ausgabe bietet Nachrichten an. Android setzt beim
+Ausgabenwechsel das Ergebnis zurück. Eine erfolgreich geladene leere Liste behält
+ihre Quelle, auch wenn die nächste Aktualisierung scheitert. Ohne ein erstes
+Ergebnis erscheint bei einem Fehler kein Quellenhinweis. Baseline,
 Vordergrund und Sprache werden vor der nativen Benachrichtigungsübergabe geprüft.
 
 `profile` liefert Änderungswerte, Versionen und Uploadpläne. An der lokalen

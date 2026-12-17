@@ -1,6 +1,5 @@
 package de.leongeorgi.rudolstadt.android
 
-import android.util.Log
 import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.presentation.NewsViewModel
 import kotlinx.coroutines.*
@@ -25,7 +24,7 @@ internal class NewsStore(
         job = null
         this.edition = edition
         mutableRefreshing.value = false
-        news.present(emptyList(), null, null, null)
+        news.reset()
         checkedAt = 0.0
         refresh()
     }
@@ -46,25 +45,20 @@ internal class NewsStore(
         job = scope.launch {
             mutableRefreshing.value = true
             try {
-                if (!force && news.current.items.isEmpty()) {
+                if (!force && !news.hasResult()) {
                     val cache = readOptionalFestivalData { repository.cachedNews() }
                     ensureActive()
                     if (cache != null) news.cached(cache)
                     else loadBundle()
                 }
-                try {
-                    val items = repository.refreshNews()
-                    ensureActive()
-                    if (edition == current) {
-                        news.downloaded(items, true)
-                        onDownloaded(news.current.items.map { it.newsID })
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    ensureActive()
-                    Log.w("FestivalNews", "News refresh failed", failure)
-                    if (news.current.items.isEmpty()) loadBundle()
+                val items = readOptionalFestivalData("News refresh failed") { repository.refreshNews() }
+                ensureActive()
+                if (edition != current) return@launch
+                if (items != null) {
+                    news.downloaded(items, true)
+                    onDownloaded(news.current.items.map { it.newsID })
+                } else {
+                    if (force && !news.hasResult()) loadBundle()
                     news.failed()
                 }
             } finally {

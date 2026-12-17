@@ -3,6 +3,8 @@ package de.leongeorgi.rudolstadt.android
 import de.leongeorgi.rudolstadt.android.data.Edition
 import de.leongeorgi.rudolstadt.android.data.NewsRepository
 import de.leongeorgi.rudolstadt.news.NewsMessage
+import de.leongeorgi.rudolstadt.presentation.LoadPhase
+import de.leongeorgi.rudolstadt.presentation.NewsNotice
 import de.leongeorgi.rudolstadt.presentation.NewsSource
 import kotlinx.coroutines.*
 import org.junit.Assert.*
@@ -50,6 +52,53 @@ class NewsStoreTest {
         assertEquals(NewsSource.REMOTE, store.state.value.source)
         assertEquals(listOf(listOf(42L)), delivered)
         assertFalse(store.refreshing.value)
+    }
+
+    @Test
+    fun missingSourcesFailWithoutInventingAnEmptyResultOrBundle() = runBlocking {
+        val sources = Sources()
+        sources.cache.complete(null)
+        sources.download.completeExceptionally(java.io.IOException("offline"))
+        val store = NewsStore(this, sources) { fail("No delivery") }
+        store.select(Edition.current)
+        yield()
+        with(store.state.value) {
+            assertEquals(LoadPhase.FAILED, phase)
+            assertNotNull(failure)
+            assertNull(source)
+            assertNull(notice)
+        }
+    }
+
+    @Test
+    fun failedRefreshPreservesEvenAnEmptySuccessfulResult() = runBlocking {
+        for (items in listOf(emptyList(), listOf(article))) {
+            val sources = Sources()
+            sources.cache.complete(items)
+            sources.download.completeExceptionally(java.io.IOException("offline"))
+            val store = NewsStore(this, sources) { fail("No delivery") }
+            store.select(Edition.current)
+            yield()
+            val state = store.state.value
+            assertEquals(LoadPhase.READY, state.phase)
+            assertEquals(NewsSource.CACHE, state.source)
+            assertEquals(NewsNotice.REFRESH_FAILED, state.notice)
+            assertEquals(items, state.items)
+        }
+    }
+
+    @Test
+    fun emptyDownloadIsARealResult() = runBlocking {
+        val sources = Sources()
+        sources.cache.complete(listOf(article))
+        sources.download.complete(emptyList())
+        val store = NewsStore(this, sources) { assertTrue(it.isEmpty()) }
+        store.select(Edition.current)
+        yield()
+        assertEquals(LoadPhase.READY, store.state.value.phase)
+        assertEquals(NewsSource.REMOTE, store.state.value.source)
+        assertTrue(store.state.value.items.isEmpty())
+        assertNull(store.state.value.notice)
     }
 
     @Test

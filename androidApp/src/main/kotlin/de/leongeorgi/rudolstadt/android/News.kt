@@ -82,17 +82,19 @@ internal fun NewsScreen() {
             PullToRefreshBox(refreshing, { app.model.news.refresh(force = true) }, modifier) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     item {
-                        Text(
-                            stringResource(
-                                when (news.source) {
-                                    NewsSource.REMOTE -> R.string.news_source_remote
-                                    NewsSource.CACHE -> R.string.news_source_cache
-                                    else -> R.string.news_source_bundle
-                                }
-                            ),
-                            Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        news.source?.let { source ->
+                            Text(
+                                stringResource(
+                                    when (source) {
+                                        NewsSource.REMOTE -> R.string.news_source_remote
+                                        NewsSource.CACHE -> R.string.news_source_cache
+                                        else -> R.string.news_source_bundle
+                                    }
+                                ),
+                                Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                         if (news.notice != null)
                             Text(
                                 stringResource(R.string.refresh_failed),

@@ -84,11 +84,14 @@ class NewsViewModel {
 
     fun endDelete(deleted: Boolean) {
         deleting = false
-        if (deleted) {
-            running = false
-            lastAttempt = null
-            cell.set(NewsState())
-        }
+        if (deleted) reset()
+    }
+
+    fun reset() {
+        running = false
+        foreground = false
+        lastAttempt = null
+        cell.set(NewsState())
     }
 
     fun hasResult() = current.phase == LoadPhase.READY
