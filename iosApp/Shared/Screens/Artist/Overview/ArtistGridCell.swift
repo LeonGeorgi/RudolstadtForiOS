@@ -44,106 +44,39 @@ struct ArtistGridCell: View {
 }
 
 #if DEBUG
-private struct ArtistGridCellPreviewCase: Identifiable {
-    let title: String
-    let artist: Artist
-    let artistRating: Int
-    let artistIconName: String?
-    let friendRatingSummary: FriendArtistRatingSummary?
-
-    var id: String {
-        title
-    }
-}
-
 @MainActor
 private struct ArtistGridCellPreview: View {
-
-    private var previewCases: [ArtistGridCellPreviewCase] {
-        [
-            ArtistGridCellPreviewCase(
-                title: "Stage / plain",
-                artist: artist(type: .stage),
-                artistRating: 0,
-                artistIconName: nil,
-                friendRatingSummary: nil
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Stage / rated",
-                artist: artist(type: .stage, offset: 1),
-                artistRating: 3,
-                artistIconName: nil,
-                friendRatingSummary: nil
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Dance / friend",
-                artist: artist(type: .dance),
-                artistRating: 0,
-                artistIconName: nil,
-                friendRatingSummary: friendSummary(count: 1, artistID: 3001)
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Dance / rated + friends",
-                artist: artist(type: .dance, offset: 1),
-                artistRating: 2,
-                artistIconName: nil,
-                friendRatingSummary: friendSummary(count: 2, artistID: 3002)
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Street / negative",
-                artist: artist(type: .street),
-                artistRating: -1,
-                artistIconName: "questionmark.circle.fill",
-                friendRatingSummary: nil
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Street / full",
-                artist: artist(type: .street, offset: 1),
-                artistRating: 1,
-                artistIconName: nil,
-                friendRatingSummary: friendSummary(count: 2, artistID: 3003)
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Other / plain",
-                artist: artist(type: .other),
-                artistRating: 0,
-                artistIconName: nil,
-                friendRatingSummary: nil
-            ),
-            ArtistGridCellPreviewCase(
-                title: "Other / friend icon",
-                artist: artist(type: .other, offset: 1),
-                artistRating: -1,
-                artistIconName: "hand.thumbsdown.fill",
-                friendRatingSummary: friendSummary(count: 1, artistID: 3004)
-            ),
-        ]
-    }
-
     var body: some View {
-        let columns = Array(
-            repeating: GridItem(.fixed(150), spacing: 16, alignment: .top),
-            count: 2
-        )
-
+        let columns = Array(repeating: GridItem(.fixed(150), spacing: 16, alignment: .top), count: 2)
         LazyVGrid(columns: columns, spacing: 18) {
-            ForEach(previewCases) { previewCase in
-                VStack(alignment: .leading, spacing: 6) {
-                    ArtistGridCell(
-                        artist: previewCase.artist,
-                        artistRating: previewCase.artistRating,
-                        artistIconName: previewCase.artistIconName,
-                        friendRatingSummary: previewCase.friendRatingSummary
-                    )
-
-                    Text(previewCase.title)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
+            sample("Stage / plain", .stage)
+            sample("Stage / rated", .stage, offset: 1, rating: 3)
+            sample("Dance / friend", .dance, friends: friendSummary(count: 1, artistID: 3001))
+            sample("Dance / rated + friends", .dance, offset: 1, rating: 2,
+                friends: friendSummary(count: 2, artistID: 3002))
+            sample("Street / negative", .street, rating: -1, icon: "questionmark.circle.fill")
+            sample("Street / full", .street, offset: 1, rating: 1,
+                friends: friendSummary(count: 2, artistID: 3003))
+            sample("Other / plain", .other)
+            sample("Other / friend icon", .other, offset: 1, rating: -1, icon: "hand.thumbsdown.fill",
+                friends: friendSummary(count: 1, artistID: 3004))
         }
         .padding()
+    }
+
+    private func sample(
+        _ title: String, _ type: ArtistType, offset: Int = 0, rating: Int = 0,
+        icon: String? = nil, friends: FriendArtistRatingSummary? = nil
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ArtistGridCell(
+                artist: artist(type: type, offset: offset), artistRating: rating,
+                artistIconName: icon, friendRatingSummary: friends)
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
     }
 
     private func artist(type: ArtistType, offset: Int = 0) -> Artist {

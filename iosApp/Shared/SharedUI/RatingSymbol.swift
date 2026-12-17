@@ -53,8 +53,9 @@ private struct RatingSymbolGlyph: View {
 }
 
 #if DEBUG
-private struct RatingSymbolPreviewRow<Content: View>: View {
+struct RatingSymbolPreviewRow<Content: View>: View {
     let title: String
+    var showsCircle = false
     let content: () -> Content
 
     var body: some View {
@@ -66,25 +67,37 @@ private struct RatingSymbolPreviewRow<Content: View>: View {
 
             content()
                 .foregroundStyle(.secondary)
-                .ratingSymbolPreviewBounds()
+                .ratingSymbolPreviewBounds(showsCircle: showsCircle)
         }
     }
 }
 
-private struct RatingSymbolPreviewBounds: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .frame(width: 25, height: 25)
+private extension View {
+    func ratingSymbolPreviewBounds(showsCircle: Bool) -> some View {
+        let size: CGFloat = showsCircle ? 34 : 25
+        let stroke = Color.secondary.opacity(0.35)
+        return frame(width: size, height: size)
+            .overlay { Rectangle().strokeBorder(stroke, lineWidth: 0.5) }
             .overlay {
-                Rectangle()
-                    .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5)
+                if showsCircle { Circle().strokeBorder(stroke, lineWidth: 0.5) }
             }
     }
 }
 
-private extension View {
-    func ratingSymbolPreviewBounds() -> some View {
-        modifier(RatingSymbolPreviewBounds())
+struct CompactRatingPreviewRow: View {
+    let ratings: [Int]
+    let style: CompactArtistRatingSymbol.Style
+    var negativeIcon = "hand.thumbsdown.fill"
+    var showsCircle = false
+
+    var body: some View {
+        HStack(spacing: 18) {
+            ForEach(ratings, id: \.self) { rating in
+                CompactArtistRatingSymbol(
+                    rating: rating, iconName: rating < 0 ? negativeIcon : nil, style: style)
+                    .ratingSymbolPreviewBounds(showsCircle: showsCircle)
+            }
+        }
     }
 }
 
@@ -120,46 +133,8 @@ private struct RatingSymbolPreviewShowcase: View {
 
             GroupBox("Compact") {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 18) {
-                        CompactArtistRatingSymbol(
-                            rating: -1,
-                            iconName: "hand.thumbsdown.fill"
-                        )
-                        .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(rating: 1, iconName: nil)
-                            .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(rating: 2, iconName: nil)
-                            .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(rating: 3, iconName: nil)
-                            .ratingSymbolPreviewBounds()
-                    }
-
-                    HStack(spacing: 18) {
-                        CompactArtistRatingSymbol(
-                            rating: -1,
-                            iconName: "hand.thumbsdown.fill",
-                            style: .imageOverlay
-                        )
-                        .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(
-                            rating: 1,
-                            iconName: nil,
-                            style: .imageOverlay
-                        )
-                        .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(
-                            rating: 2,
-                            iconName: nil,
-                            style: .imageOverlay
-                        )
-                        .ratingSymbolPreviewBounds()
-                        CompactArtistRatingSymbol(
-                            rating: 3,
-                            iconName: nil,
-                            style: .imageOverlay
-                        )
-                        .ratingSymbolPreviewBounds()
-                    }
+                    CompactRatingPreviewRow(ratings: [-1, 1, 2, 3], style: .inline)
+                    CompactRatingPreviewRow(ratings: [-1, 1, 2, 3], style: .imageOverlay)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
