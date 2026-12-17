@@ -84,7 +84,7 @@ struct ArtistDetailLinksView: View {
     }
 
     private var hasAnyLinks: Bool {
-        artist.url != nil
+        artist.websiteURL != nil
             || artist.facebookUrl != nil
             || artist.instagramUrl != nil
             || hasArtistLinks
@@ -104,7 +104,7 @@ struct ArtistDetailLinksView: View {
 
     private var destinations: [(data: ArtistDetailLinkData, url: URL, preferInstalledApp: Bool)] {
         var result: [(ArtistDetailLinkData, URL, Bool)] = []
-        if let value = artist.url, let url = URL(string: value) {
+        if let url = artist.websiteURL {
             result.append((.init(id: "website", label: Text("artist.website"), icon: Image(systemName: "globe")), url, false))
         }
         if let url = artist.facebookUrl {

@@ -344,7 +344,7 @@ struct FestivalDataContractTests {
         let event = try #require(data.events.first)
         #expect(event.id == 101)
         #expect(event.artist.formattedName == "Band & Co")
-        #expect(event.artist.thumbImageUrlString.hasSuffix("/thumb.jpg"))
+        #expect(event.artist.thumbImageUrl?.absoluteString.hasSuffix("/thumb.jpg") == true)
         #expect(event.stage.stageNumber == 7)
         #expect(event.stage.englishName == "Stage")
         #expect(event.stage.stageType == .festivalAndDayTicket)

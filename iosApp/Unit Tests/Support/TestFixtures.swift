@@ -123,23 +123,15 @@ enum TestFixtures {
         descriptionGerman: String? = nil,
         descriptionEnglish: String? = nil
     ) -> Artist {
-        Artist(
-            id: id,
-            hiddenFromArtistList: hiddenFromArtistList,
-            artistType: .stage,
-            name: name ?? "Artist \(id)",
-            countries: "Germany",
-            countryCodes: ["DEU"],
-            url: nil,
-            facebookID: nil,
-            youtubeID: nil,
-            instagram: nil,
-            descriptionGerman: descriptionGerman,
-            descriptionEnglish: descriptionEnglish,
-            thumbImageUrlString: "https://example.com/thumb.jpg",
-            fullImageUrlString: "https://example.com/full.jpg",
-            ai: nil
-        )
+        let details = ArtistDetails(
+            descriptions: FestivalContent(
+                text: bilingual(descriptionGerman, descriptionEnglish), format: .html),
+            thumbnailURL: URL(string: "https://example.com/thumb.jpg"),
+            imageURL: URL(string: "https://example.com/full.jpg"),
+            countryCodes: ["DEU"], links: [], countryDescription: bilingual("Germany", "Germany"))
+        return Artist(
+            id: id, name: name ?? "Artist \(id)", isListed: !hiddenFromArtistList,
+            details: details, groupIDs: ["artist-kind": [String(ArtistType.stage.rawValue)]])
     }
 
     static func stage(

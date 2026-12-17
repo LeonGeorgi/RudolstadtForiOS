@@ -777,7 +777,7 @@ extension FestivalDataStoreTests {
         #expect(loaded.omittedRecordCount == 2)
         #expect(loaded.artistSimilarities?.similarArtistIDsByArtistID == [901: [902]])
         #expect(store.features.prepared?.distances != nil)
-        #expect(loaded.artists[0].thumbImageUrlString == data.artists[0].thumbImageUrlString)
+        #expect(loaded.artists[0].thumbImageUrl == data.artists[0].thumbImageUrl)
         let genres = store.features.groupings.first { $0.id == "genre" }
         #expect(genres?.groups.map(\.id) == taxonomy.map(\.id))
         #expect(genres?.groups.first?.title.resolved() == taxonomy[0].localizedLabel)
@@ -943,7 +943,7 @@ struct FestivalArchiveTests {
         #expect(FestivalEdition(year: 2021) == nil)
         if year == 2025 {
             let artist = try #require(data.artists.first { $0.id == 4 })
-            #expect(artist.instagram == "https://www.instagram.com/bigbandofboom/")
+            #expect(artist.instagramUrl?.absoluteString == "https://www.instagram.com/bigbandofboom/")
             #expect(artist.thumbImageUrl?.path.hasPrefix("/assets/images/3/") == true)
             #expect(artist.fullImageUrl?.lastPathComponent.contains("©") == true)
             #expect(artist.countryCodes == ["GBR"])

@@ -1,16 +1,6 @@
 import Foundation
 import RudolstadtCore
 
-struct AIArtistData: Sendable {
-    let summaryDE: String?
-    let summaryEN: String?
-    let tagsDE: [String]
-    let tagsEN: [String]
-    let browseGenreIDs: [String]
-    let flags: [String]
-
-}
-
 // Sendability depends on the Kotlin models staying immutable.
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
@@ -50,9 +40,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
     var musicPreview: FestivalMusicPreview { content.nativePreview }
     var additionalLinks: [FestivalLink] { content.links.compactMap(\.native) }
-    var thumbImageUrlString: String { thumbImageUrl?.absoluteString ?? "" }
-    var fullImageUrlString: String { fullImageUrl?.absoluteString ?? "" }
-
     convenience init(
         id: Int, name: String, isListed: Bool = true, details: ArtistDetails? = nil,
         groupIDs: [String: Set<String>] = [:], summaries: [LanguageTag: ArtistSummary] = [:]
@@ -69,56 +56,8 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
             isMetadataAvailable: !name.isEmpty, fallbackCountryFlags: [])
     }
 
-    convenience init(
-        id: Int, hiddenFromArtistList: Bool, artistType: ArtistType, name: String,
-        countries: String, countryCodes: [String], url: String?, facebookID: String?,
-        youtubeID: String?, instagram: String?, descriptionGerman: String?,
-        descriptionEnglish: String?,
-        thumbImageUrlString: String, fullImageUrlString: String, ai: AIArtistData?,
-        isMetadataAvailable: Bool = true
-    ) {
-        func socialURL(_ value: String?, prefix: String) -> String? {
-            guard let value, !value.isEmpty else { return nil }
-            return value.contains("http") ? value : prefix + value
-        }
-        let links = [
-            ("website", url),
-            ("facebook", socialURL(facebookID, prefix: "https://www.facebook.com/")),
-            ("youtube", socialURL(youtubeID, prefix: "https://www.youtube.com/watch?v=")),
-            ("instagram", instagram),
-        ]
-        .compactMap { id, value -> FestivalLink? in
-            guard let value, !value.isEmpty, let url = URL(string: value), url.scheme != nil else {
-                return nil
-            }
-            return FestivalLink(
-                id: id, title: LocalizedText(values: [LanguageTag("en"): id]),
-                destination: url, openingMode: .externalBrowser)
-        }
-        let details = ArtistDetails(
-            descriptions: FestivalContent(
-                text: bilingual(descriptionGerman, descriptionEnglish), format: .html),
-            thumbnailURL: Self.usableImageURL(from: thumbImageUrlString),
-            imageURL: Self.usableImageURL(from: fullImageUrlString),
-            countryCodes: countryCodes, links: links,
-            countryDescription: bilingual(countries, countries),
-            keywords: [LanguageTag("de"): ai?.tagsDE ?? [], LanguageTag("en"): ai?.tagsEN ?? []])
-        let summaries = bilingual(ai?.summaryDE, ai?.summaryEN).values.map { language, text in
-            ArtistSummary(text: text, language: language, origin: .aiGenerated, sourceURL: nil)
-        }
-        self.init(
-            artistID: Int64(id), name: name, hiddenFromArtistList: hiddenFromArtistList,
-            content: details,
-            groups: [
-                "artist-kind": [String(artistType.rawValue)], "genre": ai?.browseGenreIDs ?? [],
-            ],
-            summaries: summaries, defaultLanguage: nil, isMetadataAvailable: isMetadataAvailable,
-            fallbackCountryFlags: ai?.flags ?? [])
-    }
-
     private func link(_ id: String) -> URL? { additionalLinks.first { $0.id == id }?.destination }
-    var url: String? { link("website")?.absoluteString }
-    var instagram: String? { link("instagram")?.absoluteString }
+    var websiteURL: URL? { link("website") }
     var descriptionGerman: String? { localizedDescriptions?.text.text(in: LanguageTag("de")) }
     var descriptionEnglish: String? { localizedDescriptions?.text.text(in: LanguageTag("en")) }
 
@@ -130,11 +69,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
 
     static func missing(id: Int) -> Artist {
-        Artist(
-            id: id, hiddenFromArtistList: true, artistType: .other, name: "", countries: "",
-            countryCodes: [], url: nil, facebookID: nil,
-            youtubeID: nil, instagram: nil, descriptionGerman: nil, descriptionEnglish: nil,
-            thumbImageUrlString: "", fullImageUrlString: "", ai: nil, isMetadataAvailable: false)
+        Artist(id: id, name: "", isListed: false)
     }
 
     var formattedName: String {
@@ -166,36 +101,37 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     var facebookUrl: URL? { link("facebook") }
     var instagramUrl: URL? { link("instagram") }
 
-    static let example = Artist(
-        id: 0,
-        hiddenFromArtistList: false,
-        artistType: .stage,
-        name: "Michael Jackson",
-        countries: "USA",
-        countryCodes: ["USA"],
-        url: "http://www.michaeljackson.de/",
-        facebookID: "michaeljackson",
-        youtubeID: "QNJL6nfu__Q",
-        instagram: "michaeljackson",
-        descriptionGerman:
+    static let example: Artist = {
+        let image = "https://upload.wikimedia.org/wikipedia/commons/3/31/Michael_Jackson1_1988.jpg"
+        let descriptions = bilingual(
             "Michael Joseph Jackson (* 29. August 1958 in Gary, Indiana; † 25. Juni 2009 in Los Angeles, Kalifornien) war ein US-amerikanischer Sänger, Tänzer, Songwriter, Autor, Musik- und Filmproduzent sowie Musikmanager. <br> <br> Laut dem Guinness-Buch der Rekorde ist er der erfolgreichste Entertainer aller Zeiten und zugleich der Künstler, der weltweit die meisten Wohltätigkeitsorganisationen finanziell und repräsentativ unterstützte. Für sein Engagement wurde er mehrfach ausgezeichnet und zweimal für den Friedensnobelpreis nominiert. Aufgrund seiner Erfolge in der Musik wird er als „King of Pop“ bezeichnet.",
-        descriptionEnglish:
-            "Michael Jackson was an American singer, dancer, songwriter, and producer whose recordings and stagecraft reshaped global pop music. His work combined R&B, funk, soul, disco, rock, and theatrical choreography, turning live performance into a precise visual language. Albums like Off the Wall, Thriller, Bad, and Dangerous made him one of the most influential entertainers of the twentieth century.",
-        thumbImageUrlString:
-            "https://upload.wikimedia.org/wikipedia/commons/3/31/Michael_Jackson1_1988.jpg",
-        fullImageUrlString:
-            "https://upload.wikimedia.org/wikipedia/commons/3/31/Michael_Jackson1_1988.jpg",
-        ai: AIArtistData(
-            summaryDE:
-                "Michael Jackson war ein US-amerikanischer Sänger, Tänzer und Musikproduzent. Er gilt als einer der erfolgreichsten Entertainer aller Zeiten.",
-            summaryEN:
-                "Michael Jackson was an American singer, dancer, and music producer. He is considered one of the most successful entertainers of all time.",
-            tagsDE: ["Pop", "Rock", "Soul"],
-            tagsEN: ["Pop", "Rock", "Soul"],
-            browseGenreIDs: ["pop", "rock"],
-            flags: ["🇺🇸"]
+            "Michael Jackson was an American singer, dancer, songwriter, and producer whose recordings and stagecraft reshaped global pop music. His work combined R&B, funk, soul, disco, rock, and theatrical choreography, turning live performance into a precise visual language. Albums like Off the Wall, Thriller, Bad, and Dangerous made him one of the most influential entertainers of the twentieth century."
         )
-    )
+        let summaries = bilingual(
+            "Michael Jackson war ein US-amerikanischer Sänger, Tänzer und Musikproduzent. Er gilt als einer der erfolgreichsten Entertainer aller Zeiten.",
+            "Michael Jackson was an American singer, dancer, and music producer. He is considered one of the most successful entertainers of all time."
+        )
+        let links = [
+            ("website", "http://www.michaeljackson.de/"),
+            ("facebook", "https://www.facebook.com/michaeljackson"),
+            ("youtube", "https://www.youtube.com/watch?v=QNJL6nfu__Q"),
+        ].map { id, url in
+            ProgramLink(linkID: id, titles: ["en": id], destination: url, inAppBrowser: false)
+        }
+        let tags = ["Pop", "Rock", "Soul"]
+        let details = ArtistDetails(
+            descriptions: FestivalContent(text: descriptions, format: .html),
+            thumbnail: image, image: image, countryCodes: ["USA"], links: links,
+            countryDescription: bilingual("USA", "USA").core, keywords: ["de": tags, "en": tags],
+            previewKind: .automatic, previewURL: nil)
+        return Artist(
+            artistID: 0, name: "Michael Jackson", hiddenFromArtistList: false, content: details,
+            groups: ["artist-kind": [String(ArtistType.stage.rawValue)], "genre": ["pop", "rock"]],
+            summaries: summaries.values.map { language, text in
+                ArtistSummary(text: text, language: language, origin: .aiGenerated, sourceURL: nil)
+            },
+            defaultLanguage: nil, isMetadataAvailable: true, fallbackCountryFlags: ["🇺🇸"])
+    }()
 
     static func usableImageURL(from urlString: String) -> URL? {
         let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
