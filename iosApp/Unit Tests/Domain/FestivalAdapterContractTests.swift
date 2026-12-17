@@ -354,7 +354,7 @@ struct FestivalAdapterContractTests {
         let restored = try KotlinCore.bridge.decodeProgram(
             cacheJSON: KotlinCore.bridge.encodeProgram(program: output.coreProgram))
         #expect(restored.eventDetails != nil)
-        #expect(try restored.native(curated: false).features.eventDetails.isSupported)
+        #expect(try restored.sourceInput(curated: false).eventDetails.isSupported)
     }
 
     @Test

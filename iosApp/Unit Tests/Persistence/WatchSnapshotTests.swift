@@ -604,7 +604,7 @@ struct WatchSnapshotTests {
         let extraData = try #require(loadExtraDataFromResource(fileName: "extra_data"))
         let festivalData = try KotlinCore.bridge.programFromRudolstadtPayload(
             payload: payload, extraData: extraData, year: 2026, fold: KotlinCore.foldProgramText
-        ).native(curated: false)
+        ).sourceInput(curated: false).fixtureData
         #expect(festivalData.events.count == 310)
         let result = WatchSnapshotBuilder().build(WatchSnapshotBuildInput(
             festivalYear: festivalData.festivalYear,
