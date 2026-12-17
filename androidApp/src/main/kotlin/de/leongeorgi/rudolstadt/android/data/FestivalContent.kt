@@ -51,18 +51,19 @@ internal class FestivalContentLoader(
         requireNotNull(resource(name)) { "Missing resource: $name" }
 
     fun bundled(edition: Edition): FestivalContent {
+        val sources = BundledSources(::foldText)
         val source =
             when {
                 edition.experimental ->
                     requireNotNull(
-                        BundledSources.ludwigsburg(
+                        sources.ludwigsburg(
                                 requireResource("FestivalBackup/ludwigsburg_2026.json")
                             )
                             .program
                     )
                 edition.archive ->
                     requireNotNull(
-                        BundledSources.archive(
+                        sources.archive(
                                 resource("FestivalBackup/${edition.year}_archive.json")
                                     ?: requireResource(
                                         "FestivalBackup/${edition.year}_rudolstadt_data.json"
@@ -88,14 +89,14 @@ internal class FestivalContentLoader(
         require(!RudolstadtPayloads.hasForeignEventDates(payload, edition.year)) {
             "Program belongs to a different year"
         }
-        return prepare(edition, RudolstadtSource(edition.year).convert(payload, extra))
+        return prepare(edition, RudolstadtSource(edition.year, ::foldText).convert(payload, extra))
     }
 
-    private fun prepare(edition: Edition, source: SourceProgram): FestivalContent {
-        require(source.artists.any { !it.hidden && it.name.isNotBlank() }) { "Empty program" }
+    private fun prepare(edition: Edition, source: FestivalProgram): FestivalContent {
+        require(source.artists.any { !it.hiddenFromArtistList && it.name.isNotBlank() }) { "Empty program" }
         require(
             source.events
-                .mapNotNull { it.start ?: it.knownDate }
+                .mapNotNull { it.startTimestamp ?: it.knownDateTimestamp }
                 .all {
                     FestivalTime.local(it, edition.timeZoneID).year == edition.year
                 }
@@ -130,7 +131,7 @@ internal class FestivalContentLoader(
             } else null
         val prepared =
             ProgramPreparation.prepare(
-                ProgramModels(::foldText).program(source),
+                source,
                 edition.programRules,
                 ArtistResources(
                     similarities,

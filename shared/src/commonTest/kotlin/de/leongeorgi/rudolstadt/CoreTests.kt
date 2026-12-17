@@ -342,10 +342,45 @@ class CoreTests {
                     """{"artists":[],"areas":[],"stages":[],"tags":[],"events":[{"id":12}]}"""
                 )
                 .jsonObject
-        val program = RudolstadtSource(2026).convert(root, JsonObject(emptyMap()))
-        assertEquals(-12L, program.artists.single().id)
+        val program = RudolstadtSource(2026) { it }.convert(RudolstadtPayloads.decode(root), JsonObject(emptyMap()))
+        assertEquals(-12L, program.artists.single().artistID)
         assertFalse(program.artists.single().isMetadataAvailable)
-        assertNull(program.events.single().start)
+        assertNull(program.events.single().startTimestamp)
+    }
+
+    @Test
+    fun liveEventsShareMissingReferencesAndIgnoreUnknownTags() {
+        val payload = RudolstadtPayloads.decode(
+            """{"areas":[],"artists":[],"stages":[],"tags":[],"events":[
+                {"id":1,"artist":30,"stage":40,"tags":[7]},
+                {"id":2,"artist":30,"stage":40}
+            ]}"""
+        )
+        val program = RudolstadtSource(2026) { it }.convert(payload, JsonObject(emptyMap()))
+        assertEquals(2, program.events.size)
+        for (event in program.events) {
+            assertSame(program.artists.single(), event.artist)
+            assertSame(program.places.single(), event.stage)
+            assertFalse(event.artist.isMetadataAvailable)
+            assertFalse(event.stage.isMetadataAvailable)
+            assertTrue(event.tags.isEmpty())
+        }
+    }
+
+    @Test
+    fun archiveRejectsBrokenReferences() {
+        val sources = BundledSources { it }
+        val input = """{"year":2025,"schemaVersion":1,"areas":[{"id":1}],"tags":[{"id":7}],
+            "artists":[{"id":30,"type":1,"name":"Act"}],"stages":[{"id":40,"area":1}],
+            "events":[{"id":1,"artist":30,"stage":40,"tags":[7],"day":5,"time":"19:30"}]}"""
+        assertNotNull(sources.archive(input, 2025).program)
+        for (broken in listOf(
+            input.replace("\"artist\":30", "\"artist\":99"),
+            input.replace("\"stage\":40", "\"stage\":99"),
+            input.replace("[7]", "[99]"),
+        )) {
+            assertEquals("invalidData", sources.archive(broken, 2025).error)
+        }
     }
 
     @Test
@@ -357,7 +392,7 @@ class CoreTests {
                 .jsonObject
         assertEquals(
             5,
-            RudolstadtSource(2026).convert(root, JsonObject(emptyMap())).omittedRecordCount,
+            RudolstadtSource(2026) { it }.convert(RudolstadtPayloads.decode(root), JsonObject(emptyMap())).omittedRecordCount,
         )
     }
 
@@ -390,9 +425,10 @@ class CoreTests {
                     """{"artists":[],"areas":[{"id":1,"title":"Park","title_en":"Park"},{"id":1,"title":"broken"}],"stages":[],"tags":[{"id":2,"title":"broken"}],"events":[]}"""
                 )
                 .jsonObject
-        val program = RudolstadtSource(2026).convert(root, JsonObject(emptyMap()))
+        val payload = RudolstadtPayloads.decode(root)
+        val program = RudolstadtSource(2026) { it }.convert(payload, JsonObject(emptyMap()))
         assertEquals(1, program.areas.size)
-        assertTrue(program.tags.isEmpty())
+        assertTrue(payload.root.getValue("tags").jsonArray.isEmpty())
         assertEquals(2, program.omittedRecordCount)
     }
 }

@@ -82,10 +82,7 @@ class ProgramPreparationTests {
         var payload = RudolstadtPayloads.decode(input)
         repeat(3) {
             assertEquals(7, payload.omittedRecordCount)
-            val program = ProgramModels {
-                it
-            }
-                .program(RudolstadtSource(2026).convert(payload, JsonObject(emptyMap())))
+            val program = RudolstadtSource(2026) { it }.convert(payload, JsonObject(emptyMap()))
             val event = program.events.single()
             assertEquals(9007199254740993L, event.eventID)
             assertNull(event.startTimestamp)
@@ -256,18 +253,10 @@ class ProgramPreparationTests {
 
     @Test
     fun unknownDatesAndMissingReferencesRemainUnknown() {
-        val program = ProgramModels {
-            it
-        }
-            .program(
-                RudolstadtSource(2026)
-                    .convert(
-                        RudolstadtPayloads.decode(
-                            empty.replace("\"events\":[]", "\"events\":[{\"id\":99}]")
-                        ),
-                        JsonObject(emptyMap()),
-                    )
-            )
+        val payload = RudolstadtPayloads.decode(
+            empty.replace("\"events\":[]", "\"events\":[{\"id\":99}]")
+        )
+        val program = RudolstadtSource(2026) { it }.convert(payload, JsonObject(emptyMap()))
         val prepared = prepare(program)
         assertTrue(prepared.days.isEmpty())
         assertTrue(prepared.program.places.isEmpty())

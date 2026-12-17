@@ -5,6 +5,7 @@ import de.leongeorgi.rudolstadt.interop.CoreBridge
 import de.leongeorgi.rudolstadt.presentation.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
+import kotlinx.serialization.json.*
 
 class ProgramModelTests {
     @Test
@@ -30,34 +31,24 @@ class ProgramModelTests {
     private val area = ProgramArea(1, mapOf("de" to "Park", "en" to "Park"))
     private val tag = ProgramTag("3", mapOf("de" to "Tanz", "en" to "Dance"))
 
-    private fun program(): FestivalProgram = ProgramModels {
-        it.lowercase()
-    }
-        .program(
-            SourceProgram(
-                listOf(
-                    SourceArtist(
-                        largeID,
-                        "Band",
-                        1,
-                        countries = "Germany",
-                        website = "https://example.com",
-                        descriptionDE = "Beschreibung",
-                        descriptionEN = "Description",
-                        summaryDE = "Kurz",
-                        tagsDE = listOf("Folk"),
-                        genres = listOf("folk"),
-                        flags = listOf("🇩🇪"),
-                    )
-                ),
-                listOf(area),
-                listOf(SourcePlace(2, "Bühne", "Stage", area = 1, type = 1)),
-                listOf(SourceEvent(largeID + 1, largeID, 2, tags = listOf(3), duration = 45)),
-                listOf(tag),
-                omittedRecordCount = 2,
-                year = 2026,
-            )
+    private fun program(): FestivalProgram {
+        val builder = ProgramBuilder(2026, { it.lowercase() }, listOf(area), listOf(tag))
+        builder.addArtist(
+            largeID,
+            "Band",
+            1,
+            countries = "Germany",
+            links = buildJsonObject { put("website", "https://example.com") }.artistLinks(),
+            descriptionDE = "Beschreibung",
+            descriptionEN = "Description",
+            extra = Json.parseToJsonElement(
+                """{"de":{"summary":"Kurz","tags":["Folk"],"countries":["🇩🇪"]},"browse_genres":["folk"]}"""
+            ).jsonObject,
         )
+        builder.addPlace(2, "Bühne", "Stage", area = 1, type = 1)
+        val event = builder.event(largeID + 1, largeID, 2, tags = listOf(3), duration = 45)
+        return builder.program(listOf(event), omittedRecordCount = 2)
+    }
 
     @Test
     fun eventsRetainCatalogInstancesAndAllContent() {

@@ -5,7 +5,6 @@ import de.leongeorgi.rudolstadt.festival.BundledSources
 import de.leongeorgi.rudolstadt.festival.CachedFestivalProgram
 import de.leongeorgi.rudolstadt.festival.FestivalProgram
 import de.leongeorgi.rudolstadt.festival.ProgramExtras
-import de.leongeorgi.rudolstadt.festival.ProgramModels
 import de.leongeorgi.rudolstadt.festival.ProgramResult
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayload
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
@@ -23,16 +22,12 @@ class CoreBridge {
     }
 
     @Throws(Exception::class)
-    fun convertArchive(sourceJSON: String, year: Int, fold: (String) -> String): ProgramResult {
-        val result = BundledSources.archive(sourceJSON, year)
-        return ProgramResult(result.program?.let { ProgramModels(fold).program(it) }, result.error)
-    }
+    fun convertArchive(sourceJSON: String, year: Int, fold: (String) -> String): ProgramResult =
+        BundledSources(fold).archive(sourceJSON, year)
 
     @Throws(Exception::class)
-    fun convertLudwigsburg(sourceJSON: String, fold: (String) -> String): ProgramResult {
-        val result = BundledSources.ludwigsburg(sourceJSON)
-        return ProgramResult(result.program?.let { ProgramModels(fold).program(it) }, result.error)
-    }
+    fun convertLudwigsburg(sourceJSON: String, fold: (String) -> String): ProgramResult =
+        BundledSources(fold).ludwigsburg(sourceJSON)
 
     fun emptyProgramExtras(): ProgramExtras = ProgramExtras.empty()
 
@@ -73,7 +68,7 @@ class CoreBridge {
         year: Int,
         fold: (String) -> String,
     ): FestivalProgram =
-        ProgramModels(fold).program(RudolstadtSource(year).convert(payload, extraData.root))
+        RudolstadtSource(year, fold).convert(payload, extraData.root)
 
     @Throws(Exception::class)
     fun encodeProgram(program: FestivalProgram): String =

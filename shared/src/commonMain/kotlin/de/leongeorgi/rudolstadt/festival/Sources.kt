@@ -1,145 +1,46 @@
 package de.leongeorgi.rudolstadt.festival
 
-import kotlinx.serialization.Serializable
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.*
 
-@Serializable
-data class SourceArtist(
-    val id: Long,
-    val name: String,
-    val type: Int,
-    val hidden: Boolean = false,
-    val countries: String = "",
-    val website: String? = null,
-    val facebook: String? = null,
-    val youtube: String? = null,
-    val instagram: String? = null,
-    val descriptionDE: String? = null,
-    val descriptionEN: String? = null,
-    val thumbnail: String = "",
-    val image: String = "",
-    val isMetadataAvailable: Boolean = true,
-    val summaryDE: String? = null,
-    val summaryEN: String? = null,
-    val tagsDE: List<String> = emptyList(),
-    val tagsEN: List<String> = emptyList(),
-    val genres: List<String> = emptyList(),
-    val flags: List<String> = emptyList(),
-    val countryCodes: List<String>? = null,
-)
-
-@Serializable
-data class SourcePlace(
-    val id: Long,
-    val de: String,
-    val en: String,
-    val descriptionDE: String? = null,
-    val descriptionEN: String? = null,
-    val number: Int? = null,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val area: Long,
-    val type: Int,
-    val isMetadataAvailable: Boolean = true,
-)
-
-internal fun missingArtist(id: Long) =
-    SourceArtist(id, "", 4, hidden = true, isMetadataAvailable = false)
-
-internal fun missingPlace(id: Long) =
-    SourcePlace(id, "Bühne unbekannt", "Stage unknown", area = 0, type = 4, isMetadataAvailable = false)
-
-@Serializable
-data class SourceEvent(
-    val id: Long,
-    val artist: Long,
-    val stage: Long,
-    val start: Double? = null,
-    val knownDate: Double? = null,
-    val tags: List<Long> = emptyList(),
-    val duration: Int? = null,
-)
-
-@Serializable
-data class SourceProgram(
-    val artists: List<SourceArtist>,
-    val areas: List<ProgramArea>,
-    val places: List<SourcePlace>,
-    val events: List<SourceEvent>,
-    val tags: List<ProgramTag>,
-    val omittedRecordCount: Int = 0,
-    val year: Int,
-    val sitePlan: SitePlan? = null,
-)
-
 /** Source interpretation and loss accounting are identical on both platforms. */
-class RudolstadtSource(private val year: Int) {
-    private val bridge = TextFormatting
-
-    private fun decoded(value: String?) = value?.let(bridge::decodeCharacterReferences)
-
+class RudolstadtSource(private val year: Int, private val fold: (String) -> String) {
     private fun image(path: String): String {
         val value = "https://www.rudolstadt-festival.de/$path"
-        val last = value.substringBefore('?').substringAfterLast('/').lowercase()
-        return if (
-            last in
-                setOf("aaaplatzhalter-jj406147npwtqwg.jpg", "aaaplatzhalter-eev4gvb1gk8384g.jpg")
-        )
-            ""
-        else value
+        return value.takeUnless { isPlaceholder(it.substringBefore('?')) }.orEmpty()
     }
 
-    fun artist(
+    private fun ProgramBuilder.readArtist(
         record: JsonObject,
         extra: JsonObject,
-        tags: List<JsonObject>,
-        events: List<JsonObject>,
-    ): SourceArtist {
+        streetArtists: Set<Long>,
+    ) {
         val id = record.long("id") ?: error("Missing artist id")
-        if (record.string("name").orEmpty().trim().isEmpty())
-            return missingArtist(id)
-        val artistTags =
-            events
-                .filter { it.long("artist") == id }
-                .flatMap { it.longs("tags") }
-                .mapNotNull { tag -> tags.firstOrNull { it.long("id") == tag } }
+        if (record.string("name").isNullOrBlank()) return addMissingArtist(id)
         val type =
             when (record.string("category")) {
                 "dancing" -> 2
-                "concert" -> if (artistTags.any { it.string("title") == "Straßenmusik" }) 3 else 1
+                "concert" -> if (id in streetArtists) 3 else 1
                 else -> 4
             }
-        val ai = extra.obj(record.string("name").orEmpty())
-        val de = ai.obj("de")
-        val en = ai.obj("en")
-        return SourceArtist(
+        addArtist(
             id,
             decoded(record.string("name")).orEmpty(),
             type,
-            record.bool("hide_artist") ?: false,
-            decoded(record.string("country")).orEmpty(),
-            record.string("website"),
-            record.string("facebook"),
-            record.string("video"),
-            record.string("instagram"),
-            decoded(record.string("description_de")).orEmpty(),
-            decoded(record.string("description_en")).orEmpty(),
-            image(record.string("img_thumb").orEmpty()),
-            image(record.string("img_full").orEmpty()),
-            summaryDE = de.string("summary"),
-            summaryEN = en.string("summary"),
-            tagsDE = de.strings("tags"),
-            tagsEN = en.strings("tags"),
-            genres = ai.strings("browse_genres"),
-            flags =
-                if (en["countries"] is JsonArray) en.strings("countries")
-                else de.strings("countries"),
+            hidden = record.bool("hide_artist") ?: false,
+            countries = decoded(record.string("country")).orEmpty(),
+            links = record.artistLinks(youtube = "video"),
+            descriptionDE = decoded(record.string("description_de")).orEmpty(),
+            descriptionEN = decoded(record.string("description_en")).orEmpty(),
+            thumbnail = image(record.string("img_thumb").orEmpty()),
+            image = image(record.string("img_full").orEmpty()),
+            extra = extra.obj(record.string("name").orEmpty()),
         )
     }
 
-    fun place(record: JsonObject): SourcePlace {
+    private fun ProgramBuilder.readPlace(record: JsonObject) {
         val id = record.long("id") ?: error("Missing place id")
-        val missing = record.string("title").orEmpty().trim().isEmpty()
+        if (record.string("title").isNullOrBlank()) return addMissingPlace(id)
         val type =
             when (record.string("category")) {
                 "cityticket" -> 2
@@ -147,23 +48,21 @@ class RudolstadtSource(private val year: Int) {
                 "information" -> 3
                 else -> 4
             }
-        return SourcePlace(
+        addPlace(
             id,
-            if (missing) "Bühne unbekannt" else decoded(record.string("title")).orEmpty(),
-            if (missing) "Stage unknown"
-            else decoded(record.string("title_en") ?: record.string("title")).orEmpty(),
+            decoded(record.string("title")).orEmpty(),
+            decoded(record.string("title_en") ?: record.string("title")).orEmpty(),
             decoded(record.string("description")),
             decoded(record.string("description_en")),
             record.int("map_number"),
             record.double("lat"),
             record.double("lon"),
-            if (missing) 0L else record.long("area") ?: 0,
-            if (missing) 4 else type,
-            !missing,
+            record.long("area") ?: 0,
+            type,
         )
     }
 
-    fun event(record: JsonObject): SourceEvent? {
+    private fun ProgramBuilder.readEvent(record: JsonObject): ProgramOccurrence? {
         val id = record.long("id")?.takeIf { it > 0 } ?: return null
         val time = record.obj("start")
         val parsed =
@@ -193,20 +92,18 @@ class RudolstadtSource(private val year: Int) {
                             "Europe/Berlin",
                         )
                     )
-        return SourceEvent(
+        return event(
             id,
             record.long("artist")?.takeIf { it > 0 } ?: -id,
             record.long("stage")?.takeIf { it > 0 } ?: -id,
             start,
             day,
             record.longs("tags"),
+            allowMissingReferences = true,
         )
     }
 
-    fun convert(root: JsonObject, extra: JsonObject): SourceProgram =
-        convert(RudolstadtPayloads.decode(root), extra)
-
-    fun convert(payload: RudolstadtPayload, extra: JsonObject): SourceProgram {
+    fun convert(payload: RudolstadtPayload, extra: JsonObject): FestivalProgram {
         val root = payload.root
         val omitted = payload.omittedRecordCount
         fun unique(key: String) = root.getValue(key).jsonArray.map { it.jsonObject }
@@ -215,26 +112,190 @@ class RudolstadtSource(private val year: Int) {
             "en" to decoded(record.string("title_en")).orEmpty(),
         )
         val areas = unique("areas").map { ProgramArea(it.long("id")!!, titles(it)) }
-        val artistRecords = unique("artists")
-        val stageRecords = unique("stages")
         val tagRecords = unique("tags")
         val eventRecords = unique("events")
         val tags = tagRecords.map { ProgramTag(it.long("id")!!.toString(), titles(it)) }
-        val artists =
-            artistRecords
-                .map { artist(it, extra.obj("data"), tagRecords, eventRecords) }
-                .toMutableList()
-        val places = stageRecords.map(::place).toMutableList()
-        val artistIDs = artists.map { it.id }.toMutableSet()
-        val placeIDs = places.map { it.id }.toMutableSet()
-        val events = eventRecords.mapNotNull(::event)
-        events.forEach {
-            if (artistIDs.add(it.artist)) artists += missingArtist(it.artist)
-            if (placeIDs.add(it.stage)) places += missingPlace(it.stage)
+        val streetTags = tagRecords.filter { it.string("title") == "Straßenmusik" }
+            .mapNotNull { it.long("id") }.toSet()
+        val streetArtists = eventRecords.filter { it.longs("tags").any(streetTags::contains) }
+            .mapNotNull { it.long("artist") }.toSet()
+        val supplements = extra.obj("data")
+        return with(ProgramBuilder(year, fold, areas, tags)) {
+            unique("artists").forEach { readArtist(it, supplements, streetArtists) }
+            unique("stages").forEach { readPlace(it) }
+            program(eventRecords.mapNotNull { readEvent(it) }, omitted)
         }
-        return SourceProgram(artists, areas, places, events, tags, omitted, year)
     }
 }
+
+internal class ProgramBuilder(
+    private val year: Int,
+    private val fold: (String) -> String,
+    private val areas: List<ProgramArea>,
+    tags: List<ProgramTag> = emptyList(),
+    private val sitePlan: SitePlan? = null,
+) {
+    private val countryParser = CountryParser(fold)
+    private val artists = mutableMapOf<Long, ProgramArtist>()
+    private val places = mutableMapOf<Long, ProgramPlace>()
+    private val tagsByID = tags.associateBy { it.tagID }
+    private val locationsByStage = sitePlan?.locations?.associateBy { it.stageID }
+    private val areasByID = areas.associateBy { it.areaID }
+
+    fun addArtist(
+        id: Long,
+        name: String,
+        type: Int,
+        hidden: Boolean = false,
+        countries: String = "",
+        links: List<ProgramLink> = emptyList(),
+        descriptionDE: String? = null,
+        descriptionEN: String? = null,
+        thumbnail: String = "",
+        image: String = "",
+        isMetadataAvailable: Boolean = true,
+        extra: JsonObject = JsonObject(emptyMap()),
+        countryCodes: List<String>? = null,
+    ) {
+        val de = extra.obj("de")
+        val en = extra.obj("en")
+        artists[id] = ProgramArtist(
+            id,
+            name,
+            hidden,
+            ProgramArtistDetails(
+                ProgramContent(bilingual(descriptionDE, descriptionEN), true),
+                thumbnail,
+                image,
+                countryCodes ?: countryParser.parse(countries).distinct(),
+                links,
+                bilingual(countries, countries),
+                mapOf("de" to de.strings("tags"), "en" to en.strings("tags")),
+            ),
+            mapOf(
+                "artist-kind" to listOf(type.toString()),
+                "genre" to extra.strings("browse_genres").distinct(),
+            ),
+            bilingual(de.string("summary"), en.string("summary")).map { (language, text) ->
+                ProgramSummary(text, language, true)
+            },
+            isMetadataAvailable = isMetadataAvailable,
+            fallbackCountryFlags =
+                if (en["countries"] is JsonArray) en.strings("countries") else de.strings("countries"),
+        )
+    }
+
+    fun addMissingArtist(id: Long) {
+        addArtist(id, "", 4, hidden = true, isMetadataAvailable = false)
+    }
+
+    fun addMissingPlace(id: Long) {
+        places[id] = ProgramPlace(
+            "n:$id",
+            bilingual("Bühne unbekannt", "Stage unknown"),
+            ProgramContent(emptyMap()),
+            area = ProgramArea(0, bilingual("Bereich unbekannt", "Area unknown")),
+            isMetadataAvailable = false,
+        )
+    }
+
+    fun addPlace(
+        id: Long,
+        de: String,
+        en: String,
+        descriptionDE: String? = null,
+        descriptionEN: String? = null,
+        number: Int? = null,
+        latitude: Double? = null,
+        longitude: Double? = null,
+        area: Long,
+        type: Int,
+    ) {
+        val location = locationsByStage?.get(id)
+        places[id] = ProgramPlace(
+            "n:$id",
+            bilingual(de, en),
+            ProgramContent(bilingual(location?.noteDE ?: descriptionDE, location?.noteEN ?: descriptionEN)),
+            location?.coordinate?.latitude ?: latitude ?: Double.NaN,
+            location?.coordinate?.longitude ?: longitude ?: Double.NaN,
+            areasByID[area] ?: ProgramArea(area, bilingual("Sonstige Orte", "Other locations")),
+            type,
+            locationIsApproximate = location?.coordinate?.isApproximate ?: false,
+            stageCode = location?.reference ?: number?.toString(),
+        )
+    }
+
+    fun event(
+        id: Long,
+        artist: Long,
+        stage: Long,
+        start: Double? = null,
+        knownDate: Double? = null,
+        tags: List<Long> = emptyList(),
+        duration: Int? = null,
+        allowMissingReferences: Boolean = false,
+    ): ProgramOccurrence {
+        if (allowMissingReferences) {
+            if (artist !in artists) addMissingArtist(artist)
+            if (stage !in places) addMissingPlace(stage)
+        }
+        return ProgramOccurrence(
+            id,
+            start,
+            start?.let {
+                FestivalTime.local(it, "Europe/Berlin")
+                    .date
+                    .atStartOfDayIn(FestivalTime.timeZone("Europe/Berlin"))
+                    .epochSeconds
+                    .toDouble()
+            } ?: knownDate,
+            requireNotNull(places[stage]),
+            requireNotNull(artists[artist]),
+            tags.mapNotNull { tagID ->
+                val tag = tagsByID[tagID.toString()]
+                if (allowMissingReferences) tag else requireNotNull(tag)
+            },
+            duration?.let { EventDuration(it, false) },
+        )
+    }
+
+    fun program(events: List<ProgramOccurrence>, omittedRecordCount: Int = 0) =
+        FestivalProgram(
+            artists.values.sortedWith(compareBy<ProgramArtist> { fold(it.name) }.thenBy { it.artistID }),
+            areas,
+            places.values.toList(),
+            events,
+            omittedRecordCount,
+            year,
+            sitePlan,
+        )
+
+    private fun bilingual(de: String?, en: String?): Map<String, String> = buildMap {
+        de?.let { put("de", it) }
+        en?.let { put("en", it) }
+    }
+}
+
+internal fun decoded(value: String?) = value?.let(TextFormatting::decodeCharacterReferences)
+
+internal fun isPlaceholder(url: String): Boolean =
+    when (url.substringAfterLast('/').lowercase()) {
+        "aaaplatzhalter-jj406147npwtqwg.jpg", "aaaplatzhalter-eev4gvb1gk8384g.jpg" -> true
+        else -> false
+    }
+
+internal fun JsonObject.artistLinks(website: String = "website", youtube: String = "youtube") =
+    buildList {
+        fun link(id: String, key: String = id, prefix: String = "") {
+            val value = string(key)?.takeIf { it.isNotEmpty() } ?: return
+            val url = if (value.contains("http")) value else prefix + value
+            add(ProgramLink(id, mapOf("en" to id), url))
+        }
+        link("website", website)
+        link("facebook", prefix = "https://www.facebook.com/")
+        link("youtube", youtube, "https://www.youtube.com/watch?v=")
+        link("instagram")
+    }
 
 internal fun JsonObject.string(key: String): String? =
     (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

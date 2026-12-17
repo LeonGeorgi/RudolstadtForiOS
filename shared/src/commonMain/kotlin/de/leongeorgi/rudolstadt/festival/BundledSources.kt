@@ -1,16 +1,10 @@
 package de.leongeorgi.rudolstadt.festival
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.*
 
-@Serializable data class SourceResult(val program: SourceProgram? = null, val error: String? = null)
-
-object BundledSources {
-    private val bridge = TextFormatting
+class BundledSources(private val fold: (String) -> String) {
     private val json = Json { ignoreUnknownKeys = true }
-
-    private fun text(value: String?) = value?.let(bridge::decodeCharacterReferences)
 
     private fun optional(value: String?) = value?.takeIf { it.isNotEmpty() }
 
@@ -23,16 +17,16 @@ object BundledSources {
         return values
     }
 
-    fun archive(source: String, year: Int): SourceResult =
+    fun archive(source: String, year: Int): ProgramResult =
         try {
             val root = Json.parseToJsonElement(source).jsonObject
             if ("schemaVersion" !in root) archiveBackup(root, year)
-            else if (root.int("schemaVersion") != 1) SourceResult(error = "unsupportedSchema")
-            else if (root.int("year") != year) SourceResult(error = "wrongYear")
+            else if (root.int("schemaVersion") != 1) ProgramResult(error = "unsupportedSchema")
+            else if (root.int("year") != year) ProgramResult(error = "wrongYear")
             else {
                 fun titles(record: JsonObject) = mapOf(
-                    "de" to text(record.string("de")).orEmpty(),
-                    "en" to text(record.string("en")).orEmpty(),
+                    "de" to decoded(record.string("de")).orEmpty(),
+                    "en" to decoded(record.string("en")).orEmpty(),
                 )
                 val areas = records(root, "areas").map { ProgramArea(it.long("id")!!, titles(it)) }
                 val tags = records(root, "tags").map { ProgramTag(it.long("id")!!.toString(), titles(it)) }
@@ -50,53 +44,43 @@ object BundledSources {
                                 else
                                     "https://www.rudolstadt-festival.de/data/$year/images/$kind/$it"
                             }
-                    return value
-                        .takeUnless {
-                            it.substringAfterLast('/').lowercase() in
-                                setOf(
-                                    "aaaplatzhalter-jj406147npwtqwg.jpg",
-                                    "aaaplatzhalter-eev4gvb1gk8384g.jpg",
-                                )
-                        }
-                        .orEmpty()
+                    return value.takeUnless(::isPlaceholder).orEmpty()
                 }
-                val artists =
-                    records(root, "artists").map {
-                        val type = requireNotNull(it.int("type"))
-                        require(type in 1..4 && !it.string("name").isNullOrEmpty())
-                        SourceArtist(
-                            it.long("id")!!,
-                            text(it.string("name")).orEmpty(),
-                            type,
-                            it.bool("hidden") ?: false,
-                            text(it.string("countries")).orEmpty(),
-                            optional(it.string("website")),
-                            optional(it.string("facebook")),
-                            optional(it.string("youtube")),
-                            optional(it.string("instagram")),
-                            optional(text(it.string("de"))),
-                            optional(text(it.string("en"))),
-                            image(it, "thumbURL", "thumbs"),
-                            image(it, "fullURL", "full"),
-                        )
-                    }
-                val places =
-                    records(root, "stages").map {
-                        val area = requireNotNull(it.long("area"))
-                        require(areas.any { it.areaID == area })
-                        SourcePlace(
-                            it.long("id")!!,
-                            text(it.string("de")).orEmpty(),
-                            text(it.string("en")).orEmpty(),
-                            optional(text(it.string("descriptionDE"))),
-                            optional(text(it.string("descriptionEN"))),
-                            it.int("number"),
-                            it.double("latitude"),
-                            it.double("longitude"),
-                            area,
-                            it.int("type")?.takeIf { it in 1..4 } ?: 4,
-                        )
-                    }
+                val builder = ProgramBuilder(year, fold, areas, tags)
+                val artists = records(root, "artists")
+                require(artists.isNotEmpty())
+                artists.forEach {
+                    val type = requireNotNull(it.int("type"))
+                    require(type in 1..4 && !it.string("name").isNullOrEmpty())
+                    builder.addArtist(
+                        it.long("id")!!,
+                        decoded(it.string("name")).orEmpty(),
+                        type,
+                        hidden = it.bool("hidden") ?: false,
+                        countries = decoded(it.string("countries")).orEmpty(),
+                        links = it.artistLinks(),
+                        descriptionDE = optional(decoded(it.string("de"))),
+                        descriptionEN = optional(decoded(it.string("en"))),
+                        thumbnail = image(it, "thumbURL", "thumbs"),
+                        image = image(it, "fullURL", "full"),
+                    )
+                }
+                records(root, "stages").forEach {
+                    val area = requireNotNull(it.long("area"))
+                    require(areas.any { it.areaID == area })
+                    builder.addPlace(
+                        it.long("id")!!,
+                        decoded(it.string("de")).orEmpty(),
+                        decoded(it.string("en")).orEmpty(),
+                        optional(decoded(it.string("descriptionDE"))),
+                        optional(decoded(it.string("descriptionEN"))),
+                        it.int("number"),
+                        it.double("latitude"),
+                        it.double("longitude"),
+                        area,
+                        it.int("type")?.takeIf { it in 1..4 } ?: 4,
+                    )
+                }
                 val events =
                     records(root, "events").map { record ->
                         val id = record.long("id")!!
@@ -114,37 +98,31 @@ object BundledSources {
                                     "Europe/Berlin",
                                 )
                             )
-                        val eventTags = record.longs("tags")
-                        require(
-                            artists.any { it.id == artist } &&
-                                places.any { it.id == stage } &&
-                                eventTags.all { tag -> tags.any { it.tagID == tag.toString() } }
-                        )
-                        SourceEvent(id, artist, stage, start, date, eventTags)
+                        builder.event(id, artist, stage, start, date, record.longs("tags"))
                     }
-                require(artists.isNotEmpty() && events.isNotEmpty())
-                SourceResult(SourceProgram(artists, areas, places, events, tags, year = year))
+                require(events.isNotEmpty())
+                ProgramResult(builder.program(events))
             }
         } catch (_: IllegalArgumentException) {
-            SourceResult(error = "invalidData")
+            ProgramResult(error = "invalidData")
         }
 
-    private fun archiveBackup(root: JsonObject, year: Int): SourceResult {
+    private fun archiveBackup(root: JsonObject, year: Int): ProgramResult {
         listOf("artists", "areas", "stages", "events", "tags").forEach { records(root, it) }
         val payload = RudolstadtPayloads.decode(root)
         if (RudolstadtPayloads.hasForeignEventDates(payload, year))
-            return SourceResult(error = "wrongYear")
-        val program = RudolstadtSource(year).convert(payload, JsonObject(emptyMap()))
+            return ProgramResult(error = "wrongYear")
+        val program = RudolstadtSource(year, fold).convert(payload, JsonObject(emptyMap()))
         require(
             program.omittedRecordCount == 0 &&
                 program.artists.isNotEmpty() &&
                 program.events.isNotEmpty()
         )
-        require(program.events.all { it.start != null })
-        return SourceResult(program)
+        require(program.events.all { it.startTimestamp != null })
+        return ProgramResult(program)
     }
 
-    fun ludwigsburg(source: String): SourceResult =
+    fun ludwigsburg(source: String): ProgramResult =
         try {
             val root = Json.parseToJsonElement(source).jsonObject
             require(
@@ -154,35 +132,36 @@ object BundledSources {
                     root.string("timeZone") == "Europe/Berlin" &&
                     (root.int("omittedRecordCount") ?: -1) >= 0
             )
-            val artists =
-                records(root, "artists").map {
-                    require(!it.string("name").isNullOrEmpty())
-                    SourceArtist(
-                        it.long("id")!!,
-                        it.string("name")!!,
-                        3,
-                        countries = it.string("countries").orEmpty(),
-                        website = it.string("sourceURL"),
-                        facebook = it.string("facebook"),
-                        youtube = it.string("youtube"),
-                        instagram = it.string("instagram"),
-                        descriptionDE = optional(it.string("descriptionDE")),
-                        thumbnail = it.string("imageURL").orEmpty(),
-                        image = it.string("imageURL").orEmpty(),
-                        countryCodes = it.strings("countryCodes"),
-                    )
-                }
-            val places =
-                records(root, "stages").map {
-                    require(!it.string("name").isNullOrEmpty())
-                    SourcePlace(
-                        it.long("id")!!,
-                        it.string("name")!!,
-                        it.string("name")!!,
-                        area = 1,
-                        type = 1,
-                    )
-                }
+            val stages = records(root, "stages")
+            val stageIDs = stages.map { it.long("id")!! }.toSet()
+            val plan = json.decodeFromString<SitePlan>(root.getValue("sitePlan").toString())
+            require(plan.valid(stageIDs) && plan.locations.mapNotNull { it.stageID }.toSet() == stageIDs)
+            val areas = listOf(ProgramArea(1, mapOf("de" to "Festivalgelände", "en" to "Festival grounds")))
+            val builder = ProgramBuilder(2026, fold, areas, sitePlan = plan)
+            records(root, "artists").forEach {
+                require(!it.string("name").isNullOrEmpty())
+                builder.addArtist(
+                    it.long("id")!!,
+                    it.string("name")!!,
+                    3,
+                    countries = it.string("countries").orEmpty(),
+                    links = it.artistLinks(website = "sourceURL"),
+                    descriptionDE = optional(it.string("descriptionDE")),
+                    thumbnail = it.string("imageURL").orEmpty(),
+                    image = it.string("imageURL").orEmpty(),
+                    countryCodes = it.strings("countryCodes"),
+                )
+            }
+            stages.forEach {
+                require(!it.string("name").isNullOrEmpty())
+                builder.addPlace(
+                    it.long("id")!!,
+                    it.string("name")!!,
+                    it.string("name")!!,
+                    area = 1,
+                    type = 1,
+                )
+            }
             val events =
                 records(root, "events").map {
                     val artist = requireNotNull(it.long("artist"))
@@ -196,33 +175,12 @@ object BundledSources {
                                 "Europe/Berlin",
                             )
                         )
-                    require(
-                        artists.any { it.id == artist } &&
-                            places.any { it.id == stage } &&
-                            duration in 1..1440 &&
-                            FestivalTime.local(start, "Europe/Berlin").year == 2026
-                    )
-                    SourceEvent(it.long("id")!!, artist, stage, start, start, duration = duration)
+                    require(duration in 1..1440 && FestivalTime.local(start, "Europe/Berlin").year == 2026)
+                    builder.event(it.long("id")!!, artist, stage, start, duration = duration)
                 }
-            require(artists.isNotEmpty() && places.isNotEmpty() && events.isNotEmpty())
-            val plan = json.decodeFromString<SitePlan>(root.getValue("sitePlan").toString())
-            require(
-                plan.valid(places.map { it.id }.toSet()) &&
-                    plan.locations.mapNotNull { it.stageID }.toSet() == places.map { it.id }.toSet()
-            )
-            SourceResult(
-                SourceProgram(
-                    artists,
-                    listOf(ProgramArea(1, mapOf("de" to "Festivalgelände", "en" to "Festival grounds"))),
-                    places,
-                    events,
-                    emptyList(),
-                    root.int("omittedRecordCount")!!,
-                    2026,
-                    plan,
-                )
-            )
+            require(events.isNotEmpty())
+            ProgramResult(builder.program(events, root.int("omittedRecordCount")!!))
         } catch (_: IllegalArgumentException) {
-            SourceResult(error = "invalidData")
+            ProgramResult(error = "invalidData")
         }
 }
