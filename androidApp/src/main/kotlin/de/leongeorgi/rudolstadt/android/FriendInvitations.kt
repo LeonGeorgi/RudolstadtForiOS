@@ -29,8 +29,7 @@ internal fun ShareFriendInvitation(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text(stringResource(R.string.friends_ui_invite_hint))
-            if (state.busy)
-                CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            if (state.busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             else
                 state.ownInvite?.let { url ->
                     FriendQRCode(url, Modifier.align(Alignment.CenterHorizontally))

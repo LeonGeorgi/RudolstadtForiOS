@@ -115,7 +115,10 @@ private fun PlaceContent(
         if (days.isNotEmpty()) {
             val events = days.firstOrNull { it.dayID == day }?.events.orEmpty()
             item {
-                PlaceProgramDays(app.content.days.filter { d -> days.any { it.dayID == d.id } }, day) {
+                PlaceProgramDays(
+                    app.content.days.filter { d -> days.any { it.dayID == d.id } },
+                    day,
+                ) {
                     day = it
                 }
             }
@@ -200,7 +203,8 @@ private fun PlaceProgramDays(days: List<ProgramDay>, selected: String, onSelect:
         val selectedIndex = days.indexOfFirst { it.id == selected }
         LaunchedEffect(width, maxWidth, selectedIndex, density) {
             if (width > maxWidth && selectedIndex >= 0) {
-                val offset = (minimumDayWidth + gap) * selectedIndex + (minimumDayWidth - maxWidth) / 2
+                val offset =
+                    (minimumDayWidth + gap) * selectedIndex + (minimumDayWidth - maxWidth) / 2
                 scroll.scrollTo(with(density) { offset.roundToPx() }.coerceAtLeast(0))
             }
         }
@@ -212,22 +216,26 @@ private fun PlaceProgramDays(days: List<ProgramDay>, selected: String, onSelect:
                 ToggleButton(
                     checked = day.id == selected,
                     onCheckedChange = { onSelect(day.id) },
-                    modifier = Modifier.weight(1f).semantics {
-                        role = Role.RadioButton
-                        this.selected = day.id == selected
-                    },
-                    shapes = when {
-                        days.size == 1 -> ToggleButtonDefaults.shapes()
-                        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        index == days.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    colors = ToggleButtonDefaults.toggleButtonColors(
-                        containerColor = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurfaceVariant,
-                        checkedContainerColor = colors.primary,
-                        checkedContentColor = colors.onPrimary,
-                    ),
+                    modifier =
+                        Modifier.weight(1f).semantics {
+                            role = Role.RadioButton
+                            this.selected = day.id == selected
+                        },
+                    shapes =
+                        when {
+                            days.size == 1 -> ToggleButtonDefaults.shapes()
+                            index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            index == days.lastIndex ->
+                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    colors =
+                        ToggleButtonDefaults.toggleButtonColors(
+                            containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                            checkedContainerColor = colors.primary,
+                            checkedContentColor = colors.onPrimary,
+                        ),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
                     Text(dateTime(day.start, "EEE d"))

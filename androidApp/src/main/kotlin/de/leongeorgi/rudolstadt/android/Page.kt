@@ -100,7 +100,8 @@ private fun sourceLabel(): String {
                 s.program.snapshot.updatedAt?.let { dateTime(it, "d MMM HH:mm") }.orEmpty(),
             )
         s.program.snapshot?.source == ProgramSource.CACHE -> stringResource(R.string.source_cache)
-        s.program.snapshot?.source == ProgramSource.STALE_CACHE -> stringResource(R.string.source_stale)
+        s.program.snapshot?.source == ProgramSource.STALE_CACHE ->
+            stringResource(R.string.source_stale)
         else -> stringResource(R.string.source_bundle)
     }
 }
