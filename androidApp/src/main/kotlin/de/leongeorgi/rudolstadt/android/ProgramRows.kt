@@ -20,10 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -177,11 +174,7 @@ internal fun EventRow(
     onClick: (() -> Unit)? = null,
 ) {
     val app = LocalApp.current
-    var menu by remember(event.eventID) { mutableStateOf(false) }
-    var rate by remember(event.eventID) { mutableStateOf(false) }
     val saved = event.eventID in app.state.profile.saved
-    val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
-    val rateLabel = stringResource(R.string.rating_action)
     val isStageProgram = showArtist && !showStage
     val hasArtistRating =
         showArtist &&
@@ -196,35 +189,10 @@ internal fun EventRow(
     val background =
         if (highlighted) MaterialTheme.colorScheme.secondaryContainer
         else containerColor
-    Box {
+    ConcertActionBox(event, highlighted = highlighted, onClick = onClick) { actions ->
         ListItem(
             colors = ListItemDefaults.colors(containerColor = background),
-            modifier =
-                modifier.combinedClickable(
-                        onClick = { onClick?.invoke() ?: app.event(event.eventID) },
-                        onLongClickLabel = stringResource(R.string.concert_actions),
-                        onLongClick = { menu = true },
-                    )
-                    .semantics {
-                        selected = highlighted
-                        customActions = buildList {
-                            if (app.state.edition.editable) {
-                                add(
-                                    CustomAccessibilityAction(saveLabel) {
-                                        app.model.saveEvent(event.eventID)
-                                        true
-                                    }
-                                )
-                                if (event.artist.isMetadataAvailable)
-                                    add(
-                                        CustomAccessibilityAction(rateLabel) {
-                                            rate = true
-                                            true
-                                        }
-                                    )
-                            }
-                        }
-                    },
+            modifier = modifier.then(actions),
             headlineContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -319,21 +287,8 @@ internal fun EventRow(
                     )
             },
             trailingContent = {
-                if (app.state.edition.editable)
-                    IconToggleButton(saved, { app.model.saveEvent(event.eventID) }) {
-                        Icon(
-                            if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            stringResource(
-                                if (saved) R.string.unsave_event else R.string.save_event
-                            ),
-                            tint =
-                                if (saved) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                if (app.state.edition.editable) ConcertBookmarkButton(event.eventID, saved)
             },
         )
-        ConcertActions(event, menu, { menu = false }, { rate = true })
     }
-    if (rate) RatingSheet(event.artist) { rate = false }
 }

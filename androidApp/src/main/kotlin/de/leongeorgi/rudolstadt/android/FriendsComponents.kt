@@ -589,25 +589,11 @@ private fun LazyListScope.friendConcertRows(
                 )
             },
             trailingContent = {
-                val icon = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder
                 if (app.state.edition.editable) {
-                    IconToggleButton(
-                        checked = saved,
-                        onCheckedChange = { app.model.saveEvent(event.eventID) },
-                    ) {
-                        Icon(
-                            icon,
-                            stringResource(
-                                if (saved) R.string.unsave_event else R.string.save_event
-                            ),
-                            tint =
-                                if (saved) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    ConcertBookmarkButton(event.eventID, saved)
                 } else {
                     Icon(
-                        icon,
+                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         stringResource(if (saved) R.string.unsave_event else R.string.save_event),
                     )
                 }

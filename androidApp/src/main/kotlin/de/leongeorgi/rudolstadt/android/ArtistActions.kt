@@ -3,6 +3,7 @@
 package de.leongeorgi.rudolstadt.android
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.*
@@ -15,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.leongeorgi.rudolstadt.android.data.text
 import de.leongeorgi.rudolstadt.discovery.ArtistPublicLink
@@ -186,6 +191,66 @@ internal fun NoteEditor(artist: ProgramArtist, dismiss: () -> Unit) {
                 }
             },
         )
+}
+
+@Composable
+internal fun ConcertBookmarkButton(eventID: Long, saved: Boolean, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    IconToggleButton(saved, { app.model.saveEvent(eventID) }, modifier) {
+        Icon(
+            if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+            stringResource(if (saved) R.string.unsave_event else R.string.save_event),
+            tint =
+                if (saved) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+internal fun ConcertActionBox(
+    event: ProgramOccurrence,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val app = LocalApp.current
+    var menu by remember(event.eventID) { mutableStateOf(false) }
+    var rate by remember(event.eventID) { mutableStateOf(false) }
+    val saved = event.eventID in app.state.profile.saved
+    val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
+    val rateLabel = stringResource(R.string.rating_action)
+    val actions =
+        Modifier.combinedClickable(
+                onClick = onClick ?: { app.event(event.eventID) },
+                onLongClickLabel = stringResource(R.string.concert_actions),
+                onLongClick = { menu = true },
+            )
+            .semantics {
+                if (highlighted != null) selected = highlighted
+                customActions = buildList {
+                    if (!app.state.edition.editable) return@buildList
+                    add(
+                        CustomAccessibilityAction(saveLabel) {
+                            app.model.saveEvent(event.eventID)
+                            true
+                        }
+                    )
+                    if (event.artist.isMetadataAvailable)
+                        add(
+                            CustomAccessibilityAction(rateLabel) {
+                                rate = true
+                                true
+                            }
+                        )
+                }
+            }
+    Box(modifier) {
+        content(actions)
+        ConcertActions(event, menu, { menu = false }, { rate = true })
+    }
+    if (rate) RatingSheet(event.artist) { rate = false }
 }
 
 @Composable

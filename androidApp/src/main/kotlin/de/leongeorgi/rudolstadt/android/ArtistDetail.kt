@@ -623,19 +623,7 @@ private fun ArtistDetailEvent(
             }
         }
         if (app.state.edition.editable)
-            IconToggleButton(
-                checked = saved,
-                onCheckedChange = { app.model.saveEvent(event.eventID) },
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(
-                    if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    saveLabel,
-                    tint =
-                        if (saved) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            ConcertBookmarkButton(event.eventID, saved, Modifier.size(48.dp))
         else if (saved)
             Icon(Icons.Default.Bookmark, saveLabel, tint = MaterialTheme.colorScheme.primary)
         Icon(

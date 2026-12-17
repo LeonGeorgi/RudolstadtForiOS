@@ -23,8 +23,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
@@ -313,15 +311,10 @@ private fun TimelineConcert(
 ) {
     val app = LocalApp.current
     val saved = event.eventID in app.state.profile.saved
-    val editable = app.state.edition.editable
-    var menu by remember(event.eventID) { mutableStateOf(false) }
-    var rate by remember(event.eventID) { mutableStateOf(false) }
-    val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
-    val rateLabel = stringResource(R.string.rating_action)
     val layout = TimelineCellLayout(width, height)
     val color =
         if (saved) MaterialTheme.colorScheme.primaryContainer else stageContainer(event.stage)
-    Box(modifier) {
+    ConcertActionBox(event, modifier) { actions ->
         Surface(
             color = color,
             contentColor = contentColorFor(color),
@@ -331,30 +324,7 @@ private fun TimelineConcert(
                 Modifier.fillMaxSize()
                     .testTag("timeline-event-${event.eventID}")
                     .clipToBounds()
-                    .combinedClickable(
-                        onClick = { app.event(event.eventID) },
-                        onLongClickLabel = stringResource(R.string.concert_actions),
-                        onLongClick = { menu = true },
-                    )
-                    .semantics {
-                        customActions = buildList {
-                            if (editable) {
-                                add(
-                                    CustomAccessibilityAction(saveLabel) {
-                                        app.model.saveEvent(event.eventID)
-                                        true
-                                    }
-                                )
-                                if (event.artist.isMetadataAvailable)
-                                    add(
-                                        CustomAccessibilityAction(rateLabel) {
-                                            rate = true
-                                            true
-                                        }
-                                    )
-                            }
-                        }
-                    },
+                    .then(actions),
         ) {
             Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (layout.showTime)
@@ -423,7 +393,5 @@ private fun TimelineConcert(
                 if (layout.showRating) ArtistRating(event.artist.artistID)
             }
         }
-        ConcertActions(event, menu, { menu = false }, { rate = true })
     }
-    if (rate) RatingSheet(event.artist) { rate = false }
 }
