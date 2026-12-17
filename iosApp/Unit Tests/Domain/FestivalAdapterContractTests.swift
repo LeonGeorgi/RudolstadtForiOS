@@ -234,7 +234,7 @@ struct FestivalAdapterContractTests {
         let artist = Artist(id: 1, name: "Artist", details: ArtistDetails(
                 descriptions: FestivalContent(text: text("Description"), format: .plainText),
             thumbnailURL: link.destination, imageURL: link.destination, countryCodes: ["FR"], links: [link],
-            countryDescription: text("France"), keywords: [LanguageTag("fr"): ["folk"]], musicPreview: .disabled),
+            countryDescription: text("France"), keywords: [LanguageTag("fr"): ["folk"]], previewKind: .disabled),
             groupIDs: ["custom": ["folk"]], summaries: [LanguageTag("fr"): summary])
         let tag = Tag(id: "opening-workshop", title: text("Atelier"), showsOnTimeline: false)
         let data = fixture.snapshot.replacing(

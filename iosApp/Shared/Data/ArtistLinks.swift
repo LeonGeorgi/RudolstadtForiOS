@@ -1,39 +1,9 @@
 import Foundation
+import OSLog
 import RudolstadtCore
-
-enum ArtistAppleMusicPreviewSelection: Equatable, Sendable {
-    case automatic
-    case disabled
-    case songURL(String)
-}
 
 typealias ArtistLinks = CuratedArtistLinks
 extension CuratedArtistLinks: @unchecked @retroactive Sendable {
-    convenience init(
-        spotifyURL: String? = nil, appleMusicURL: String? = nil,
-        appleMusicPreviewSelection: ArtistAppleMusicPreviewSelection
-    ) {
-        let preview: MusicPreviewKind; let url: String?
-        switch appleMusicPreviewSelection {
-        case .automatic: preview = .automatic; url = nil
-        case .disabled: preview = .disabled; url = nil
-        case .songURL(let value): preview = .songUrl; url = value
-        }
-        self.init(
-            spotifyURL: spotifyURL, appleMusicURL: appleMusicURL, preview: preview, previewURL: url)
-    }
-    var appleMusicPreviewSelection: ArtistAppleMusicPreviewSelection {
-        switch preview {
-        case .disabled: return .disabled
-        case .songUrl:
-            return previewURL.map(ArtistAppleMusicPreviewSelection.songURL) ?? .automatic
-        default: return .automatic
-        }
-    }
-    var hasLinks: Bool {
-        spotifyURL != nil || appleMusicURL != nil
-    }
-
     var appleMusicPreviewReference: AppleMusicCatalogReference? {
         MediaLinks.shared.previewReference(
             links: self,
@@ -45,9 +15,8 @@ extension CuratedArtistLinks: @unchecked @retroactive Sendable {
 
 extension ProgramArtist {
     var musicLinks: ArtistLinks? {
-        let links = additionalLinks
-        let spotify = links.first { $0.id == "spotify" }?.destination.absoluteString
-        let apple = links.first { $0.id == "appleMusic" }?.destination.absoluteString
+        let spotify = linkURL("spotify")?.absoluteString
+        let apple = linkURL("appleMusic")?.absoluteString
         guard spotify != nil || apple != nil else { return nil }
         return ArtistLinks(spotifyURL: spotify, appleMusicURL: apple,
             preview: content.previewKind, previewURL: content.previewURL)
@@ -68,22 +37,17 @@ func normalizeArtistLinkKey(_ input: String) -> String {
 }
 
 func parseArtistLinks() -> [String: ArtistLinks] {
-    let resource = "\(DataStore.year)_artist_urls"
-    guard let filepath = Bundle.main.path(forResource: resource, ofType: "csv") else {
+    let year = DataStore.year
+    guard let links = Bundle.main.url(forResource: "\(year)_artist_urls", withExtension: "csv") else {
         return [:]
     }
-
+    let previews = Bundle.main.url(forResource: "\(year)_artist_preview_urls", withExtension: "csv")
     do {
-        let contents = try String(contentsOfFile: filepath, encoding: .utf8)
-        let previewContents = loadArtistPreviewContents(
-            forLinkResource: resource
-        )
-        return parseArtistLinks(
-            contents: contents,
-            previewContents: previewContents
-        )
+        return try parseArtistLinks(
+            contents: String(contentsOf: links, encoding: .utf8),
+            previewContents: previews.flatMap { try? String(contentsOf: $0, encoding: .utf8) })
     } catch {
-        print("Error reading the file: \(error.localizedDescription)")
+        AppLog.data.error("Cannot read artist links: \(error.localizedDescription)")
         return [:]
     }
 }
@@ -94,23 +58,4 @@ func parseArtistLinks(
 ) -> [String: ArtistLinks] {
     CuratedLinks.shared.parse(
         contents: contents, previewContents: previewContents, normalize: normalizeArtistLinkKey)
-}
-
-private func loadArtistPreviewContents(
-    forLinkResource linkResource: String
-) -> String? {
-    let suffix = "_artist_urls"
-    guard linkResource.hasSuffix(suffix) else {
-        return nil
-    }
-
-    let yearPrefix = linkResource.dropLast(suffix.count)
-    let previewResource = "\(yearPrefix)_artist_preview_urls"
-    guard let filepath = Bundle.main.path(
-            forResource: previewResource,
-            ofType: "csv"
-    ) else {
-        return nil
-    }
-    return try? String(contentsOfFile: filepath, encoding: .utf8)
 }

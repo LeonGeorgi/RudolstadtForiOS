@@ -206,16 +206,6 @@ struct FestivalInformationPage: Identifiable, Sendable {
     let updatedAt: Date?
 }
 
-enum FestivalMusicPreview: Sendable {
-    case automatic
-    case disabled
-    case songURL(URL)
-}
-
-
-
-
-
 enum SummaryOrigin: Sendable {
     case editorial
     case aiGenerated
@@ -352,14 +342,9 @@ extension ProgramArtistDetails: @unchecked @retroactive Sendable {
     convenience init(
         descriptions: FestivalContent, thumbnailURL: URL?, imageURL: URL?, countryCodes: [String],
         links: [FestivalLink], countryDescription: LocalizedText? = nil,
-        keywords: [LanguageTag: [String]] = [:], musicPreview: FestivalMusicPreview = .automatic
+        keywords: [LanguageTag: [String]] = [:], previewKind: MusicPreviewKind = .automatic,
+        previewURL: String? = nil
     ) {
-        let kind: MusicPreviewKind; let url: String?
-        switch musicPreview {
-        case .automatic: kind = .automatic; url = nil
-        case .disabled: kind = .disabled; url = nil
-        case .songURL(let value): kind = .songUrl; url = value.absoluteString
-        }
         self.init(
             descriptions: descriptions, thumbnail: thumbnailURL?.absoluteString,
             image: imageURL?.absoluteString,
@@ -367,7 +352,7 @@ extension ProgramArtistDetails: @unchecked @retroactive Sendable {
             countryDescription: countryDescription?.core,
             keywords: Dictionary(
                 uniqueKeysWithValues: keywords.map { ($0.key.identifier, $0.value) }),
-            previewKind: kind, previewURL: url)
+            previewKind: previewKind, previewURL: previewURL)
     }
 }
 extension ProgramSummary: @unchecked @retroactive Sendable {

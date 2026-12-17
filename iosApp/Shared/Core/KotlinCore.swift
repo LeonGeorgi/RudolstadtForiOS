@@ -63,17 +63,6 @@ extension ProgramLink {
             openingMode: inAppBrowser ? .inAppBrowser : .externalBrowser)
     }
 }
-extension ProgramArtistDetails {
-    var nativePreview: FestivalMusicPreview {
-        switch previewKind {
-        case .disabled: return .disabled
-        case .songUrl:
-            return previewURL.flatMap(URL.init(string:)).map(FestivalMusicPreview.songURL)
-                ?? .disabled
-        default: return .automatic
-        }
-    }
-}
 extension FestivalEventDuration {
     var core: EventDuration { EventDuration(minutes: Int32(minutes), isEstimated: isEstimated) }
 }

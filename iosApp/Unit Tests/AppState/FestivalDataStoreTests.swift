@@ -756,7 +756,7 @@ extension FestivalDataStoreTests {
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let links = ArtistLinks(
             spotifyURL: "https://example.com/custom-artist",
-            appleMusicPreviewSelection: .disabled
+            appleMusicURL: nil, preview: .disabled, previewURL: nil
         )
         let provider = FestivalDataProviderStub(
             cachedData: .loaded(data), cacheModificationDate: date,
@@ -785,7 +785,7 @@ extension FestivalDataStoreTests {
             $0.linkID == "spotify" && $0.destination == links.spotifyURL
         })
         #expect(loaded.artists[0].musicLinks?.spotifyURL == links.spotifyURL)
-        #expect(loaded.artists[0].musicLinks?.appleMusicPreviewSelection == .disabled)
+        #expect(loaded.artists[0].musicLinks?.preview == .disabled)
         #expect(store.festivalDataProvenance?.source == .cache)
         #expect(store.festivalDataLastDownloadDate == date)
         #expect(!store.isFestivalDataCacheStale)
@@ -943,7 +943,7 @@ struct FestivalArchiveTests {
         #expect(FestivalEdition(year: 2021) == nil)
         if year == 2025 {
             let artist = try #require(data.artists.first { $0.id == 4 })
-            #expect(artist.instagramUrl?.absoluteString == "https://www.instagram.com/bigbandofboom/")
+            #expect(artist.linkURL("instagram")?.absoluteString == "https://www.instagram.com/bigbandofboom/")
             #expect(artist.thumbImageUrl?.path.hasPrefix("/assets/images/3/") == true)
             #expect(artist.fullImageUrl?.lastPathComponent.contains("©") == true)
             #expect(artist.countryCodes == ["GBR"])

@@ -48,47 +48,8 @@ struct ArtistDetailImageView: View {
 struct ArtistDetailLinksView: View {
     let artist: Artist
     let topPadding: CGFloat
+    let previewPlayer: AppleMusicPreviewPlayer
     let openURL: (URL) -> Void
-
-    private let previewPlayer: AppleMusicPreviewPlayer
-
-    init(
-        artist: Artist,
-        topPadding: CGFloat = 0,
-        previewPlayer: AppleMusicPreviewPlayer,
-        openURL: @escaping (URL) -> Void
-    ) {
-        self.artist = artist
-        self.topPadding = topPadding
-        self.previewPlayer = previewPlayer
-        self.openURL = openURL
-    }
-
-    private var hasArtistLinks: Bool {
-        artist.musicLinks?.hasLinks ?? false
-    }
-
-    private var appleMusicReference: AppleMusicCatalogReference? {
-        artist.musicLinks?.appleMusicPreviewReference
-    }
-
-    private var showsPreviewButton: Bool {
-        appleMusicReference != nil
-    }
-
-    private var appleMusicLinkURL: URL? {
-        guard let appleMusicURL = artist.musicLinks?.appleMusicURL else {
-            return nil
-        }
-        return URL(string: appleMusicURL)
-    }
-
-    private var hasAnyLinks: Bool {
-        artist.websiteURL != nil
-            || artist.facebookUrl != nil
-            || artist.instagramUrl != nil
-            || hasArtistLinks
-    }
 
     private func openPreferInstalledApp(_ url: URL) {
         UIApplication.shared.open(
@@ -101,27 +62,32 @@ struct ArtistDetailLinksView: View {
         }
     }
 
-
-    private var destinations: [(data: ArtistDetailLinkData, url: URL, preferInstalledApp: Bool)] {
+    private func destinations(spotifyURL: String?)
+        -> [(data: ArtistDetailLinkData, url: URL, preferInstalledApp: Bool)]
+    {
         var result: [(ArtistDetailLinkData, URL, Bool)] = []
-        if let url = artist.websiteURL {
+        if let url = artist.linkURL("website") {
             result.append((.init(id: "website", label: Text("artist.website"), icon: Image(systemName: "globe")), url, false))
         }
-        if let url = artist.facebookUrl {
+        if let url = artist.linkURL("facebook") {
             result.append((.init(id: "facebook", label: Text("Facebook"), icon: Image("facebook"), scale: 1.15), url, true))
         }
-        if let url = artist.instagramUrl {
+        if let url = artist.linkURL("instagram") {
             result.append((.init(id: "instagram", label: Text("Instagram"), icon: Image("instagram")), url, true))
         }
-        if let value = artist.musicLinks?.spotifyURL, let url = URL(string: value) {
+        if let value = spotifyURL, let url = URL(string: value) {
             result.append((.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15), url, true))
         }
         return result
     }
 
     var body: some View {
-        let destinations = destinations
-        ArtistDetailLinksPanel(hasLinks: hasAnyLinks, showsPreview: showsPreviewButton,
+        let music = artist.musicLinks
+        let appleMusicReference = music?.appleMusicPreviewReference
+        let appleMusicLinkURL = music?.appleMusicURL.flatMap(URL.init(string:))
+        let destinations = destinations(spotifyURL: music?.spotifyURL)
+        ArtistDetailLinksPanel(
+            hasLinks: music != nil || !destinations.isEmpty, showsPreview: appleMusicReference != nil,
             appleMusic: appleMusicLinkURL.map { _ in
                 ArtistDetailLinkData(id: "appleMusic", label: Text("Apple Music"), icon: Image(systemName: "music.note"))
             }, links: destinations.map(\.data), attribution: Text("artist.preview.attribution"), topPadding: topPadding) {

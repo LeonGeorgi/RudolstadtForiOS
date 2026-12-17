@@ -38,7 +38,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     var localizedKeywords: [LanguageTag: [String]] {
         Dictionary(uniqueKeysWithValues: content.keywords.map { (LanguageTag($0.key), $0.value) })
     }
-    var musicPreview: FestivalMusicPreview { content.nativePreview }
     var additionalLinks: [FestivalLink] { content.links.compactMap(\.native) }
     convenience init(
         id: Int, name: String, isListed: Bool = true, details: ArtistDetails? = nil,
@@ -56,8 +55,10 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
             isMetadataAvailable: !name.isEmpty, fallbackCountryFlags: [])
     }
 
-    private func link(_ id: String) -> URL? { additionalLinks.first { $0.id == id }?.destination }
-    var websiteURL: URL? { link("website") }
+    func linkURL(_ id: String) -> URL? {
+        content.links.lazy.filter { $0.linkID == id }.compactMap { $0.native?.destination }.first
+    }
+
     var descriptionGerman: String? { localizedDescriptions?.text.text(in: LanguageTag("de")) }
     var descriptionEnglish: String? { localizedDescriptions?.text.text(in: LanguageTag("en")) }
 
@@ -97,9 +98,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         Self.usableImageURL(from: content.image ?? "")
     }
 
-    var videoUrl: URL? { link("youtube") }
-    var facebookUrl: URL? { link("facebook") }
-    var instagramUrl: URL? { link("instagram") }
+    var videoUrl: URL? { linkURL("youtube") }
 
     static let example: Artist = {
         let image = "https://upload.wikimedia.org/wikipedia/commons/3/31/Michael_Jackson1_1988.jpg"

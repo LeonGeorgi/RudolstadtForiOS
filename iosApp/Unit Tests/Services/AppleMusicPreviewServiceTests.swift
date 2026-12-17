@@ -342,18 +342,16 @@ struct AppleMusicPreviewServiceTests {
         )
 
         #expect(exactLinks.appleMusicURL == profileURL)
-        #expect(
-            exactLinks.appleMusicPreviewSelection == .songURL(previewURL)
-        )
-        #expect(
-            normalizedLinks.appleMusicPreviewSelection == .songURL(previewURL)
-        )
+        #expect(exactLinks.preview == .songUrl)
+        #expect(exactLinks.previewURL == previewURL)
+        #expect(normalizedLinks.preview == .songUrl)
+        #expect(normalizedLinks.previewURL == previewURL)
         #expect(exactLinks.appleMusicPreviewReference?.kind == .song)
         #expect(
             exactLinks.appleMusicPreviewReference?.catalogID == 1_439_919_937
         )
         #expect(
-            links["No Preview"]?.appleMusicPreviewSelection == .disabled
+            links["No Preview"]?.preview == .disabled
         )
         #expect(links["No Preview"]?.appleMusicPreviewReference == nil)
         #expect(links["Invalid Override"]?.appleMusicPreviewReference == nil)
