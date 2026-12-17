@@ -28,10 +28,6 @@ data class SourceArtist(
     val countryCodes: List<String>? = null,
 )
 
-@Serializable data class SourceArea(val id: Long, val de: String, val en: String)
-
-@Serializable data class SourceTag(val id: Long, val de: String, val en: String)
-
 @Serializable
 data class SourcePlace(
     val id: Long,
@@ -47,6 +43,12 @@ data class SourcePlace(
     val isMetadataAvailable: Boolean = true,
 )
 
+internal fun missingArtist(id: Long) =
+    SourceArtist(id, "", 4, hidden = true, isMetadataAvailable = false)
+
+internal fun missingPlace(id: Long) =
+    SourcePlace(id, "Bühne unbekannt", "Stage unknown", area = 0, type = 4, isMetadataAvailable = false)
+
 @Serializable
 data class SourceEvent(
     val id: Long,
@@ -61,10 +63,10 @@ data class SourceEvent(
 @Serializable
 data class SourceProgram(
     val artists: List<SourceArtist>,
-    val areas: List<SourceArea>,
+    val areas: List<ProgramArea>,
     val places: List<SourcePlace>,
     val events: List<SourceEvent>,
-    val tags: List<SourceTag>,
+    val tags: List<ProgramTag>,
     val omittedRecordCount: Int = 0,
     val year: Int,
     val sitePlan: SitePlan? = null,
@@ -95,7 +97,7 @@ class RudolstadtSource(private val year: Int) {
     ): SourceArtist {
         val id = record.long("id") ?: error("Missing artist id")
         if (record.string("name").orEmpty().trim().isEmpty())
-            return SourceArtist(id, "", 4, hidden = true, isMetadataAvailable = false)
+            return missingArtist(id)
         val artistTags =
             events
                 .filter { it.long("artist") == id }
@@ -208,25 +210,16 @@ class RudolstadtSource(private val year: Int) {
         val root = payload.root
         val omitted = payload.omittedRecordCount
         fun unique(key: String) = root.getValue(key).jsonArray.map { it.jsonObject }
-        val areas =
-            unique("areas").map {
-                SourceArea(
-                    it.long("id")!!,
-                    decoded(it.string("title")).orEmpty(),
-                    decoded(it.string("title_en")).orEmpty(),
-                )
-            }
+        fun titles(record: JsonObject) = mapOf(
+            "de" to decoded(record.string("title")).orEmpty(),
+            "en" to decoded(record.string("title_en")).orEmpty(),
+        )
+        val areas = unique("areas").map { ProgramArea(it.long("id")!!, titles(it)) }
         val artistRecords = unique("artists")
         val stageRecords = unique("stages")
         val tagRecords = unique("tags")
         val eventRecords = unique("events")
-        val tags = tagRecords.map {
-            SourceTag(
-                it.long("id")!!,
-                decoded(it.string("title")).orEmpty(),
-                decoded(it.string("title_en")).orEmpty(),
-            )
-        }
+        val tags = tagRecords.map { ProgramTag(it.long("id")!!.toString(), titles(it)) }
         val artists =
             artistRecords
                 .map { artist(it, extra.obj("data"), tagRecords, eventRecords) }
@@ -236,19 +229,8 @@ class RudolstadtSource(private val year: Int) {
         val placeIDs = places.map { it.id }.toMutableSet()
         val events = eventRecords.mapNotNull(::event)
         events.forEach {
-            if (artistIDs.add(it.artist))
-                artists +=
-                    SourceArtist(it.artist, "", 4, hidden = true, isMetadataAvailable = false)
-            if (placeIDs.add(it.stage))
-                places +=
-                    SourcePlace(
-                        it.stage,
-                        "Bühne unbekannt",
-                        "Stage unknown",
-                        area = 0,
-                        type = 4,
-                        isMetadataAvailable = false,
-                    )
+            if (artistIDs.add(it.artist)) artists += missingArtist(it.artist)
+            if (placeIDs.add(it.stage)) places += missingPlace(it.stage)
         }
         return SourceProgram(artists, areas, places, events, tags, omitted, year)
     }
@@ -268,11 +250,6 @@ internal fun JsonObject.bool(key: String): Boolean? =
 
 internal fun JsonObject.obj(key: String): JsonObject =
     this[key] as? JsonObject ?: JsonObject(emptyMap())
-
-internal fun JsonObject.ints(key: String): List<Int> =
-    (this[key] as? JsonArray).orEmpty().mapNotNull {
-        (it as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-    }
 
 internal fun JsonObject.strings(key: String): List<String> =
     (this[key] as? JsonArray).orEmpty().mapNotNull {

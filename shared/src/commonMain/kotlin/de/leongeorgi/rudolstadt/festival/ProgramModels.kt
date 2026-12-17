@@ -202,7 +202,7 @@ data class ProgramResult(val program: FestivalProgram?, val error: String?)
 class ProgramModels(private val fold: (String) -> String) {
     private val countries = CountryParser(fold)
 
-    fun artist(source: SourceArtist): ProgramArtist {
+    private fun artist(source: SourceArtist): ProgramArtist {
         fun social(value: String?, prefix: String): String? =
             value
                 ?.takeIf { it.isNotEmpty() }
@@ -244,7 +244,7 @@ class ProgramModels(private val fold: (String) -> String) {
         )
     }
 
-    fun place(source: SourcePlace, areas: List<ProgramArea>): ProgramPlace {
+    private fun place(source: SourcePlace, areas: List<ProgramArea>): ProgramPlace {
         if (!source.isMetadataAvailable)
             return ProgramPlace(
                 "n:${source.id}",
@@ -266,19 +266,6 @@ class ProgramModels(private val fold: (String) -> String) {
         )
     }
 
-    fun event(
-        source: SourceEvent,
-        artists: List<ProgramArtist>,
-        places: List<ProgramPlace>,
-        tags: List<ProgramTag>,
-    ): ProgramOccurrence =
-        event(
-            source,
-            artists.associateBy { it.artistID },
-            places.associateBy { it.placeKey },
-            tags.associateBy { it.tagID },
-        )
-
     private fun event(
         source: SourceEvent,
         artists: Map<Long, ProgramArtist>,
@@ -296,35 +283,20 @@ class ProgramModels(private val fold: (String) -> String) {
                     .toDouble()
             } ?: source.knownDate,
             places["n:${source.stage}"]
-                ?: place(
-                    SourcePlace(
-                        source.stage,
-                        "Bühne unbekannt",
-                        "Stage unknown",
-                        area = 0,
-                        type = 4,
-                        isMetadataAvailable = false,
-                    ),
-                    emptyList(),
-                ),
-            artists[source.artist]
-                ?: artist(
-                    SourceArtist(source.artist, "", 4, hidden = true, isMetadataAvailable = false)
-                ),
+                ?: place(missingPlace(source.stage), emptyList()),
+            artists[source.artist] ?: artist(missingArtist(source.artist)),
             source.tags.mapNotNull { tags[it.toString()] },
             source.duration?.let { EventDuration(it, false) },
         )
 
     fun program(source: SourceProgram): FestivalProgram {
-        val areas = source.areas.map { ProgramArea(it.id, bilingual(it.de, it.en)) }
-        val tags = source.tags.map { ProgramTag(it.id.toString(), bilingual(it.de, it.en)) }
         val artists =
             source.artists
                 .map(::artist)
                 .sortedWith(compareBy<ProgramArtist> { fold(it.name) }.thenBy { it.artistID })
         val places =
             source.places.map { value ->
-                val place = place(value, areas)
+                val place = place(value, source.areas)
                 if (source.sitePlan == null) place
                 else {
                     val location = source.sitePlan.locations.firstOrNull { it.stageID == value.id }
@@ -340,11 +312,11 @@ class ProgramModels(private val fold: (String) -> String) {
             }
         val byArtist = artists.associateBy { it.artistID }
         val byPlace = places.associateBy { it.placeKey }
-        val byTag = tags.associateBy { it.tagID }
+        val byTag = source.tags.associateBy { it.tagID }
         val events = source.events.map { event(it, byArtist, byPlace, byTag) }
         return FestivalProgram(
             artists,
-            areas,
+            source.areas,
             places,
             events,
             source.omittedRecordCount,

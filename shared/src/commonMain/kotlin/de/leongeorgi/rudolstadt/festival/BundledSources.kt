@@ -30,22 +30,12 @@ object BundledSources {
             else if (root.int("schemaVersion") != 1) SourceResult(error = "unsupportedSchema")
             else if (root.int("year") != year) SourceResult(error = "wrongYear")
             else {
-                val areas =
-                    records(root, "areas").map {
-                        SourceArea(
-                            it.long("id")!!,
-                            text(it.string("de")).orEmpty(),
-                            text(it.string("en")).orEmpty(),
-                        )
-                    }
-                val tags =
-                    records(root, "tags").map {
-                        SourceTag(
-                            it.long("id")!!,
-                            text(it.string("de")).orEmpty(),
-                            text(it.string("en")).orEmpty(),
-                        )
-                    }
+                fun titles(record: JsonObject) = mapOf(
+                    "de" to text(record.string("de")).orEmpty(),
+                    "en" to text(record.string("en")).orEmpty(),
+                )
+                val areas = records(root, "areas").map { ProgramArea(it.long("id")!!, titles(it)) }
+                val tags = records(root, "tags").map { ProgramTag(it.long("id")!!.toString(), titles(it)) }
                 fun image(record: JsonObject, key: String, kind: String): String {
                     val value =
                         record.string(key)?.let { path ->
@@ -93,7 +83,7 @@ object BundledSources {
                 val places =
                     records(root, "stages").map {
                         val area = requireNotNull(it.long("area"))
-                        require(areas.any { it.id == area })
+                        require(areas.any { it.areaID == area })
                         SourcePlace(
                             it.long("id")!!,
                             text(it.string("de")).orEmpty(),
@@ -128,7 +118,7 @@ object BundledSources {
                         require(
                             artists.any { it.id == artist } &&
                                 places.any { it.id == stage } &&
-                                eventTags.all { tag -> tags.any { it.id == tag } }
+                                eventTags.all { tag -> tags.any { it.tagID == tag.toString() } }
                         )
                         SourceEvent(id, artist, stage, start, date, eventTags)
                     }
@@ -223,7 +213,7 @@ object BundledSources {
             SourceResult(
                 SourceProgram(
                     artists,
-                    listOf(SourceArea(1, "Festivalgelände", "Festival grounds")),
+                    listOf(ProgramArea(1, mapOf("de" to "Festivalgelände", "en" to "Festival grounds"))),
                     places,
                     events,
                     emptyList(),

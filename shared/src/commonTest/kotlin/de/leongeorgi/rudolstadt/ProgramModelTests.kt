@@ -27,6 +27,9 @@ class ProgramModelTests {
 
     private val largeID = 9_007_199_254_740_993L
 
+    private val area = ProgramArea(1, mapOf("de" to "Park", "en" to "Park"))
+    private val tag = ProgramTag("3", mapOf("de" to "Tanz", "en" to "Dance"))
+
     private fun program(): FestivalProgram = ProgramModels {
         it.lowercase()
     }
@@ -47,10 +50,10 @@ class ProgramModelTests {
                         flags = listOf("🇩🇪"),
                     )
                 ),
-                listOf(SourceArea(1, "Park", "Park")),
+                listOf(area),
                 listOf(SourcePlace(2, "Bühne", "Stage", area = 1, type = 1)),
                 listOf(SourceEvent(largeID + 1, largeID, 2, tags = listOf(3), duration = 45)),
-                listOf(SourceTag(3, "Tanz", "Dance")),
+                listOf(tag),
                 omittedRecordCount = 2,
                 year = 2026,
             )
@@ -63,7 +66,9 @@ class ProgramModelTests {
         val event = program.events.single()
         assertSame(artist, event.artist)
         assertSame(program.places.single(), event.stage)
-        assertSame(program.areas.single(), event.stage.area)
+        assertSame(area, program.areas.single())
+        assertSame(area, event.stage.area)
+        assertSame(tag, event.tags.single())
         assertEquals(largeID, artist.artistID)
         assertEquals(listOf("DEU"), artist.content.countryCodes)
         assertEquals("Description", artist.content.descriptions.texts["en"])
