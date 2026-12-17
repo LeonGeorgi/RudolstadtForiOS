@@ -78,42 +78,14 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
     let initialAtEnd: Bool
     let onDayPull: (ScheduleTimelineDayPull.Direction) -> Void
     let showsZoomMenu: Bool
-    let content: Content
-    let pullContent: (ScheduleTimelineDayPull.Hint?) -> PullContent
+    @ViewBuilder let content: Content
+    @ViewBuilder let pullContent: (ScheduleTimelineDayPull.Hint?) -> PullContent
 
     #if os(iOS)
         @State private var scrollPosition = ScrollPosition()
         @State private var zoomGestureSession: ScheduleTimelineZoomGestureSession?
         @State private var zoomFrameScheduler = ScheduleTimelineZoomFrameScheduler()
     #endif
-
-    init(
-        scrollState: ScheduleTimelineScrollState,
-        heightPerHour: Binding<CGFloat>,
-        columnWidth: Binding<CGFloat>,
-        horizontalLayout: ScheduleTimelineHorizontalLayout,
-        dayLayout: ScheduleTimelineDayLayout,
-        previousDayLabel: String?,
-        nextDayLabel: String?,
-        initialAtEnd: Bool,
-        onDayPull: @escaping (ScheduleTimelineDayPull.Direction) -> Void,
-        showsZoomMenu: Bool,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder pullContent: @escaping (ScheduleTimelineDayPull.Hint?) -> PullContent
-    ) {
-        self.scrollState = scrollState
-        self._heightPerHour = heightPerHour
-        self._columnWidth = columnWidth
-        self.horizontalLayout = horizontalLayout
-        self.dayLayout = dayLayout
-        self.previousDayLabel = previousDayLabel
-        self.nextDayLabel = nextDayLabel
-        self.initialAtEnd = initialAtEnd
-        self.onDayPull = onDayPull
-        self.showsZoomMenu = showsZoomMenu
-        self.content = content()
-        self.pullContent = pullContent
-    }
 
     var body: some View {
         #if os(iOS)

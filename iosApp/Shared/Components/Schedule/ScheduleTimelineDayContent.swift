@@ -1,5 +1,8 @@
 import SwiftUI
 
+private let timeWidth: CGFloat = 56
+private let columnSpacing: CGFloat = 4
+private let timeColumnWidth = timeWidth + columnSpacing / 2
 private let timelineGridLineThickness: CGFloat = 1
 private let timelineStageHeaderHeight: CGFloat = 60
 private let timelineTimeLabelTrailingPadding: CGFloat = 8
@@ -43,8 +46,6 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
     @ViewBuilder let stageHeader: (Stage, ScheduleTimelineStageHeading) -> StageHeader
     @ViewBuilder let eventTile: (Entry, CGFloat, CGFloat) -> EventTile
 
-    private let timeWidth: CGFloat = 56
-    private let columnSpacing: CGFloat = 4
     private var stageHeaderHeight: CGFloat { stages.isEmpty ? 0 : timelineStageHeaderHeight }
 
     var body: some View {
@@ -53,14 +54,12 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
                 hours: max(CGFloat(ticks.count) / 2, 1.5),
                 headerHeight: stageHeaderHeight,
                 viewportHeight: geometry.size.height)
-            let horizontalLayout = ScheduleTimelineHorizontalLayout(
-                stageCount: stages.count,
-                timeWidth: timeWidth, columnSpacing: columnSpacing)
-            let width = horizontalLayout.contentWidth(
+            let columns = TimelineColumns(stages: stages, width: columnWidth)
+            let width = columns.layout.contentWidth(
                 columnWidth: columnWidth, minimumWidth: geometry.size.width)
             ScheduleTimelineScrollView(
                 scrollState: scrollState, heightPerHour: $heightPerHour,
-                columnWidth: $columnWidth, horizontalLayout: horizontalLayout, dayLayout: layout,
+                columnWidth: $columnWidth, horizontalLayout: columns.layout, dayLayout: layout,
                 previousDayLabel: previousDayLabel, nextDayLabel: nextDayLabel,
                 initialAtEnd: initialAtEnd, onDayPull: onDayPull, showsZoomMenu: showsZoomMenu && !stages.isEmpty
             ) {
@@ -70,19 +69,16 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
                     } else {
                         Section {
                             ScheduleTimelineDayBody(
-                                ticks: ticks, stages: stages, clock: clock, timeLabel: timeLabel,
+                                ticks: ticks, columns: columns, clock: clock, timeLabel: timeLabel,
                                 scrollState: scrollState, width: width,
                                 height: layout.bodyHeight(heightPerHour: heightPerHour),
-                                viewportWidth: geometry.size.width, columnWidth: columnWidth,
-                                timeWidth: timeWidth, columnSpacing: columnSpacing,
+                                viewportWidth: geometry.size.width,
                                 heightPerHour: heightPerHour, eventTile: eventTile
                             )
                             .background(Color.timelineBackground)
                         } header: {
                             ScheduleTimelineStageBar(
-                                stages: stages, scrollState: scrollState,
-                                width: width, columnWidth: columnWidth, timeWidth: timeWidth,
-                                columnSpacing: columnSpacing, height: stageHeaderHeight,
+                                columns: columns, scrollState: scrollState, width: width,
                                 onShowEndTimeInformation: onShowEndTimeInformation, stageHeader: stageHeader)
                         }
                     }
@@ -95,7 +91,7 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
                     let isPrevious = hint.direction == .previous
                     pullContent(
                         hint: hint, dayLabel: dayLabel, width: width,
-                        viewportSize: geometry.size, stageCount: stages.count
+                        viewportSize: geometry.size, columns: columns
                     )
                     .frame(height: 0, alignment: isPrevious ? .bottom : .top)
                     .offset(
@@ -128,24 +124,21 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
 
     private func pullContent(
         hint: ScheduleTimelineDayPull.Hint, dayLabel: String, width: CGFloat,
-        viewportSize: CGSize, stageCount: Int
+        viewportSize: CGSize, columns: TimelineColumns<Stage, Entry>
     ) -> some View {
-        let timeColumnWidth = timeWidth + columnSpacing / 2
-        let grid = ScheduleTimelineStageSeparatorGrid(
-            stageCount: stageCount, columnWidth: columnWidth, timeWidth: timeWidth,
-            topPadding: 0, columnSpacing: columnSpacing, horizontalOffset: 0)
-        .frame(width: width, height: viewportSize.height)
-        .clipped()
-        .mask { ScheduleTimelineSeparatorFade(topFadeHeight: 32) }
-        .background(alignment: .topLeading) {
-            ScheduleTimelineViewportGrid(
-                scrollState: scrollState,
-                rowCount: Int(ceil(viewportSize.height / (heightPerHour * 0.5))),
-                width: viewportSize.width, height: viewportSize.height,
-                heightPerHour: heightPerHour, topFadeHeight: 32)
-        }
-        .opacity(Double(hint.opacity))
-        .accessibilityHidden(true)
+        let grid = columns.separators
+            .frame(width: width, height: viewportSize.height)
+            .clipped()
+            .mask { ScheduleTimelineSeparatorFade(topFadeHeight: 32) }
+            .background(alignment: .topLeading) {
+                ScheduleTimelineViewportGrid(
+                    scrollState: scrollState,
+                    rowCount: Int(ceil(viewportSize.height / (heightPerHour * 0.5))),
+                    width: viewportSize.width, height: viewportSize.height,
+                    heightPerHour: heightPerHour, topFadeHeight: 32)
+            }
+            .opacity(Double(hint.opacity))
+            .accessibilityHidden(true)
 
         // Decoration follows the native scroll offset without extending the scroll bounds.
         return VStack(spacing: 0) {
@@ -159,51 +152,103 @@ struct ScheduleTimelineDayContent<Stage: Identifiable, Entry: Identifiable, Stag
         .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: .topLeading) {
             ScheduleTimelineTimeColumn(
-                ticks: [], scrollState: scrollState,
-                width: timeColumnWidth, timeWidth: timeWidth,
-                topPadding: 0, heightPerHour: heightPerHour, currentTime: nil)
+                ticks: [], scrollState: scrollState, heightPerHour: heightPerHour, currentTime: nil)
                 .accessibilityHidden(true)
         }
         .overlay(alignment: .topLeading) {
-            ScheduleTimelineTimeColumnSeparator(
-                timeWidth: timeWidth, columnSpacing: columnSpacing
-            )
-            .mask { ScheduleTimelineSeparatorFade(topFadeHeight: 32) }
-            .opacity(Double(hint.opacity))
-            .offset(x: -scrollState.horizontalOffset)
-            .accessibilityHidden(true)
+            ScheduleTimelineTimeColumnSeparator()
+                .mask { ScheduleTimelineSeparatorFade(topFadeHeight: 32) }
+                .opacity(Double(hint.opacity))
+                .offset(x: -scrollState.horizontalOffset)
+                .accessibilityHidden(true)
         }
         .allowsHitTesting(false)
     }
 }
 
-private struct ScheduleTimelineStageBar<Stage: Identifiable, Entry: Identifiable, StageHeader: View>: View {
+private struct TimelineColumns<Stage: Identifiable, Entry: Identifiable> {
     let stages: [ScheduleTimelineStageColumn<Stage, Entry>]
+    let width: CGFloat
+    var pitch: CGFloat { width + columnSpacing }
+    var layout: ScheduleTimelineHorizontalLayout {
+        ScheduleTimelineHorizontalLayout(stageCount: stages.count, timeWidth: timeWidth, columnSpacing: columnSpacing)
+    }
+
+    var separators: some View {
+        GeometryReader { geometry in
+            Path { path in
+                for index in 0...stages.count {
+                    let x = timeColumnWidth + CGFloat(index) * pitch
+                    path.addRect(CGRect(x: x - timelineGridLineThickness / 2, y: 0,
+                                        width: timelineGridLineThickness, height: max(geometry.size.height, 0)))
+                }
+            }
+            .fill(Color.timelineSeparator)
+        }
+    }
+}
+
+private struct VisibleStageColumns<Stage: Identifiable, Entry: Identifiable, Content: View>: View {
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    let columns: TimelineColumns<Stage, Entry>
+    let scrollState: ScheduleTimelineScrollState
+    let topInset: CGFloat
+    @ViewBuilder let content: (Int, ScheduleTimelineStageColumn<Stage, Entry>, CGRect?) -> Content
+
+    private var renderBounds: CGRect? {
+        #if os(iOS)
+        guard !voiceOverEnabled, !switchControlEnabled, !scrollState.renderBounds.isNull else { return nil }
+        // Scroll coordinates include the pinned header. Event positions start below it.
+        return scrollState.renderBounds.offsetBy(dx: 0, dy: -topInset)
+        #else
+        return nil
+        #endif
+    }
+
+    var body: some View {
+        let bounds = renderBounds
+        let visible = columns.layout.visibleColumnIndices(in: bounds, columnWidth: columns.width)
+            .map { (index: $0, stage: columns.stages[$0]) }
+        ForEach(visible, id: \.stage.id) { column in
+            content(column.index, column.stage, bounds)
+        }
+    }
+}
+
+private struct ScheduleTimelineStageBar<Stage: Identifiable, Entry: Identifiable, StageHeader: View>: View {
+    let columns: TimelineColumns<Stage, Entry>
     #if os(iOS)
         let scrollState: ScheduleTimelineScrollState
     #else
         @ObservedObject var scrollState: ScheduleTimelineScrollState
     #endif
     let width: CGFloat
-    let columnWidth: CGFloat
-    let timeWidth: CGFloat
-    let columnSpacing: CGFloat
-    let height: CGFloat
     let onShowEndTimeInformation: () -> Void
     @ViewBuilder let stageHeader: (Stage, ScheduleTimelineStageHeading) -> StageHeader
 
     var body: some View {
-        ScheduleTimelineStageHeaders(
-            stages: stages, scrollState: scrollState, columnWidth: columnWidth,
-            timeWidth: timeWidth, stageHeaderHeight: height, columnSpacing: columnSpacing,
-            stageHeader: stageHeader
-        )
+        let height = timelineStageHeaderHeight
+        ZStack(alignment: .topLeading) {
+            Color.timelineBackground
+            columns.separators.allowsHitTesting(false)
+            VisibleStageColumns(columns: columns, scrollState: scrollState, topInset: 0) { index, stage, _ in
+                stageHeader(stage.stage, ScheduleTimelineStageHeading(
+                    title: stage.title, badge: stage.badge, width: columns.width, height: height))
+                    .frame(width: columns.width, height: height)
+                    .position(x: timeWidth + columnSpacing + CGFloat(index) * columns.pitch + columns.width / 2,
+                              y: height / 2)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: height)
         .overlay(alignment: .topLeading) {
             Button(action: onShowEndTimeInformation) {
                 Image(systemName: "info.circle").frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .frame(width: timeWidth + columnSpacing / 2, height: height)
+            .frame(width: timeColumnWidth, height: height)
             .background(Color.timelineBackground)
             .overlay(alignment: .trailing) { ScheduleTimelineStageSeparator() }
             .offset(x: -scrollState.horizontalOffset)
@@ -218,7 +263,7 @@ private struct ScheduleTimelineStageBar<Stage: Identifiable, Entry: Identifiable
 
 private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable, EventTile: View>: View {
     let ticks: [ScheduleTimelineTick]
-    let stages: [ScheduleTimelineStageColumn<Stage, Entry>]
+    let columns: TimelineColumns<Stage, Entry>
     let clock: ScheduleTimelineClock
     let timeLabel: (Date) -> String
     #if os(iOS)
@@ -229,9 +274,6 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
     let width: CGFloat
     let height: CGFloat
     let viewportWidth: CGFloat
-    let columnWidth: CGFloat
-    let timeWidth: CGFloat
-    let columnSpacing: CGFloat
     let heightPerHour: CGFloat
     @ViewBuilder let eventTile: (Entry, CGFloat, CGFloat) -> EventTile
 
@@ -252,20 +294,26 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
     private func grid(currentTime: Date) -> some View {
         let gridHeight = CGFloat(ticks.count) * heightPerHour * 0.5
         let position = currentTimeLinePosition(at: currentTime)
-        return ScheduleTimelineEventCanvas(
-            stages: stages,
-            scrollState: scrollState,
-            size: CGSize(width: width, height: height), columnWidth: columnWidth,
-            timeWidth: timeWidth,
-            columnSpacing: columnSpacing, heightPerHour: heightPerHour, eventTile: eventTile
-        )
+        return ZStack(alignment: .topLeading) {
+            VisibleStageColumns(columns: columns, scrollState: scrollState, topInset: timelineStageHeaderHeight) {
+                index, stage, bounds in
+                ForEach(stage.events) { event in
+                    let frame = event.frame(
+                        columnIndex: index, columnWidth: columns.width, timeWidth: timeWidth,
+                        columnSpacing: columnSpacing, heightPerHour: heightPerHour)
+                    if bounds?.intersects(frame) != false {
+                        eventTile(event.presentation, frame.width, frame.height - 2)
+                            .padding(.vertical, 1)
+                            .position(x: frame.midX, y: frame.midY)
+                    }
+                }
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
         .background(alignment: .topLeading) {
-            ScheduleTimelineStageSeparatorGrid(
-                stageCount: stages.count, columnWidth: columnWidth, timeWidth: timeWidth,
-                topPadding: 0, columnSpacing: columnSpacing, horizontalOffset: 0
-            )
-            .frame(height: gridHeight)
-            .mask { ScheduleTimelineDayGridFade(scrollState: scrollState) }
+            columns.separators
+                .frame(height: gridHeight)
+                .mask { ScheduleTimelineDayGridFade(scrollState: scrollState) }
         }
         .frame(width: width, height: height, alignment: .topLeading)
         // Pinned overlays must remain visible beyond the content edge during rubberbanding.
@@ -277,29 +325,24 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
         }
         .overlay(alignment: .topLeading) {
             ScheduleTimelineTimeColumn(
-                ticks: ticks,
-                scrollState: scrollState,
-                width: timeWidth + columnSpacing / 2, timeWidth: timeWidth,
-                topPadding: 0, heightPerHour: heightPerHour,
+                ticks: ticks, scrollState: scrollState, heightPerHour: heightPerHour,
                 currentTime: position == nil ? nil : currentTime
             )
             .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
-            ScheduleTimelineTimeColumnSeparator(
-                timeWidth: timeWidth, columnSpacing: columnSpacing
-            )
-            .frame(height: gridHeight)
-            .mask { ScheduleTimelineDayGridFade(scrollState: scrollState) }
-            .offset(x: -scrollState.horizontalOffset)
-            .allowsHitTesting(false)
+            ScheduleTimelineTimeColumnSeparator()
+                .frame(height: gridHeight)
+                .mask { ScheduleTimelineDayGridFade(scrollState: scrollState) }
+                .offset(x: -scrollState.horizontalOffset)
+                .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
             if let position {
                 ScheduleTimelineCurrentTimeLine(
                     label: timeLabel(currentTime), scrollState: scrollState,
                     width: viewportWidth,
-                    timeWidth: timeWidth, heightPerHour: heightPerHour,
+                    heightPerHour: heightPerHour,
                     verticalPosition: position)
             }
         }
@@ -313,55 +356,6 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
     }
 }
 
-private struct ScheduleTimelineEventCanvas<Stage: Identifiable, Entry: Identifiable, EventTile: View>: View {
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
-    let stages: [ScheduleTimelineStageColumn<Stage, Entry>]
-    let scrollState: ScheduleTimelineScrollState
-    let size: CGSize
-    let columnWidth: CGFloat
-    let timeWidth: CGFloat
-    let columnSpacing: CGFloat
-    let heightPerHour: CGFloat
-    @ViewBuilder let eventTile: (Entry, CGFloat, CGFloat) -> EventTile
-
-    private var renderBounds: CGRect? {
-        #if os(iOS)
-            guard !voiceOverEnabled, !switchControlEnabled, !scrollState.renderBounds.isNull else {
-                return nil
-            }
-            // Scroll metrics include the fixed stage bar; event positions start below it.
-            return scrollState.renderBounds.offsetBy(dx: 0, dy: -timelineStageHeaderHeight)
-        #else
-            return nil
-        #endif
-    }
-
-    var body: some View {
-        let bounds = renderBounds
-        let layout = ScheduleTimelineHorizontalLayout(
-            stageCount: stages.count, timeWidth: timeWidth, columnSpacing: columnSpacing)
-        let columns = layout.visibleColumnIndices(in: bounds, columnWidth: columnWidth)
-            .map { (index: $0, stage: stages[$0]) }
-        ZStack(alignment: .topLeading) {
-            ForEach(columns, id: \.stage.id) { column in
-                ForEach(column.stage.events) { event in
-                    let frame = event.frame(
-                        columnIndex: column.index, columnWidth: columnWidth,
-                        timeWidth: timeWidth, columnSpacing: columnSpacing,
-                        heightPerHour: heightPerHour)
-                    if bounds?.intersects(frame) != false {
-                        eventTile(event.presentation, frame.width, frame.height - 2)
-                        .padding(.vertical, 1)
-                        .position(x: frame.midX, y: frame.midY)
-                    }
-                }
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-    }
-}
-
 private struct ScheduleTimelineTimeColumn: View {
     let ticks: [ScheduleTimelineTick]
     #if os(iOS)
@@ -369,56 +363,37 @@ private struct ScheduleTimelineTimeColumn: View {
     #else
         @ObservedObject var scrollState: ScheduleTimelineScrollState
     #endif
-    let width: CGFloat
-    let timeWidth: CGFloat
-    let topPadding: CGFloat
     let heightPerHour: CGFloat
     let currentTime: Date?
 
     var body: some View {
-        content(obscuredTime: currentTime)
-            .frame(width: width)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .offset(x: -scrollState.horizontalOffset)
-    }
-
-    private func content(obscuredTime: Date?) -> some View {
         ZStack(alignment: .topLeading) {
             Color.timelineBackground
-
             VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-                    .frame(height: topPadding)
-
                 ForEach(ticks.indices, id: \.self) { index in
                     let tick = ticks[index]
                     Text(tick.label)
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                        .padding(
-                            .trailing,
-                            timelineTimeLabelTrailingPadding
-                        )
+                        .padding(.trailing, timelineTimeLabelTrailingPadding)
                         .padding(.leading, 5)
-                        .frame(
-                            width: timeWidth,
-                            alignment: .trailing
-                        )
+                        .frame(width: timeWidth, alignment: .trailing)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 0.5 * heightPerHour)
                         .scaledToFill()
                         .minimumScaleFactor(0.83)
-                        .opacity(
-                            isObscured(tick.date, by: obscuredTime) ? 0 : 1
-                        )
+                        .opacity(isObscured(tick.date) ? 0 : 1)
                 }
             }
         }
+        .frame(width: timeColumnWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .offset(x: -scrollState.horizontalOffset)
     }
 
-    private func isObscured(_ time: Date, by obscuredTime: Date?) -> Bool {
-        guard let obscuredTime else { return false }
+    private func isObscured(_ time: Date) -> Bool {
+        guard let obscuredTime = currentTime else { return false }
 
         let distanceInHours = abs(time.timeIntervalSince(obscuredTime)) / 3600
         let distanceInPoints = CGFloat(distanceInHours) * heightPerHour
@@ -461,64 +436,6 @@ private struct ScheduleTimelineViewportGrid: View {
     }
 }
 
-private struct ScheduleTimelineStageHeaders<Stage: Identifiable, Entry: Identifiable, StageHeader: View>: View {
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
-    let stages: [ScheduleTimelineStageColumn<Stage, Entry>]
-    let scrollState: ScheduleTimelineScrollState
-    let columnWidth: CGFloat
-    let timeWidth: CGFloat
-    let stageHeaderHeight: CGFloat
-    let columnSpacing: CGFloat
-    @ViewBuilder let stageHeader: (Stage, ScheduleTimelineStageHeading) -> StageHeader
-
-    private var renderBounds: CGRect? {
-        #if os(iOS)
-            guard !voiceOverEnabled, !switchControlEnabled, !scrollState.renderBounds.isNull else {
-                return nil
-            }
-            return scrollState.renderBounds
-        #else
-            return nil
-        #endif
-    }
-
-    var body: some View {
-        let layout = ScheduleTimelineHorizontalLayout(
-            stageCount: stages.count, timeWidth: timeWidth, columnSpacing: columnSpacing)
-        let columns = layout.visibleColumnIndices(in: renderBounds, columnWidth: columnWidth)
-            .map { (index: $0, stage: stages[$0]) }
-        ZStack(alignment: .topLeading) {
-            Color.timelineBackground
-
-            ScheduleTimelineStageSeparatorGrid(
-                stageCount: stages.count,
-                columnWidth: columnWidth,
-                timeWidth: timeWidth,
-                topPadding: 0,
-                columnSpacing: columnSpacing,
-                horizontalOffset: 0
-            )
-            .allowsHitTesting(false)
-
-            ForEach(columns, id: \.stage.id) { column in
-                stageHeader(column.stage.stage, ScheduleTimelineStageHeading(
-                    title: column.stage.title, badge: column.stage.badge,
-                    width: columnWidth, height: stageHeaderHeight))
-                .frame(width: columnWidth, height: stageHeaderHeight)
-                .position(
-                    x: timeWidth + columnSpacing
-                        + CGFloat(column.index) * (columnWidth + columnSpacing) + columnWidth / 2,
-                    y: stageHeaderHeight / 2)
-                .transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: stageHeaderHeight)
-    }
-
-}
-
 struct ScheduleTimelineStageHeading: View {
     let title: String
     let badge: DetailStageBadgeData
@@ -542,35 +459,6 @@ struct ScheduleTimelineStageHeading: View {
         .padding(.bottom, 6)
         .frame(width: width, height: height)
         .contentShape(Rectangle())
-    }
-}
-
-private struct ScheduleTimelineStageSeparatorGrid: View {
-    let stageCount: Int
-    let columnWidth: CGFloat
-    let timeWidth: CGFloat
-    let topPadding: CGFloat
-    let columnSpacing: CGFloat
-    let horizontalOffset: CGFloat
-
-    var body: some View {
-        GeometryReader { geometry in
-            let separatorHeight = max(
-                geometry.size.height - topPadding,
-                0
-            )
-
-            Path { path in
-                for index in 0...stageCount {
-                    let x = timeWidth + columnSpacing / 2
-                        + CGFloat(index) * (columnWidth + columnSpacing) + horizontalOffset
-                    path.addRect(CGRect(
-                        x: x - timelineGridLineThickness / 2, y: topPadding,
-                        width: timelineGridLineThickness, height: separatorHeight))
-                }
-            }
-            .fill(Color.timelineSeparator)
-        }
     }
 }
 
@@ -609,9 +497,6 @@ private struct ScheduleTimelineStageSeparator: View {
 }
 
 private struct ScheduleTimelineTimeColumnSeparator: View {
-    let timeWidth: CGFloat
-    let columnSpacing: CGFloat
-
     var body: some View {
         HStack(spacing: 0) {
             Spacer()
@@ -633,7 +518,6 @@ private struct ScheduleTimelineCurrentTimeLine: View {
         @ObservedObject var scrollState: ScheduleTimelineScrollState
     #endif
     let width: CGFloat
-    let timeWidth: CGFloat
     let heightPerHour: CGFloat
     let verticalPosition: CGFloat
 
@@ -649,22 +533,14 @@ private struct ScheduleTimelineCurrentTimeLine: View {
                 .font(.caption2.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
-                .padding(
-                    .horizontal,
-                    currentTimeIndicatorLabelHorizontalPadding
-                )
-                .frame(
-                    height: currentTimeIndicatorLabelHeight
-                )
+                .padding(.horizontal, currentTimeIndicatorLabelHorizontalPadding)
+                .frame(height: currentTimeIndicatorLabelHeight)
                 .background(Color.red, in: Capsule())
                 .frame(width: lineLeadingInset, alignment: .trailing)
 
             Rectangle()
                 .fill(Color.red)
-                .frame(
-                    width: width - lineLeadingInset,
-                    height: 2
-                )
+                .frame(width: width - lineLeadingInset, height: 2)
         }
         .frame(height: heightPerHour * 0.5)
         .offset(x: -scrollState.horizontalOffset)
