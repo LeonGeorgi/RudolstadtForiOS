@@ -1,8 +1,20 @@
 #if os(iOS)
 import SwiftUI
+import RudolstadtCore
 import Testing
 import UIKit
 @testable import Rudolstadt
+
+private func artworkRecommendation(_ artist: Artist, _ event: Event, _ count: Int) -> FriendRecommendation {
+    let friends = ["anna", "max"].prefix(count).map { id in
+        SharedFestivalProfile(
+            id: id, title: "Anna", ownerName: nil, badgeName: "Anna", badgeHue: 165,
+            festivalYear: DataStore.year, savedEventIDs: id == "anna" ? [event.id] : [],
+            artistPreferences: [.init(artistID: artist.id, rating: 3, iconName: nil)])
+    }
+    let discovery = FriendDiscovery(artists: [artist], events: [event])
+    return discovery.recommendations(friendProfiles: friends, own: TestFixtures.profileState())[0]
+}
 
 @MainActor
 struct FriendRecommendationArtworkTests {
@@ -71,17 +83,9 @@ struct FriendRecommendationArtworkTests {
     @Test(arguments: [1, 2])
     func previewTileUsesOneBadgeRowAndGrowsForAccessibilityText(contributionCount: Int) {
         let artist = TestFixtures.artist(id: 42, name: "Duo Ruut")
-        let badge = FestivalProfileBadge(displayName: "Anna", hue: 165)
         let event = TestFixtures.event(id: 1, dayInJuly: 3, timeAsString: "18:00",
                                        stage: TestFixtures.stage(id: 1), artist: artist)
-        let contributions: [FriendArtistRecommendation.Contribution] = [
-            .init(profileID: "anna", badge: badge, kind: .savedEvent(event), score: 1),
-            .init(profileID: "max", badge: badge,
-                  kind: .rating(.init(artistID: artist.id, rating: 3, iconName: nil)), score: 1)
-        ]
-        let recommendation = FriendArtistRecommendation(
-            artist: artist, contributions: Array(contributions.prefix(contributionCount)), score: 2
-        )
+        let recommendation = artworkRecommendation(artist, event, contributionCount)
         let tile = FriendArtistRecommendationTile(recommendation: recommendation)
             .environmentObject(TestFixtures.userSettings())
         let proposal = CGSize(width: 240, height: 2_000)
@@ -158,19 +162,11 @@ struct FriendRecommendationGridTests {
         contributionCount: Int, name: String = "Duo Ruut", dynamicTypeSize: DynamicTypeSize = .large
     ) -> CGSize {
         let artist = TestFixtures.artist(id: 42, name: name)
-        let badge = FestivalProfileBadge(displayName: "Anna", hue: 165)
         let event = TestFixtures.event(
             id: 1, dayInJuly: 3, timeAsString: "18:00",
             stage: TestFixtures.stage(id: 1), artist: artist
         )
-        let contributions: [FriendArtistRecommendation.Contribution] = [
-            .init(profileID: "anna", badge: badge, kind: .savedEvent(event), score: 1),
-            .init(profileID: "max", badge: badge,
-                  kind: .rating(.init(artistID: artist.id, rating: 3, iconName: nil)), score: 1)
-        ]
-        let tile = FriendArtistRecommendationCard(recommendation: .init(
-            artist: artist, contributions: Array(contributions.prefix(contributionCount)), score: 2
-        ))
+        let tile = FriendArtistRecommendationCard(recommendation: artworkRecommendation(artist, event, contributionCount))
         .environmentObject(TestFixtures.userSettings())
         .dynamicTypeSize(dynamicTypeSize)
         return UIHostingController(rootView: tile).sizeThatFits(

@@ -57,13 +57,7 @@ internal fun rememberFriendRecommendations(
         }
     val own = app.state.profile
     return remember(friends, own.saved, own.ratings, discovery) {
-        discovery.recommendations(
-            friends.map {
-                FriendProfile(it.profileID, it.badgeName ?: it.title, it.saved, it.preferences)
-            },
-            own.saved,
-            own.ratings,
-        )
+        discovery.recommendations(friends, own)
     }
 }
 
@@ -178,17 +172,14 @@ internal fun FriendListSegment(
 }
 
 @Composable
-internal fun FriendRecommendationTile(
-    recommendation: FriendRecommendation,
-    profiles: List<SharedProfile>,
-) {
+internal fun FriendRecommendationTile(recommendation: FriendRecommendation) {
     val app = LocalApp.current
-    val artist = app.content.artists[recommendation.artistID] ?: return
+    val artist = recommendation.artist
     Card(
         onClick = {
             app.artist(
                 artist.artistID,
-                recommendation.contributions.firstNotNullOfOrNull { it.eventID },
+                recommendation.highlightedEventID,
             )
         },
         modifier = Modifier.width(224.dp).testTag("friend-recommendation-${artist.artistID}"),
@@ -211,7 +202,7 @@ internal fun FriendRecommendationTile(
             )
             recommendation.contributions.firstOrNull()?.let {
                 Text(
-                    friendContributionText(it, profiles),
+                    friendContributionText(it),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -221,17 +212,14 @@ internal fun FriendRecommendationTile(
 }
 
 @Composable
-internal fun FriendRecommendationRow(
-    recommendation: FriendRecommendation,
-    profiles: List<SharedProfile>,
-) {
+internal fun FriendRecommendationRow(recommendation: FriendRecommendation) {
     val app = LocalApp.current
-    val artist = app.content.artists[recommendation.artistID] ?: return
+    val artist = recommendation.artist
     Card(
         onClick = {
             app.artist(
                 artist.artistID,
-                recommendation.contributions.firstNotNullOfOrNull { it.eventID },
+                recommendation.highlightedEventID,
             )
         },
         shape = RoundedCornerShape(24.dp),
@@ -258,7 +246,7 @@ internal fun FriendRecommendationRow(
                 )
                 recommendation.contributions.forEach {
                     Text(
-                        friendContributionText(it, profiles),
+                        friendContributionText(it),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -269,14 +257,9 @@ internal fun FriendRecommendationRow(
 }
 
 @Composable
-private fun friendContributionText(
-    contribution: FriendContribution,
-    profiles: List<SharedProfile>,
-): String {
-    val app = LocalApp.current
-    val profile = profiles.firstOrNull { it.profileID == contribution.profileID }
-    val name = profile?.badgeName ?: profile?.title.orEmpty()
-    val event = contribution.eventID?.let { app.content.events[it] }
+private fun friendContributionText(contribution: FriendContribution): String {
+    val name = contribution.profile.badgeName ?: contribution.profile.title
+    val event = contribution.event
     if (event != null) {
         val time = event.startTimestamp?.let { dateTime(it, "HH:mm", event.zoneID) } ?: ""
         val day =
@@ -286,10 +269,10 @@ private fun friendContributionText(
         return stringResource(R.string.friends_ui_reason_saved, name, day, time)
     }
     return stringResource(
-        if (contribution.rating == 1) R.string.friends_ui_reason_rating_one
+        if (contribution.preference?.rating == 1) R.string.friends_ui_reason_rating_one
         else R.string.friends_ui_reason_rating_other,
         name,
-        contribution.rating ?: 0,
+        contribution.preference?.rating ?: 0,
     )
 }
 
@@ -391,11 +374,11 @@ internal fun FriendDetail(
             val ratingsByArtist = ratings.associateBy { it.artist.artistID }
             recommended.mapNotNull { recommendation ->
                 if (
-                    recommendation.artistID in artistsWithConcerts ||
-                        recommendation.contributions.none { it.rating != null }
+                    recommendation.artist.artistID in artistsWithConcerts ||
+                        recommendation.contributions.none { it.preference != null }
                 )
                     null
-                else ratingsByArtist[recommendation.artistID]
+                else ratingsByArtist[recommendation.artist.artistID]
             }
         }
 

@@ -136,8 +136,10 @@ Kopie für die Darstellung. Die vorherige Anbindung über Swift-`RecommendationS
 und veröffentlichte Kopien von News, Profilwerten, Freundesprofilen und Sync-Daten
 ist damit ersetzt. Die Fachzustände und Zustandsübergänge bleiben in Kotlin.
 
-`SharedFestivalProfile` und `CoreFriendProfile` sind Typaliase gemeinsamer Modelle.
-Native Erweiterungen ergänzen Identität und Badge-Darstellung. Der Zeitplanfilter
+Beide Plattformen übergeben die Freundesprofile und den eigenen Profilzustand
+direkt an `FriendDiscovery`. Eine Empfehlung enthält den Künstler und pro Person
+den ausschlaggebenden Auftritt oder die Bewertung samt Profil. Die Plattformen
+liefern die jeweiligen Anzeigenamen und die Sortierung nach Namen. Der Zeitplanfilter
 nimmt `RecommendationState` und `ProfileState` direkt entgegen, einschließlich
 geteilter Mengen gespeicherter Events und positiv bewerteter Künstler. SwiftUI-
 Layout und View-Hierarchie bleiben erhalten; angepasst werden die Datenzugriffe.

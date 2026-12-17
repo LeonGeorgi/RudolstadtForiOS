@@ -281,10 +281,6 @@
 		E10000022FE00001004F9471 /* FriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000032FE00001004F9471 /* FriendsView.swift */; };
 		E10000102FE00001004F9471 /* FriendsLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000052FE00001004F9471 /* FriendsLocalization.swift */; };
 		E10000112FE00001004F9471 /* FriendsLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000052FE00001004F9471 /* FriendsLocalization.swift */; };
-		E10000122FE00001004F9471 /* FriendsTogetherHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000062FE00001004F9471 /* FriendsTogetherHelpers.swift */; };
-		E10000132FE00001004F9471 /* FriendsTogetherHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000062FE00001004F9471 /* FriendsTogetherHelpers.swift */; };
-		E10000142FE00001004F9471 /* FriendsTogetherListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000072FE00001004F9471 /* FriendsTogetherListView.swift */; };
-		E10000152FE00001004F9471 /* FriendsTogetherListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000072FE00001004F9471 /* FriendsTogetherListView.swift */; };
 		E10000162FE00001004F9471 /* FriendsInsightRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000082FE00001004F9471 /* FriendsInsightRows.swift */; };
 		E10000172FE00001004F9471 /* FriendsInsightRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000082FE00001004F9471 /* FriendsInsightRows.swift */; };
 		E100001C2FE00001004F9471 /* FriendsQRCodeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E100000B2FE00001004F9471 /* FriendsQRCodeViews.swift */; };
@@ -632,8 +628,6 @@
 		D80000012FF50001004F9471 /* ArtistOverviewOrderingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewOrderingTests.swift; sourceTree = "<group>"; };
 		E10000032FE00001004F9471 /* FriendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsView.swift; sourceTree = "<group>"; };
 		E10000052FE00001004F9471 /* FriendsLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsLocalization.swift; sourceTree = "<group>"; };
-		E10000062FE00001004F9471 /* FriendsTogetherHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsTogetherHelpers.swift; sourceTree = "<group>"; };
-		E10000072FE00001004F9471 /* FriendsTogetherListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsTogetherListView.swift; sourceTree = "<group>"; };
 		E10000082FE00001004F9471 /* FriendsInsightRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsInsightRows.swift; sourceTree = "<group>"; };
 		E100000B2FE00001004F9471 /* FriendsQRCodeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsQRCodeViews.swift; sourceTree = "<group>"; };
 		E100000C2FE00001004F9471 /* SharedFestivalProfileDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFestivalProfileDetailView.swift; sourceTree = "<group>"; };
@@ -1313,8 +1307,6 @@
 				FA1100020000000000000001 /* FirebaseLoginView.swift */,
 				FA1100010000000000000001 /* FirebaseAccountView.swift */,
 				E10000052FE00001004F9471 /* FriendsLocalization.swift */,
-				E10000062FE00001004F9471 /* FriendsTogetherHelpers.swift */,
-				E10000072FE00001004F9471 /* FriendsTogetherListView.swift */,
 				E10000082FE00001004F9471 /* FriendsInsightRows.swift */,
 				FC41000130020001004F9471 /* FriendRecommendationArtwork.swift */,
 				E100000B2FE00001004F9471 /* FriendsQRCodeViews.swift */,
@@ -1970,8 +1962,6 @@
 				C10000032FD00001004F9471 /* SyncStatusView.swift in Sources */,
 				E10000022FE00001004F9471 /* FriendsView.swift in Sources */,
 				E10000112FE00001004F9471 /* FriendsLocalization.swift in Sources */,
-				E10000132FE00001004F9471 /* FriendsTogetherHelpers.swift in Sources */,
-				E10000152FE00001004F9471 /* FriendsTogetherListView.swift in Sources */,
 				E10000172FE00001004F9471 /* FriendsInsightRows.swift in Sources */,
 				354EAFF230A5B7AA00DEDFDE /* FriendsRecommendationsSection.swift in Sources */,
 				FC41000330020001004F9471 /* FriendRecommendationArtwork.swift in Sources */,
@@ -2088,8 +2078,6 @@
 				C10000042FD00001004F9471 /* SyncStatusView.swift in Sources */,
 				E10000012FE00001004F9471 /* FriendsView.swift in Sources */,
 				E10000102FE00001004F9471 /* FriendsLocalization.swift in Sources */,
-				E10000122FE00001004F9471 /* FriendsTogetherHelpers.swift in Sources */,
-				E10000142FE00001004F9471 /* FriendsTogetherListView.swift in Sources */,
 				E10000162FE00001004F9471 /* FriendsInsightRows.swift in Sources */,
 				FC41000230020001004F9471 /* FriendRecommendationArtwork.swift in Sources */,
 				E100001C2FE00001004F9471 /* FriendsQRCodeViews.swift in Sources */,

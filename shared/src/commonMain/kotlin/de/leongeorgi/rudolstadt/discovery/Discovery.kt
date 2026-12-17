@@ -4,34 +4,39 @@ import de.leongeorgi.rudolstadt.festival.ProgramArtist
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
 import de.leongeorgi.rudolstadt.profile.ArtistPreference
-import kotlinx.serialization.Serializable
+import de.leongeorgi.rudolstadt.profile.ProfileState
+import de.leongeorgi.rudolstadt.profile.SharedProfile
 
-@Serializable
-data class FriendProfile(
-    val id: String,
-    val displayName: String,
-    val savedEventIDs: List<Long>,
-    val artistPreferences: List<ArtistPreference>,
-)
-
-@Serializable
-data class FriendContribution(
-    val profileID: String,
-    val artistID: Long,
-    val eventID: Long? = null,
-    val rating: Int? = null,
+class FriendContribution
+private constructor(
+    val profile: SharedProfile,
+    val event: ProgramOccurrence?,
+    val preference: ArtistPreference?,
     val score: Int,
 ) {
-    val id
-        get() = if (eventID != null) "$profileID-saved-$eventID" else "$profileID-rating-$artistID"
+    internal constructor(
+        profile: SharedProfile,
+        event: ProgramOccurrence,
+    ) : this(profile, event, null, 16)
+
+    internal constructor(
+        profile: SharedProfile,
+        preference: ArtistPreference,
+    ) : this(profile, null, preference, preference.rating * preference.rating)
+
+    val key =
+        profile.profileID +
+            (event?.let { "-saved-" + it.eventID } ?: "-rating-" + preference?.artistID)
 }
 
-@Serializable
-data class FriendRecommendation(
-    val artistID: Long,
+class FriendRecommendation
+internal constructor(
+    val artist: ProgramArtist,
     val contributions: List<FriendContribution>,
-    val score: Int,
-)
+) {
+    val score = contributions.sumOf { it.score }
+    val highlightedEventID = contributions.firstNotNullOfOrNull { it.event?.eventID }
+}
 
 /** Host-supplied locale collation, keeping each platform's exact display ordering. */
 interface TextCollation {
@@ -43,90 +48,73 @@ class FriendDiscovery(
     private val events: List<ProgramOccurrence>,
     displayName: (ProgramArtist) -> String,
 ) {
-    private val names =
-        artists.associate { it.artistID to if (it.isMetadataAvailable) displayName(it) else null }
+    private val artistsByID = artists.filter { it.isMetadataAvailable }.associateBy { it.artistID }
+    private val names = artistsByID.mapValues { displayName(it.value) }
     private val eventsByArtist =
         events.filter { it.eligibleForPlanning }.groupBy { it.artist.artistID }
+    private val occurrenceOrder =
+        compareBy<ProgramOccurrence> { it.festivalDayNumber }.thenBy { it.startMinute }
 
     fun recommendations(
-        profiles: List<FriendProfile>,
-        savedEventIDs: Set<Long>,
-        ratings: Map<Long, Int>,
+        profiles: List<SharedProfile>,
+        own: ProfileState,
         collation: TextCollation? = null,
+        profileName: (SharedProfile) -> String = { it.badgeName ?: it.title },
     ): List<FriendRecommendation> {
         val excluded =
-            events.filter { it.eventID in savedEventIDs }.map { it.artist.artistID }.toSet() +
-                ratings.filterValues { it != 0 }.keys
-        val profilesByID = profiles.associateBy { it.id }
+            events.filter { it.eventID in own.saved }.mapTo(mutableSetOf()) { it.artist.artistID }
         val contributions = mutableMapOf<Long, MutableList<FriendContribution>>()
-        profiles.forEach { profile ->
+        for (profile in profiles) {
+            val savedIDs = profile.saved.toSet()
             val saved =
                 eventsByArtist
-                    .mapNotNull { (artist, events) ->
-                        events
-                            .filter { it.eventID in profile.savedEventIDs }
-                            .minWithOrNull(
-                                compareBy<ProgramOccurrence> { it.festivalDayNumber }
-                                    .thenBy { it.startMinute }
-                            )
+                    .mapNotNull { (artist, shows) ->
+                        shows
+                            .asSequence()
+                            .filter { it.eventID in savedIDs }
+                            .minWithOrNull(occurrenceOrder)
                             ?.let { artist to it }
                     }
                     .toMap()
-            val preferences = profile.artistPreferences.associateBy { it.artistID }
-            (saved.keys + preferences.keys)
-                .filter { it !in excluded }
-                .forEach { artist ->
-                    val savedContribution =
-                        saved[artist]?.let {
-                            FriendContribution(profile.id, artist, eventID = it.eventID, score = 16)
-                        }
-                    val ratedContribution =
-                        preferences[artist]
-                            ?.takeIf { it.rating > 0 }
-                            ?.let {
-                                FriendContribution(
-                                    profile.id,
-                                    artist,
-                                    rating = it.rating,
-                                    score = it.rating * it.rating,
-                                )
-                            }
-                    val contribution =
-                        listOfNotNull(savedContribution, ratedContribution).maxByOrNull { it.score }
-                    if (contribution != null)
-                        contributions.getOrPut(artist) { mutableListOf() }.add(contribution)
-                }
+            val preferences = profile.preferences.associateBy { it.artistID }
+            for (artist in saved.keys + preferences.keys) {
+                if (artist !in artistsByID || artist in excluded || (own.ratings[artist] ?: 0) != 0)
+                    continue
+                val bookmark = saved[artist]?.let { FriendContribution(profile, it) }
+                val rating =
+                    preferences[artist]
+                        ?.takeIf { it.rating > 0 }
+                        ?.let { FriendContribution(profile, it) }
+                val best = listOfNotNull(bookmark, rating).maxByOrNull { it.score } ?: continue
+                contributions.getOrPut(artist) { mutableListOf() }.add(best)
+            }
         }
+
         fun compareNames(a: String, b: String) =
             collation?.compare(a, b) ?: a.lowercase().compareTo(b.lowercase())
+        val displayNames = profiles.associate { it.profileID to profileName(it) }
         val contributionOrder =
             Comparator<FriendContribution> { a, b ->
-                val score = b.score.compareTo(a.score)
-                val nameA = profilesByID[a.profileID]?.displayName.orEmpty()
-                val nameB = profilesByID[b.profileID]?.displayName.orEmpty()
-                if (score != 0) score
-                else if (nameA != nameB) compareNames(nameA, nameB) else a.id.compareTo(b.id)
+                val nameA = displayNames.getValue(a.profile.profileID)
+                val nameB = displayNames.getValue(b.profile.profileID)
+                when {
+                    a.score != b.score -> b.score.compareTo(a.score)
+                    nameA != nameB -> compareNames(nameA, nameB)
+                    else -> a.key.compareTo(b.key)
+                }
             }
         return contributions
-            .mapNotNull { (artist, values) ->
-                if (names[artist] == null) null
-                else
-                    FriendRecommendation(
-                        artist,
-                        values.sortedWith(contributionOrder),
-                        values.sumOf { it.score },
+            .map { (id, values) ->
+                FriendRecommendation(artistsByID.getValue(id), values.sortedWith(contributionOrder))
+            }
+            .sortedWith { a, b ->
+                b.score.compareTo(a.score).takeIf { it != 0 }
+                    ?: b.contributions.size.compareTo(a.contributions.size).takeIf { it != 0 }
+                    ?: compareNames(
+                        names.getValue(a.artist.artistID),
+                        names.getValue(b.artist.artistID),
                     )
             }
-            .sortedWith(
-                Comparator { a, b ->
-                    b.score.compareTo(a.score).takeIf { it != 0 }
-                        ?: b.contributions.size.compareTo(a.contributions.size).takeIf { it != 0 }
-                        ?: compareNames(
-                            names[a.artistID].orEmpty(),
-                            names[b.artistID].orEmpty(),
-                        )
-                }
-            )
     }
 }
 

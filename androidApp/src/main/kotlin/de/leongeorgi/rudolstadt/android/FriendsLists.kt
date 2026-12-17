@@ -26,11 +26,9 @@ import de.leongeorgi.rudolstadt.profile.*
 @Composable
 internal fun FriendRecommendationsPage(
     recommendations: List<FriendRecommendation>,
-    friendProfiles: List<SharedProfile>,
     onBack: () -> Unit,
 ) {
-    Page(stringResource(R.string.friends_ui_recommendations_title), onBack = onBack) {
-        modifier ->
+    Page(stringResource(R.string.friends_ui_recommendations_title), onBack = onBack) { modifier ->
         LazyColumn(
             modifier,
             contentPadding = PaddingValues(16.dp),
@@ -38,8 +36,8 @@ internal fun FriendRecommendationsPage(
         ) {
             if (recommendations.isEmpty())
                 item { Text(stringResource(R.string.friends_ui_recommendations_empty)) }
-            items(recommendations, key = { it.artistID }) {
-                FriendRecommendationRow(it, friendProfiles)
+            items(recommendations, key = { it.artist.artistID }) {
+                FriendRecommendationRow(it)
             }
         }
     }
@@ -74,9 +72,7 @@ internal fun AllFriendsPage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            itemsIndexed(state.connections, key = { _, friend -> friend.uid }) {
-                index,
-                friend ->
+            itemsIndexed(state.connections, key = { _, friend -> friend.uid }) { index, friend ->
                 FriendListSegment(
                     connection = friend,
                     index = index,
@@ -91,7 +87,6 @@ internal fun AllFriendsPage(
 
 internal fun LazyListScope.friendSuggestions(
     recommendations: List<FriendRecommendation>,
-    friendProfiles: List<SharedProfile>,
     showAll: () -> Unit,
 ) {
     item {
@@ -126,20 +121,16 @@ internal fun LazyListScope.friendSuggestions(
                 val rowState = rememberLazyListState()
                 LazyRow(
                     state = rowState,
-                    flingBehavior =
-                        rememberSnapFlingBehavior(rowState, SnapPosition.Start),
+                    flingBehavior = rememberSnapFlingBehavior(rowState, SnapPosition.Start),
                     contentPadding =
                         PaddingValues(
                             start = 16.dp,
-                            end =
-                                (maxWidth - 224.dp - 16.dp).coerceAtLeast(
-                                    16.dp
-                                ),
+                            end = (maxWidth - 224.dp - 16.dp).coerceAtLeast(16.dp),
                         ),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(recommendations.take(12), key = { it.artistID }) {
-                        FriendRecommendationTile(it, friendProfiles)
+                    items(recommendations.take(12), key = { it.artist.artistID }) {
+                        FriendRecommendationTile(it)
                     }
                 }
             }
@@ -156,9 +147,7 @@ internal fun LazyListScope.friendConnections(
     item {
         val allFriendsLabel = stringResource(R.string.friends_ui_all)
         Row(
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 20.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

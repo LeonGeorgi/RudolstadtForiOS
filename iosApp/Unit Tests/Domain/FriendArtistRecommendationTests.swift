@@ -1,5 +1,6 @@
 #if os(iOS)
     import Testing
+    import RudolstadtCore
     @testable import Rudolstadt
 
     struct FriendProfileContentTests {
@@ -109,7 +110,7 @@
                 ]
             )
 
-            let context = FriendRecommendationContext(
+            let context = FriendDiscovery(
                 artists: [ratedArtist, unratedArtist], events: events)
             let recommendations = context.recommendations(
                 friendProfiles: [friendProfile], own: TestFixtures.profileState(ratings: [ratedArtist.id: -1]))
@@ -149,7 +150,7 @@
                 savedEventIDs: [1302, 1303]
             )
 
-            let context = FriendRecommendationContext(
+            let context = FriendDiscovery(
                 artists: [savedArtist, unsavedArtist], events: events)
             let recommendations = context.recommendations(
                 friendProfiles: [friendProfile], own: TestFixtures.profileState(saved: [1301]))
@@ -162,7 +163,7 @@
             let event = TestFixtures.event(
                 id: 1401, dayInJuly: 3, timeAsString: "18:00",
                 stage: TestFixtures.stage(id: 1), artist: artist)
-            let context = FriendRecommendationContext(artists: [artist], events: [event])
+            let context = FriendDiscovery(artists: [artist], events: [event])
             let friend = TestFixtures.sharedFestivalProfile(savedEventIDs: [event.id])
             #expect(
                 context.recommendations(friendProfiles: [friend], own: TestFixtures.profileState())

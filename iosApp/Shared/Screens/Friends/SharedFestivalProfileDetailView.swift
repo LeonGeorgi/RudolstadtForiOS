@@ -409,13 +409,13 @@ struct FriendProfileContent {
         if candidates.isEmpty {
             discoveryRatings = []
         } else {
-            discoveryRatings = FriendRecommendationContext(
+            discoveryRatings = FriendDiscovery(
                 artists: candidates, events: festivalData.events
             )
             .recommendations(friendProfiles: [profile], own: own)
             .compactMap { recommendation in
-                guard case .rating(let preference)? = recommendation.contributions.first?.kind else { return nil }
-                return RatedArtist(artist: recommendation.artist, preference: preference)
+                guard let preference = recommendation.contributions.first?.preference else { return nil }
+                return RatedArtist(artist: recommendation.artist, preference: preference.native)
             }
         }
     }

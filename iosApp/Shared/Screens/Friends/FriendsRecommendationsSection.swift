@@ -1,7 +1,30 @@
 #if os(iOS)
 import SwiftUI
+import RudolstadtCore
 
-/// Feature adapter: recommendation preparation and navigation stay outside the reusable area.
+func sortedFriendProfiles(_ profiles: [SharedFestivalProfile]) -> [SharedFestivalProfile] {
+    profiles.sorted { lhs, rhs in
+        lhs.badge.displayName.localizedCaseInsensitiveCompare(rhs.badge.displayName)
+            == .orderedAscending
+    }
+}
+
+extension FriendDiscovery {
+    convenience init(artists: [Artist], events: [Event]) {
+        self.init(artists: artists, events: events) { $0.formattedName }
+    }
+
+    func recommendations(friendProfiles: [SharedFestivalProfile], own: ProfileState) -> [FriendRecommendation] {
+        recommendations(profiles: friendProfiles, own: own, collation: KotlinCore.localizedCollation) {
+            $0.badge.displayName
+        }
+    }
+}
+
+extension FriendRecommendation: @retroactive Identifiable {
+    public var id: Int { artist.id }
+}
+
 struct FriendsRecommendationsSection: View {
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var profile: FestivalProfileStore
@@ -9,7 +32,7 @@ struct FriendsRecommendationsSection: View {
     @Namespace private var imageTransitionNamespace
 
     var body: some View {
-        let recommendations = FriendRecommendationContext(
+        let recommendations = FriendDiscovery(
             artists: festivalData.artists, events: festivalData.events
         ).recommendations(
             friendProfiles: friendProfiles.state.profiles,
@@ -29,7 +52,7 @@ struct FriendsRecommendationsSection: View {
                 let imageTransition = ArtistImageTransition(
                     id: recommendation.id, namespace: imageTransitionNamespace)
                 NavigationLink(value: AppNavigationRoute.artist(
-                    id: recommendation.id, highlightedEventId: recommendation.highlightedEventID,
+                    id: recommendation.id, highlightedEventId: recommendation.highlightedEventID?.intValue,
                     imageTransition: imageTransition)) {
                     FriendArtistRecommendationTile(recommendation: recommendation, imageTransition: imageTransition)
                 }
@@ -43,4 +66,53 @@ struct FriendsRecommendationsSection: View {
     }
 }
 
+struct FriendsTogetherListView: View {
+    @Environment(\.festivalData) private var festivalData
+    @EnvironmentObject private var profile: FestivalProfileStore
+    @EnvironmentObject private var friends: FriendProfilesStore
+    @Namespace private var imageTransitionNamespace
+
+    var body: some View {
+        let recommendations = FriendDiscovery(
+            artists: festivalData.artists, events: festivalData.events
+        ).recommendations(
+            friendProfiles: sortedFriendProfiles(friends.state.profiles),
+            own: profile.state)
+        FriendRecommendationListContent(items: recommendations) { recommendation in
+            let imageTransition = ArtistImageTransition(
+                id: recommendation.id, namespace: imageTransitionNamespace)
+            NavigationLink(
+                value: AppNavigationRoute.artist(
+                    id: recommendation.artist.id,
+                    highlightedEventId: recommendation.highlightedEventID?.intValue,
+                    imageTransition: imageTransition
+                )
+            ) {
+                FriendArtistRecommendationCard(
+                    recommendation: recommendation, imageTransition: imageTransition)
+            }
+        }
+        .navigationTitle("friends.recommendations.title")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+#if DEBUG
+    struct FriendsTogetherListView_Previews: PreviewProvider {
+        @MainActor
+        static var previews: some View {
+            let environment = PreviewMockData.makeEnvironment(
+                suiteName: "FriendsTogetherListViewPreview"
+            )
+
+            return NavigationStack {
+                FriendsTogetherListView()
+                    .navigationDestination(for: AppNavigationRoute.self) { _ in
+                        EmptyView()
+                    }
+            }
+            .previewEnvironment(environment)
+        }
+    }
+#endif
 #endif

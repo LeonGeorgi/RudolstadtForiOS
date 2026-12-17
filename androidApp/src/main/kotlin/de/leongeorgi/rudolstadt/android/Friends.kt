@@ -191,17 +191,19 @@ private fun FriendsContent() {
 
     when {
         !state.active -> {
-            val title = when {
-                !state.identityLoaded -> R.string.firebase_friends_title
-                choosingBadgeColor -> R.string.friends_ui_color
-                else -> R.string.friends_ui_setup
-            }
+            val title =
+                when {
+                    !state.identityLoaded -> R.string.firebase_friends_title
+                    choosingBadgeColor -> R.string.friends_ui_color
+                    else -> R.string.friends_ui_setup
+                }
             val cleanName = setupName.trim()
             Page(
                 stringResource(title),
-                onBack = if (state.identityLoaded && choosingBadgeColor) {
-                    { if (!busy) choosingBadgeColor = false }
-                } else null,
+                onBack =
+                    if (state.identityLoaded && choosingBadgeColor) {
+                        { if (!busy) choosingBadgeColor = false }
+                    } else null,
             ) { modifier ->
                 Column(
                     modifier.imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -221,7 +223,8 @@ private fun FriendsContent() {
                                 cleanName,
                                 ProfileReducer.defaultHue,
                                 112.dp,
-                                Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {},
+                                Modifier.align(Alignment.CenterHorizontally)
+                                    .clearAndSetSemantics {},
                             )
                             Text(
                                 stringResource(R.string.friends_ui_name_prompt),
@@ -237,7 +240,9 @@ private fun FriendsContent() {
                         }
                         FriendActionButton(
                             stringResource(R.string.save),
-                            !busy && cleanName.isNotEmpty() && (!choosingBadgeColor || canSaveProfile),
+                            !busy &&
+                                cleanName.isNotEmpty() &&
+                                (!choosingBadgeColor || canSaveProfile),
                         ) {
                             if (choosingBadgeColor) saveProfile(cleanName, setupHue)
                             else {
@@ -252,7 +257,10 @@ private fun FriendsContent() {
                     profileMenu(true)
                     AccountDeletionFeedback(deletion, deletionController::retry)
                     syncProblem?.let {
-                        Text(stringResource(it.androidString), color = MaterialTheme.colorScheme.error)
+                        Text(
+                            stringResource(it.androidString),
+                            color = MaterialTheme.colorScheme.error,
+                        )
                         TextButton(onClick = syncController::retry, enabled = !busy) {
                             Text(stringResource(R.string.profile_sync_retry))
                         }
@@ -271,10 +279,9 @@ private fun FriendsContent() {
                 onAccept = service::acceptInvite,
                 onRetry = service::previewInvite,
             )
-        page == FriendsPage.CAMERA ->
-            FriendScannerHelp(onBack = ::back, onRetry = ::scan)
+        page == FriendsPage.CAMERA -> FriendScannerHelp(onBack = ::back, onRetry = ::scan)
         page == FriendsPage.RECOMMENDATIONS ->
-            FriendRecommendationsPage(recommendations, friendProfiles, onBack = ::back)
+            FriendRecommendationsPage(recommendations, onBack = ::back)
         page == FriendsPage.ALL_FRIENDS ->
             AllFriendsPage(
                 state,
@@ -310,7 +317,8 @@ private fun FriendsContent() {
             FriendsHome(
                 listState = homeListState,
                 appBarState = homeAppBarState,
-                centered = state.connections.isEmpty() && !showAccountFeedback && !showFriendsFeedback,
+                centered =
+                    state.connections.isEmpty() && !showAccountFeedback && !showFriendsFeedback,
                 actions = {
                     FriendsAddMenu(busy, invite = ::createInvitation, scan = ::scan)
                     profileActions()
@@ -324,7 +332,10 @@ private fun FriendsContent() {
                         ) {
                             AccountDeletionFeedback(deletion, deletionController::retry)
                             syncProblem?.let {
-                                Text(stringResource(it.androidString), color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    stringResource(it.androidString),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }
@@ -343,7 +354,7 @@ private fun FriendsContent() {
                         )
                     }
                 } else {
-                    friendSuggestions(recommendations, friendProfiles) {
+                    friendSuggestions(recommendations) {
                         page = FriendsPage.RECOMMENDATIONS
                     }
                     friendConnections(

@@ -91,14 +91,6 @@ extension FestivalProgram {
     }
 }
 
-extension FriendProfile {
-    convenience init(_ profile: SharedFestivalProfile) {
-        self.init(
-            id: profile.profileID, displayName: profile.badge.displayName,
-            savedEventIDs: profile.saved, artistPreferences: profile.preferences)
-    }
-}
-
 private final class CoreTextCollation: NSObject, TextCollation {
     let localized: Bool
     init(localized: Bool) { self.localized = localized }

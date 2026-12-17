@@ -4,6 +4,7 @@ import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import de.leongeorgi.rudolstadt.presentation.*
+import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
 
 class ScreenProjectionTests {
@@ -131,14 +132,51 @@ class ScreenProjectionTests {
         val late = event(1, "2026-07-04T19:00", stage = stage)
         val early = event(2, "2026-07-04T13:00", stage = stage, artist = 1)
         val unknown = event(3, null, stage = stage, artist = 1)
-        val discovery = FriendDiscovery(listOf(late.artist), listOf(late, early, unknown)) { it.name }
-        val friend = FriendProfile("friend", "Sam", listOf(1L, 2L, 3L), emptyList())
+        val discovery =
+            FriendDiscovery(listOf(late.artist), listOf(late, early, unknown)) { it.name }
+        val friend =
+            SharedProfile("friend", "Sam", null, null, 0.0, 2026, listOf(1L, 2L, 3L), emptyList())
         fun suggestions(saved: Set<Long>, rating: Int) =
-            discovery.recommendations(listOf(friend), saved, mapOf(1L to rating))
+            discovery.recommendations(
+                listOf(friend),
+                ProfileState(
+                    PersonalProfile(
+                        savedEventIDs = saved.toList(),
+                        artistPreferences = listOf(ArtistPreference(1, rating)),
+                    )
+                ),
+            )
 
-        assertEquals(2L, suggestions(emptySet(), 0).single().contributions.single().eventID)
+        val result = suggestions(emptySet(), 0).single()
+        assertSame(late.artist, result.artist)
+        assertSame(early, result.contributions.single().event)
+        assertEquals(2L, result.highlightedEventID)
         assertTrue(suggestions(setOf(3L), 0).isEmpty())
         assertTrue(suggestions(emptySet(), -1).isEmpty())
+    }
+
+    @Test
+    fun friendReasonsUseTheStrongestSignalAndTheHostDisplayNamesForTies() {
+        val concert = event(1, "2026-07-04T19:00", stage = place.copy(typeCode = 1))
+        val preference = ArtistPreference(1, 3, "star")
+        val first = SharedProfile("a", "Ada", null, null, 0.0, 2026, listOf(1), listOf(preference))
+        val second = first.copy(profileID = "b", title = "Sam")
+        val third = first.copy(profileID = "c", saved = emptyList())
+        val discovery = FriendDiscovery(listOf(concert.artist), listOf(concert)) { it.name }
+        val result =
+            discovery
+                .recommendations(listOf(first, second, third), ProfileState()) {
+                    if (it === first) "Zoe" else it.title
+                }
+                .single()
+        assertEquals(41, result.score)
+        assertEquals(
+            listOf("b-saved-1", "a-saved-1", "c-rating-1"),
+            result.contributions.map { it.key },
+        )
+        assertSame(second, result.contributions.first().profile)
+        assertSame(preference, result.contributions.last().preference)
+        assertNull(result.contributions.last().event)
     }
 
     @Test

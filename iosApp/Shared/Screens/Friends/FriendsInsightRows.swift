@@ -1,8 +1,9 @@
 #if os(iOS)
 import SwiftUI
+import RudolstadtCore
 
 struct FriendArtistRecommendationCard: View {
-    let recommendation: FriendArtistRecommendation
+    let recommendation: FriendRecommendation
     var imageTransition: ArtistImageTransition? = nil
 
     var body: some View {
@@ -17,7 +18,7 @@ struct FriendArtistRecommendationCard: View {
 }
 
 struct FriendArtistRecommendationTile: View {
-    let recommendation: FriendArtistRecommendation
+    let recommendation: FriendRecommendation
     var imageTransition: ArtistImageTransition? = nil
 
     var body: some View {
@@ -32,30 +33,27 @@ struct FriendArtistRecommendationTile: View {
 }
 
 private struct FriendArtistRecommendationActivityRow: View {
-    let contributions: [FriendArtistRecommendation.Contribution]
+    let contributions: [FriendContribution]
     @EnvironmentObject private var settings: UserSettings
 
     var body: some View {
         AdaptiveProfileActivityRow(
             contributions: contributions.map { contribution in
-                let activity: ProfileActivityBadge.Activity
-                switch contribution.kind {
-                case .savedEvent: activity = .savedEvent
-                case .rating(let preference):
-                    activity = preference.badgeActivity(fallbackPositiveIcon: settings.likeIcon)
-                }
-                return ProfileActivityEntry(id: contribution.id, badge: contribution.badge.displayData,
-                                            activity: activity)
+                ProfileActivityEntry(
+                    id: contribution.key,
+                    badge: contribution.profile.badge.displayData,
+                    activity: contribution.preference?.native.badgeActivity(fallbackPositiveIcon: settings.likeIcon)
+                        ?? .savedEvent)
             },
             backgroundColor: Color(.systemBackground),
             accessibilityText: contributions.map(\.reasonText).joined(separator: ", "))
     }
 }
 
-private extension FriendArtistRecommendation.Contribution {
+private extension FriendContribution {
     var reasonText: String {
-        switch kind {
-        case .savedEvent(let event):
+        let badge = profile.badge
+        if let event {
             return String(
                 format: friendsLocalizedString("friends.recommendations.reason.saved_event"),
                 badge.displayName,
@@ -63,7 +61,8 @@ private extension FriendArtistRecommendation.Contribution {
                 event.timeAsString,
                 event.stage.localizedName
             )
-        case .rating(let preference):
+        }
+        if let preference {
             let key = preference.rating == 1
                 ? "friends.recommendations.reason.rating.one"
                 : "friends.recommendations.reason.rating.other"
@@ -73,6 +72,7 @@ private extension FriendArtistRecommendation.Contribution {
                 Int64(preference.rating)
             )
         }
+        return ""
     }
 }
 
