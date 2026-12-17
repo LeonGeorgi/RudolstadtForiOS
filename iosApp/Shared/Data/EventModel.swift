@@ -131,27 +131,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         }
     }
 
-    func matches(searchTerm: String) -> Bool {
-        matches(
-            searchTerm: searchTerm,
-            locale: .current
-        )
-    }
-
-    func matches(
-        searchTerm: String,
-        locale: Locale
-    ) -> Bool {
-        let fields = [
-            artist.name, stage.localizedName(locale: locale),
-            tag?.localizedName(locale: locale) ?? "", timeAsString,
-            weekDay(locale: locale),
-            shortWeekDay(locale: locale),
-        ]
-        .map { normalize(string: $0, locale: locale) }
-        return TextSearch.shared.all(fields: fields, search: searchTerm)
-    }
-
     var date: Date? { startDate }
 
     func endDate(durationInMinutes: Int) -> Date? {

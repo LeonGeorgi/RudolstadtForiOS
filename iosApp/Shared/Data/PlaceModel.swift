@@ -110,10 +110,6 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
         return nil
     }
 
-    func matches(searchTerm: String) -> Bool {
-        matches(searchTerm: searchTerm, locale: .current)
-    }
-
     func matches(searchTerm: String, locale: Locale) -> Bool {
         let fields = [
             localizedName(locale: locale), area?.localizedName(locale: locale) ?? "",

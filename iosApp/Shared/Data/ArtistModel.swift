@@ -166,17 +166,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     var facebookUrl: URL? { link("facebook") }
     var instagramUrl: URL? { link("instagram") }
 
-    func matches(searchTerm: String) -> Bool {
-        matches(searchTerm: searchTerm, locale: .current)
-    }
-
-    func matches(searchTerm: String, locale: Locale) -> Bool {
-        let fields = [name, formattedDescription(locale: locale) ?? ""].map {
-            normalize(string: $0, locale: locale)
-        }
-        return TextSearch.shared.any(fields: fields, search: searchTerm)
-    }
-
     static let example = Artist(
         id: 0,
         hiddenFromArtistList: false,

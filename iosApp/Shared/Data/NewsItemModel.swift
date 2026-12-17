@@ -35,18 +35,6 @@ extension NewsMessage: @retroactive Identifiable, @unchecked @retroactive Sendab
         formatString(content)
     }
 
-    func matches(searchTerm: String) -> Bool {
-        matches(searchTerm: searchTerm, locale: .current)
-    }
-
-    func matches(searchTerm: String, locale: Locale) -> Bool {
-        let fields = [
-            dateAsString, timeAsString, shortDescription, formattedLongDescription,
-            formattedContent,
-        ].map { normalize(string: $0, locale: locale) }
-        return TextSearch.shared.all(fields: fields, search: searchTerm)
-    }
-
     static let example = NewsItem(
         id: 532,
         languageCode: "de",
