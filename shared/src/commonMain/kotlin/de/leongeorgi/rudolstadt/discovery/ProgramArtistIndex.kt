@@ -21,7 +21,9 @@ class ProgramArtistIndex(artists: List<ProgramArtist>, fold: (String) -> String)
             .filter { entry ->
                 (!favoritesOnly || entry.rating() > 0) &&
                     entry.name.contains(search) &&
-                    groups.all { (group, selected) -> selected in entry.artist.groups[group].orEmpty() }
+                    groups.all { (group, selected) ->
+                        selected in entry.artist.groups[group].orEmpty()
+                    }
             }
             .sortedWith { a, b ->
                 val name = collation?.compare(a.name, b.name) ?: a.name.compareTo(b.name)

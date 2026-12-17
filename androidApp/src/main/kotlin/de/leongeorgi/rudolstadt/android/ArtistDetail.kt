@@ -151,13 +151,16 @@ internal fun ArtistScreen(
                 }
                 if (similar.isNotEmpty()) {
                     item(key = "similar") { Heading(stringResource(R.string.similar)) }
-                    itemsIndexed(similar, key = { _, artist -> "similar${artist.artistID}" }) { index, artist ->
+                    itemsIndexed(similar, key = { _, artist -> "similar${artist.artistID}" }) {
+                        index,
+                        artist ->
                         ArtistRow(
                             artist,
                             modifier = Modifier.detailListSegment(index, similar.size),
-                            colors = ListItemDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            ),
+                            colors =
+                                ListItemDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                                ),
                         )
                     }
                 }
@@ -559,7 +562,8 @@ private fun ArtistDetailEvent(
     var rate by rememberSaveable(event.eventID) { mutableStateOf(false) }
     val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
     Row(
-        modifier.fillMaxWidth()
+        modifier
+            .fillMaxWidth()
             .background(
                 if (highlighted) MaterialTheme.colorScheme.secondaryContainer
                 else MaterialTheme.colorScheme.surfaceContainer

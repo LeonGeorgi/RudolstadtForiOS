@@ -64,16 +64,26 @@ internal fun ArtistRow(
 internal fun segmentedListShape(first: Boolean, last: Boolean): RoundedCornerShape {
     val top = if (first) 20.dp else 5.dp
     val bottom = if (last) 20.dp else 5.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+    return RoundedCornerShape(
+        topStart = top,
+        topEnd = top,
+        bottomStart = bottom,
+        bottomEnd = bottom,
+    )
 }
 
-internal fun Modifier.detailListSegment(index: Int, count: Int, verticalPadding: Dp = 0.dp): Modifier =
+internal fun Modifier.detailListSegment(
+    index: Int,
+    count: Int,
+    verticalPadding: Dp = 0.dp,
+): Modifier =
     padding(
-        start = 16.dp,
-        end = 16.dp,
-        top = if (index == 0) verticalPadding else 2.dp,
-        bottom = if (index == count - 1) verticalPadding else 0.dp,
-    ).clip(segmentedListShape(first = index == 0, last = index == count - 1))
+            start = 16.dp,
+            end = 16.dp,
+            top = if (index == 0) verticalPadding else 2.dp,
+            bottom = if (index == count - 1) verticalPadding else 0.dp,
+        )
+        .clip(segmentedListShape(first = index == 0, last = index == count - 1))
 
 @Composable
 internal fun ArtistRating(id: Long, showEmpty: Boolean = false) {
@@ -177,8 +187,7 @@ internal fun EventRow(
     val saved = event.eventID in app.state.profile.saved
     val isStageProgram = showArtist && !showStage
     val hasArtistRating =
-        showArtist &&
-            (app.state.profile.ratings[event.artist.artistID] ?: 0).coerceIn(-1, 3) != 0
+        showArtist && (app.state.profile.ratings[event.artist.artistID] ?: 0).coerceIn(-1, 3) != 0
     val showsSelectionLabel = highlighted && !isStageProgram
     val hasSupportingContent =
         hasArtistRating ||
@@ -187,8 +196,7 @@ internal fun EventRow(
             showsSelectionLabel ||
             warning != null
     val background =
-        if (highlighted) MaterialTheme.colorScheme.secondaryContainer
-        else containerColor
+        if (highlighted) MaterialTheme.colorScheme.secondaryContainer else containerColor
     ConcertActionBox(event, highlighted = highlighted, onClick = onClick) { actions ->
         ListItem(
             colors = ListItemDefaults.colors(containerColor = background),

@@ -22,7 +22,12 @@ internal enum class AppSection(
     val home: @Composable () -> Unit,
 ) {
     MAP("map", R.string.locations_title, Icons.Default.Map, { MapScreen() }),
-    PROGRAM("program", R.string.schedule_title, Icons.AutoMirrored.Filled.EventNote, { ScheduleScreen() }),
+    PROGRAM(
+        "program",
+        R.string.schedule_title,
+        Icons.AutoMirrored.Filled.EventNote,
+        { ScheduleScreen() },
+    ),
     ARTISTS("artists", R.string.artists_title, Icons.Default.Groups, { ArtistsScreen() }),
     NEWS("news", R.string.news_title, Icons.Default.Newspaper, { NewsScreen() }),
     MORE("more", R.string.more_title, Icons.Default.MoreHoriz, { MoreScreen() }),

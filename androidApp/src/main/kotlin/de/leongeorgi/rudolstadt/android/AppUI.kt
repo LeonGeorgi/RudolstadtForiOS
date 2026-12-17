@@ -89,9 +89,10 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                     )
                 } else {
                     var accountLoginVisible by remember { mutableStateOf(false) }
-                    val ui = AppUI(model, state, content, nav, language) {
-                        accountLoginVisible = it
-                    }
+                    val ui =
+                        AppUI(model, state, content, nav, language) {
+                            accountLoginVisible = it
+                        }
                     CompositionLocalProvider(LocalApp provides ui) {
                         LaunchedEffect(incoming, content) {
                             incoming ?: return@LaunchedEffect
@@ -103,7 +104,9 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                                     model.selectEdition(Edition.current.key)
                                 else {
                                     nav.selectSection(AppSection.MORE)
-                                    nav.navigate("${AppSection.MORE.route}/friends") { launchSingleTop = true }
+                                    nav.navigate("${AppSection.MORE.route}/friends") {
+                                        launchSingleTop = true
+                                    }
                                     handled()
                                 }
                                 return@LaunchedEffect
@@ -156,7 +159,8 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                                 it.languageCode == language && it.newsID !in state.settings.readNews
                             }
                         val navigationType =
-                            if (accountLoginVisible || route.contains("/stage-map/")) NavigationSuiteType.None
+                            if (accountLoginVisible || route.contains("/stage-map/"))
+                                NavigationSuiteType.None
                             else
                                 NavigationSuiteScaffoldDefaults.navigationSuiteType(
                                     currentWindowAdaptiveInfo()

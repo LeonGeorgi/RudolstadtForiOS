@@ -37,9 +37,9 @@ class ProgramArtistIndexTests {
     fun normalizedSearchAndFavoritesUseTheSameIndex() {
         assertEquals(
             listOf(1L),
-            index
-                .matching(true, mapOf(1L to 2, 2L to -1, 999L to 3), "alpha", emptyMap())
-                .map { it.artistID },
+            index.matching(true, mapOf(1L to 2, 2L to -1, 999L to 3), "alpha", emptyMap()).map {
+                it.artistID
+            },
         )
         assertEquals(
             listOf(3L),
@@ -60,9 +60,10 @@ class ProgramArtistIndexTests {
 
     @Test
     fun hostCollationBreaksEqualNamesByRatingOnlyForFavorites() {
-        val reverse = object : TextCollation {
-            override fun compare(a: String, b: String) = b.compareTo(a)
-        }
+        val reverse =
+            object : TextCollation {
+                override fun compare(a: String, b: String) = b.compareTo(a)
+            }
         val ratings = mapOf(1L to 2, 2L to 1, 3L to 1)
         fun ids(favorites: Boolean) =
             index.matching(favorites, ratings, "", emptyMap(), reverse).map { it.artistID }

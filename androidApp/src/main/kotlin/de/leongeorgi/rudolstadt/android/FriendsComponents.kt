@@ -50,10 +50,11 @@ internal fun rememberFriendRecommendations(
     friends: List<SharedProfile>
 ): List<FriendRecommendation> {
     val app = LocalApp.current
-    val discovery = remember(app.content) {
-        val program = app.content.program
-        FriendDiscovery(program.artists, program.events) { it.name }
-    }
+    val discovery =
+        remember(app.content) {
+            val program = app.content.program
+            FriendDiscovery(program.artists, program.events) { it.name }
+        }
     val own = app.state.profile
     return remember(friends, own.saved, own.ratings, discovery) {
         discovery.recommendations(
