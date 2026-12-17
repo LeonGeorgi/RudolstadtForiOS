@@ -41,7 +41,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 1. Locations — festival map | Actions | Combine area and admission filters | ☐ | ✅ | iOS: admission legend, no area filter; Android: independent filters; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
 | 1. Locations — festival map | Actions | Clear map filters | ☐ | ✅ | iOS: category toggles only; Android: reset filters/search; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
 | 1. Locations — festival map | Actions | Download and manage an offline city map | ☐ | ✅ | Android: Rudolstadt map download, pause, resume and delete. [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/OfflineCityMapSheet.kt) |
-| 2. Locations — list | Shows | Place names and references | ✅ | ✅ | iOS: list sheet; Android: List toggle / map-panel list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
+| 2. Locations — list | Shows | Place names and references | ✅ | ✅ | iOS: list sheet; Android: List toggle / map-panel list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlaceScreen.kt) |
 | 2. Locations — list | Shows | Area / category groups | ✅ | ◐ | Android: Area labels + filters; no grouped list headings |
 | 2. Locations — list | Shows | Non-performance place notes | ✅ | ☐ | Android: PlaceRow shows area, not description |
 | 2. Locations — list | Shows | Original plan link (if available) | ✅ | ☐ | Android: No original PDF viewer or link |
@@ -53,7 +53,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 2. Locations — list | Navigation | Place → place details | ✅ | ✅ | iOS: sheet navigation; Android: List route opens place page |
 | 2. Locations — list | Navigation | Plan → document viewer | ✅ | ☐ | Android: No original PDF viewer or link |
 | 2. Locations — list | Navigation | Close → festival map | ✅ | ✅ | Android: List/map toggle |
-| 3. Place / stage detail | Shows | Place name and reference | ✅ | ✅ | iOS: page / map sheet; Android: Place page / standard bottom sheet / wide side panel; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
+| 3. Place / stage detail | Shows | Place name and reference | ✅ | ✅ | iOS: page / map sheet; Android: Place page / standard bottom sheet / wide side panel; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlaceScreen.kt) |
 | 3. Place / stage detail | Shows | Area and admission category | ✅ | ✅ | — |
 | 3. Place / stage detail | Shows | Place description | ✅ | ✅ | — |
 | 3. Place / stage detail | Shows | Related links | ✅ | ✅ | — |
@@ -75,14 +75,14 @@ This checklist compares reachable features and platform-specific presentation. �
 | 3. Place / stage detail | Navigation | Open external map app | ✅ | ✅ | iOS: Apple Maps; Android: geo: directions intent |
 | 3. Place / stage detail | Navigation | Related links → destinations | ✅ | ✅ | — |
 | 3. Place / stage detail | Navigation | Close details → festival map | ✅ | ✅ | iOS: sheet dismissal; Android: Close selection / Back; map remains available |
-| 4. Interactive stage map | Shows | Stage name | ✅ | ✅ | iOS: map sheet; Android: stage-map route + selected-place panel; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt); Android: Selected-place panel; generic map toolbar title |
+| 4. Interactive stage map | Shows | Stage name | ✅ | ✅ | iOS: map sheet; Android: stage-map route + selected-place panel; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlaceScreen.kt); Android: Selected-place panel; generic map toolbar title |
 | 4. Interactive stage map | Shows | Interactive geographic map | ✅ | ✅ | — |
 | 4. Interactive stage map | Shows | User location (when available) | ✅ | ✅ | — |
 | 4. Interactive stage map | Actions | Pan and zoom | ✅ | ✅ | — |
 | 4. Interactive stage map | Actions | Recenter on user location | ✅ | ✅ | — |
 | 4. Interactive stage map | Navigation | Open external map app | ✅ | ✅ | iOS: Apple Maps; Android: Directions button inside selected-place panel |
 | 4. Interactive stage map | Navigation | Close → stage details | ✅ | ✅ | — |
-| 5. Original festival plan — document viewer | Shows | PDF site plan | ✅ | ☐ | Android: No PDF/document viewer; raster map only; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
+| 5. Original festival plan — document viewer | Shows | PDF site plan | ✅ | ☐ | Android: No PDF/document viewer; raster map only; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/SitePlanView.kt) |
 | 5. Original festival plan — document viewer | Shows | Official source link | ✅ | ☐ | — |
 | 5. Original festival plan — document viewer | Shows | Document-unavailable message | ✅ | ☐ | — |
 | 5. Original festival plan — document viewer | Actions | Scroll document | ✅ | ☐ | — |
@@ -125,7 +125,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 6. Schedule — timeline | Actions | Reset timeline zoom | ✅ | ✅ | iOS: toolbar-menu reset; Android: zoom-dialog reset; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Schedule.kt) |
 | 6. Schedule — timeline | Actions | Rate artist from timeline | ☐ | ✅ | iOS: save-only context menu; Android: rating-sheet action; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Timeline.kt) |
 | 7. Schedule — list | Shows | Selected-day events | ✅ | ✅ | Android: List with unknown-time/date sections; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Schedule.kt) |
-| 7. Schedule — list | Shows | Event times and tags | ✅ | ✅ | Android shows the time and the first tag designated for schedule display. [Android event row](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) |
+| 7. Schedule — list | Shows | Event times and tags | ✅ | ✅ | Android shows the time and the first tag designated for schedule display. [Android event row](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ProgramRows.kt) |
 | 7. Schedule — list | Shows | Artist images and names | ✅ | ✅ | — |
 | 7. Schedule — list | Shows | Stage names | ✅ | ✅ | — |
 | 7. Schedule — list | Shows | Personal ratings | ✅ | ✅ | Android shows rating symbols when a rating is set. |
@@ -153,7 +153,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 8. Unplaced events | Shows | Event count (entry button) | ✅ | ✅ | — |
 | 8. Unplaced events | Actions | Browse events | ✅ | ✅ | — |
 | 8. Unplaced events | Actions | Save / remove events | ✅ | ✅ | — |
-| 8. Unplaced events | Actions | Open event preview | ✅ | ◐ | iOS: context preview. Android: long press opens the event action sheet. [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) |
+| 8. Unplaced events | Actions | Open event preview | ✅ | ◐ | iOS: context preview. Android: long press opens the event action sheet. [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ProgramRows.kt) |
 | 8. Unplaced events | Navigation | Event → concert detail or highlighted artist | ✅ | ✅ | The destination follows the edition and concert detail preference. |
 | 8. Unplaced events | Navigation | Open related details | ✅ | ✅ | iOS: navigation inside sheet; Android: Artist and stage routes outside sheet |
 | 8. Unplaced events | Navigation | Return to Schedule | ✅ | ✅ | iOS: Done closes sheet; Android: Sheet dismiss / Back; inline list sections also available |
@@ -177,7 +177,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 9. Artists / Favorites — list or grid | Actions | Rate directly from artist catalog | ☐ | ✅ | iOS: detail-only rating; Android: button/long press; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
 | 9. Artists / Favorites — list or grid | Actions | Refresh program from artist catalog | ☐ | ✅ | iOS: Data & Sync refresh; Android: pull to refresh; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
 | 9. Artists / Favorites — list or grid | Actions | Reset search, favorites, filters together | ☐ | ✅ | iOS: separate controls; Android: empty-results reset; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
-| 10. Artist world map | Shows | Represented countries | ✅ | ✅ | iOS: map page; Android: Native globe + visible country list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
+| 10. Artist world map | Shows | Represented countries | ✅ | ✅ | iOS: map page; Android: Native globe + visible country list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/WorldScreen.kt) |
 | 10. Artist world map | Shows | Artist-count country shading | ✅ | ◐ | Android: Binary represented-country fill; counts in visible list |
 | 10. Artist world map | Shows | Selected-country highlight | ✅ | ☐ | Android: Country selection navigates immediately |
 | 10. Artist world map | Shows | Map-loading indicator | ✅ | ✅ | — |
@@ -190,7 +190,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 10. Artist world map | Navigation | Country → country artist list | ✅ | ✅ | iOS: sheet; Android: Globe tap / visible country list → CountryScreen |
 | 10. Artist world map | Navigation | Artist → artist details | ✅ | ◐ | Android: Via country page; no artist sheet over globe |
 | 10. Artist world map | Navigation | Back → artist catalog | ✅ | ✅ | — |
-| 10. Artist world map | Shows | Visible country-and-count list | ☐ | ✅ | iOS: screen-reader country actions only; Android: visible list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) |
+| 10. Artist world map | Shows | Visible country-and-count list | ☐ | ✅ | iOS: screen-reader country actions only; Android: visible list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/WorldScreen.kt) |
 | 10. Artist world map | Actions | Reset globe orientation and zoom | ☐ | ✅ | iOS: projection toggle only; Android: reset control; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Globe.kt) |
 | 11. Artists from one country | Shows | Country name and flag | ✅ | ◐ | iOS: page / map sheet; Android: Dedicated list page; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt); Android: Country title; flags in artist rows, not country title |
 | 11. Artists from one country | Shows | Artist count | ✅ | ☐ | Android: Counts on globe list only, not CountryScreen |
@@ -237,7 +237,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 12. Artist detail | Navigation | Social / music → app / browser | ✅ | ✅ | — |
 | 12. Artist detail | Navigation | Open system sharing | ✅ | ✅ | iOS: share sheet; Android: ACTION_SEND chooser |
 | 12. Artist detail | Actions | Jump to highlighted performance | ☐ | ✅ | iOS: highlight only; Android: scroll-to-concert action; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
-| 12. Artist detail | Actions | Select / copy artist description | ☐ | ✅ | iOS: non-selectable description; Android: SelectionContainer; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) |
+| 12. Artist detail | Actions | Select / copy artist description | ☐ | ✅ | iOS: non-selectable description; Android: SelectionContainer; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Page.kt) |
 | 12. Artist detail | Navigation | Genre → genre artist list | ☐ | ✅ | iOS: global genre filter only; Android: independent genre page; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
 | 12. Artist detail | Navigation | Performance category → category details | ☐ | ✅ | iOS: category overview entry; Android: inline event-tag chips; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Schedule.kt) |
 | 13. Artist rating selector | Shows | Current rating | ✅ | ✅ | iOS: popover; Android: Modal bottom sheet; returns to invoking page/list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ArtistActions.kt) |
@@ -328,7 +328,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 22. Badge colour selector | Actions | Choose a hue during setup or editing | ✅ | ✅ | — |
 | 23. My invitation QR code | Shows | QR code, instructions, expiry, progress and errors | ✅ | ✅ | Both platforms use a single invitation screen for the QR code and link. |
 | 23. My invitation QR code | Actions | Show the QR code or generate a new invitation | ✅ | ✅ | One-time invitation, valid for seven days. A new invitation replaces the previous one. |
-| 24. Scan friend QR code | Actions | Scan an invitation | ✅ | ✅ | iOS: in-app camera sheet with permission handling. Android: Google Code Scanner with a fallback screen and retry. [iOS](../iosApp/Shared/Screens/Friends/FriendsQRCodeViews.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Friends.kt) |
+| 24. Scan friend QR code | Actions | Scan an invitation | ✅ | ✅ | iOS: in-app camera sheet with permission handling. Android: Google Code Scanner with a fallback screen and retry. [iOS](../iosApp/Shared/Screens/Friends/FriendsQRCodeViews.swift) · [Android scanner](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Friends.kt) · [Retry screen](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendInvitations.kt) |
 | 24. Scan friend QR code | Navigation | Camera permissions → app settings | ✅ | ☐ | Android delegates the camera UI to Google Code Scanner. |
 | 24. Scan friend QR code | Navigation | Scan or open link → invitation preview | ✅ | ✅ | Signed-in users with an active profile can review and accept the invitation. |
 | 25. Share invitation link | Actions | Share invitation link through the system | ✅ | ✅ | The link and QR code convey the same invitation. |
@@ -378,7 +378,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 31. News detail | Shows | Headline and article | ✅ | ✅ | Android: News detail + related artist/place rows; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/News.kt) |
 | 31. News detail | Shows | Publication date and time | ✅ | ✅ | — |
 | 31. News detail | Shows | Article introduction | ✅ | ✅ | Android displays the introduction when present. |
-| 31. News detail | Shows | Detected links | ✅ | ✅ | iOS draws web cards and artist thumbnails as image attachments. Web cards show a fallback before metadata or images arrive. iOS updates loaded attachment images in place to preserve article layout and selection. Android recognises HTML links and detects links in plain text. [iOS](../iosApp/Shared/Screens/News/NewsItemDetailView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/NewsText.kt) |
+| 31. News detail | Shows | Detected links | ✅ | ✅ | iOS draws web cards and artist thumbnails as image attachments. Web cards show a fallback before metadata or images arrive. iOS updates loaded attachment images in place to preserve article layout and selection. Android recognises HTML links and detects links in plain text. [iOS links](../iosApp/Shared/Screens/News/NewsInlineLinks.swift) · [iOS attachments](../iosApp/Shared/Screens/News/NewsAttributedText.swift) · [Native text views](../iosApp/Shared/Screens/News/NativeNewsText.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/NewsText.kt) |
 | 31. News detail | Shows | Optional YouTube previews | ✅ | ☐ | Android: No news-video detection or player |
 | 31. News detail | Shows | Related artists and stages | ✅ | ✅ | — |
 | 31. News detail | Shows | Provider-specific related links | ✅ | ◐ | Android currently uses Rudolstadt news links and detected links from the article. |
@@ -473,14 +473,14 @@ This checklist compares reachable features and platform-specific presentation. �
 | 38. Settings | Actions | Choose light app theme | ☐ | ✅ | iOS: no app override; Android: Light selection; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Settings.kt) |
 | 38. Settings | Actions | Choose dark app theme | ☐ | ✅ | iOS: no app override; Android: Dark selection; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Settings.kt) |
 | 38. Settings | Actions | Toggle wallpaper-based app colours | ☐ | ✅ | iOS: no wallpaper palette; Android: dynamic colours, API 31+; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/MainActivity.kt) |
-| 39. Data & Sync | Shows | Festival program source and refresh status | ✅ | ✅ | iOS: More → Data & Sync. Android: tap the festival title or source notice. [iOS](../iosApp/Shared/Screens/More/SyncStatusView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) |
+| 39. Data & Sync | Shows | Festival program source and refresh status | ✅ | ✅ | iOS: More → Data & Sync. Android: tap the festival title or source notice. [iOS](../iosApp/Shared/Screens/More/SyncStatusView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Page.kt) |
 | 39. Data & Sync | Shows | Artist / event / stage counts | ✅ | ☐ | Android's source dialog shows edition, source and time zone. |
 | 39. Data & Sync | Shows | Last program download | ✅ | ◐ | Android shows a timestamp for the remote source. |
 | 39. Data & Sync | Actions | Check festival data for updates | ✅ | ✅ | — |
 | 39. Data & Sync | Shows | Firebase account and personal profile sync status | ✅ | ◐ | iOS shows account and sync status together. Android shows sign-in in Friends and sync status in Settings when signed in. [Android sync panel](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/OwnProfileSync.kt) |
 | 39. Data & Sync | Shows | Last successful profile sync | ✅ | ☐ | Android's sync panel shows the current phase and errors. |
 | 39. Data & Sync | Actions | Retry personal profile sync | ✅ | ✅ | Available through the sync UI and Friends on both platforms. |
-| 40. In-app web content | Shows | Artist website | ✅ | ◐ | iOS: Safari / embedded page; Android: External ACTION_VIEW handlers only; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt); Android: ACTION_VIEW external app/browser; no in-app web surface |
+| 40. In-app web content | Shows | Artist website | ✅ | ◐ | iOS: Safari / embedded page; Android: External ACTION_VIEW handlers only; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlatformActions.kt); Android: ACTION_VIEW external app/browser; no in-app web surface |
 | 40. In-app web content | Shows | Festival information page | ✅ | ◐ | Android: ACTION_VIEW external app/browser; no in-app web surface |
 | 40. In-app web content | Shows | Editorial link destination | ✅ | ◐ | Android: ACTION_VIEW external app/browser; no in-app web surface |
 | 40. In-app web content | Shows | Web-content presentation | ✅ | ◐ | iOS: Safari / embedded page; Android: ACTION_VIEW external app/browser; no in-app web surface |
@@ -499,7 +499,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 41. News notification prompt | Navigation | Request notification permission | ✅ | ✅ | iOS: system prompt; Android: POST_NOTIFICATIONS request from Settings |
 | 41. News notification prompt | Navigation | Defer / dismiss → current section | ✅ | ☐ | iOS: close prompt sheet; Android: No separate notification pre-prompt |
 | 41. News notification prompt | Navigation | Later access through Settings | ✅ | ✅ | Android: Notification toggle + system-settings link |
-| 42. Festival-data loading / unavailable state | Shows | Loading indicator | ✅ | ✅ | Android: Spinner / generic failure + retry; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) |
+| 42. Festival-data loading / unavailable state | Shows | Loading indicator | ✅ | ✅ | Android: Spinner / generic failure + retry; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Page.kt) |
 | 42. Festival-data loading / unavailable state | Shows | Loading explanation | ✅ | ☐ | Android: Spinner only before content; no loading description |
 | 42. Festival-data loading / unavailable state | Shows | Connection failure | ✅ | ☐ | Android: Generic load failure; no cause-specific user message |
 | 42. Festival-data loading / unavailable state | Shows | Server failure | ✅ | ☐ | Android: Generic load failure; no cause-specific user message |
@@ -569,20 +569,20 @@ This checklist compares reachable features and platform-specific presentation. �
 
 ## Android source references
 
-- [Composition, routes, rows, intents](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt)
+- [Composition and routes](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/AppUI.kt) · [Page layout and load status](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Page.kt) · [Program rows](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ProgramRows.kt) · [Intents](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlatformActions.kt)
 - [Activity, theme, foreground refresh](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/MainActivity.kt)
 - [Artist catalog, country/genre/detail pages](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt)
 - [Ratings and note editor](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ArtistActions.kt)
 - [Programme, filters, category/editorial content](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Schedule.kt)
 - [Timeline, zoom gestures, quick actions](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Timeline.kt)
-- [Maps, places, plan, globe entry](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt)
+- [Map controls](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Maps.kt) · [Festival map](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FestivalMap.kt) · [Places](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/PlaceScreen.kt) · [Site plan](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/SitePlanView.kt) · [World map](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/WorldScreen.kt)
 - [Globe rendering and reset](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Globe.kt)
 - [Image states and full-screen viewer](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Design.kt)
 - [News list and article details](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/News.kt)
 - [Background news delivery](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/NewsWorker.kt)
 - [Music preview playback](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/MusicPreview.kt)
 - [Settings, travel information, About, licenses](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Settings.kt)
-- [Friends navigation and layouts](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Friends.kt)
+- [Friends navigation](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Friends.kt) · [Home](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendsHome.kt) · [Lists](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendsLists.kt) · [Invitations](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendInvitations.kt) · [Account actions](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendsAccount.kt)
 - [Firebase account screens](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Account.kt)
 - [Friends UI Automator coverage](../androidScreenshotTests/src/main/kotlin/de/leongeorgi/rudolstadt/screenshots/FriendsLayoutTests.kt)
 - [My Plan UI Automator coverage](../androidScreenshotTests/src/main/kotlin/de/leongeorgi/rudolstadt/screenshots/PersonalPlanTests.kt)
