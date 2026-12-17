@@ -38,7 +38,6 @@ final class DataStore: ObservableObject {
     let festivalProfileStore: FestivalProfileStore
     nonisolated static let year = FestivalConfiguration.year
     var onWatchSnapshotInputsChange: (() -> Void)?
-    private var newsRefreshTask: Task<Void, Never>?
     private var downloadTask: Task<FestivalData, Error>?
 
     var metadata: FestivalMetadata { adapter.metadata }
@@ -54,7 +53,6 @@ final class DataStore: ObservableObject {
         newsService: NewsService? = nil, recommendationService: RecommendationProviding? = nil,
         edition: FestivalEdition = .current, festivalAdapter: (any FestivalAdapter)? = nil,
          loadInitialData: Bool = true) {
-        let settings = userSettings ?? UserSettings()
         let resolvedAdapter: any FestivalAdapter
         if let festivalAdapter { resolvedAdapter = festivalAdapter }
         else if let registered = FestivalRegistry.catalog.adapter(for: edition.identity) { resolvedAdapter = registered }
@@ -64,14 +62,15 @@ final class DataStore: ObservableObject {
         self.adapter = resolvedAdapter
         if let festivalProfileStore { self.festivalProfileStore = festivalProfileStore }
         else {
-            self.festivalProfileStore = FestivalRegistry.makeProfileStore(metadata: resolvedAdapter.metadata, defaults: settings.userDefaults)
+            self.festivalProfileStore = FestivalRegistry.makeProfileStore(
+                metadata: resolvedAdapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
         }
         let declared = resolvedAdapter.metadata.userDataPolicy
         precondition(declared.savedEvents != .readOnly || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
         self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
-        self.recommendationStore = RecommendationStore(service: recommendationService ?? RecommendationService())
+        recommendationStore = RecommendationStore(service: recommendationService ?? RecommendationService())
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
             else {
@@ -98,7 +97,6 @@ final class DataStore: ObservableObject {
     }
 
     deinit {
-        newsRefreshTask?.cancel()
         downloadTask?.cancel()
     }
 
@@ -197,10 +195,6 @@ final class DataStore: ObservableObject {
         await recommendationStore.refresh(data: loadedFestivalData, profile: festivalProfileStore, now: now)
     }
 
-    func scheduleRecommendationRefresh(now: Date = .now) {
-        recommendationStore.schedule(data: loadedFestivalData, profile: festivalProfileStore, now: now)
-    }
-
     func refreshOnAppActive(now: Date = .now) async {
         guard !activeRefresh else { return }
         activeRefresh = true
@@ -227,21 +221,17 @@ final class DataStore: ObservableObject {
         defer { initialCacheRestored = false; launchLoaded = loadedFestivalData != nil }
         await refreshSchedule(reloadProgram: !initialCacheRestored || isFestivalDataCacheStale, now: now)
         guard !Task.isCancelled else { return }
-        newsRefreshTask?.cancel()
-        newsRefreshTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            await self?.newsStore.refreshNewsIfNecessary()
-        }
+        newsStore.scheduleLaunchRefresh()
     }
 
     private func loadBundledScreenshotData() {
-        // Screenshot seeding is synchronous by design and belongs to this explicit data source.
-        guard let adapter = adapter as? FestivalSourceAdapter else { return }
-        switch adapter.source.loadBundledData() {
-        case .loaded(let data), .stale(let data):
-            do { try install(adapter.prepare(data, source: .screenshot, updatedAt: ScreenshotRuntime.referenceDate)) }
-            catch { festivalData = .failure(.couldNotLoadFromFile) }
-        case .notFound, .unparsable: festivalData = .failure(.couldNotLoadFromFile)
+        do {
+            guard let data = try adapter.loadScreenshotProgram(at: ScreenshotRuntime.referenceDate) else {
+                throw FestivalLoadingError.unavailable
+            }
+            try install(data)
+        } catch {
+            festivalData = .failure(.couldNotLoadFromFile)
         }
         newsStore.loadBundledScreenshotData()
     }

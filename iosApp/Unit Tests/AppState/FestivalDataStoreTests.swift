@@ -805,6 +805,21 @@ extension FestivalDataStoreTests {
     }
 
     @Test
+    func screenshotProgramUsesOnlyTheSuppliedBundleAndReferenceDate() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let bundled = TestFixtures.festivalData(events: [fixtureEvent(id: 903)])
+        let cached = TestFixtures.festivalData(events: [fixtureEvent(id: 904)])
+        let source = FestivalDataProviderStub(cachedData: .loaded(cached), bundledData: .loaded(bundled))
+        let adapter: any FestivalAdapter = FestivalRegistry.rudolstadt(
+            year: DataStore.year, source: source, archive: false, includesSupplementaryInformation: false)
+        let data = try #require(try adapter.loadScreenshotProgram(at: date))
+        #expect(data.events.map(\.id) == [903])
+        #expect(data.provenance?.source == .screenshot)
+        #expect(data.provenance?.dataUpdatedAt == date)
+        #expect(data.metadata == adapter.metadata)
+    }
+
+    @Test
     func replacementProviderWithoutBackupDoesNotLoadRudolstadtBackup() async {
         let store = makeStore(provider: FestivalDataProviderStub())
 

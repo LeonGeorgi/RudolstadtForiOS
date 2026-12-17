@@ -35,20 +35,12 @@ final class AppServices {
         } else {
             resolvedProfileStore = festivalProfileStore ?? FestivalProfileStore(userDefaults: userSettings.userDefaults)
         }
-        let newsService = NewsService(userSettings: userSettings)
-        let recommendationService = RecommendationService()
-        let base = festivalAdapter ?? FestivalRegistry.catalog.adapter(for: FestivalEdition.current.identity)
-        let currentAdapter: (any FestivalAdapter)?
-        if festivalAdapter == nil, var programAdapter = base as? FestivalSourceAdapter {
-            programAdapter.services = FestivalServices(news: newsService,
-                publicLinks: programAdapter.services.publicLinks)
-            currentAdapter = programAdapter
-        } else { currentAdapter = base }
+        let newsService = festivalAdapter?.services.news ?? NewsService(userSettings: userSettings)
         let dataStore = DataStore(
             festivalProfileStore: resolvedProfileStore,
             userSettings: userSettings,
-            recommendationService: recommendationService,
-            festivalAdapter: currentAdapter
+            newsService: festivalAdapter == nil ? newsService : nil,
+            festivalAdapter: festivalAdapter
         )
         if ScreenshotRuntime.isEnabled {
             ScreenshotRuntime.configure(
@@ -71,9 +63,7 @@ final class AppServices {
             : nil
 #endif
 
-        resolvedProfileStore.onChange(of: .recommendationInputs) { [weak dataStore] in
-            dataStore?.scheduleRecommendationRefresh()
-        }
+        observeRecommendationInputs(in: dataStore)
 
 #if os(iOS)
         if resolvedProfileStore.usesFirebaseSync {
@@ -92,13 +82,19 @@ final class AppServices {
 #endif
     }
 
+    private func observeRecommendationInputs(in store: DataStore) {
+        store.festivalProfileStore.onChange(of: .recommendationInputs) { [weak store] in
+            guard let store else { return }
+            store.recommendationStore.schedule(
+                data: store.loadedFestivalData, profile: store.festivalProfileStore, now: .now)
+        }
+    }
+
     func dataStore(for edition: FestivalEdition) -> DataStore {
         guard !edition.usesLiveServices else { return dataStore }
         if let store = editionDataStores[edition] { return store }
         let store = DataStore(userSettings: userSettings, edition: edition, loadInitialData: false)
-        store.festivalProfileStore.onChange(of: .recommendationInputs) { [weak store] in
-            store?.scheduleRecommendationRefresh()
-        }
+        observeRecommendationInputs(in: store)
         editionDataStores[edition] = store
         #if os(iOS)
         if store.festivalProfileStore.usesFirebaseSync { _ = store.festivalProfileStore.firebaseOwnProfile }

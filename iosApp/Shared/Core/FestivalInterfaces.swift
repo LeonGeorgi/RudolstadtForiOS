@@ -131,6 +131,7 @@ protocol FestivalAdapter: Sendable {
     func loadCachedProgram() async throws -> FestivalData?
     /// Restores only an already converted cache, before the first UI frame.
     func loadInitialCachedProgram() throws -> FestivalData?
+    func loadScreenshotProgram(at date: Date) throws -> FestivalData?
     func loadBundledProgram() async throws -> FestivalData?
     func refresh() async throws -> FestivalData
     func deleteCache() async throws
@@ -138,6 +139,7 @@ protocol FestivalAdapter: Sendable {
 
 extension FestivalAdapter {
     func loadInitialCachedProgram() throws -> FestivalData? { nil }
+    func loadScreenshotProgram(at date: Date) throws -> FestivalData? { nil }
 }
 
 struct FestivalFeatures: Sendable {

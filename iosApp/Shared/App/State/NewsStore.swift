@@ -18,12 +18,24 @@ enum NewsDestination {
 final class NewsStore: ObservableObject {
     @Published private(set) var state = NewsState(phase: .loading, items: [], source: nil, notice: nil, failure: nil)
     private let service: NewsService?
+    private var launchRefresh: Task<Void, Never>?
     var isSupported: Bool { service != nil }
     var source: NewsSource? { state.source }
     var notice: NewsNotice? { state.notice }
 
     init(service: NewsService? = nil) {
         self.service = service
+    }
+
+    deinit { launchRefresh?.cancel() }
+
+    func scheduleLaunchRefresh() {
+        guard isSupported, !ScreenshotRuntime.isEnabled else { return }
+        launchRefresh?.cancel()
+        launchRefresh = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            await self?.refreshNewsIfNecessary()
+        }
     }
 
     func loadCachedNewsIfAvailable() {

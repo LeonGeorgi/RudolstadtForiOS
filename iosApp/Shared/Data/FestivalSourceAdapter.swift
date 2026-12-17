@@ -6,7 +6,7 @@ import RudolstadtCore
 /// Loads and prepares the same program values consumed by the app.
 struct FestivalSourceAdapter: FestivalAdapter {
     let metadata: FestivalMetadata
-    var services: FestivalServices
+    let services: FestivalServices
     let source: any FestivalDataProviding
     let bundledSource: FestivalDataSource
     let rules: ProgramRules
@@ -45,8 +45,17 @@ struct FestivalSourceAdapter: FestivalAdapter {
 
     func loadBundledProgram() async throws -> FestivalData? {
         try Task.checkCancellation()
+        return try bundledProgram(origin: bundledSource)
+    }
+
+    func loadScreenshotProgram(at date: Date) throws -> FestivalData? {
+        try bundledProgram(origin: .screenshot, updatedAt: date)
+    }
+
+    private func bundledProgram(origin: FestivalDataSource, updatedAt: Date? = nil) throws -> FestivalData? {
         switch source.loadBundledData() {
-        case .loaded(let data), .stale(let data): return try prepare(data, source: bundledSource)
+        case .loaded(let data), .stale(let data):
+            return try prepare(data, source: origin, updatedAt: updatedAt)
         case .notFound: return nil
         case .unparsable: throw FestivalLoadingError.invalidSnapshot
         }
