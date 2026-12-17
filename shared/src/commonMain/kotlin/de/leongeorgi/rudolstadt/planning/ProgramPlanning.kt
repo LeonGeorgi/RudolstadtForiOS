@@ -26,7 +26,7 @@ data class ProgramSections(
 }
 
 object ProgramSchedule {
-    internal val order =
+    val order =
         compareBy<ProgramOccurrence> { it.startTimestamp == null }
             .thenBy { it.startTimestamp }
             .thenBy { it.knownDateTimestamp == null }

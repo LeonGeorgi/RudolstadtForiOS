@@ -146,20 +146,3 @@ class FriendDiscovery(
             }
     }
 }
-
-object ScheduleFilter {
-    fun occurrences(
-        events: List<ProgramOccurrence>,
-        filter: String,
-        saved: Set<Long>,
-        positiveArtists: Set<Long>,
-        recommended: Set<Long>,
-    ): List<ProgramOccurrence> = events.filter {
-        when (filter) {
-            "saved" -> it.eventID in saved
-            "interesting" -> it.eventID in saved || it.artist.artistID in positiveArtists
-            "optimal" -> it.eventID in saved || it.eventID in recommended
-            else -> true
-        }
-    }
-}

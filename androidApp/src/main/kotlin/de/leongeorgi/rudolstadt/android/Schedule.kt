@@ -22,14 +22,29 @@ import de.leongeorgi.rudolstadt.presentation.*
 import kotlin.math.roundToInt
 
 @Composable
-internal fun ScheduleScreen() {
-    val app = LocalApp.current
-    var dayID by rememberSaveable {
+internal fun rememberScheduleDay(initialDay: String? = null): MutableState<String> {
+    val days = LocalApp.current.content.days
+    return rememberSaveable {
         mutableStateOf(
-            FestivalDays.current(app.content.days, now())?.id
-                ?: app.content.days.firstOrNull()?.id.orEmpty()
+            days.firstOrNull { it.id == initialDay }?.id
+                ?: FestivalDays.current(days, now())?.id
+                ?: days.firstOrNull()?.id.orEmpty()
         )
     }
+}
+
+@Composable
+internal fun rememberSchedule(filter: String, recommendations: RecommendationState): ScheduleState {
+    val app = LocalApp.current
+    return remember(app.content, filter, app.state.profile, recommendations) {
+        SchedulePresentation.shown(app.content.program.events, filter, app.state.profile, recommendations)
+    }
+}
+
+@Composable
+internal fun ScheduleScreen() {
+    val app = LocalApp.current
+    var dayID by rememberScheduleDay()
     val filter =
         app.state.settings.scheduleFilterFor(
             app.state.edition.key,
@@ -50,15 +65,7 @@ internal fun ScheduleScreen() {
             )
             .filter { it.first != "optimal" || app.content.prepared.planning != null }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
-    val shown =
-        remember(app.content, filter, app.state.profile, recommendations) {
-            SchedulePresentation.shown(
-                app.content.program.events,
-                filter,
-                app.state.profile,
-                recommendations,
-            )
-        }
+    val shown = rememberSchedule(filter, recommendations)
     val sections = remember(shown, dayID) { ProgramSchedule.sections(shown.events, null, dayID) }
     val facts =
         remember(sections.scheduled, filter, app.content) {
@@ -257,9 +264,7 @@ internal fun LazyListScope.eventItems(
     facts: PlanFacts? = null,
 ) {
     items(
-        events.sortedWith { a, b ->
-            if (ProgramSchedule.precedes(a, b)) -1 else if (ProgramSchedule.precedes(b, a)) 1 else 0
-        },
+        events.sortedWith(ProgramSchedule.order),
         key = { it.eventID },
     ) { event ->
         val transition = facts?.transitions?.firstOrNull { it.secondEventID == event.eventID }

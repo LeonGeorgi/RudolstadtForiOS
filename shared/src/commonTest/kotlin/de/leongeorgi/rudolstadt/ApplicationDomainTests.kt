@@ -120,7 +120,7 @@ class ApplicationDomainTests {
                 RecommendationState(LoadPhase.FAILED),
             )
         assertEquals(LoadPhase.FAILED, failed.phase)
-        assertEquals("couldNotLoadFromFile", failed.failure)
+        assertTrue(failed.events.isEmpty())
         val shown = SchedulePresentation.shown(listOf(occurrence), "interesting", profile, loading)
         assertEquals(LoadPhase.READY, shown.phase)
         assertSame(occurrence, shown.events.single())

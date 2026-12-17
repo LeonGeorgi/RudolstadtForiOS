@@ -2,6 +2,8 @@ package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.interop.CoreBridge
+import de.leongeorgi.rudolstadt.presentation.*
+import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
 
 class ProgramModelTests {
@@ -130,14 +132,11 @@ class ProgramModelTests {
         val first = program().events.single().copy(eventID = 101, zoneID = "Invalid/Zone")
         val second = first.copy(eventID = 202, artist = first.artist.copy(artistID = 9))
         val events = listOf(second, first)
-        fun filtered(filter: String) =
-            de.leongeorgi.rudolstadt.discovery.ScheduleFilter.occurrences(
-                events,
-                filter,
-                saved = setOf(101),
-                positiveArtists = setOf(9),
-                recommended = setOf(202),
-            )
+        val profile = ProfileState(PersonalProfile(
+            savedEventIDs = listOf(101), artistPreferences = listOf(ArtistPreference(9, 2))
+        ))
+        val plan = RecommendationState(LoadPhase.READY, eventIDs = listOf(202))
+        fun filtered(filter: String) = SchedulePresentation.shown(events, filter, profile, plan).events
         assertEquals(listOf(202L, 101L), filtered("all").map { it.eventID })
         assertSame(second, filtered("all").first())
         assertSame(first, filtered("saved").single())

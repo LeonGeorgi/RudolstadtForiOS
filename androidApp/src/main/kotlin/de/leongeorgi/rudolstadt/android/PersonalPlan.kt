@@ -42,20 +42,13 @@ import de.leongeorgi.rudolstadt.android.data.text
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import de.leongeorgi.rudolstadt.presentation.LoadPhase
-import de.leongeorgi.rudolstadt.presentation.SchedulePresentation
 
 private val PlanTitleCenter = HorizontalAlignmentLine { a, b -> minOf(a, b) }
 
 @Composable
 internal fun PersonalPlanScreen(initialDay: String?) {
     val app = LocalApp.current
-    var dayID by rememberSaveable {
-        mutableStateOf(
-            app.content.days.firstOrNull { it.id == initialDay }?.id
-                ?: FestivalDays.current(app.content.days, now())?.id
-                ?: app.content.days.firstOrNull()?.id.orEmpty()
-        )
-    }
+    var dayID by rememberScheduleDay(initialDay)
     var showRecommendations by rememberSaveable { mutableStateOf(false) }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
     val canRecommend = app.content.prepared.planning != null
@@ -63,15 +56,7 @@ internal fun PersonalPlanScreen(initialDay: String?) {
         if (showRecommendations && canRecommend && recommendations.phase == LoadPhase.READY)
             "optimal"
         else "saved"
-    val shown =
-        remember(app.content, app.state.profile, recommendations, filter) {
-            SchedulePresentation.shown(
-                app.content.program.events,
-                filter,
-                app.state.profile,
-                recommendations,
-            )
-        }
+    val shown = rememberSchedule(filter, recommendations)
     val sections = remember(shown, dayID) { ProgramSchedule.sections(shown.events, null, dayID) }
     val entries =
         remember(sections.scheduled, app.content) {

@@ -177,7 +177,7 @@ struct SchedulePresenter {
             recommendation: recommendationState)
         switch state.phase {
         case .ready: return .success(state.events)
-        case .failed: return .failure(FailureReason(rawValue: state.failure ?? "") ?? .couldNotLoadFromFile)
+        case .failed: return .failure(.couldNotLoadFromFile)
         default: return .loading
         }
     }

@@ -66,8 +66,7 @@ object ProgramTimeline {
                         )
                             compareValues(end(b), end(a)).takeIf { it != 0 }
                                 ?: a.eventID.compareTo(b.eventID)
-                        else if (ProgramSchedule.precedes(a, b)) -1
-                        else if (ProgramSchedule.precedes(b, a)) 1 else 0
+                        else ProgramSchedule.order.compare(a, b)
                     }
                     var cursor = first
                     val items = mutableListOf<TimelineItem>()
