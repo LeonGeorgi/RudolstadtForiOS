@@ -1,7 +1,7 @@
 package de.leongeorgi.rudolstadt.news
 
-import de.leongeorgi.rudolstadt.discovery.TextFormatting
 import de.leongeorgi.rudolstadt.festival.FestivalTime
+import de.leongeorgi.rudolstadt.festival.TextFormatting
 import kotlinx.datetime.*
 import kotlinx.serialization.*
 import kotlinx.serialization.json.Json

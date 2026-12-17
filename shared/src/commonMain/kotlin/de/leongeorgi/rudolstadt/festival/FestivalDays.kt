@@ -1,6 +1,5 @@
 package de.leongeorgi.rudolstadt.festival
 
-import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import kotlinx.datetime.*
 import kotlinx.serialization.Serializable
 

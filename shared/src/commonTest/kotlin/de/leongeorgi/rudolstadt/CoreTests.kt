@@ -1,13 +1,13 @@
 package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.discovery.LocalizedContent
-import de.leongeorgi.rudolstadt.discovery.TextFormatting
 import de.leongeorgi.rudolstadt.festival.DurationResolver
 import de.leongeorgi.rudolstadt.festival.EventDuration
 import de.leongeorgi.rudolstadt.festival.FestivalTime
+import de.leongeorgi.rudolstadt.festival.PlaceLocation
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
-import de.leongeorgi.rudolstadt.planning.PlaceLocation
+import de.leongeorgi.rudolstadt.festival.TextFormatting
 import de.leongeorgi.rudolstadt.planning.PlanningRequest
 import de.leongeorgi.rudolstadt.planning.RecommendationPlanner
 import de.leongeorgi.rudolstadt.planning.Transfer

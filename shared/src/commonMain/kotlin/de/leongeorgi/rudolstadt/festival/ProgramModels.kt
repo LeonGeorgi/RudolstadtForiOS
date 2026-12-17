@@ -1,8 +1,5 @@
 package de.leongeorgi.rudolstadt.festival
 
-import de.leongeorgi.rudolstadt.discovery.CountryParser
-import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
-import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -57,6 +54,13 @@ data class EventDetailsFeature(val contents: List<EventDetailContent> = emptyLis
     fun validFor(eventIDs: Set<Long>): Boolean =
         contents.map { it.eventID }.distinct().size == contents.size &&
             contents.all { it.eventID in eventIDs }
+}
+
+@Serializable
+enum class MusicPreviewKind {
+    @SerialName("automatic") AUTOMATIC,
+    @SerialName("disabled") DISABLED,
+    @SerialName("songURL") SONG_URL,
 }
 
 @Serializable

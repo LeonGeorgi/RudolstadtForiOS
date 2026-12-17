@@ -3,6 +3,7 @@ package de.leongeorgi.rudolstadt
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.news.*
 import de.leongeorgi.rudolstadt.planning.*
+import de.leongeorgi.rudolstadt.preparation.PreparedProgram
 import de.leongeorgi.rudolstadt.presentation.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*

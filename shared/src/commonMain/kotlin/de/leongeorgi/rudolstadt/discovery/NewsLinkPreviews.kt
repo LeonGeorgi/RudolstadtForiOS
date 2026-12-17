@@ -1,5 +1,6 @@
 package de.leongeorgi.rudolstadt.discovery
 
+import de.leongeorgi.rudolstadt.festival.TextFormatting
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url

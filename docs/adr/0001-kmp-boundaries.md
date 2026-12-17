@@ -19,8 +19,11 @@ MapLibre als native Adapter. Profilabgleich und Freunde verwenden Firebase auf
 iOS und Android. Die Abläufe liegen im Kotlin-Package `profile`, SDK-Anbindung und
 Speicherung in den jeweiligen Plattformadaptern.
 
-Die Fach-Packages heißen `festival`, `planning`, `profile`, `discovery`,
-`loading` und `news`. Das Package `presentation` enthält die ViewModels.
+Das Package `festival` enthält die Programmmodelle und ihre Importregeln.
+Es benötigt keine anderen Fach-Packages. `discovery` und `planning` lesen
+diese Modelle. `preparation` führt sie mit den optionalen Künstlerähnlichkeiten
+und Gehzeiten zusammen. Daneben stehen `profile`, `loading` und `news`.
+Das Package `presentation` enthält die ViewModels.
 `ProfileState` gehört zu `profile`. Das gemeinsame Package `state` stellt mit
 `StateCell` und `StateSubscription` die Beobachtung für beide bereit.
 Apple ruft die typisierten Fach-APIs direkt auf. `interop.CoreBridge` bündelt

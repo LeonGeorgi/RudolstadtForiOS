@@ -3,6 +3,8 @@ package de.leongeorgi.rudolstadt.android.data
 import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
+import de.leongeorgi.rudolstadt.preparation.PreparedProgram
+import de.leongeorgi.rudolstadt.preparation.ProgramPreparation
 import de.leongeorgi.rudolstadt.presentation.ProgramDetailCatalog
 import java.net.URI
 import java.text.Normalizer

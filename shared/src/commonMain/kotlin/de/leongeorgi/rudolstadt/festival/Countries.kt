@@ -1,4 +1,4 @@
-package de.leongeorgi.rudolstadt.discovery
+package de.leongeorgi.rudolstadt.festival
 
 class CountryParser(private val fold: (String) -> String) {
     fun parse(value: String, preservingUKNations: Boolean = false): List<String> {

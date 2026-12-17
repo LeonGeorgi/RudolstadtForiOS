@@ -1,6 +1,5 @@
 package de.leongeorgi.rudolstadt.festival
 
-import de.leongeorgi.rudolstadt.discovery.TextFormatting
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.*

@@ -1,4 +1,4 @@
-package de.leongeorgi.rudolstadt.discovery
+package de.leongeorgi.rudolstadt.festival
 
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json

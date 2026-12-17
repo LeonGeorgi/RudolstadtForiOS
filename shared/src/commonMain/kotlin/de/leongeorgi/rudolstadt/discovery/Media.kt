@@ -1,15 +1,9 @@
 package de.leongeorgi.rudolstadt.discovery
 
+import de.leongeorgi.rudolstadt.festival.MusicPreviewKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-
-@Serializable
-enum class MusicPreviewKind {
-    @SerialName("automatic") AUTOMATIC,
-    @SerialName("disabled") DISABLED,
-    @SerialName("songURL") SONG_URL,
-}
 
 /** Native URL libraries provide syntax/escaping; media interpretation is platform-independent. */
 data class MediaParameter(val name: String, val value: String?)

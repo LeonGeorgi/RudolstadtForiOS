@@ -49,7 +49,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.leongeorgi.rudolstadt.android.data.*
-import de.leongeorgi.rudolstadt.discovery.CountryParser
 import de.leongeorgi.rudolstadt.festival.*
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers

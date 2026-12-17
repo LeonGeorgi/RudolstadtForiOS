@@ -1,6 +1,5 @@
 package de.leongeorgi.rudolstadt.festival
 
-import de.leongeorgi.rudolstadt.planning.PlaceLocation
 import kotlinx.serialization.Serializable
 
 @Serializable

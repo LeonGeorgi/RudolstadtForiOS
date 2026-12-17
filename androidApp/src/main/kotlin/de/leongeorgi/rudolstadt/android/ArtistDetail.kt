@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.discovery.ArtistPublicLink
-import de.leongeorgi.rudolstadt.discovery.CountryParser
 import de.leongeorgi.rudolstadt.discovery.MediaLinks
 import de.leongeorgi.rudolstadt.festival.*
 import kotlinx.coroutines.launch

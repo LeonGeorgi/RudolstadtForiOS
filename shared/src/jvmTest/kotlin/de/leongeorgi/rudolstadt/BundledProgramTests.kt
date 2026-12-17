@@ -1,7 +1,7 @@
 package de.leongeorgi.rudolstadt
 
-import de.leongeorgi.rudolstadt.discovery.CountryParser
 import de.leongeorgi.rudolstadt.festival.BundledSources
+import de.leongeorgi.rudolstadt.festival.CountryParser
 import de.leongeorgi.rudolstadt.festival.FestivalDefinitions
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
 import java.text.Normalizer

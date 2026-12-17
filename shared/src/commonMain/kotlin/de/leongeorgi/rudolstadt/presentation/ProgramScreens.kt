@@ -1,5 +1,6 @@
 package de.leongeorgi.rudolstadt.presentation
 
+import de.leongeorgi.rudolstadt.discovery.ProgramSimilarityCatalog
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import kotlinx.datetime.*

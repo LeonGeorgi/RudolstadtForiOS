@@ -1,9 +1,10 @@
 package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.discovery.CuratedArtistLinks
-import de.leongeorgi.rudolstadt.discovery.MusicPreviewKind
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
+import de.leongeorgi.rudolstadt.preparation.PreparedProgram
+import de.leongeorgi.rudolstadt.preparation.ProgramPreparation
 import kotlin.test.*
 import kotlinx.serialization.json.*
 
