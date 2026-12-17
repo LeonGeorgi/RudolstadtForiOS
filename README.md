@@ -199,7 +199,7 @@ Die ungenutzte Bildfarbextraktion samt Cache und zugehörigen Tests ist entfernt
 Die Künstlerdetailansicht verwendet native Systemfarben. Die gemeinsame
 OKHSL/OKLab-Konvertierung bleibt für Timeline und Veranstaltungsvorschauen erhalten.
 
-`ProgramTimeline` baut Zeitraster, Bühnenspalten und Lücken auf. `ProgramDetails`
+`ProgramTimeline` baut Zeitraster, Bühnenspalten und Lücken auf. `ProgramDetailCatalog`
 ermittelt Künstlerkonflikte, Bühnentage, initiale Tagesauswahl und nahe Orte.
 Die bisherige Aufbereitung in Views und die separate Preview-Berechnung sind
 ersetzt; SwiftUI verwendet die bestehenden gemeinsamen Event-Objekte weiter.

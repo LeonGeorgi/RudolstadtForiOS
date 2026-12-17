@@ -60,7 +60,7 @@ object ProgramTimeline {
                     }
                     val sorted = values.sortedWith { a, b ->
                         if (
-                                a.startTimestamp != null &&
+                            a.startTimestamp != null &&
                                 b.startTimestamp != null &&
                                 a.startTimestamp == b.startTimestamp
                         )
@@ -129,22 +129,16 @@ class ProgramDetailCatalog(
         events.mapIndexed { index, event -> event.eventID to index }.toMap()
     }
     private val eventsByID by lazy { events.associateBy { it.eventID } }
-    private val durations by lazy {
-        events
-            .mapNotNull { event -> event.eventDuration?.let { event.eventID to it.minutes } }
-            .toMap()
-    }
     private val daysByPlace by lazy {
         events
             .groupBy { it.stage.placeKey }
-            .mapValues { (id, values) ->
-                ProgramDetails.placeDays(values, id)
+            .mapValues { (_, shows) ->
+                shows.groupBy { it.placeDayID() }.map { PlaceDayEvents(it.key, it.value) }
             }
     }
     private val nearbyByPlace by lazy {
         places.associate { place ->
-            place.placeKey to
-                lazy { ProgramDetails.nearby(places, place.placeKey, transfer, 10, 10) }
+            place.placeKey to lazy { findNearby(place.placeKey) }
         }
     }
 
@@ -161,12 +155,25 @@ class ProgramDetailCatalog(
         val artistEvents = artistEvents(id)
         if (saved.isEmpty() || artistEvents.isEmpty())
             return artistEvents.map { ArtistEventConflicts(it.eventID, emptyList()) }
-        return ProgramDetails.conflictsWithDurations(
-            artistEvents,
-            saved.mapNotNull { eventsByID[it] }.sortedBy { eventOrder[it.eventID] },
-            durations,
-            transfer,
-        )
+        val selected = saved.mapNotNull { eventsByID[it] }.sortedBy { eventOrder[it.eventID] }
+        return artistEvents.map { event ->
+            ArtistEventConflicts(event.eventID, selected.filter { conflictsWith(event, it) })
+        }
+    }
+
+    private fun conflictsWith(event: ProgramOccurrence, other: ProgramOccurrence): Boolean {
+        if (event.artist.artistID == other.artist.artistID) return false
+        val duration = event.eventDuration?.minutes ?: return false
+        val otherDuration = other.eventDuration?.minutes ?: return false
+        return ProgramTransitions.assess(
+                other,
+                otherDuration,
+                event,
+                duration,
+                TransitionPolicy.savedEventWarning,
+                transfer,
+            )
+            .status == TransitionStatus.IMPOSSIBLE
     }
 
     fun initialPlaceDay(
@@ -182,98 +189,26 @@ class ProgramDetailCatalog(
         return days.firstOrNull { it.id in available && now >= it.start && now < it.end }?.id
             ?: available.sorted().firstOrNull().orEmpty()
     }
-}
 
-object ProgramDetails {
-    fun conflicts(
-        artistEvents: List<ProgramOccurrence>,
-        events: List<ProgramOccurrence>,
-        saved: Set<Long>,
-        transfer: TransferSource,
-    ): List<ArtistEventConflicts> {
-        val savedEvents = events.filter { it.eventID in saved }
-        val durations =
-            events
-                .mapNotNull { event -> event.eventDuration?.let { event.eventID to it.minutes } }
-                .toMap()
-        return conflictsWithDurations(artistEvents, savedEvents, durations, transfer)
+    private fun ProgramOccurrence.placeDayID(): String {
+        assignedDay?.let {
+            return it.date.id
+        }
+        val date = FestivalTime.local(knownDateTimestamp ?: return "", zoneID).date
+        return if (startTimestamp != null && festivalHourValue >= 24)
+            date.minus(DatePeriod(days = 1)).toString()
+        else date.toString()
     }
 
-    internal fun conflictsWithDurations(
-        artistEvents: List<ProgramOccurrence>,
-        savedEvents: List<ProgramOccurrence>,
-        durations: Map<Long, Int>,
-        transfer: TransferSource,
-    ): List<ArtistEventConflicts> = artistEvents.map { event ->
-        ArtistEventConflicts(
-            event.eventID,
-            savedEvents.filter { other ->
-                other.artist.artistID != event.artist.artistID &&
-                    durations[other.eventID] != null &&
-                    durations[event.eventID] != null &&
-                    ProgramTransitions.assess(
-                            other,
-                            durations.getValue(other.eventID),
-                            event,
-                            durations.getValue(event.eventID),
-                            TransitionPolicy.savedEventWarning,
-                            transfer,
-                        )
-                        .status == TransitionStatus.IMPOSSIBLE
-            },
-        )
-    }
-
-    fun placeDays(events: List<ProgramOccurrence>, placeID: String): List<PlaceDayEvents> =
-        events
-            .filter { it.stage.placeKey == placeID }
-            .groupBy { event ->
-                event.assignedDay?.date?.id
-                    ?: event.knownDateTimestamp
-                        ?.let {
-                            val date = FestivalTime.local(it, event.zoneID).date
-                            (if (event.startTimestamp != null && event.festivalHourValue >= 24)
-                                    date.minus(DatePeriod(days = 1))
-                                else date)
-                                .toString()
-                        }
-                        .orEmpty()
-            }
-            .map { PlaceDayEvents(it.key, it.value) }
-
-    fun initialPlaceDay(
-        events: List<ProgramOccurrence>,
-        placeID: String,
-        highlighted: Long?,
-        days: List<ProgramDay>,
-        now: Double,
-    ): String {
-        events
-            .firstOrNull { it.eventID == highlighted }
-            ?.assignedDay
-            ?.let {
-                return it.date.id
-            }
-        val available = placeDays(events, placeID).map { it.dayID }.toSet()
-        return days.firstOrNull { it.id in available && now >= it.start && now < it.end }?.id
-            ?: available.sorted().firstOrNull().orEmpty()
-    }
-
-    fun nearby(
-        places: List<ProgramPlace>,
-        sourceID: String,
-        transfer: TransferSource,
-        maximumMinutes: Int,
-        limit: Int,
-    ): List<NearbyPlace> =
+    private fun findNearby(sourceID: String): List<NearbyPlace> =
         places
             .filter { it.placeKey != sourceID }
             .mapNotNull { place ->
                 transfer
                     .transfer(sourceID, place.placeKey)
-                    ?.takeIf { it.walkingMinutes <= maximumMinutes }
+                    ?.takeIf { it.walkingMinutes <= 10 }
                     ?.let { NearbyPlace(place, it) }
             }
             .sortedBy { it.transfer.distanceInMeters }
-            .take(limit.coerceAtLeast(0))
+            .take(10)
 }

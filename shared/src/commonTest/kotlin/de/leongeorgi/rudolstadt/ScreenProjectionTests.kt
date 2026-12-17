@@ -321,7 +321,10 @@ class ScreenProjectionTests {
         )
         val saved = linkedSetOf(3L, 5L, 2L, 4L, -1L)
         assertEquals(
-            ProgramDetails.conflicts(listOf(concert, sameArtist), events, saved, noWalking),
+            listOf(
+                ArtistEventConflicts(concert.eventID, listOf(first, second)),
+                ArtistEventConflicts(sameArtist.eventID, listOf(first, second)),
+            ),
             catalog.conflicts(concert.artist.artistID, saved),
         )
         assertEquals(
@@ -339,7 +342,7 @@ class ScreenProjectionTests {
         val other = event(2, "2026-07-05T12:00", stage = place.copy(placeKey = "n:2"))
         val catalog = details(listOf(overnight, other))
         assertEquals(
-            ProgramDetails.placeDays(listOf(overnight), place.placeKey),
+            listOf(PlaceDayEvents("2026-07-03", listOf(overnight))),
             catalog.placeDays(place.placeKey),
         )
         assertEquals(
@@ -396,48 +399,44 @@ class ScreenProjectionTests {
         val collision = event(2, "2026-07-04T12:30")
         val sameArtist = event(3, "2026-07-04T12:30", artist = concert.artist.artistID)
         val unknown = event(4, "2026-07-04T12:30", duration = null)
-        val result =
-            ProgramDetails.conflicts(
-                listOf(concert),
-                listOf(concert, collision, sameArtist, unknown),
-                setOf(2, 3, 4),
-                noWalking,
-            )
-        assertSame(collision, result.single().events.single())
+        val catalog = details(listOf(concert, collision, sameArtist, unknown))
+        val result = catalog.conflicts(concert.artist.artistID, setOf(2, 3, 4))
+        assertSame(collision, result.first().events.single())
+        assertTrue(catalog.conflicts(unknown.artist.artistID, setOf(2)).single().events.isEmpty())
     }
 
     @Test
     fun nearbyPlacesAreSortedFilteredAndLimitedInSharedCode() {
-        val places = (1..4).map { place.copy(placeKey = "n:$it") }
-        val result =
-            ProgramDetails.nearby(
+        val places = (1..15).map { place.copy(placeKey = "n:$it") }
+        val catalog =
+            details(
+                emptyList(),
                 places,
-                "n:1",
                 TransferSource { _, to ->
-                    if (to == "n:2") null
-                    else Transfer(if (to == "n:3") 80.0 else 40.0, 5, "knownRoute")
+                    when (to) {
+                        "n:15" -> null
+                        "n:14" -> Transfer(1.0, 11, "knownRoute")
+                        else -> Transfer(20.0 - to.substringAfter(":").toInt(), 10, "knownRoute")
+                    }
                 },
-                10,
-                1,
             )
-        assertEquals("n:4", result.single().place.placeKey)
+        assertEquals((13 downTo 4).map { "n:$it" }, catalog.nearby("n:1").map { it.place.placeKey })
     }
 
     @Test
     fun placeDaysKeepTheFiveAmBoundaryAndHighlightedSelection() {
         val overnight = event(1, "2026-07-04T02:00")
-        val result = ProgramDetails.placeDays(listOf(overnight), place.placeKey)
-        assertEquals("2026-07-03", result.single().dayID)
-        assertEquals(
-            "2026-07-03",
-            ProgramDetails.initialPlaceDay(
-                listOf(overnight),
-                place.placeKey,
-                null,
-                emptyList(),
-                time("2026-07-04T03:00"),
-            ),
-        )
+        val start = time("2026-07-04T05:00")
+        val day = ProgramDay("2026-07-04", 2026, 7, 4, start, start + 86400)
+        val show = event(2, "2026-07-04T18:00").copy(assignedDay = OccurrenceDay(day))
+        val catalog = details(listOf(overnight, show))
+        assertEquals("2026-07-03", catalog.placeDays(place.placeKey).first().dayID)
+        fun selected(id: Long?, now: Double) =
+            catalog.initialPlaceDay(place.placeKey, id, listOf(day), now)
+        assertEquals("2026-07-03", selected(null, start - 1))
+        assertEquals(day.id, selected(2, start - 1))
+        assertEquals(day.id, selected(null, start))
+        assertEquals("2026-07-03", selected(null, day.end))
     }
 
     private val clock = time("2026-07-04T02:00")
