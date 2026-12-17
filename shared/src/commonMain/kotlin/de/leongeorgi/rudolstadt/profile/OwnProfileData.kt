@@ -13,11 +13,6 @@ data class OwnProfileRecord(
 ) {
     val content: String
         get() = value?.legacyContent ?: "${badgeName.orEmpty()}\n${hue}"
-
-    fun apply(profile: PersonalProfile): PersonalProfile =
-        if (key == "profile")
-            profile.copy(badgeName = badgeName, badgeHue = ProfileReducer.resolvedHue(hue))
-        else requireNotNull(value).apply(profile)
 }
 
 @Serializable
@@ -126,10 +121,37 @@ object OwnProfileData {
         return changes.map(::record) + badge
     }
 
-    fun profile(records: List<OwnProfileRecord>): PersonalProfile =
-        ProfileReducer.normalize(
-            records.fold(PersonalProfile()) { profile, record -> record.apply(profile) }
+    fun profile(records: List<OwnProfileRecord>): PersonalProfile {
+        val saved = mutableSetOf<Long>()
+        val ratings = mutableMapOf<Long, ArtistPreference>()
+        val notes = mutableMapOf<Long, ArtistNote>()
+        var badge: OwnProfileRecord? = null
+        for (record in records) {
+            if (record.key == "profile") {
+                badge = record
+                continue
+            }
+            val value = requireNotNull(record.value)
+            val id = value.id
+            when (value.kind) {
+                "event" -> if (value.isSaved) saved.add(id) else saved.remove(id)
+                "rating" ->
+                    if (value.isDeleted) ratings.remove(id)
+                    else ratings[id] = ArtistPreference(id, value.rating, value.iconName)
+                "note" ->
+                    if (value.isDeleted) notes.remove(id)
+                    else notes[id] = ArtistNote(id, value.noteText)
+                else -> error("Invalid profile record")
+            }
+        }
+        return PersonalProfile(
+            badgeName = ProfileReducer.normalizedName(badge?.badgeName),
+            badgeHue = ProfileReducer.resolvedHue(badge?.hue),
+            savedEventIDs = saved.sorted(),
+            artistPreferences = ratings.values.sortedBy { it.artistID },
+            artistNotes = notes.values.sortedBy { it.artistID },
         )
+    }
 
     fun merge(
         local: List<OwnProfileRecord>,

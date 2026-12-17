@@ -31,32 +31,6 @@ data class ProfileRecordValue(
                 "note" -> "note:$noteText"
                 else -> error("Invalid profile record")
             }
-
-    fun apply(profile: PersonalProfile): PersonalProfile =
-        ProfileReducer.normalize(
-            when (kind) {
-                "event" ->
-                    profile.copy(
-                        savedEventIDs =
-                            profile.savedEventIDs.filter { it != id } +
-                                if (isSaved) listOf(id) else emptyList()
-                    )
-                "rating" ->
-                    profile.copy(
-                        artistPreferences =
-                            profile.artistPreferences.filter { it.artistID != id } +
-                                if (!isDeleted) listOf(ArtistPreference(id, rating, iconName))
-                                else emptyList()
-                    )
-                "note" ->
-                    profile.copy(
-                        artistNotes =
-                            profile.artistNotes.filter { it.artistID != id } +
-                                if (!isDeleted) listOf(ArtistNote(id, noteText)) else emptyList()
-                    )
-                else -> error("Invalid profile record")
-            }
-        )
 }
 
 @Serializable

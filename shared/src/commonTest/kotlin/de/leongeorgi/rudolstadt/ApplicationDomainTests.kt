@@ -74,6 +74,36 @@ class ApplicationDomainTests {
     }
 
     @Test
+    fun rebuildingAProfileAppliesDeletionsAndOrdersTheRemainingValues() {
+        val version = ProfileVersion(1.0, "test")
+        fun record(value: ProfileRecordValue) = OwnProfileRecord(value.key, version, value)
+        val records =
+            listOf(
+                record(ProfileRecordValue("event", 8, isSaved = true)),
+                record(ProfileRecordValue("event", 7, isSaved = true)),
+                record(ProfileRecordValue("rating", 7, rating = 2)),
+                record(ProfileRecordValue("note", 7, noteText = "private")),
+                record(ProfileRecordValue("event", 7)),
+                record(ProfileRecordValue("rating", 7)),
+                record(ProfileRecordValue("note", 7)),
+                record(ProfileRecordValue("event", 2, isSaved = true)),
+                record(ProfileRecordValue("rating", 2, rating = -1, iconName = "star")),
+                record(ProfileRecordValue("note", 2, noteText = "  original  ")),
+                OwnProfileRecord("profile", version, badgeName = "  Ada ", hue = -30.0),
+            )
+        assertEquals(
+            PersonalProfile(
+                badgeName = "Ada",
+                badgeHue = 330.0,
+                savedEventIDs = listOf(2, 8),
+                artistPreferences = listOf(ArtistPreference(2, -1, "star")),
+                artistNotes = listOf(ArtistNote(2, "  original  ")),
+            ),
+            OwnProfileData.profile(records),
+        )
+    }
+
+    @Test
     fun schedulePresentationOwnsLoadingFailuresAndSavedEventFiltering() {
         val occurrence = event(1, 0)
         val profile = ProfileState(PersonalProfile(savedEventIDs = listOf(1)))
