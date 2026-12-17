@@ -58,26 +58,31 @@ struct FirebaseLoginView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { store.hideKey(); accountKey = ""; link = "" }
         }
-        .onDisappear { store.hideKey(); accountKey = ""; link = "" }
+        .onChange(of: method) { _, _ in
+            accountKey = ""
+            link = ""
+            showsManualLink = false
+        }
+        .onDisappear {
+            if keys.state.displayedKey != nil { store.hideKey() }
+        }
     }
 
-    private var loginContent: some View {
-        Group {
-            if keys.state.displayedKey != nil {
-                FirebaseAccountKeyContent(store: store).navigationTitle("account.key.your_key")
-            } else if method == .email { emailScreen }
-            else if method == .key { keyForm }
-            else { options.navigationTitle("account.login") }
-        }
-        .navigationBarTitleDisplayMode(method == nil && keys.state.displayedKey == nil ? .large : .inline)
-        .navigationBarBackButtonHidden(method != nil)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                if method != nil {
-                    Button("account.back", systemImage: "chevron.backward", action: goBack)
-                        .disabled(busy)
+    @ViewBuilder private var loginContent: some View {
+        if keys.state.displayedKey != nil {
+            FirebaseAccountKeyContent(store: store)
+                .navigationTitle("account.key.your_key")
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            options
+                .navigationTitle("account.login")
+                .navigationBarTitleDisplayMode(.large)
+                .navigationDestination(item: $method) { method in
+                    switch method {
+                    case .email: emailScreen
+                    case .key: keyForm
+                    }
                 }
-            }
         }
     }
 
@@ -150,15 +155,27 @@ struct FirebaseLoginView: View {
     }
 
     private var emailScreen: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if let delivery = emailConfirmation {
+        emailPage {
+            emailForm
+            if store.state.loginLink == nil { manualLinkEntry(recipient: emailAddress) }
+        }
+        .navigationDestination(isPresented: Binding(
+            get: { emailConfirmation != nil },
+            set: { if !$0, emailConfirmation != nil { editEmailAddress() } }
+        )) {
+            if let delivery = store.state.emailDelivery {
+                emailPage {
                     emailSent(delivery)
                     manualLinkEntry(recipient: delivery.recipient)
-                } else {
-                    emailForm
-                    if store.state.loginLink == nil { manualLinkEntry(recipient: emailAddress) }
                 }
+            }
+        }
+    }
+
+    private func emailPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                content()
                 feedback
             }
             .padding(.horizontal, 24).padding(.top, 48).padding(.bottom, 24)
@@ -269,17 +286,6 @@ struct FirebaseLoginView: View {
         editingEmail = true
         showsManualLink = false
         link = ""
-    }
-
-    private func goBack() {
-        if method == .email, emailConfirmation != nil {
-            editEmailAddress()
-        } else {
-            method = nil
-            accountKey = ""
-            link = ""
-            showsManualLink = false
-        }
     }
 
     private var keyForm: some View {

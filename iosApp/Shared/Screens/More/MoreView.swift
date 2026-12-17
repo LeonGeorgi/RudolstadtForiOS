@@ -25,7 +25,7 @@ struct MoreView: View {
             }
             #endif
         }
-        .navigationTitle("more.title").listStyle(.plain).font(.system(size: 18))
+        .navigationTitle("more.title").listStyle(.plain)
     }
 }
 

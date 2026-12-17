@@ -27,7 +27,7 @@ struct StageDetailInteractiveMap: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(Text("Close map"))
+                    .accessibilityLabel(Text("map.close"))
                     .accessibilityIdentifier("stage-interactive-map-close")
                 }
 
@@ -35,7 +35,7 @@ struct StageDetailInteractiveMap: View {
                     Button {
                         StageMapView.openInMaps(stage: stage)
                     } label: {
-                        Label("Open in Maps", systemImage: "map")
+                        Label("schedule.context.open_in_maps", systemImage: "map")
                     }
                 }
             }
@@ -46,13 +46,12 @@ struct StageDetailInteractiveMap: View {
         Button {
             recenterTrigger += 1
         } label: {
-            Label("Locate me", systemImage: "location")
+            Label("map.locate_me", systemImage: "location")
                 .labelStyle(.iconOnly)
         }
         .modifier(MapLocateButtonStyle())
         .padding(.trailing, 16)
         .padding(.bottom, 24)
-        .accessibilityLabel(Text("Show my location"))
     }
 }
 

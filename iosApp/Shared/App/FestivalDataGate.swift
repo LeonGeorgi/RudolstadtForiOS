@@ -174,6 +174,17 @@ private extension FailureReason {
         }
     }
 
+    var showsFestivalWebsiteButton: Bool {
+        switch self {
+        case .festivalServerError:
+            return true
+        case .noConnection, .apiNotResponding, .couldNotLoadFromFile:
+            return false
+        }
+    }
+}
+
+extension FailureReason {
     var localizedDescription: LocalizedStringKey {
         switch self {
         case .noConnection:
@@ -184,15 +195,6 @@ private extension FailureReason {
             return "data.unavailable.reason.festival_server_error"
         case .couldNotLoadFromFile:
             return "data.unavailable.reason.could_not_load_file"
-        }
-    }
-
-    var showsFestivalWebsiteButton: Bool {
-        switch self {
-        case .festivalServerError:
-            return true
-        case .noConnection, .apiNotResponding, .couldNotLoadFromFile:
-            return false
         }
     }
 }

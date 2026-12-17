@@ -100,8 +100,8 @@ This checklist compares reachable features and platform-specific presentation. �
 | 6. Schedule — timeline | Shows | Optional artist summaries | ✅ | ✅ | — |
 | 6. Schedule — timeline | Shows | Personal ratings | ✅ | ✅ | — |
 | 6. Schedule — timeline | Shows | Saved status | ✅ | ✅ | — |
-| 6. Schedule — timeline | Shows | Friend attendance badges | ✅ | ☐ | Android's timeline does not show friend badges. |
-| 6. Schedule — timeline | Shows | Estimated-end-time notice | ✅ | ✅ | — |
+| 6. Schedule — timeline | Shows | Friend attendance badges | ✅ | ☐ | iOS shows individual colors and initials for friends who saved the concert. The tile fits as many badges as space allows. VoiceOver names all of them. Android’s timeline does not show friend badges. |
+| 6. Schedule — timeline | Shows | Estimated-end-time notice | ✅ | ✅ | iOS hides the empty header and its info button on days without visible concerts. The timeline and list offer a filter reset or suggest another available day. |
 | 6. Schedule — timeline | Actions | Select day | ✅ | ✅ | — |
 | 6. Schedule — timeline | Actions | Scroll times and stages | ✅ | ✅ | — |
 | 6. Schedule — timeline | Actions | Change timeline scale | ✅ | ✅ | iOS: pinch + three toolbar zoom presets; Android: Two-axis pinch + stage-width/time-scale sliders |
@@ -162,7 +162,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 9. Artists / Favorites — list or grid | Shows | Personal ratings | ✅ | ✅ | — |
 | 9. Artists / Favorites — list or grid | Shows | Alternative rating markers | ✅ | ✅ | — |
 | 9. Artists / Favorites — list or grid | Shows | Friend rating indicators | ✅ | ☐ | Android's artist catalog shows personal ratings. |
-| 9. Artists / Favorites — list or grid | Shows | Empty / no-match messages | ✅ | ✅ | — |
+| 9. Artists / Favorites — list or grid | Shows | Empty / no-match messages | ✅ | ✅ | iOS distinguishes an empty Favorites list, unsuccessful searches and active filters. Clearing filters preserves the search and Favorites selection. |
 | 9. Artists / Favorites — list or grid | Actions | Search artists | ✅ | ✅ | — |
 | 9. Artists / Favorites — list or grid | Actions | Toggle favorites-only mode | ✅ | ✅ | — |
 | 9. Artists / Favorites — list or grid | Actions | Filter artist groupings | ✅ | ✅ | — |
@@ -201,18 +201,18 @@ This checklist compares reachable features and platform-specific presentation. �
 | 11. Artists from one country | Actions | Browse artists | ✅ | ✅ | — |
 | 11. Artists from one country | Actions | Switch grid / list | ✅ | ☐ | Android: CountryScreen uses list only |
 | 11. Artists from one country | Navigation | Artist → artist details | ✅ | ✅ | — |
-| 11. Artists from one country | Navigation | Close country details → map | ✅ | ✅ | iOS: sheet dismissal; Android: Back → globe when opened from globe |
+| 11. Artists from one country | Navigation | Close country details → map | ✅ | ✅ | On iOS, swipe down or use Close at the root of the sheet. Android: Back → globe when opened from globe |
 | 11. Artists from one country | Navigation | Back → preceding detail page | ✅ | ✅ | — |
 | 11. Artists from one country | Actions | Rate directly from country list | ☐ | ✅ | iOS: detail-only rating; Android: row rating button; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
 | 12. Artist detail | Shows | Artist name and photo | ✅ | ✅ | [Android artist detail](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ArtistDetail.kt) |
-| 12. Artist detail | Shows | Country labels | ✅ | ✅ | — |
+| 12. Artist detail | Shows | Country labels | ✅ | ✅ | iOS shows a chevron only for countries that open another list. |
 | 12. Artist detail | Shows | Personal rating / marker | ✅ | ✅ | — |
 | 12. Artist detail | Shows | Friend rating indicators | ✅ | ☐ | Android's artist detail shows the personal rating. |
 | 12. Artist detail | Shows | Optional AI summary | ✅ | ✅ | — |
-| 12. Artist detail | Shows | Private note | ✅ | ✅ | — |
+| 12. Artist detail | Shows | Private note | ✅ | ✅ | Without a summary or an existing note, the editable paper shows “Add note” on iOS. |
 | 12. Artist detail | Shows | Artist description | ✅ | ✅ | — |
 | 12. Artist detail | Shows | Performances | ✅ | ✅ | — |
-| 12. Artist detail | Shows | Performance dates and times | ✅ | ✅ | — |
+| 12. Artist detail | Shows | Performance dates and times | ✅ | ✅ | At accessibility sizes iOS places the scalable day and time above the stage. |
 | 12. Artist detail | Shows | Stage names | ✅ | ✅ | — |
 | 12. Artist detail | Shows | Saved performance status | ✅ | ✅ | — |
 | 12. Artist detail | Shows | Friend attendance | ✅ | ☐ | Android's artist performances do not show friend badges. |
@@ -232,7 +232,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 12. Artist detail | Navigation | Country → country artist list | ✅ | ✅ | — |
 | 12. Artist detail | Navigation | Performance → stage details | ✅ | ✅ | — |
 | 12. Artist detail | Navigation | Similar artist → artist details | ✅ | ✅ | — |
-| 12. Artist detail | Navigation | Conflict → conflicting artist | ✅ | ☐ | iOS: event context menu; Android: Conflict names are text, not links |
+| 12. Artist detail | Navigation | Conflict → conflicting artist | ✅ | ☐ | The iOS event menu opens the other artist and highlights the conflicting performance. Android: Conflict names are text, not links |
 | 12. Artist detail | Navigation | Website → in-app browser | ✅ | ◐ | Android: ACTION_VIEW external handler; no Custom Tabs/WebView |
 | 12. Artist detail | Navigation | Social / music → app / browser | ✅ | ✅ | — |
 | 12. Artist detail | Navigation | Open system sharing | ✅ | ✅ | iOS: share sheet; Android: ACTION_SEND chooser |
@@ -240,7 +240,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 12. Artist detail | Actions | Select / copy artist description | ☐ | ✅ | iOS: non-selectable description; Android: SelectionContainer; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Page.kt) |
 | 12. Artist detail | Navigation | Genre → genre artist list | ☐ | ✅ | iOS: global genre filter only; Android: independent genre page; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Artists.kt) |
 | 12. Artist detail | Navigation | Performance category → category details | ☐ | ✅ | iOS: category overview entry; Android: inline event-tag chips; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Schedule.kt) |
-| 13. Artist rating selector | Shows | Current rating | ✅ | ✅ | iOS: popover; Android: Modal bottom sheet; returns to invoking page/list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ArtistActions.kt) |
+| 13. Artist rating selector | Shows | Current rating | ✅ | ✅ | iOS uses a popover at standard text sizes and a scrollable sheet with labeled rows at accessibility sizes. Android: Modal bottom sheet; returns to invoking page/list; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/ArtistActions.kt) |
 | 13. Artist rating selector | Shows | Three positive rating levels | ✅ | ✅ | — |
 | 13. Artist rating selector | Shows | Thumbs-down marker | ✅ | ✅ | — |
 | 13. Artist rating selector | Shows | Question-mark marker | ✅ | ✅ | — |
@@ -259,7 +259,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 14. Artist note editor | Actions | Clear note | ✅ | ✅ | — |
 | 14. Artist note editor | Actions | Save note | ✅ | ✅ | — |
 | 14. Artist note editor | Actions | Cancel editing | ✅ | ✅ | — |
-| 14. Artist note editor | Actions | Discard / continue after cancellation | ✅ | ✅ | — |
+| 14. Artist note editor | Actions | Discard / continue after cancellation | ✅ | ✅ | On iOS both Cancel and swiping down prompt before discarding edits. |
 | 14. Artist note editor | Navigation | Save → artist details | ✅ | ✅ | — |
 | 14. Artist note editor | Navigation | Cancel → artist details | ✅ | ✅ | — |
 | 15. Artist image viewer | Shows | Full artist photo | ✅ | ✅ | iOS: full-screen viewer; Android: Full-screen Dialog; pinch/pan + reset/close; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Design.kt) |
@@ -311,7 +311,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 18. Editorial event detail | Navigation | Return to previous context | ✅ | ✅ | iOS: back navigation |
 | 19. Friends — account and setup | Navigation | Open Friends | ✅ | ✅ | iOS: Friends tab. Android: More → Friends. [iOS](../iosApp/Shared/Screens/Friends/FirebaseFriendsView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Friends.kt) |
 | 19. Friends — account and setup | Shows | Account sign-in, progress and errors | ✅ | ✅ | A configured Firebase project is required. |
-| 19. Friends — account and setup | Actions | Sign in with Apple, Google or email link | ✅ | ✅ | Provider availability depends on Firebase configuration. [iOS](../iosApp/Shared/Screens/Friends/FirebaseLoginView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Account.kt) |
+| 19. Friends — account and setup | Actions | Sign in with Apple, Google or email link | ✅ | ✅ | Provider availability depends on Firebase configuration. On iOS, email and key sign-in use the navigation stack. Back from a sent link returns to the address form. [iOS](../iosApp/Shared/Screens/Friends/FirebaseLoginView.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/Account.kt) |
 | 19. Friends — account and setup | Actions | Create a key-only account or sign in with an existing key | ✅ | ✅ | Enter the key or scan its QR code. [Account and key documentation](firebase-friends.md) |
 | 19. Friends — account and setup | Shows | Profile setup with badge preview | ✅ | ✅ | An account can sync its own profile before activating a Friends badge. |
 | 19. Friends — account and setup | Actions | Enter display name, choose hue, and save profile | ✅ | ✅ | Both platforms use a two-step name and hue flow. |
@@ -366,7 +366,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 30. News | Shows | Loading / empty / failure states | ✅ | ✅ | — |
 | 30. News | Shows | Fallback notices | ✅ | ✅ | — |
 | 30. News | Shows | Simpler list (other providers) | ✅ | ☐ | Android: Only current Rudolstadt news provider |
-| 30. News | Actions | Refresh news (Rudolstadt) | ✅ | ✅ | iOS: overflow menu |
+| 30. News | Actions | Refresh news (Rudolstadt) | ✅ | ✅ | iOS offers Refresh in the menu and Retry directly below a loading error. |
 | 30. News | Actions | Refresh article list | ✅ | ✅ | iOS: pull-to-refresh, page only |
 | 30. News | Actions | Toggle read / unread (Rudolstadt) | ✅ | ✅ | iOS: swipe action |
 | 30. News | Actions | Mark all read (Rudolstadt) | ✅ | ✅ | — |
@@ -374,7 +374,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 30. News | Navigation | Article → news details | ✅ | ✅ | — |
 | 30. News | Navigation | More → news list | ✅ | ◐ | Android: News primary destination, not a More link |
 | 30. News | Navigation | Unread indicator → news | ✅ | ✅ | iOS: tab accessory + sheet; Android: Badge on News navigation item |
-| 30. News | Navigation | Close news → previous context | ✅ | ◐ | iOS: sheet → previous tab; Android: primary destination; Back returns to Programme |
+| 30. News | Navigation | Close news → previous context | ✅ | ◐ | On iOS, Close and swiping down return to the previous tab. Android: primary destination; Back returns to Programme |
 | 31. News detail | Shows | Headline and article | ✅ | ✅ | Android: News detail + related artist/place rows; [Android source](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/News.kt) |
 | 31. News detail | Shows | Publication date and time | ✅ | ✅ | — |
 | 31. News detail | Shows | Article introduction | ✅ | ✅ | Android displays the introduction when present. |
@@ -517,11 +517,11 @@ This checklist compares reachable features and platform-specific presentation. �
 | App | Shared behaviour | Concert preview or action sheet: private note | ✅ | ☐ | Android's concert action sheet omits private notes. |
 | App | Shared behaviour | Concert preview or action sheet: friend attendance | ✅ | ☐ | Android's concert action sheet omits friend badges. |
 | App | Shared behaviour | Saving: edition-dependent | ✅ | ✅ | — |
-| App | Shared behaviour | Protect against accidental removal | ✅ | ☐ | iOS: confirmation; Android: Immediate bookmark toggle; no confirmation or Undo |
+| App | Shared behaviour | Protect against accidental removal | ✅ | ☐ | iOS toggles bookmarks directly. My Plan and filters that may hide a removed event offer Undo for the latest removal, including the last concert of the day. The eight-second timeout is suspended for VoiceOver. Android toggles bookmarks immediately. |
 | App | Shared behaviour | Artist editing: metadata-dependent | ✅ | ✅ | — |
 | App | Shared behaviour | Notes: private, own-device sync | ✅ | ✅ | The signed-in user's own notes sync through Firebase where supported and remain private. [Profile sync](firebase-friends.md) |
 | App | Shared behaviour | Friend sharing: events and ratings | ✅ | ✅ | Concert bookmarks and ratings are shared with connected friends for supported editions. [Current sharing contract](adr/0003-global-friendships.md) |
-| App | Shared behaviour | Accessible schedule presentation | ✅ | ✅ | iOS: list at accessibility sizes; Android: List forced at fontScale ≥ 1.3 |
+| App | Shared behaviour | Accessible schedule presentation | ✅ | ✅ | iOS uses a list with scalable text for accessibility sizes. Android: List forced at fontScale ≥ 1.3 |
 | App | Shared behaviour | Timeline details: zoom-dependent | ✅ | ✅ | Android: Cell size gates time, country, summary, indicators |
 | App | Shared behaviour | Avoid duplicate map content | ✅ | ✅ | iOS: hidden map-sheet preview; Android: Map preview hidden inside place panel |
 | App | Shared behaviour | Nearby-stage visibility | ✅ | ✅ | iOS: hidden in map sheet; Android: Nearby places remain visible in map panel |

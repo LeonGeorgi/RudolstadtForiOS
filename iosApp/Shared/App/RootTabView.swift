@@ -260,6 +260,12 @@ struct RootTabView: View {
         ) {
             NavigationStack(path: $newsSheetPath) {
                 NewsListView(allowsPullToRefresh: false)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .cancel) { isShowingNewsSheet = false } label: { Image(systemName: "xmark") }
+                                .accessibilityLabel("common.close")
+                        }
+                    }
                     .appDestinations(path: $newsSheetPath)
             }
             .presentationDetents([.large])

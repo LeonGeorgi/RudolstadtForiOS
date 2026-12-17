@@ -65,15 +65,18 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
         #endif
     }
 
+    private func refresh() {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        Task {
+            defer { isRefreshing = false }
+            await onRefresh()
+        }
+    }
+
     private var actionsMenu: some View {
         Menu {
-            Button {
-                isRefreshing = true
-                Task {
-                    await onRefresh()
-                    isRefreshing = false
-                }
-            } label: {
+            Button(action: refresh) {
                 Label("news.refresh.title", systemImage: "arrow.clockwise")
             }
             .disabled(isRefreshing)
@@ -115,7 +118,19 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
         case .loading:
             ProgressView()
         case .failed:
-            Text("news.error")
+            VStack(spacing: 12) {
+                Text("news.error").multilineTextAlignment(.center)
+                if isRefreshing {
+                    ProgressView()
+                } else {
+                    Button(action: refresh) {
+                        Label("data.unavailable.retry", systemImage: "arrow.clockwise")
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("news-retry")
+                }
+            }
+            .padding()
         case .unavailable:
             Text("news.error").foregroundStyle(.red)
         }

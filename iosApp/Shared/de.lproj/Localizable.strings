@@ -23,7 +23,7 @@
 "notifications.prompt.later" = "Später";
 
 "artist.notes.headline" = "NOTIZEN";
-"artist.add-note.button" = "Notizen hinzufügen";
+"artist.add-note.button" = "Notiz hinzufügen";
 "artist.edit-note.button" = "Notizen bearbeiten";
 "artist.edit-note.headline" = "Notizen bearbeiten";
 "artist.note.placeholder" = "Notiz zu diesem Künstler schreiben…";
@@ -35,10 +35,12 @@
 "artist.share.unavailable.message" = "Dieser Künstler wurde im geladenen Programm nicht gefunden oder der Link gehört zu einem anderen Festivaljahr.";
 "artist.share.unavailable.ok" = "OK";
 
-"artist.note.cancel.alert.title" = "Willst du das Bearbeiten wirklich abbrechen?";
+"artist.note.cancel.alert.title" = "Änderungen verwerfen?";
 "artist.note.cancel.alert.message" = "Deine Änderungen werden nicht gespeichert.";
-"artist.note.cancel.alert.yes" = "Ja";
-"artist.note.cancel.alert.no" = "Nein";
+"artist.note.discard" = "Verwerfen";
+"artist.note.continue" = "Weiter bearbeiten";
+"artist.image.unavailable" = "Bild nicht verfügbar";
+"artist.image.failed" = "Das Künstlerfoto konnte nicht geladen werden.";
 "artist.website" = "Webseite";
 "artist.video" = "VIDEO";
 "youtube.video.load" = "YouTube-Video laden";
@@ -112,9 +114,8 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "event.save.alert.message" = "Die Veranstaltung wird deinem Zeitplan hinzugefügt.";
 "Save \"<%@>\" at <%@> <%@>?" = "\"%1$@\" am %2$@ %3$@ speichern?";
 "event.remove" = "Entfernen";
-"event.remove.alert.cancel" = "Abbrechen";
-"event.remove.alert.title" = "\"%1$@\" am %2$@ %3$@ entfernen?";
-"event.remove.alert.message" = "Die Veranstaltung wird aus deinem Zeitplan entfernt.";
+"schedule.removed %@" = "%@ · Aus dem Plan entfernt";
+"schedule.undo" = "Rückgängig";
 
 "stage.events" = "VERANSTALTUNGEN";
 "stage.events.loading" = "Veranstaltungen laden…";
@@ -122,7 +123,10 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "stage.nearby" = "Orte in der Nähe";
 
 "artists.title" = "Künstler";
-"artists.none-found" = "Es gibt keine Künstler, die zu deinen gewählten Filtereinstellungen passen.";
+"artists.none-found" = "Keine Künstler gefunden.";
+"artists.search.empty %@" = "Keine Treffer für „%@“";
+"artists.search.hint" = "Prüfe die Schreibweise oder suche nach einem Teil des Namens.";
+"artists.filter.empty" = "Keine Künstler mit diesen Filtern";
 "artists.saved.empty" = "Du hast noch keine Favoriten. Markiere dein Interesse auf der Künstlerseite, um Künstler hier zu speichern.";
 "artists.all.button" = "Alle";
 "artists.favorites.button" = "Favoriten";
@@ -159,6 +163,7 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "schedule.plan.recommended" = "Empfohlenes Konzert";
 "schedule.plan.suggestion" = "Vorschlag";
 "schedule.plan.show_recommendations" = "Empfehlungen einblenden";
+"schedule.plan.hide_recommendations" = "Empfehlungen ausblenden";
 "schedule.plan.walk_minutes" = "%ld Min. Fußweg";
 "schedule.plan.walk_minutes_range" = "%ld–%ld Min. Fußweg";
 "schedule.plan.empty" = "An diesem Tag hast du noch keine Konzerte gemerkt.";
@@ -187,7 +192,10 @@ Du findest Künstler, die dich interessieren, unter \"Favoriten\" in der Künstl
 "settings.schedule.day_selection" = "Tagesauswahl";
 "settings.schedule.day_selection.toolbar" = "Toolbar-Menü";
 "settings.schedule.day_selection.tabs" = "Tabs";
-"schedule.empty.description" = "Für deine gewählten Filtereinstellungen sind an diesem Tag keine Konzerte verfügbar.";
+"schedule.empty.description" = "Keine Konzerte verfügbar.";
+"schedule.empty.filtered" = "Keine passenden Konzerte";
+"schedule.empty.day %@" = "Keine Konzerte am %@";
+"schedule.empty.change_day" = "Wähle einen anderen Festivaltag.";
 
 "schedule.type.saved" = "Gespeichert";
 "schedule.type.optimal" = "Optimal";
@@ -502,6 +510,7 @@ Ich habe diese App in meiner Freizeit gebaut, weil ich das Festivalprogramm bequ
 "stage.location.unknown" = "Bühnenort noch nicht verfügbar";
 "data.import.incomplete" = "Einige Programmdaten konnten nicht übernommen werden. Das Programm ist unvollständig.";
 "common.done" = "Fertig";
+"common.close" = "Schließen";
 
 "news.refresh.failed" = "Die News konnten nicht aktualisiert werden. Zu sehen ist der zuletzt verfügbare Stand.";
 "news.storage.failed" = "Die News sind aktuell, konnten aber nicht für die Offline-Nutzung gespeichert werden.";
@@ -565,6 +574,7 @@ Ich habe diese App in meiner Freizeit gebaut, weil ich das Festivalprogramm bequ
 "map.type.hybrid" = "Hybrid";
 "map.festival_area" = "Festivalgelände anzeigen";
 "map.locate_me" = "Eigenen Standort anzeigen";
+"map.close" = "Karte schließen";
 "map.location.permission.title" = "Standortzugriff erlauben";
 "map.location.permission.message" = "Damit die Karte deinen Standort anzeigen kann, benötigt die App die Erlaubnis, auf deinen Standort zuzugreifen. Du kannst sie in den Einstellungen erteilen.";
 "map.location.open_settings" = "Einstellungen öffnen";

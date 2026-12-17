@@ -23,7 +23,7 @@
 "notifications.prompt.later" = "Later";
 
 "artist.notes.headline" = "NOTES";
-"artist.add-note.button" = "Add notes";
+"artist.add-note.button" = "Add note";
 "artist.edit-note.button" = "Edit notes";
 "artist.edit-note.headline" = "Edit notes";
 "artist.note.placeholder" = "Write a note about this artist…";
@@ -35,10 +35,12 @@
 "artist.share.unavailable.message" = "This artist was not found in the loaded program, or the link belongs to a different festival year.";
 "artist.share.unavailable.ok" = "OK";
 
-"artist.note.cancel.alert.title" = "Do you really want to cancel editing?";
+"artist.note.cancel.alert.title" = "Discard changes?";
 "artist.note.cancel.alert.message" = "Your changes will be lost.";
-"artist.note.cancel.alert.yes" = "Yes";
-"artist.note.cancel.alert.no" = "No";
+"artist.note.discard" = "Discard";
+"artist.note.continue" = "Keep editing";
+"artist.image.unavailable" = "Image unavailable";
+"artist.image.failed" = "The artist image could not be loaded.";
 "artist.website" = "Website";
 "artist.video" = "VIDEO";
 "youtube.video.load" = "Load YouTube video";
@@ -112,9 +114,8 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "event.save.alert.message" = "The event will be added to your schedule.";
 "Save \"<%@>\" at <%@> <%@>?" = "Save \"%1$@\" at %2$@ %3$@?";
 "event.remove" = "Remove";
-"event.remove.alert.cancel" = "Cancel";
-"event.remove.alert.title" = "Remove \"%1$@\" at %2$@ %3$@ ?";
-"event.remove.alert.message" = "The event will be removed from your schedule.";
+"schedule.removed %@" = "%@ · Removed from your plan";
+"schedule.undo" = "Undo";
 
 "stage.events" = "EVENTS";
 "stage.events.loading" = "Loading events…";
@@ -122,7 +123,10 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "stage.nearby" = "Nearby locations";
 
 "artists.title" = "Artists";
-"artists.none-found" = "There are no artists that match the filter settings you have chosen.";
+"artists.none-found" = "No artists found.";
+"artists.search.empty %@" = "No results for “%@”";
+"artists.search.hint" = "Check the spelling or search for part of the name.";
+"artists.filter.empty" = "No artists match these filters";
 "artists.saved.empty" = "You have not saved any artists yet. Mark your interest on the artist page to save the artist here.";
 "artists.all.button" = "All artists";
 "artists.favorites.button" = "Favorites";
@@ -160,6 +164,7 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "schedule.plan.recommended" = "Recommended concert";
 "schedule.plan.suggestion" = "Suggestion";
 "schedule.plan.show_recommendations" = "Show recommendations";
+"schedule.plan.hide_recommendations" = "Hide recommendations";
 "schedule.plan.walk_minutes" = "%ld min walk";
 "schedule.plan.walk_minutes_range" = "%ld–%ld min walk";
 "schedule.plan.empty" = "You haven’t saved any concerts on this day yet.";
@@ -188,7 +193,10 @@ You can find artists you are interested in under \"Favorites\" in the artist lis
 "settings.schedule.day_selection" = "Day selector";
 "settings.schedule.day_selection.toolbar" = "Toolbar menu";
 "settings.schedule.day_selection.tabs" = "Tabs";
-"schedule.empty.description" = "There are no concerts available on this day for the filter settings you have chosen.";
+"schedule.empty.description" = "No concerts available.";
+"schedule.empty.filtered" = "No matching concerts";
+"schedule.empty.day %@" = "No concerts on %@";
+"schedule.empty.change_day" = "Choose another festival day.";
 
 "schedule.type.saved" = "Saved";
 "schedule.type.optimal" = "Optimal";
@@ -503,6 +511,7 @@ I built this app in my spare time because I wanted a more convenient way to use 
 "stage.location.unknown" = "Stage location not yet available";
 "data.import.incomplete" = "Some programme records could not be imported. The programme is incomplete.";
 "common.done" = "Done";
+"common.close" = "Close";
 
 "news.refresh.failed" = "News could not be refreshed. The last available version is shown.";
 "news.storage.failed" = "News is up to date, but could not be saved for offline use.";
@@ -566,6 +575,7 @@ I built this app in my spare time because I wanted a more convenient way to use 
 "map.type.hybrid" = "Hybrid";
 "map.festival_area" = "Show festival area";
 "map.locate_me" = "Show my location";
+"map.close" = "Close map";
 "map.location.permission.title" = "Allow location access";
 "map.location.permission.message" = "The app needs permission to access your location to show it on the map. You can grant access in Settings.";
 "map.location.open_settings" = "Open Settings";
