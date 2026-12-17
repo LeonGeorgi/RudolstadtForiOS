@@ -41,6 +41,10 @@ ursprünglichen nativen Cache. Das alte lokale Format bleibt lesbar, einschließ
 opaker Systemfelder, die nicht mehr ausgewertet werden. Unlesbare Journale führen
 zu einem sichtbaren Fehler und niemals zu einem leeren Ersatzprofil.
 
+Android behält für den lokalen Speicher und das Journal die Kennung
+`rudolstadt/JJJJ`. Listener und Uploads verwenden auf beiden Plattformen
+die Firebase-Kennung `rudolstadt-JJJJ`. Auf Apple steht sie auch im Journal.
+
 Die lokalen Altdaten werden dem ersten angemeldeten Firebase-Konto zugeordnet.
 Kontowechsel verwendet getrennte Repliken und kopiert keine privaten Werte zum
 anderen Konto. Erneute Anmeldung stellt dessen lokalen beziehungsweise entfernten

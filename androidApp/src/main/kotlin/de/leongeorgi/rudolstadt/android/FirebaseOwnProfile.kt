@@ -20,7 +20,13 @@ internal class FirebaseOwnProfile(
 ) : OwnProfileTransport {
     private val store = context.localSettings
     private val editionKey = edition.key
-    val controller = OwnProfileController(editionKey, this, archiveSharing = edition.archive)
+    val controller =
+        OwnProfileController(
+            edition = edition.friendsEdition,
+            transport = this,
+            archiveSharing = edition.archive,
+            journalEdition = editionKey,
+        )
 
     private val observation = controller.observe(changed)
 

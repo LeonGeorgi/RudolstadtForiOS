@@ -21,6 +21,7 @@ class OwnProfileControllerTests {
         transport: Device,
         sendDelay: Long = 0,
         archiveSharing: Boolean = false,
+        journalEdition: String = if (archiveSharing) "rudolstadt-2025" else edition,
     ): OwnProfileController {
         var sequence = 0
         return OwnProfileController(
@@ -34,6 +35,7 @@ class OwnProfileControllerTests {
                 { transport.name + ":" + ++sequence },
                 sendDelay,
                 archiveSharing,
+                journalEdition,
             )
             .also { runCurrent() }
     }
@@ -72,6 +74,30 @@ class OwnProfileControllerTests {
         val removed = server.values.getValue("alice").single { it.key == "event:50" }
         assertFalse(requireNotNull(removed.value).isSaved)
         assertEquals(listOf(0, 1, 1), device.batchSizes)
+    }
+
+    @Test
+    fun androidJournalKeepsItsLocalKeyAcrossRestartWhileFirebaseUsesTheRemoteEdition() = runTest {
+        for (archive in listOf(false, true)) {
+            val remote = if (archive) "rudolstadt-2025" else edition
+            val key = remote.replace('-', '/')
+            val device = Device("phone", Server(), original)
+            val first = controller(device, archiveSharing = archive, journalEdition = key)
+            device.connected = false
+            first.mutate(ProfileMutation.ToggleSavedEvent(22))
+            runCurrent()
+            assertTrue(first.current.pendingCount > 0)
+            first.close()
+            assertEquals(key, OwnProfileData.decodeJournal(requireNotNull(device.disk)).edition)
+            device.connected = true
+            val restored = controller(device, archiveSharing = archive, journalEdition = key)
+            assertEquals(OwnProfilePhase.READY, restored.current.phase)
+            assertTrue(22L in restored.current.profile.savedEventIDs)
+            assertEquals(setOf(remote), device.listenerEditions)
+            assertEquals(setOf(remote), device.uploadEditions)
+            assertEquals(key, OwnProfileData.decodeJournal(requireNotNull(device.disk)).edition)
+            restored.close()
+        }
     }
 
     private fun note(value: String, date: Double = 20.0, id: String = "cloud-note") =
@@ -448,6 +474,8 @@ class OwnProfileControllerTests {
         var holdWrites = false
         var archiveFallback = emptyList<OwnProfileRecord>()
         val pendingWrites = mutableListOf<() -> Unit>()
+        val listenerEditions = mutableSetOf<String>()
+        val uploadEditions = mutableSetOf<String>()
         val batchSizes = mutableListOf<Int>()
 
         override fun observeAccount(changed: (String?) -> Unit): FriendsSubscription {
@@ -483,6 +511,7 @@ class OwnProfileControllerTests {
             owner: String,
             changed: (String?, Boolean, FriendsTransportError?) -> Unit,
         ): FriendsSubscription {
+            listenerEditions += edition
             val listener = Listener(owner, { connected }, changed)
             server.listeners += listener
             changed(OwnProfileData.encodeRecords(server.values[owner].orEmpty()), connected, null)
@@ -494,6 +523,7 @@ class OwnProfileControllerTests {
             completed: (String?, FriendsTransportError?) -> Unit,
         ) {
             val data = Json.parseToJsonElement(payload).jsonObject
+            uploadEditions += data.getValue("edition").jsonPrimitive.content
             val input = OwnProfileData.decodeRecords(data.getValue("records").toString())
             val archiveSharing = data["archiveSharing"]?.jsonPrimitive?.boolean == true
             batchSizes += input.size

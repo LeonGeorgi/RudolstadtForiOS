@@ -50,16 +50,19 @@ internal constructor(
     private val changeID: () -> String,
     private val sendDelayMillis: Long = 600,
     private val archiveSharing: Boolean = false,
+    private val journalEdition: String = edition,
 ) {
     constructor(
         edition: String,
         transport: OwnProfileTransport,
-    ) : this(edition, transport, false)
+        archiveSharing: Boolean,
+    ) : this(edition, transport, archiveSharing, edition)
 
     constructor(
         edition: String,
         transport: OwnProfileTransport,
         archiveSharing: Boolean,
+        journalEdition: String,
     ) : this(
         edition,
         transport,
@@ -67,6 +70,7 @@ internal constructor(
         { Clock.System.now().toEpochMilliseconds() / 1000.0 },
         { Uuid.random().toString() },
         archiveSharing = archiveSharing,
+        journalEdition = journalEdition,
     )
 
     private val cell = StateCell(OwnProfileSyncState())
@@ -108,9 +112,9 @@ internal constructor(
                 val local = OwnProfileData.decodeLocal(awaitResult { transport.loadLocal(it) })
                 val source = OwnProfileData.legacy(local.legacy)
                 val loaded =
-                    local.journal?.also { require(it.schema == 1 && it.edition == edition) }
+                    local.journal?.also { require(it.schema == 1 && it.edition == journalEdition) }
                         ?: OwnProfileJournal(
-                            edition = edition,
+                            edition = journalEdition,
                             anonymous =
                                 OwnProfileReplica(
                                     records = source,
