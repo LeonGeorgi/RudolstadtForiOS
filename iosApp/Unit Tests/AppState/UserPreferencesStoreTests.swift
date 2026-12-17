@@ -57,8 +57,9 @@ struct UserPreferencesStoreTests {
         defaults.set(2024, forKey: "festival/selectedYear/v1")
         let settings = UserSettings(userDefaults: defaults)
         #expect(settings.festivalEdition == .archive2024)
-        #expect(FestivalEdition.current.id != FestivalEdition.ludwigsburg2026.id)
-        #expect(FestivalEdition(year: 2026) == .current)
+        #expect(FestivalEdition.archive2026.id != FestivalEdition.ludwigsburg2026.id)
+        #expect(FestivalEdition(year: 2026) == .archive2026)
+        #expect(FestivalEdition(year: FestivalConfiguration.year) == .current)
         settings.festivalEdition = .ludwigsburg2026
         #expect(UserSettings(userDefaults: defaults).festivalEdition == .ludwigsburg2026)
         #expect(defaults.integer(forKey: "festival/selectedYear/v1") == 2024)
@@ -92,7 +93,8 @@ struct UserPreferencesStoreTests {
     func unsupportedFestivalEditionFallsBackWithoutChangingExistingPreferences() {
         let defaults = TestFixtures.isolatedUserDefaults()
         defaults.set(2021, forKey: "festival/selectedYear/v1")
-        defaults.set([42], forKey: "2026/readNews")
+        let newsKey = "\(FestivalConfiguration.year)/readNews"
+        defaults.set([42], forKey: newsKey)
         let settings = UserSettings(userDefaults: defaults)
 
         #expect(settings.festivalEdition == .current)
@@ -101,7 +103,7 @@ struct UserPreferencesStoreTests {
         settings.festivalEdition = .archive2024
 
         #expect(settings.readNews == [42])
-        #expect(defaults.array(forKey: "2026/readNews") as? [Int] == [42])
+        #expect(defaults.array(forKey: newsKey) as? [Int] == [42])
     }
 
     @Test
