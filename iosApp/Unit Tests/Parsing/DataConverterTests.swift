@@ -352,10 +352,7 @@ struct FestivalDataContractTests {
         #expect(event.timeAsString == "01:30")
         #expect(event.festivalDay == 3)
         #expect(event.startDate == TestFixtures.date(dayInJuly: 4, hour: 1, minute: 30))
-        var tokyo = Calendar(identifier: .buddhist)
-        tokyo.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
-        #expect(event.date == event.startDate)
-        #expect(event.festivalDay == 3)
+        #expect(event.startTimestamp?.doubleValue == event.startDate?.timeIntervalSince1970)
     }
 
     @Test

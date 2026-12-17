@@ -1,10 +1,6 @@
 import Foundation
 import RudolstadtCore
 
-extension FestivalCoordinate {
-    var isValid: Bool { PlaceLocation(id: "", latitude: latitude, longitude: longitude).hasCoordinates }
-}
-
 enum FestivalPlanCategory: String, Codable, CaseIterable {
     case stage, entrance, food, parking, toilets, firstAid, service, activity
 

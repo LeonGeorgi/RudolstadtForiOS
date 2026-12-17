@@ -8,12 +8,6 @@ struct SavedProfileBadgeGroup: View {
         case plainFooter
     }
 
-    private struct Placement {
-        let alignment: Alignment
-        let xOffset: CGFloat
-        let yOffset: CGFloat
-    }
-
     let eventID: Int
     let entries: [ProfileActivityEntry]
     let backgroundColor: Color
@@ -26,33 +20,19 @@ struct SavedProfileBadgeGroup: View {
 
     private var remainingCount: Int { max(0, entries.count - maxVisibleBadges) }
 
-    private var placement: Placement {
+    private var badgeOffset: CGSize {
         let seed = abs(eventID)
-        let alignment: Alignment
-        let xOffset: CGFloat
-        let yOffset: CGFloat
-
         switch style {
         case .capsule:
-            let xDirection: CGFloat = seed.isMultiple(of: 2) ? 1 : -1
-            alignment = xDirection > 0 ? .bottomTrailing : .bottomLeading
-            xOffset = xDirection * CGFloat(6 + ((seed / 3) % 10))
-            yOffset = CGFloat(7 + ((seed / 13) % 7))
+            let direction: CGFloat = seed.isMultiple(of: 2) ? 1 : -1
+            return CGSize(
+                width: direction * CGFloat(6 + ((seed / 3) % 10)),
+                height: CGFloat(7 + ((seed / 13) % 7)))
         case .plainFloating:
-            alignment = .bottom
-            xOffset = 0
-            yOffset = CGFloat(3 + (seed % 3))
-        case .plainInline:
-            alignment = .center
-            xOffset = 0
-            yOffset = 0
-        case .plainFooter:
-            alignment = .bottomTrailing
-            xOffset = 0
-            yOffset = 0
+            return CGSize(width: 0, height: CGFloat(3 + (seed % 3)))
+        case .plainInline, .plainFooter:
+            return .zero
         }
-
-        return Placement(alignment: alignment, xOffset: xOffset, yOffset: yOffset)
     }
 
     var body: some View {
@@ -77,11 +57,9 @@ struct SavedProfileBadgeGroup: View {
             }
             .modifier(SavedProfileBadgeGroupChrome(style: style)).accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityText)).allowsHitTesting(false)
-            .offset(x: placement.xOffset, y: placement.yOffset)
+            .offset(badgeOffset)
         }
     }
-
-    var overlayAlignment: Alignment { placement.alignment }
 
     private var isPlainStyle: Bool {
         switch style {

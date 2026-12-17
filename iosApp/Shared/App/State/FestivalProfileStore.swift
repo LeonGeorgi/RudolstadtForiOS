@@ -9,8 +9,6 @@ import RudolstadtCore
     enum Constants {
         static let legacyCacheKey = "festival-profile-cache-v1"
         static let migrationVersion = 1
-        static let schemaVersion = 3
-        static let profileName = "My Festival Picks"
 
         nonisolated static func cacheKey(for festivalYear: Int) -> String {
             "festival-profile-cache-\(festivalYear)-v1"
@@ -158,8 +156,6 @@ import RudolstadtCore
     func toggleSavedEvent(_ event: Event) {
         updateCurrentProfile(ProfileMutation.ToggleSavedEvent(id: event.eventID))
     }
-
-    func idFor(event: Event) -> String { "\(event.id)-\(isEventSaved(event.id))" }
 
     func isEventSaved(_ eventID: Int) -> Bool { state.saved.contains(KotlinLong(value: Int64(eventID))) }
 

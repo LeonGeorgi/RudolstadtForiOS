@@ -181,11 +181,11 @@ struct FestivalDateUtilitiesTests {
         )
 
         #expect(event.festivalDay == 3)
-        #expect(event.startTimeInMinutes == 27 * 60 + 30)
+        #expect(event.startMinute == 27 * 60 + 30)
         let newYork = event.replacing(timeZone: TimeZone(identifier: "America/New_York")!)
         #expect(newYork.festivalDay == 3)
         #expect(newYork.festivalHour == 21)
-        #expect(newYork.startTimeInMinutes == 21 * 60 + 30)
+        #expect(newYork.startMinute == 21 * 60 + 30)
     }
 }
 

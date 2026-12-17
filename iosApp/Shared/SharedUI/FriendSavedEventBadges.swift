@@ -15,7 +15,6 @@ struct FriendSavedEventBadges: View {
     }
 
     var body: some View { content }
-    var overlayAlignment: Alignment { content.overlayAlignment }
 
     private var accessibilityText: String {
         let names = ListFormatter.localizedString(byJoining: profiles.map(\.badge.displayName))

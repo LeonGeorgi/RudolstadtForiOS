@@ -5,7 +5,6 @@ import RudolstadtCore
 extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public typealias ID = Int
     public var id: Int { Int(artistID) }
-    var groupIDs: [String: Set<String>] { groups.mapValues(Set.init) }
 
     var artistType: ArtistType {
         groups["artist-kind"]?.compactMap(Int.init).first.flatMap(ArtistType.init(rawValue:)) ?? .other
@@ -14,7 +13,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         content.countryDescription.map { $0.resolved(defaultLanguage: defaultLanguage) } ?? ""
     }
     var countryCodes: [String] { content.countryCodes }
-    var additionalLinks: [FestivalLink] { content.links.compactMap(\.native) }
     convenience init(
         id: Int, name: String, isListed: Bool = true, details: ArtistDetails? = nil,
         groupIDs: [String: Set<String>] = [:], summaries: [ArtistSummary] = []
@@ -33,9 +31,6 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     func linkURL(_ id: String) -> URL? {
         content.links.lazy.filter { $0.linkID == id }.compactMap { $0.native?.destination }.first
     }
-
-    var descriptionGerman: String? { content.descriptions.texts["de"] }
-    var descriptionEnglish: String? { content.descriptions.texts["en"] }
 
     func displayName(locale: Locale = .current) -> String {
         isMetadataAvailable

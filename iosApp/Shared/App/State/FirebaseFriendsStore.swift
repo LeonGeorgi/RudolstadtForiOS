@@ -13,7 +13,6 @@ import CryptoKit
 import UIKit
 
 enum FirebaseFriendsRuntime {
-    static let authDomain = FriendsConfiguration.shared.authDomain
     static var isEnabled: Bool {
         FestivalProfileStore.defaultCloudSyncEnabled
             && Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil
@@ -35,8 +34,6 @@ enum FirebaseFriendsRuntime {
     private var friendObservation: StateSubscription?
     private weak var archiveProfile: FestivalProfileStore?
     var invitationURL: URL? { state.ownInvite.flatMap(URL.init(string:)) }
-    var accountEmail: String? { transport.accountEmail }
-    var hasAccountProvider: Bool { transport.hasAccountProvider }
     var requiresAppleDeletionAuthorization: Bool { transport.requiresAppleDeletionAuthorization }
 
     init(profile: FestivalProfileStore) {
@@ -149,12 +146,6 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
         guard enabled, let user = auth.currentUser else { return false }
         return user.email != nil || user.phoneNumber != nil
             || user.providerData.contains { $0.providerID != "firebase" }
-    }
-    var accountEmail: String? { enabled ? auth.currentUser?.email : nil }
-    var hasAccountProvider: Bool {
-        enabled
-            && auth.currentUser?.providerData
-                .contains { ["apple.com", "google.com", "password"].contains($0.providerID) } == true
     }
     var requiresAppleDeletionAuthorization: Bool {
         guard enabled, let user = auth.currentUser else { return false }

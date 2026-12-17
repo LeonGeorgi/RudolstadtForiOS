@@ -9,5 +9,4 @@ enum AppLog {
     static let sync = Logger(subsystem: subsystem, category: "sync")
     static let watchSync = Logger(subsystem: subsystem, category: "watch-sync")
     static let commerce = Logger(subsystem: subsystem, category: "commerce")
-    static let performance = Logger(subsystem: subsystem, category: "performance")
 }

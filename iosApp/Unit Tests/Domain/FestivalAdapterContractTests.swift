@@ -280,10 +280,10 @@ struct FestivalAdapterContractTests {
         let event = try #require(again.events.first)
 
         #expect(event.artist.formattedDescription(locale: Locale(identifier: "fr")) == "Description")
-        #expect(event.artist.additionalLinks.map(\.destination) == [link.destination])
+        #expect(event.artist.content.links.compactMap(\.native).map(\.destination) == [link.destination])
         #expect(event.artist.summary(locale: Locale(identifier: "fr")) == "Résumé")
         #expect(event.artist.keywordLabels(locale: Locale(identifier: "fr")) == ["folk"])
-        #expect(event.artist.groupIDs == ["custom": ["folk"]])
+        #expect(event.artist.groups == ["custom": ["folk"]])
         #expect(event.artist.thumbImageUrl == link.destination)
         #expect(event.tags.map(\.id) == ["opening-workshop"])
         #expect(event.tag?.showsOnTimeline == false)

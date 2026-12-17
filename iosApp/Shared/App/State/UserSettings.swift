@@ -178,8 +178,6 @@ enum NotificationPromptState: Int {
         scheduleDisplayMode = scheduleDisplayMode == .timeline ? .list : .timeline
     }
 
-    func idFor(newsItem: NewsItem) -> String { return "\(newsItem.id)-\(readNews.contains(newsItem.id))" }
-
     func markNewsAsRead(_ newsItem: NewsItem) { markNewsAsRead([newsItem]) }
     func markNewsAsRead(_ newsItems: [NewsItem]) {
         let old = newsHistory.current.read

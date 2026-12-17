@@ -32,10 +32,10 @@ struct FantasyFestivalTests {
             now: firstStart.addingTimeInterval(-3600))
         let ids = Set(snapshot.map(\.intValue))
         let selected = program.events.filter { ids.contains($0.id) }
-        #expect(Set(selected.map(\.artistID)).count == selected.count)
+        #expect(Set(selected.map(\.artist.id)).count == selected.count)
         let planning = try #require(program.features.planning)
         for day in program.days {
-            let concerts = selected.filter { $0.festivalDayID == day.id }.sorted(by: Event.precedes)
+            let concerts = selected.filter { $0.assignedDay?.id == day.id }.sorted(by: Event.precedes)
             #expect(concerts.count >= 2, "Expected several concerts on \(day.id), with \(favoriteCount) favorite artists")
             for (first, second) in zip(concerts, concerts.dropFirst()) {
                 let walk = try #require(planning.walking(from: first.stage.placeKey, to: second.stage.placeKey))
@@ -47,7 +47,7 @@ struct FantasyFestivalTests {
                 #expect(arrival <= nextStart)
             }
         }
-        print("Fantasy favorites: \(favoriteCount), recommended: \(selected.count), per day: \(program.days.map { day in selected.filter { $0.festivalDayID == day.id }.count })")
+        print("Fantasy favorites: \(favoriteCount), recommended: \(selected.count), per day: \(program.days.map { day in selected.filter { $0.assignedDay?.id == day.id }.count })")
     }
 
     @Test
@@ -62,11 +62,11 @@ struct FantasyFestivalTests {
         #expect(program.stages.count == 12)
         #expect(program.events.count == 500)
         #expect(program.days.map(\.id) == ["2027-07-15", "2027-07-16", "2027-07-17", "2027-07-18"])
-        #expect(Set(program.events.map(\.artistID)).count == 150)
-        #expect(Set(program.events.map(\.placeID)).count == 12)
+        #expect(Set(program.events.map(\.artist.id)).count == 150)
+        #expect(Set(program.events.map(\.stage.id)).count == 12)
         #expect(program.events.allSatisfy { $0.hasCompleteMetadata && $0.eventDuration?.isEstimated == false })
         #expect(program.events.contains { $0.festivalHour >= 24 })
-        #expect(Dictionary(grouping: program.events, by: \.festivalDayID).values.allSatisfy { $0.count == 125 })
+        #expect(Dictionary(grouping: program.events, by: \.assignedDay?.id).values.allSatisfy { $0.count == 125 })
         #expect(program.features.eventDetails.isSupported)
         #expect(program.features.planning != nil)
         #expect(program.features.map.value?.maps.count == 1)
@@ -77,10 +77,10 @@ struct FantasyFestivalTests {
         let textCredits = try #require(program.features.information.first { $0.id == "fantasy-text-credits" })
         #expect(textCredits.links.filter { $0.id != "text-license" }.count == 300)
         #expect(program.artists.allSatisfy {
-            ($0.descriptionGerman?.count ?? 0) >= 400 && ($0.descriptionEnglish?.count ?? 0) >= 400
+            ($0.content.descriptions.texts["de"]?.count ?? 0) >= 400 && ($0.content.descriptions.texts["en"]?.count ?? 0) >= 400
         })
-        #expect(program.artists.contains { ($0.descriptionGerman?.count ?? 0) > 3000 })
-        #expect(program.artists.contains { ($0.descriptionEnglish?.count ?? 0) > 3000 })
+        #expect(program.artists.contains { ($0.content.descriptions.texts["de"]?.count ?? 0) > 3000 })
+        #expect(program.artists.contains { ($0.content.descriptions.texts["en"]?.count ?? 0) > 3000 })
         #expect(program.artists.contains { $0.name == "Michael Jackson" })
         #expect(adapter.news == nil)
         #expect(adapter.publicLinks == nil)
@@ -102,7 +102,7 @@ struct FantasyFestivalTests {
             thumbnailHashes.insert(SHA256.hash(data: thumbnailData).description)
             #expect(UIImage(data: imageData) != nil)
             #expect(UIImage(data: thumbnailData) != nil)
-            #expect(artist.additionalLinks.contains { $0.id == "photo" && $0.destination.host == "commons.wikimedia.org" })
+            #expect(artist.content.links.compactMap(\.native).contains { $0.id == "photo" && $0.destination.host == "commons.wikimedia.org" })
         }
         #expect(imageHashes.count == 150)
         #expect(thumbnailHashes.count == 150)

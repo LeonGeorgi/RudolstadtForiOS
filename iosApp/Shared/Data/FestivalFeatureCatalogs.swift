@@ -6,9 +6,7 @@ extension ProgramRules: @unchecked @retroactive Sendable {}
 extension ProgramDistanceCatalog: @unchecked @retroactive Sendable {}
 
 typealias FestivalEventTagPresentation = ProgramTagPolicy
-extension ProgramTagPolicy: @unchecked @retroactive Sendable {
-    func tags(in events: [Event]) -> [Tag] { ProgramPreparation.shared.tags(events: events, policy: self) }
-}
+extension ProgramTagPolicy: @unchecked @retroactive Sendable {}
 
 struct FestivalMapCatalog: Sendable {
     let maps: [FestivalMap]

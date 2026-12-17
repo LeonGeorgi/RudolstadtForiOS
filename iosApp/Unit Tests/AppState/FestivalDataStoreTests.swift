@@ -103,7 +103,7 @@ struct FestivalDataStoreTests {
         let firstArtist = try #require(data.artists.first { $0.id == 1 })
         #expect(firstArtist.countryCodes == ["UKR"])
         #expect(firstArtist.fullImageUrl?.host == "strassenmusikfestival.de")
-        #expect(firstArtist.descriptionGerman?.contains("ukrainische") == true)
+        #expect(firstArtist.content.descriptions.texts["de"]?.contains("ukrainische") == true)
         let openingSet = try #require(data.events.first { $0.artist.id == 1 && $0.timeAsString == "14:20" })
         #expect(openingSet.durationMinutes == 20)
         #expect(openingSet.shortWeekDay( locale: Locale(identifier: "en")) == "Sat")

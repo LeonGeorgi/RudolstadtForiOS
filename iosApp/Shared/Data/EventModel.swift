@@ -15,9 +15,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         return result
     }
 
-    var artistID: Int { artist.id }
-    var placeID: FestivalPlaceID? { stage.isMetadataAvailable ? stage.id : nil }
-    var festivalDayID: FestivalDay.ID? { assignedDay?.id }
     var tag: Tag? { tags.first }
 
     convenience init(
@@ -54,10 +51,6 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
 
     var hasCompleteMetadata: Bool { eligibleForPlanning }
 
-    var dayInJuly: Int {
-        assignedDay.map { Int($0.date.day) } ?? knownDate.map { self.calendar.component(.day, from: $0) } ?? 0
-    }
-
     var timeAsString: String {
         if let startDate {
             return startDate.formatted(
@@ -70,26 +63,11 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     }
 
     var festivalHour: Int { Int(festivalHourValue) }
-    var startTimeInMinutes: Int { Int(startMinute) }
     // Zero means that no festival day is known; it must not become a day tab.
     var festivalDay: Int { Int(festivalDayNumber) }
     static func precedes(_ first: Event, _ second: Event) -> Bool {
         ProgramSchedule.shared.precedes(first: first, second: second)
     }
-
-    var shortInformation: String { shortInformation(locale: .current) }
-
-    func shortInformation(locale: Locale) -> String {
-        if let tag = tag {
-            let stageName = stage.localizedName(locale: locale)
-            let tagName = tag.localizedName(locale: locale)
-            return "\(stageName) (\(tagName))"
-        } else {
-            return stage.localizedName(locale: locale)
-        }
-    }
-
-    var date: Date? { startDate }
 
     var festivalDate: Date? {
         if let assignedDay { return assignedDay.calendarDate(in: self.calendar) }

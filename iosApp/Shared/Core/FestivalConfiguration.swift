@@ -20,7 +20,6 @@ struct FestivalEdition: Hashable, Identifiable {
     }
     var isArchive: Bool { metadata.editionKind == .archive }
     var isExperimental: Bool { metadata.editionKind == .experimental }
-    var displayName: String { metadata.name.resolved() + " " + metadata.editionLabel.resolved() }
     init(identity: FestivalIdentity) {
         self.identity = identity
         adapter = FestivalRegistry.catalog.adapter(for: identity)
