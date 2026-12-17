@@ -1,13 +1,11 @@
 import SwiftUI
 
-struct ScheduleListContent<Entry: Identifiable, Row: View, Transition: View>: View {
+struct ScheduleListContent<Entry: Identifiable, Row: View>: View {
     let dated: [Entry]
     let undated: [Entry]
     var unknownTimeDateLabel: String? = nil
-    var showsEstimates = false
     let isSaved: (Entry) -> Bool
     @ViewBuilder let row: (Entry) -> Row
-    @ViewBuilder let transition: (Entry) -> Transition
 
     @Environment(\.festivalAccentColor) private var accent
     @Environment(\.colorScheme) private var colorScheme
@@ -31,17 +29,12 @@ struct ScheduleListContent<Entry: Identifiable, Row: View, Transition: View>: Vi
         List {
             if !dated.isEmpty {
                 Section {
-                    ForEach(dated) { entry in
-                        transition(entry)
-                        eventRow(entry)
-                    }
+                    ForEach(dated) { eventRow($0) }
                 } header: {
                     if let unknownTimeDateLabel {
                         Text("event.time.unknown")
                         Text(unknownTimeDateLabel)
                     }
-                } footer: {
-                    if showsEstimates { Text("schedule.plan.estimates") }
                 }
             }
             if !undated.isEmpty {

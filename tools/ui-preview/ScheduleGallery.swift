@@ -99,6 +99,6 @@ private struct ScheduleGalleryScreen: View {
             } accessories: {
                 EventSavedControlLabel(isSaved: concert.isSaved)
             }
-        } transition: { _ in EmptyView() }
+        }
     }
 }
