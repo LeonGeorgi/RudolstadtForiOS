@@ -26,9 +26,25 @@ struct WatchSnapshotTests {
         )
         let validator = WatchSnapshotValidator(expectedFestivalYear: 2026)
 
-        #expect(validator.validate(data, currentRevision: nil) == .rejected(
+        #expect(validator.inspect(data, currentRevision: nil).validation == .rejected(
             .incompatibleSchema(received: 2, supported: 1)
         ))
+    }
+
+    @Test
+    func readableStoredHeaderProtectsNewerRevisionEvenWhenThePayloadIsCorrupt() async throws {
+        let data = try compressedWireData(
+            """
+            {"schemaVersion":1,"festivalYear":2026,"revision":7,"environment":"production"}
+            """)
+        let storage = InMemoryWatchSnapshotPersistence(data: data)
+        let repository = WatchSnapshotRepository(persistence: storage, expectedFestivalYear: 2026)
+        let state = await repository.load()
+        #expect(state.availability == .unavailable(.corruptStoredSnapshot))
+        let older = try WatchSnapshotCodec().encode(makeEnvelope(revision: 6))
+        let result = await repository.accept(older)
+        #expect(result == .ignored(.olderRevision(received: 6, current: 7)))
+        #expect(storage.writeCount == 0)
     }
 
     @Test
@@ -383,10 +399,9 @@ struct WatchSnapshotTests {
         #expect(result.diagnostics.contains(.invalidDuration(eventID: validEvent.id)))
 
         let data = try WatchSnapshotCodec().encode(result.envelope)
-        #expect(WatchSnapshotValidator(expectedFestivalYear: DataStore.year).validate(
-            data,
-            currentRevision: nil
-        ) == .accepted(result.envelope))
+        #expect(WatchSnapshotValidator(expectedFestivalYear: DataStore.year).inspect(
+            data, currentRevision: nil
+        ).validation == .accepted(result.envelope))
     }
 
     @Test
@@ -1256,10 +1271,9 @@ struct WatchSnapshotTests {
         let snapshot = try #require(state.snapshot)
         let data = try WatchSnapshotCodec().encode(snapshot)
 
-        #expect(WatchSnapshotValidator(expectedFestivalYear: 2026).validate(
-            data,
-            currentRevision: nil
-        ) == .rejected(.invalidPayload(.invalidPlanContract)))
+        #expect(WatchSnapshotValidator(expectedFestivalYear: 2026).inspect(
+            data, currentRevision: nil
+        ).validation == .rejected(.invalidPayload(.invalidPlanContract)))
     }
 
     private var currentProgramDate: Date {

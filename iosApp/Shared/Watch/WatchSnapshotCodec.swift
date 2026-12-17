@@ -24,46 +24,37 @@ struct WatchSnapshotCodec: Sendable {
         encoder.dateEncodingStrategy = .millisecondsSince1970
         encoder.outputFormatting = [.sortedKeys]
         let decodedData = try encoder.encode(envelope)
-        try checkDecodedSize(of: decodedData)
+        try checkSize(of: decodedData, limit: maximumDecodedByteCount)
         let encodedData = try (decodedData as NSData).compressed(using: .lzfse) as Data
-        try checkEncodedSize(of: encodedData)
+        try checkSize(of: encodedData, limit: maximumEncodedByteCount)
         return encodedData
     }
 
-    func decode(_ data: Data) throws -> WatchSnapshotEnvelope {
-        let decodedData = try decodedData(from: data)
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .millisecondsSince1970
-        return try decoder.decode(WatchSnapshotEnvelope.self, from: decodedData)
-    }
+    struct Document {
+        let header: WatchSnapshotHeader
+        fileprivate let json: Data
 
-    func decodeHeader(_ data: Data) throws -> WatchSnapshotHeader {
-        let decodedData = try decodedData(from: data)
-        return try JSONDecoder().decode(WatchSnapshotHeader.self, from: decodedData)
-    }
-
-    private func decodedData(from encodedData: Data) throws -> Data {
-        try checkEncodedSize(of: encodedData)
-        let decodedData = try (encodedData as NSData).decompressed(using: .lzfse) as Data
-        try checkDecodedSize(of: decodedData)
-        return decodedData
-    }
-
-    private func checkEncodedSize(of data: Data) throws {
-        guard data.count <= maximumEncodedByteCount else {
-            throw WatchSnapshotCodecError.payloadTooLarge(
-                actualByteCount: data.count,
-                maximumByteCount: maximumEncodedByteCount
-            )
+        func envelope() throws -> WatchSnapshotEnvelope {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .millisecondsSince1970
+            return try decoder.decode(WatchSnapshotEnvelope.self, from: json)
         }
     }
 
-    private func checkDecodedSize(of data: Data) throws {
-        guard data.count <= maximumDecodedByteCount else {
-            throw WatchSnapshotCodecError.payloadTooLarge(
-                actualByteCount: data.count,
-                maximumByteCount: maximumDecodedByteCount
-            )
+    func open(_ data: Data) throws -> Document {
+        try checkSize(of: data, limit: maximumEncodedByteCount)
+        let json = try (data as NSData).decompressed(using: .lzfse) as Data
+        try checkSize(of: json, limit: maximumDecodedByteCount)
+        return Document(header: try JSONDecoder().decode(WatchSnapshotHeader.self, from: json), json: json)
+    }
+
+    func decode(_ data: Data) throws -> WatchSnapshotEnvelope {
+        try open(data).envelope()
+    }
+
+    private func checkSize(of data: Data, limit: Int) throws {
+        guard data.count <= limit else {
+            throw WatchSnapshotCodecError.payloadTooLarge(actualByteCount: data.count, maximumByteCount: limit)
         }
     }
 }

@@ -53,17 +53,11 @@ struct UnavailableWatchSnapshotPersistence: WatchSnapshotDataPersisting {
 }
 
 actor WatchSnapshotRepository {
-    private enum LoadDisposition: Equatable {
-        case notLoaded
-        case ready
-        case readFailed
-    }
-
     private let persistence: any WatchSnapshotDataPersisting
     private let validator: WatchSnapshotValidator
     private let freshnessPolicy: WatchSnapshotFreshnessPolicy
     private var state = WatchSnapshotState.loading
-    private var loadDisposition = LoadDisposition.notLoaded
+    private var hasReadStorage = false
     private var storedRevisionFloor: UInt64?
 
     init(
@@ -94,47 +88,31 @@ actor WatchSnapshotRepository {
     @discardableResult
     func load(now: Date = .now) -> WatchSnapshotState {
         do {
-            guard let data = try persistence.read() else {
-                loadDisposition = .ready
+            let data = try persistence.read()
+            hasReadStorage = true
+            guard let data else {
                 storedRevisionFloor = nil
-                state = WatchSnapshotState(
-                    snapshot: nil,
-                    availability: .unavailable(.noSnapshot),
-                    importDiagnostic: nil
-                )
+                state = .unavailable(.noSnapshot)
                 return state
             }
-            loadDisposition = .ready
-            storedRevisionFloor = revisionFloor(in: data)
-            switch validator.validate(data, currentRevision: nil) {
+            let result = validator.inspect(data, currentRevision: nil)
+            storedRevisionFloor = result.revisionFloor
+            switch result.validation {
             case .accepted(let envelope):
-                storedRevisionFloor = envelope.revision
                 state = makeState(snapshot: envelope, now: now, diagnostic: nil)
             case .rejected(let rejection):
-                state = WatchSnapshotState(
-                    snapshot: nil,
-                    availability: .unavailable(unavailableReason(for: rejection)),
-                    importDiagnostic: diagnostic(for: rejection)
-                )
+                state = rejection.unavailableState(invalidData: .corruptStoredSnapshot)
             }
         } catch {
-            loadDisposition = .readFailed
-            state = stateAfterImportFailure(
-                diagnostic: .storageReadFailure,
-                fallbackAvailability: .unavailable(.readFailure)
-            )
+            hasReadStorage = false
+            retainSnapshot(on: .unavailable(.readFailure, diagnostic: .storageReadFailure))
         }
         return state
     }
 
     @discardableResult
     func ensureLoaded(now: Date = .now) -> WatchSnapshotState {
-        switch loadDisposition {
-        case .notLoaded, .readFailed:
-            return load(now: now)
-        case .ready:
-            return currentState(now: now)
-        }
+        hasReadStorage ? currentState(now: now) : load(now: now)
     }
 
     func currentState(now: Date = .now) -> WatchSnapshotState {
@@ -153,25 +131,10 @@ actor WatchSnapshotRepository {
         _ data: Data,
         now: Date = .now
     ) -> WatchSnapshotAcceptance {
-        if loadDisposition != .ready {
-            _ = load(now: now)
-        }
-        guard loadDisposition == .ready else {
-            state = stateAfterImportFailure(
-                diagnostic: .storageReadFailure,
-                fallbackAvailability: .unavailable(.readFailure)
-            )
-            return .storageUnavailable
-        }
+        if !hasReadStorage { load(now: now) }
+        guard hasReadStorage else { return .storageUnavailable }
 
-        let validation = validator.validate(
-            data,
-            currentRevision: maxRevision(
-                state.snapshot?.revision,
-                storedRevisionFloor
-            )
-        )
-        switch validation {
+        switch validator.inspect(data, currentRevision: storedRevisionFloor).validation {
         case .accepted(let envelope):
             do {
                 try persistence.replaceAtomically(with: data)
@@ -179,10 +142,7 @@ actor WatchSnapshotRepository {
                 state = makeState(snapshot: envelope, now: now, diagnostic: nil)
                 return .stored(revision: envelope.revision)
             } catch {
-                state = stateAfterImportFailure(
-                    diagnostic: .persistenceFailure,
-                    fallbackAvailability: .unavailable(.persistenceFailure)
-                )
+                retainSnapshot(on: .unavailable(.persistenceFailure, diagnostic: .persistenceFailure))
                 return .persistenceFailed
             }
         case .rejected(let rejection):
@@ -190,12 +150,7 @@ actor WatchSnapshotRepository {
             case .duplicateRevision, .olderRevision:
                 return .ignored(rejection)
             default:
-                state = stateAfterImportFailure(
-                    diagnostic: diagnostic(for: rejection),
-                    fallbackAvailability: .unavailable(
-                        incomingUnavailableReason(for: rejection)
-                    )
-                )
+                retainSnapshot(on: rejection.unavailableState(invalidData: .invalidIncomingSnapshot))
                 return .rejected(rejection)
             }
         }
@@ -214,94 +169,43 @@ actor WatchSnapshotRepository {
         )
     }
 
-    private func stateAfterImportFailure(
-        diagnostic: WatchSnapshotImportDiagnostic?,
-        fallbackAvailability: WatchSnapshotAvailability
-    ) -> WatchSnapshotState {
-        WatchSnapshotState(
+    private func retainSnapshot(on failure: WatchSnapshotState) {
+        state = WatchSnapshotState(
             snapshot: state.snapshot,
-            availability: state.snapshot == nil ? fallbackAvailability : state.availability,
-            importDiagnostic: diagnostic
-        )
+            availability: state.snapshot == nil ? failure.availability : state.availability,
+            importDiagnostic: failure.importDiagnostic)
     }
+}
 
-    private func unavailableReason(
-        for rejection: WatchSnapshotRejection
-    ) -> WatchSnapshotUnavailableReason {
-        switch rejection {
+private extension WatchSnapshotState {
+    static func unavailable(
+        _ reason: WatchSnapshotUnavailableReason, diagnostic: WatchSnapshotImportDiagnostic? = nil
+    ) -> Self {
+        Self(snapshot: nil, availability: .unavailable(reason), importDiagnostic: diagnostic)
+    }
+}
+
+private extension WatchSnapshotRejection {
+    func unavailableState(invalidData: WatchSnapshotUnavailableReason) -> WatchSnapshotState {
+        switch self {
         case .incompatibleSchema(let received, let supported):
-            return .incompatibleStoredSchema(
-                received: received,
-                supported: supported
-            )
+            return .unavailable(
+                .incompatibleStoredSchema(received: received, supported: supported),
+                diagnostic: .incompatibleSchema(received: received, supported: supported))
         case .wrongFestivalYear(let received, let expected):
-            return .wrongStoredFestivalYear(received: received, expected: expected)
+            return .unavailable(
+                .wrongStoredFestivalYear(received: received, expected: expected),
+                diagnostic: .wrongFestivalYear(received: received, expected: expected))
         case .disallowedEnvironment:
-            return .disallowedStoredEnvironment
-        case .payloadTooLarge, .corrupt, .invalidPayload, .duplicateRevision,
-             .olderRevision:
-            return .corruptStoredSnapshot
-        }
-    }
-
-    private func incomingUnavailableReason(
-        for rejection: WatchSnapshotRejection
-    ) -> WatchSnapshotUnavailableReason {
-        switch rejection {
-        case .incompatibleSchema(let received, let supported):
-            return .incompatibleStoredSchema(
-                received: received,
-                supported: supported
-            )
-        case .wrongFestivalYear(let received, let expected):
-            return .wrongStoredFestivalYear(received: received, expected: expected)
-        case .disallowedEnvironment:
-            return .disallowedStoredEnvironment
-        case .payloadTooLarge, .corrupt, .invalidPayload, .duplicateRevision,
-             .olderRevision:
-            return .invalidIncomingSnapshot
-        }
-    }
-
-    private func revisionFloor(in data: Data) -> UInt64? {
-        guard let header = try? WatchSnapshotCodec().decodeHeader(data),
-              header.festivalYear == validator.expectedFestivalYear,
-              header.environment == validator.expectedEnvironment.rawValue
-        else {
-            return nil
-        }
-        return header.revision
-    }
-
-    private func maxRevision(_ first: UInt64?, _ second: UInt64?) -> UInt64? {
-        switch (first, second) {
-        case (.some(let first), .some(let second)):
-            return max(first, second)
-        case (.some(let revision), .none), (.none, .some(let revision)):
-            return revision
-        case (.none, .none):
-            return nil
-        }
-    }
-
-    private func diagnostic(
-        for rejection: WatchSnapshotRejection
-    ) -> WatchSnapshotImportDiagnostic? {
-        switch rejection {
+            return .unavailable(.disallowedStoredEnvironment, diagnostic: .disallowedEnvironment)
         case .payloadTooLarge:
-            return .payloadTooLarge
+            return .unavailable(invalidData, diagnostic: .payloadTooLarge)
         case .corrupt:
-            return .corrupt
-        case .incompatibleSchema(let received, let supported):
-            return .incompatibleSchema(received: received, supported: supported)
-        case .wrongFestivalYear(let received, let expected):
-            return .wrongFestivalYear(received: received, expected: expected)
-        case .disallowedEnvironment:
-            return .disallowedEnvironment
+            return .unavailable(invalidData, diagnostic: .corrupt)
         case .invalidPayload(let issue):
-            return .invalidPayload(issue)
+            return .unavailable(invalidData, diagnostic: .invalidPayload(issue))
         case .duplicateRevision, .olderRevision:
-            return nil
+            return .unavailable(invalidData)
         }
     }
 }

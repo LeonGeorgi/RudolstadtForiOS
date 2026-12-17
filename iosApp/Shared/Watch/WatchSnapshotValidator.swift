@@ -44,19 +44,28 @@ struct WatchSnapshotValidator: Sendable {
         self.codec = codec
     }
 
-    func validate(
-        _ data: Data,
-        currentRevision: UInt64?
-    ) -> WatchSnapshotValidation {
-        let header: WatchSnapshotHeader
+    func inspect(_ data: Data, currentRevision: UInt64?)
+        -> (validation: WatchSnapshotValidation, revisionFloor: UInt64?)
+    {
+        let document: WatchSnapshotCodec.Document
         do {
-            header = try codec.decodeHeader(data)
+            document = try codec.open(data)
         } catch is WatchSnapshotCodecError {
-            return .rejected(.payloadTooLarge)
+            return (.rejected(.payloadTooLarge), nil)
         } catch {
-            return .rejected(.corrupt)
+            return (.rejected(.corrupt), nil)
         }
 
+        // Even an unreadable payload can have a newer revision for this festival and environment.
+        let header = document.header
+        let matches = header.festivalYear == expectedFestivalYear && header.environment == expectedEnvironment.rawValue
+        return (validate(document, currentRevision: currentRevision), matches ? header.revision : nil)
+    }
+
+    private func validate(_ document: WatchSnapshotCodec.Document, currentRevision: UInt64?)
+        -> WatchSnapshotValidation
+    {
+        let header = document.header
         guard header.schemaVersion == supportedSchemaVersion else {
             return .rejected(.incompatibleSchema(
                 received: header.schemaVersion,
@@ -84,15 +93,7 @@ struct WatchSnapshotValidator: Sendable {
             }
         }
 
-        let envelope: WatchSnapshotEnvelope
-        do {
-            envelope = try codec.decode(data)
-        } catch is WatchSnapshotCodecError {
-            return .rejected(.payloadTooLarge)
-        } catch {
-            return .rejected(.corrupt)
-        }
-
+        guard let envelope = try? document.envelope() else { return .rejected(.corrupt) }
         if let issue = payloadIssue(in: envelope.payload) {
             return .rejected(.invalidPayload(issue))
         }

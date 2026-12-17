@@ -702,7 +702,7 @@ extension FestivalDataContractTests {
         #expect(decoded.payload.unplacedSavedEvents?.map(\.id) == [102])
         #expect(
             WatchSnapshotValidator(expectedFestivalYear: FestivalConfiguration.year)
-                .validate(encoded, currentRevision: nil) == .accepted(decoded))
+                .inspect(encoded, currentRevision: nil).validation == .accepted(decoded))
     }
 }
 
