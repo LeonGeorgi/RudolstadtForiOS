@@ -279,18 +279,27 @@ class CoreTests {
     @Test
     fun earlyMorningBelongsToPreviousFestivalDay() {
         val now = FestivalTime.parse("05.07.2026 04:59", "dd.MM.yyyy HH:mm", "Europe/Berlin")!!
-        val days =
-            FestivalDays.assign(
-                    listOf(event(1, now), event(2, now + 60)),
-                    "Europe/Berlin",
-                    5,
-                    null,
-                )
-                .days
+        val calendar = FestivalCalendar(FestivalDefinitions.rudolstadt(2026, false).programRules)
+        val firstDay = calendar.dayFor(event(1, now))
+        assertSame(firstDay, calendar.dayFor(event(3, now - 60)))
+        assertEquals(5, calendar.dayFor(event(2, now + 60))?.date?.day)
+        val days = calendar.days
         assertEquals(4, FestivalDays.current(days, now)?.day)
         assertEquals(5, FestivalDays.current(days, now + 60)?.day)
         assertNull(FestivalDays.current(days, now - 365 * 86400))
         assertNull(FestivalDays.current(days, days.last().end))
+    }
+
+    @Test
+    fun dayBoundariesRespectClockChangesAndDoNotShiftUnknownTimes() {
+        val calendar = FestivalCalendar(FestivalDefinitions.rudolstadt(2026, false).programRules)
+        val midnight = FestivalTime.parse("29.03.2026", "dd.MM.yyyy", "Europe/Berlin")!!
+        val previous = assertNotNull(calendar.dayFor(event(1, midnight))).date
+        val unknownTime = event(2, null).copy(knownDateTimestamp = midnight)
+        assertEquals(29, calendar.dayFor(unknownTime)?.date?.day)
+        assertEquals(28, previous.day)
+        assertEquals(23 * 3600.0, previous.end - previous.start)
+        assertNull(calendar.dayFor(event(3, null)))
     }
 
     @Test

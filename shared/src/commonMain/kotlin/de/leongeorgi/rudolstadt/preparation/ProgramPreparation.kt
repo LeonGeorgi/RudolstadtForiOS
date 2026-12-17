@@ -62,43 +62,30 @@ object ProgramPreparation {
         val artists = artistResources.prepare(input.artists, rules.defaultLanguage)
         val locations = placeResources.prepare(input, rules)
         val tags = tags(input.events, tagPolicy)
-        val assignment =
-            FestivalDays.assign(input.events, rules.zone, rules.boundaryHour, rules.earliestDate)
-        val enriched = input.copy(artists = artists, areas = locations.areas, places = locations.places)
-        val events = enriched.bindEvents(rules, assignment, DurationResolver.resolve(input.events), tags)
-        val program = enriched.copy(events = events)
-        require(valid(program, assignment.days)) { "Invalid prepared festival program" }
-        return PreparedProgram(
-            program, assignment.days, artistResources.groupings(), locations, tags,
-            placeResources.matrix, artistResources.similarities, rules.automaticPlanning,
-        )
-    }
-
-    private fun FestivalProgram.bindEvents(
-        rules: ProgramRules,
-        assignment: DayAssignment,
-        durations: Map<Long, EventDuration>,
-        tags: List<ProgramTag>,
-    ): List<ProgramOccurrence> {
-        val days = assignment.days.associateBy { it.id }
+        val calendar = FestivalCalendar(rules)
         val byTag = tags.associateBy { it.tagID }
         val byArtist = artists.associateBy { it.artistID }
-        val byPlace = places.associateBy { it.placeKey }
-        return events.map { event ->
+        val byPlace = locations.places.associateBy { it.placeKey }
+        val durations = DurationResolver.resolve(input.events)
+        val events = input.events.map { event ->
             event.copy(
                 artist = byArtist[event.artist.artistID] ?: event.artist,
-                stage =
-                    byPlace[event.stage.placeKey]
-                        ?: event.stage.copy(defaultLanguage = rules.defaultLanguage),
+                stage = byPlace[event.stage.placeKey] ?: event.stage.copy(defaultLanguage = rules.defaultLanguage),
                 tags = event.tags.mapNotNull { byTag[it.tagID] },
-                assignedDay =
-                    assignment.eventDays[event.eventID]
-                        ?.let { days[it] }
-                        ?.let { OccurrenceDay(it) },
+                assignedDay = calendar.dayFor(event),
                 eventDuration = durations[event.eventID],
                 zoneID = rules.zone,
             )
         }
+        val program = input.copy(
+            artists = artists, areas = locations.areas, places = locations.places, events = events
+        )
+        val days = calendar.days
+        require(valid(program, days)) { "Invalid prepared festival program" }
+        return PreparedProgram(
+            program, days, artistResources.groupings(), locations, tags,
+            placeResources.matrix, artistResources.similarities, rules.automaticPlanning,
+        )
     }
 
     fun tags(events: List<ProgramOccurrence>, policy: ProgramTagPolicy): List<ProgramTag> =
