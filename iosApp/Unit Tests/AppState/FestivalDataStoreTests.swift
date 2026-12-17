@@ -320,10 +320,9 @@ struct FestivalDataStoreTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let loader = DataLoader(cacheURL: directory)
-        #expect(
-            loader.storeFestivalSourceToFile(
-                data: TestFixtures.apiFestivalData(artistID: 1), fileName: "rudolstadt_data.json"))
-        _ = loader.loadFestivalDataFromFile(extraData: .empty())
+        let source = TestFixtures.apiFestivalData(artistID: 1)
+        let program = try convertFestivalSourceToProgram(apiData: source, extraData: .empty())
+        #expect(loader.storeFestivalProgram(program, source: source, extraData: .empty()))
         try FileManager.default.setAttributes(
             [.modificationDate: Date.now.addingTimeInterval(-4 * 60 * 60)],
             ofItemAtPath: loader.cacheFileURL(for: "rudolstadt_data.json").path)
@@ -624,7 +623,7 @@ struct FestivalDataStoreTests {
         #expect(try olderResult.get().program.artists.map(\.id) == [61])
         let cachedSource = try Data(contentsOf: loader.cacheFileURL(for: "rudolstadt_data.json"))
         #expect(cachedSource == Data(newerSource.sourceJSON.utf8))
-        guard case .loaded(let cached) = provider.loadInitialCachedData() else {
+        guard case .loaded(let cached) = provider.loadCachedData(.convertedOnly) else {
             Issue.record("Expected the converted cache for the newer payload")
             return
         }

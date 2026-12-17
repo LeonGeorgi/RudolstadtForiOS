@@ -23,23 +23,22 @@ struct FestivalSourceAdapter: FestivalAdapter {
     var loadingStrategy: FestivalLoadingStrategy { liveSource == nil ? .bundledOnly : .refreshable }
 
     func loadInitialCachedProgram() throws -> FestivalData? {
-        guard let liveSource else { return nil }
-        return try cachedProgram(liveSource, initial: true)
+        try cachedProgram(.convertedOnly)
     }
 
     func loadCachedProgram() async throws -> FestivalData? {
         try Task.checkCancellation()
-        guard let liveSource else { return nil }
-        return try cachedProgram(liveSource, initial: false)
+        return try cachedProgram(.allowConversion)
     }
 
-    private func cachedProgram(_ source: any RefreshableFestivalDataProviding, initial: Bool) throws -> FestivalData? {
-        switch initial ? source.loadInitialCachedData() : source.loadCachedData() {
+    private func cachedProgram(_ mode: FestivalCacheRead) throws -> FestivalData? {
+        guard let liveSource else { return nil }
+        switch liveSource.loadCachedData(mode) {
         case .loaded(let data): return try prepare(data, source: .cache, updatedAt: data.cachedAt)
         case .stale(let data): return try prepare(data, source: .staleCache, updatedAt: data.cachedAt)
         case .notFound: return nil
         case .unparsable:
-            if initial { return nil }
+            if mode == .convertedOnly { return nil }
             throw FestivalLoadingError.invalidSnapshot
         }
     }

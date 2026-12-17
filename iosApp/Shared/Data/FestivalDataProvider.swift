@@ -21,16 +21,11 @@ extension FestivalDataProviding {
 }
 
 protocol RefreshableFestivalDataProviding: FestivalDataProviding {
-    func loadCachedData() -> FileLoadingResult<FestivalProgramInput>
-    func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput>
+    func loadCachedData(_ mode: FestivalCacheRead) -> FileLoadingResult<FestivalProgramInput>
     /// Returns downloaded data even if caching fails.
     func refresh() async throws -> FestivalProgramInput
     func deleteCache() async -> Bool
     func loadArtistLinks() -> [String: ArtistLinks]
-}
-
-extension RefreshableFestivalDataProviding {
-    func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput> { .notFound }
 }
 
 struct FestivalDataProviderError: LocalizedError {
@@ -46,7 +41,6 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
     private let fetcher: any FestivalDataFetching
     private nonisolated let extraData: ExtraDataCollection?
     private let refreshGeneration = RefreshGeneration()
-    private static let cacheFileName = "rudolstadt_data.json"
 
     init(
         fetcher: any FestivalDataFetching = APIClient(),
@@ -58,12 +52,8 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
         self.extraData = extraData
     }
 
-    nonisolated func loadCachedData() -> FileLoadingResult<FestivalProgramInput> {
-        cache.loadFestivalDataFromFile(extraData: resolvedExtraData())
-    }
-
-    nonisolated func loadInitialCachedData() -> FileLoadingResult<FestivalProgramInput> {
-        cache.loadConvertedFestivalDataFromFile(extraData: resolvedExtraData())
+    nonisolated func loadCachedData(_ mode: FestivalCacheRead) -> FileLoadingResult<FestivalProgramInput> {
+        cache.loadCachedProgram(mode, extraData: resolvedExtraData())
     }
 
     nonisolated func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
@@ -83,17 +73,9 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
                 apiData: apiData, extraData: extraData)
             let data = try program.sourceInput()
             try Task.checkCancellation()
-            if refreshGeneration.isCurrent(token: generation) {
-                let stored = cache.storeFestivalSourceToFile(
-                    data: apiData,
-                    fileName: Self.cacheFileName
-                )
-                if stored {
-                    cache.storeConvertedFestivalDataToFile(
-                        program: program, source: apiData, extraData: extraData)
-                } else {
-                    AppLog.data.error("Downloaded festival data but failed to cache it")
-                }
+            if refreshGeneration.isCurrent(token: generation),
+                !cache.storeFestivalProgram(program, source: apiData, extraData: extraData) {
+                AppLog.data.error("Downloaded festival data but failed to cache it")
             }
             return data
         } catch is CancellationError {

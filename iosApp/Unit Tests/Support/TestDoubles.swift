@@ -146,10 +146,10 @@ final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
         self.modificationDate = modificationDate
     }
 
-    func loadFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput> {
-        lock.withLock {
+    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection)
+        -> FileLoadingResult<FestivalProgramInput> {
+        guard mode == .allowConversion else { return .notFound }
+        return lock.withLock {
             storedLoadCallCount += 1
             return loadResult.inputs(cachedAt: modificationDate)
         }
@@ -168,9 +168,8 @@ final class FestivalDataCacheStub: @unchecked Sendable, FestivalDataCaching {
         return bundledFestivalResult.inputs()
     }
 
-    func storeFestivalSourceToFile(
-        data: RudolstadtPayload,
-        fileName: String
+    func storeFestivalProgram(
+        _ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
     ) -> Bool {
         lock.withLock {
             storedStoreCallCount += 1
@@ -229,8 +228,8 @@ final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @uncheck
         self.links = links
     }
 
-    func loadCachedData() -> FileLoadingResult<FestivalProgramInput> {
-        cachedData.inputs(cachedAt: cacheModificationDate)
+    func loadCachedData(_ mode: FestivalCacheRead) -> FileLoadingResult<FestivalProgramInput> {
+        mode == .convertedOnly ? .notFound : cachedData.inputs(cachedAt: cacheModificationDate)
     }
     func loadBundledData() -> FileLoadingResult<FestivalProgramInput> { bundledData.inputs() }
     func refresh() async throws -> FestivalProgramInput {

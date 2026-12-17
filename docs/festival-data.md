@@ -42,8 +42,11 @@ positions can supply estimated walking times; the approximate-position flag and
 estimate source remain available to clients. Missing transfers remain unknown.
 
 Apple providers return `FestivalProgramInput` with the shared program and its
-supplementary resources. A cache read returns the original modification date
-alongside the program and uses that same date to determine freshness.
+supplementary resources. The cache owns both the original download and its
+converted program. It writes the download first and only then updates the
+derived file. A failed conversion cache write leaves the original usable.
+Launch reads only a valid converted program. Later reads can rebuild it from
+the original file without changing the download date used for freshness.
 `FestivalSourceAdapter` runs the shared preparation and constructs `FestivalData`
 once, with metadata, provenance, and the native features. Apple derives discovery
 tags in order of first use in the sorted events. The store validates the edition

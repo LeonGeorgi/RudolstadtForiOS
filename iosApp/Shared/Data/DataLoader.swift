@@ -3,33 +3,17 @@ import CryptoKit
 import RudolstadtCore
 import OSLog
 
-protocol FestivalDataCaching: Sendable {
-    /// Fast launch path: never converts raw API data or performs network I/O.
-    func loadConvertedFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput>
-    func storeConvertedFestivalDataToFile(
-        program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection)
-    func loadFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput>
-    func loadBundledFestivalDataBackup(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput>
-    func storeFestivalSourceToFile(
-        data: RudolstadtPayload,
-        fileName: String
-    ) -> Bool
-    func deleteCachedFestivalData() -> Bool
+enum FestivalCacheRead: Sendable {
+    /// Launch must never parse the raw API response on the main thread.
+    case convertedOnly
+    case allowConversion
 }
 
-extension FestivalDataCaching {
-    func loadConvertedFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput> { .notFound }
-    func storeConvertedFestivalDataToFile(
-        program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
-    ) {}
+protocol FestivalDataCaching: Sendable {
+    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection) -> FileLoadingResult<FestivalProgramInput>
+    func loadBundledFestivalDataBackup(extraData: ExtraDataCollection) -> FileLoadingResult<FestivalProgramInput>
+    func storeFestivalProgram(_ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection) -> Bool
+    func deleteCachedFestivalData() -> Bool
 }
 
 private struct ConvertedFestivalCache: Codable {
@@ -40,7 +24,8 @@ private struct ConvertedFestivalCache: Codable {
     let programJSON: Data
 }
 
-final class DataLoader: @unchecked Sendable {
+final class DataLoader: FestivalDataCaching {
+    private static let sourceCacheName = "rudolstadt_data.json"
     private static let convertedCacheName = "program-v2.plist"
     // Conversion changes, including local development builds, invalidate derived data.
     private static let convertedCacheBuild: String = {
@@ -68,37 +53,22 @@ final class DataLoader: @unchecked Sendable {
         self.now = now
     }
 
-    func loadFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput> {
-        loadCachedProgram(extraData: extraData, convertedOnly: false)
-    }
-
-    func loadConvertedFestivalDataFromFile(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput> {
-        loadCachedProgram(extraData: extraData, convertedOnly: true)
-    }
-
-    private func loadCachedProgram(extraData: ExtraDataCollection, convertedOnly: Bool)
+    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection)
         -> FileLoadingResult<FestivalProgramInput>
     {
         do {
-            let source = try Data(contentsOf: cacheFileURL(for: "rudolstadt_data.json"))
+            let source = try Data(contentsOf: cacheFileURL(for: Self.sourceCacheName))
             let program: FestivalProgram
             if let converted = convertedProgram(source: source, extraData: extraData) {
                 program = converted
             } else {
-                guard !convertedOnly else { return .notFound }
+                guard mode == .allowConversion else { return .notFound }
                 let apiData = try KotlinCore.bridge.decodeRudolstadtPayload(
                     sourceJSON: sourceJSONString(source))
                 try KotlinCore.bridge.validateRudolstadtYear(
                     payload: apiData, year: Int32(FestivalConfiguration.year))
                 program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
-                do { try storeConvertedProgram(program, source: source, extraData: extraData) } catch {
-                    AppLog.data.error(
-                        "Cannot cache converted program: \(error.localizedDescription)")
-                }
+                storeConvertedProgram(program, source: source, extraData: extraData)
             }
             guard program.year == FestivalConfiguration.year else { return .unparsable }
             let date = cachedFestivalDataModificationDate()
@@ -106,7 +76,7 @@ final class DataLoader: @unchecked Sendable {
             return isStale(date) ? .stale(input) : .loaded(input)
         } catch {
             if isMissingFile(error) { return .notFound }
-            if !convertedOnly {
+            if mode == .allowConversion {
                 AppLog.data.error("Invalid cached program: \(error.localizedDescription)")
             }
             return .unparsable
@@ -126,30 +96,35 @@ final class DataLoader: @unchecked Sendable {
         return try? KotlinCore.bridge.decodeProgram(cacheJSON: String(decoding: cache.programJSON, as: UTF8.self))
     }
 
-    func storeConvertedFestivalDataToFile(
-        program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
-    ) {
+    func storeFestivalProgram(
+        _ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
+    ) -> Bool {
+        let bytes = Data(source.sourceJSON.utf8)
         do {
-            try storeConvertedProgram(
-                program, source: Data(source.sourceJSON.utf8), extraData: extraData)
+            try bytes.write(to: cacheFileURL(for: Self.sourceCacheName), options: .atomic)
+        } catch {
+            AppLog.data.error("Failed to cache festival data: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        storeConvertedProgram(program, source: bytes, extraData: extraData)
+        return true
+    }
+
+    private func storeConvertedProgram(_ value: FestivalProgram, source: Data, extraData: ExtraDataCollection) {
+        do {
+            let program = Data(try KotlinCore.bridge.encodeProgram(program: value).utf8)
+            let cache = ConvertedFestivalCache(
+                build: Self.convertedCacheBuild,
+                sourceHash: Self.hash(source),
+                extraHash: Self.hash(Data(extraData.sourceJSON.utf8)),
+                programHash: Self.hash(program), programJSON: program)
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            try encoder.encode(cache).write(
+                to: cacheFileURL(for: Self.convertedCacheName), options: .atomic)
         } catch {
             AppLog.data.error("Cannot cache converted program: \(error.localizedDescription)")
         }
-    }
-
-    private func storeConvertedProgram(_ value: FestivalProgram, source: Data, extraData: ExtraDataCollection)
-        throws
-    {
-        let program = Data(try KotlinCore.bridge.encodeProgram(program: value).utf8)
-        let cache = ConvertedFestivalCache(
-            build: Self.convertedCacheBuild,
-            sourceHash: Self.hash(source),
-            extraHash: Self.hash(Data(extraData.sourceJSON.utf8)),
-            programHash: Self.hash(program), programJSON: program)
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
-        try encoder.encode(cache).write(
-            to: cacheFileURL(for: Self.convertedCacheName), options: .atomic)
     }
 
     private static func hash(_ data: Data) -> String {
@@ -191,30 +166,14 @@ final class DataLoader: @unchecked Sendable {
         } catch { return isMissingFile(error) ? .notFound : .unparsable }
     }
 
-    func storeFestivalSourceToFile(data: RudolstadtPayload, fileName: String)
-        -> Bool
-    {
-        let dataFile = cacheFileURL(for: fileName)
-        do {
-            let jsonData = Data(data.sourceJSON.utf8)
-            try jsonData.write(to: dataFile, options: .atomic)
-            return true
-        } catch {
-            AppLog.data.error(
-                "Failed to cache festival data in \(dataFile.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)"
-            )
-        }
-        return false
-    }
-
     func deleteCachedFestivalData() -> Bool {
-        deleteCachedFile(fileName: "rudolstadt_data.json", logger: AppLog.data)
+        deleteCachedFile(fileName: Self.sourceCacheName, logger: AppLog.data)
             && deleteCachedFile(fileName: Self.convertedCacheName, logger: AppLog.data)
             && deleteCachedFile(fileName: "program-v1.plist", logger: AppLog.data)
     }
 
     func cachedFestivalDataModificationDate() -> Date? {
-        modificationDate(for: "rudolstadt_data.json")
+        modificationDate(for: Self.sourceCacheName)
     }
 
     func storeAPINewsToFile(news: [APINewsItem], fileName: String) -> Bool {
@@ -301,5 +260,3 @@ final class DataLoader: @unchecked Sendable {
             && nsError.code == NSFileReadNoSuchFileError
     }
 }
-
-extension DataLoader: FestivalDataCaching {}

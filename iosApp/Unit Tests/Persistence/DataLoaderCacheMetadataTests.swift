@@ -13,18 +13,15 @@ struct DataLoaderCacheMetadataTests {
         let resource = try #require(Bundle.main.url(
             forResource: "2026_rudolstadt_data", withExtension: "json"))
         let payload = try TestFixtures.sourcePayload(Data(contentsOf: resource))
-        #expect(loader.storeFestivalSourceToFile(data: payload, fileName: "rudolstadt_data.json"))
         let cacheURL = loader.cacheFileURL(for: "rudolstadt_data.json")
-        let original = try Data(contentsOf: cacheURL)
+        let original = Data(payload.sourceJSON.utf8)
         if converted {
             let program = try RudolstadtArchiveDataProvider.decode(original, year: 2026)
-            loader.storeConvertedFestivalDataToFile(
-                program: program.program,
-                source: payload, extraData: .empty())
+            #expect(loader.storeFestivalProgram(program.program, source: payload, extraData: .empty()))
+        } else {
+            try original.write(to: cacheURL)
         }
-        let result = converted
-            ? loader.loadConvertedFestivalDataFromFile(extraData: .empty())
-            : loader.loadFestivalDataFromFile(extraData: .empty())
+        let result = loader.loadCachedProgram(converted ? .convertedOnly : .allowConversion, extraData: .empty())
         guard case .unparsable = result else {
             Issue.record("A 2026 cache must not be published as the current program")
             return
@@ -37,8 +34,7 @@ struct DataLoaderCacheMetadataTests {
         let directory = try makeTemporaryCacheDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let loader = DataLoader(cacheURL: directory)
-        #expect(loader.storeFestivalSourceToFile(
-            data: TestFixtures.apiFestivalData(artistID: 1), fileName: "rudolstadt_data.json"))
+        #expect(try storeProgram(artistID: 1, using: loader))
         let cacheURL = loader.cacheFileURL(for: "rudolstadt_data.json")
         let original = try Data(contentsOf: cacheURL)
         let resource = try #require(Bundle.main.url(
@@ -134,18 +130,30 @@ struct DataLoaderCacheMetadataTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let loader = DataLoader(cacheURL: directory)
 
-        #expect(loader.storeFestivalSourceToFile(
-            data: TestFixtures.apiFestivalData(artistID: 1),
-            fileName: "rudolstadt_data.json"
-        ))
-        #expect(loader.storeFestivalSourceToFile(
-            data: TestFixtures.apiFestivalData(artistID: 2),
-            fileName: "rudolstadt_data.json"
-        ))
+        #expect(try storeProgram(artistID: 1, using: loader))
+        #expect(try storeProgram(artistID: 2, using: loader))
 
         let cachedData = try Data(contentsOf: loader.cacheFileURL(for: "rudolstadt_data.json"))
         let cached = try TestFixtures.sourcePayload(cachedData)
         #expect(try TestFixtures.sourceRecords(cached, "artists").compactMap { $0["id"] as? Int } == [2])
+    }
+
+    @Test
+    func failedConvertedWriteLeavesTheDownloadAvailableForLaterReads() throws {
+        let directory = try makeTemporaryCacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let loader = DataLoader(cacheURL: directory)
+        try FileManager.default.createDirectory(
+            at: loader.cacheFileURL(for: "program-v2.plist"), withIntermediateDirectories: false)
+
+        #expect(try storeProgram(artistID: 42, using: loader))
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: .empty()),
+            case .loaded(let recovered) = loader.loadCachedProgram(.allowConversion, extraData: .empty())
+        else {
+            Issue.record("Only the launch cache should be unavailable")
+            return
+        }
+        #expect(recovered.program.artists.map(\.id) == [42])
     }
 
     @Test
@@ -160,20 +168,14 @@ struct DataLoaderCacheMetadataTests {
                 [.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
             try? FileManager.default.removeItem(at: directory)
         }
-        #expect(loader.storeFestivalSourceToFile(
-            data: TestFixtures.apiFestivalData(artistID: 1),
-            fileName: "rudolstadt_data.json"
-        ))
+        #expect(try storeProgram(artistID: 1, using: loader))
         let previousCache = try Data(contentsOf: fileURL)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o400], ofItemAtPath: fileURL.path)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o500], ofItemAtPath: directory.path)
 
-        #expect(!loader.storeFestivalSourceToFile(
-            data: TestFixtures.apiFestivalData(artistID: 2),
-            fileName: "rudolstadt_data.json"
-        ))
+        #expect(try !storeProgram(artistID: 2, using: loader))
         #expect(try Data(contentsOf: fileURL) == previousCache)
     }
 
@@ -182,9 +184,8 @@ struct DataLoaderCacheMetadataTests {
         let directory = try makeTemporaryCacheDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let loader = DataLoader(cacheURL: directory)
-        #expect(
-            loader.storeFestivalSourceToFile(
-                data: TestFixtures.apiFestivalData(artistID: 1), fileName: "rudolstadt_data.json"))
+        let raw = TestFixtures.apiFestivalData(artistID: 1)
+        try Data(raw.sourceJSON.utf8).write(to: loader.cacheFileURL(for: "rudolstadt_data.json"))
         let date = try #require(loader.cachedFestivalDataModificationDate())
         if hasOldConvertedCache {
             let old: [String: Any] = ["build": "1/old", "sourceHash": "old", "extraHash": "old",
@@ -192,13 +193,13 @@ struct DataLoaderCacheMetadataTests {
             try PropertyListSerialization.data(fromPropertyList: old, format: .binary, options: 0)
                 .write(to: loader.cacheFileURL(for: "program-v1.plist"))
         }
-        guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: .empty()) else {
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: .empty()) else {
             Issue.record("The launch path must not convert a legacy cache synchronously")
             return
         }
-        guard case .loaded(let migrated) = loader.loadFestivalDataFromFile(extraData: .empty()),
+        guard case .loaded(let migrated) = loader.loadCachedProgram(.allowConversion, extraData: .empty()),
             case .loaded(let restored) = DataLoader(cacheURL: directory)
-                .loadConvertedFestivalDataFromFile(extraData: .empty())
+                .loadCachedProgram(.convertedOnly, extraData: .empty())
         else {
             Issue.record("Expected the migrated fast cache")
             return
@@ -228,9 +229,9 @@ struct DataLoaderCacheMetadataTests {
         try PropertyListSerialization.data(fromPropertyList: snapshot, format: .binary, options: 0)
             .write(to: file)
 
-        guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: .empty()),
-            case .loaded(let recovered) = loader.loadFestivalDataFromFile(extraData: .empty()),
-            case .loaded = loader.loadConvertedFestivalDataFromFile(extraData: .empty())
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: .empty()),
+            case .loaded(let recovered) = loader.loadCachedProgram(.allowConversion, extraData: .empty()),
+            case .loaded = loader.loadCachedProgram(.convertedOnly, extraData: .empty())
         else {
             Issue.record("A derived cache must be replaceable from the original cache")
             return
@@ -244,20 +245,19 @@ struct DataLoaderCacheMetadataTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let loader = DataLoader(cacheURL: directory)
         try writeConvertedCache(using: loader)
-        #expect(
-            loader.storeFestivalSourceToFile(
-                data: TestFixtures.apiFestivalData(artistID: 2), fileName: "rudolstadt_data.json"))
-        guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: .empty()),
-            case .loaded(let refreshed) = loader.loadFestivalDataFromFile(extraData: .empty())
+        let raw = TestFixtures.apiFestivalData(artistID: 2)
+        try Data(raw.sourceJSON.utf8).write(to: loader.cacheFileURL(for: "rudolstadt_data.json"))
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: .empty()),
+            case .loaded(let refreshed) = loader.loadCachedProgram(.allowConversion, extraData: .empty())
         else {
             Issue.record("Expected the changed raw cache")
             return
         }
         #expect(refreshed.program.artists.map(\.id) == [2])
         let changedExtras = try KotlinCore.bridge.decodeProgramExtras(sourceJSON: #"{"data":{"Changed":{"browse_genres":[]}}}"#)
-        guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: changedExtras),
-            case .loaded = loader.loadFestivalDataFromFile(extraData: changedExtras),
-            case .loaded = loader.loadConvertedFestivalDataFromFile(extraData: changedExtras)
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: changedExtras),
+            case .loaded = loader.loadCachedProgram(.allowConversion, extraData: changedExtras),
+            case .loaded = loader.loadCachedProgram(.convertedOnly, extraData: changedExtras)
         else {
             Issue.record("Changed enrichment must rebuild the derived cache")
             return
@@ -274,7 +274,7 @@ struct DataLoaderCacheMetadataTests {
         try FileManager.default.setAttributes(
             [.modificationDate: now.addingTimeInterval(-4 * 60 * 60)],
             ofItemAtPath: loader.cacheFileURL(for: "rudolstadt_data.json").path)
-        guard case .stale(let data) = loader.loadConvertedFestivalDataFromFile(extraData: .empty())
+        guard case .stale(let data) = loader.loadCachedProgram(.convertedOnly, extraData: .empty())
         else {
             Issue.record("Converted data must not make an old download look fresh")
             return
@@ -284,19 +284,20 @@ struct DataLoaderCacheMetadataTests {
         #expect(
             !FileManager.default.fileExists(
                 atPath: loader.cacheFileURL(for: "program-v2.plist").path))
-        guard case .notFound = loader.loadConvertedFestivalDataFromFile(extraData: .empty()) else {
+        guard case .notFound = loader.loadCachedProgram(.convertedOnly, extraData: .empty()) else {
             Issue.record("Deleted program data must stay deleted")
             return
         }
     }
 
     private func writeConvertedCache(using loader: DataLoader) throws {
-        let source = TestFixtures.apiFestivalData(artistID: 1)
-        #expect(loader.storeFestivalSourceToFile(data: source, fileName: "rudolstadt_data.json"))
-        loader.storeConvertedFestivalDataToFile(
-            program: try convertFestivalSourceToProgram(
-                apiData: source, extraData: .empty()),
-            source: source, extraData: .empty())
+        #expect(try storeProgram(artistID: 1, using: loader))
+    }
+
+    private func storeProgram(artistID: Int, using loader: DataLoader) throws -> Bool {
+        let source = TestFixtures.apiFestivalData(artistID: artistID)
+        let program = try convertFestivalSourceToProgram(apiData: source, extraData: .empty())
+        return loader.storeFestivalProgram(program, source: source, extraData: .empty())
     }
 
     private func createCacheFile(
