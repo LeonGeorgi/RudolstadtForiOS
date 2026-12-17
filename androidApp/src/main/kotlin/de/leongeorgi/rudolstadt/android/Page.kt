@@ -97,13 +97,13 @@ private fun sourceLabel(): String {
     return when {
         s.edition.archive -> stringResource(R.string.archive)
         s.edition.experimental -> stringResource(R.string.experiment)
-        s.source == "remote" ->
+        s.program.snapshot?.source == ProgramSource.REMOTE ->
             stringResource(
                 R.string.source_remote,
-                s.updatedAt?.let { dateTime(it, "d MMM HH:mm") }.orEmpty(),
+                s.program.snapshot.updatedAt?.let { dateTime(it, "d MMM HH:mm") }.orEmpty(),
             )
-        s.source == "cache" -> stringResource(R.string.source_cache)
-        s.source == "staleCache" -> stringResource(R.string.source_stale)
+        s.program.snapshot?.source == ProgramSource.CACHE -> stringResource(R.string.source_cache)
+        s.program.snapshot?.source == ProgramSource.STALE_CACHE -> stringResource(R.string.source_stale)
         else -> stringResource(R.string.source_bundle)
     }
 }
@@ -119,7 +119,7 @@ private fun SourceDetails(dismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${editionName(app.state.edition, app.language)} ${app.state.edition.year}")
                 Text(sourceLabel())
-                if (app.state.refreshFailed)
+                if (app.state.program.failed)
                     Text(
                         stringResource(R.string.refresh_failed),
                         color = MaterialTheme.colorScheme.error,
@@ -148,16 +148,16 @@ internal fun SourceNotice() {
     val s = LocalApp.current.state
     var details by remember { mutableStateOf(false) }
     val needsNotice =
-        s.refreshFailed ||
+        s.program.failed ||
             s.edition.archive ||
             s.edition.experimental ||
-            s.source !in setOf("remote", "cache")
+            s.program.snapshot?.source !in setOf(ProgramSource.REMOTE, ProgramSource.CACHE)
     if (needsNotice) {
         Surface(
             onClick = { details = true },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             color =
-                if (s.refreshFailed) MaterialTheme.colorScheme.errorContainer
+                if (s.program.failed) MaterialTheme.colorScheme.errorContainer
                 else MaterialTheme.colorScheme.surfaceContainer,
             shape = MaterialTheme.shapes.medium,
         ) {
@@ -167,12 +167,12 @@ internal fun SourceNotice() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    if (s.refreshFailed) Icons.Default.CloudOff else Icons.Default.Info,
+                    if (s.program.failed) Icons.Default.CloudOff else Icons.Default.Info,
                     null,
                     Modifier.size(18.dp),
                 )
                 Text(
-                    if (s.refreshFailed) stringResource(R.string.refresh_failed)
+                    if (s.program.failed) stringResource(R.string.refresh_failed)
                     else "${s.edition.year} · ${sourceLabel()}",
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
@@ -185,7 +185,7 @@ internal fun SourceNotice() {
             }
         }
     }
-    if (s.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (s.program.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (details) SourceDetails { details = false }
 }
 

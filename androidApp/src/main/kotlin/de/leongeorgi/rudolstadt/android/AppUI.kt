@@ -88,8 +88,8 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                 val content = state.content
                 if (content == null) {
                     Status(
-                        if (state.loadFailed) stringResource(R.string.load_error) else null,
-                        if (state.loadFailed) ({ model.refresh(true) }) else null,
+                        if (state.program.failed) stringResource(R.string.load_error) else null,
+                        if (state.program.failed) ({ model.refresh(true) }) else null,
                     )
                 } else {
                     var accountLoginVisible by remember { mutableStateOf(false) }

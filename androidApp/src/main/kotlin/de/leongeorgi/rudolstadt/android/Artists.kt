@@ -120,7 +120,7 @@ internal fun ArtistsScreen() {
             }
         },
     ) { modifier ->
-        PullToRefreshBox(app.state.refreshing, { app.model.refresh(true) }, modifier) {
+        PullToRefreshBox(app.state.program.refreshing, { app.model.refresh(true) }, modifier) {
             Column(Modifier.fillMaxSize()) {
                 SourceNotice()
                 AnimatedVisibility(searchVisible || search.text.isNotEmpty()) {

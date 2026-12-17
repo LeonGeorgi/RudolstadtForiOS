@@ -24,7 +24,13 @@ internal interface NewsRepository {
     suspend fun refreshNews(): List<NewsMessage>
 }
 
-internal class FestivalRepository(private val context: Context) : NewsRepository {
+internal interface ProgramRepository {
+    suspend fun bundle(edition: Edition): FestivalContent
+    suspend fun cached(edition: Edition): Pair<FestivalContent, Double>?
+    suspend fun refresh(edition: Edition): Pair<FestivalContent, Double>
+}
+
+internal class FestivalRepository(private val context: Context) : NewsRepository, ProgramRepository {
     private val remote = RemoteAPI()
     private val loader =
         FestivalContentLoader(
@@ -57,16 +63,16 @@ internal class FestivalRepository(private val context: Context) : NewsRepository
 
     fun close() = remote.close()
 
-    suspend fun bundle(edition: Edition) = withContext(Dispatchers.IO) { loader.bundled(edition) }
+    override suspend fun bundle(edition: Edition) = withContext(Dispatchers.IO) { loader.bundled(edition) }
 
-    suspend fun cached(edition: Edition): Pair<FestivalContent, Double>? =
+    override suspend fun cached(edition: Edition): Pair<FestivalContent, Double>? =
         withContext(Dispatchers.IO) {
             read("program-${edition.year}")?.let {
                 loader.remote(edition, it.content) to it.timestamp
             }
         }
 
-    suspend fun refresh(edition: Edition): Pair<FestivalContent, Double> =
+    override suspend fun refresh(edition: Edition): Pair<FestivalContent, Double> =
         withContext(Dispatchers.IO) {
             val payload = remote.festival(API)
             val content = loader.remote(edition, payload)

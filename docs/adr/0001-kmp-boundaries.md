@@ -80,6 +80,12 @@ benötigen keinen Netzwerkabruf. Erfolgreiche Downloads bleiben auch bei einem
 Cache-Schreibfehler verwendbar. `CachePolicy` legt gemeinsam die Drei-Stunden-Grenze
 und bestehenden Dateinamen fest; `HttpPolicy` klassifiziert HTTP-Status.
 
+Auf Android veröffentlicht `AppState` die Ausgabe und ihren Programmzustand
+gemeinsam. Der `ProgramLoader` liefert Inhalt, Quelle und Zeitpunkt zusammen.
+Der Ladezustand unterscheidet einen Fehler ohne Daten von einem fehlgeschlagenen
+Update mit weiterhin sichtbarem Programm. Ein Wechsel bricht die vorherige
+Ladung ab. Nach jedem asynchronen Zugriff wird der Abbruch geprüft.
+
 Das gemeinsame Repository führt HTTP-Abrufe und Parsing aus. Apple-Adapter
 übernehmen Systempfade, Ressourcen und synchronen Dateizugriff einschließlich
 des bestehenden PropertyList-Formats.
