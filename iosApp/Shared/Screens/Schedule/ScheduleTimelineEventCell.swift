@@ -136,7 +136,6 @@ struct ScheduleTimelineEventCell: View {
     let width: CGFloat
     let height: CGFloat
     let presentation: ScheduleTimelineEventPresentation
-    let onToggleSaved: () -> Void
 
     var body: some View {
         NavigationLink(
@@ -153,7 +152,6 @@ struct ScheduleTimelineEventCell: View {
         .accessibilityLabel(Text(presentation.tileData.artistName))
         .accessibilityValue(Text(presentation.accessibilityValue))
         .eventContextMenu(
-            event: presentation.event, state: presentation.contextPreviewState,
-            onToggleSaved: onToggleSaved)
+            event: presentation.event, state: presentation.contextPreviewState)
     }
 }

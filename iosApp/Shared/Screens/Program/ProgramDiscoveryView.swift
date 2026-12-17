@@ -116,8 +116,7 @@ struct ProgramDiscoveryView: View {
                                 contextPreviewState: EventContextPreviewState(
                                     event: event, profile: profile, friends: friends,
                                     settings: settings
-                                ),
-                                onToggleSaved: { profile.toggleSavedEvent(event) }
+                                )
                             )
                         }
                     }

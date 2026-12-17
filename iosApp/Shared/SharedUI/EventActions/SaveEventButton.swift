@@ -12,12 +12,11 @@ struct SaveEventButton: View {
     private let bookmarkAction = EventBookmarkAction()
     let event: Event
     let isSaved: Bool
-    let onToggle: () -> Void
 
     var body: some View {
         if bookmarkAction.isEditable {
             Button {
-                bookmarkAction(event, isSaved, onToggle)
+                bookmarkAction(event, isSaved)
             } label: {
                 Label {
                     Text(LocalizedStringKey(isSaved ? "event.remove" : "event.save"))

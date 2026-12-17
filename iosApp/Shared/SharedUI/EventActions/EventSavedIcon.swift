@@ -14,7 +14,6 @@ struct EventSavedIcon: View {
     var symbolAlignment: Alignment = .center
     var foregroundColor: Color = .primary
     var showsEmptyWhenReadOnly = false
-    let onToggle: () -> Void
 
     private func bookmark(animates: Bool = false) -> some View {
         EventSavedControlLabel(
@@ -30,7 +29,7 @@ struct EventSavedIcon: View {
             }
         } else {
             Button {
-                bookmarkAction(event, isSaved, onToggle)
+                bookmarkAction(event, isSaved)
             } label: {
                 bookmark(animates: true)
             }
@@ -46,11 +45,14 @@ struct EventSavedIcon: View {
     }
 }
 
+#if DEBUG
 struct EventSavedIcon_Previews: PreviewProvider {
     static var previews: some View {
-        EventSavedIcon(event: .example, isSaved: false, onToggle: {})
+        EventSavedIcon(event: .example, isSaved: false)
+            .previewMockEnvironment(suiteName: "EventSavedIconPreview")
     }
 }
+#endif
 
 extension EnvironmentValues {
     @Entry var scheduleBookmarkContext: ScheduleBookmarkContext?
@@ -63,9 +65,9 @@ struct EventBookmarkAction: DynamicProperty {
 
     var isEditable: Bool { profile.userDataPolicy.savedEvents == .editable }
 
-    func callAsFunction(_ event: Event, _ isSaved: Bool, _ toggle: () -> Void) {
+    func callAsFunction(_ event: Event, _ isSaved: Bool) {
         guard isEditable, profile.isEventSaved(event.id) == isSaved else { return }
         if isSaved { schedule?.rememberRemoval(event, in: profile) }
-        toggle()
+        profile.toggleSavedEvent(event)
     }
 }

@@ -41,8 +41,7 @@ struct ScheduleListView: View {
                     profile: profile,
                     friends: friends,
                     settings: settings
-                ),
-                onToggleSaved: { profile.toggleSavedEvent(event) }
+                )
             )
         }
     }

@@ -192,9 +192,7 @@ struct SharedFestivalProfileDetailView: View {
                 isSaved: currentProfile.isEventSaved(event.id),
                 symbolAlignment: .trailing,
                 showsEmptyWhenReadOnly: true
-            ) {
-                currentProfile.toggleSavedEvent(event)
-            }
+            )
         }
     }
 

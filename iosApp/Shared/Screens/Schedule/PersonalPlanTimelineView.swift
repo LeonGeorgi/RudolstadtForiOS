@@ -144,13 +144,10 @@ private struct PlanConcertLink: View {
             .accessibilityIdentifier("personal-plan-event-\(concert.id)")
             .eventContextMenu(
                 event: event,
-                state: EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings),
-                onToggleSaved: { profile.toggleSavedEvent(event) }
+                state: EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
             )
         } bookmark: {
-            EventSavedIcon(event: event, isSaved: concert.isSaved, foregroundColor: .primary) {
-                profile.toggleSavedEvent(event)
-            }
+            EventSavedIcon(event: event, isSaved: concert.isSaved, foregroundColor: .primary)
         }
     }
 }

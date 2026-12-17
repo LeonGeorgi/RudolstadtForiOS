@@ -174,12 +174,11 @@ private struct StageDetailAdapter: View {
                 tag: event.tag?.localizedName.uppercased()) {
                 ArtistListRowImage(artist: event.artist)
             } accessories: {
-                EventAccessories(event: event, state: state, style: .compact,
-                    onToggleSaved: { profile.toggleSavedEvent(event) })
+                EventAccessories(event: event, state: state)
             }
             .accessibilityIdentifier("event-\(event.id)")
         }
-        .eventContextMenu(event: event, state: state, onToggleSaved: { profile.toggleSavedEvent(event) })
+        .eventContextMenu(event: event, state: state)
     }
 
     private func initialSelectedDay() -> String {

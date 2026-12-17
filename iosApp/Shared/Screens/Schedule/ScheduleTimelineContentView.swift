@@ -123,9 +123,7 @@ private struct ScheduleTimelineSelectedDay: View {
                 StagePreview(stage: stage)
             }
         } eventTile: { presentation, width, height in
-            ScheduleTimelineEventCell(width: width, height: height, presentation: presentation) {
-                profile.toggleSavedEvent(presentation.event)
-            }
+            ScheduleTimelineEventCell(width: width, height: height, presentation: presentation)
         }
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 struct ScheduleEventCell: View {
     let event: Event
     let contextPreviewState: EventContextPreviewState
-    let onToggleSaved: () -> Void
 
     var body: some View {
         ScheduleEventRowContent(
@@ -12,11 +11,9 @@ struct ScheduleEventCell: View {
         ) {
             ArtistListRowImage(artist: event.artist)
         } accessories: {
-            EventAccessories(
-                event: event, state: contextPreviewState, style: .compact,
-                onToggleSaved: onToggleSaved)
+            EventAccessories(event: event, state: contextPreviewState)
         }
-        .eventContextMenu(event: event, state: contextPreviewState, onToggleSaved: onToggleSaved)
+        .eventContextMenu(event: event, state: contextPreviewState)
     }
 }
 
@@ -31,8 +28,7 @@ struct ScheduleEventCell_Previews: PreviewProvider {
                 friendProfilesWhoSavedEvent: [],
                 artistNote: nil,
                 isArtistSummaryEnabled: true
-            ),
-            onToggleSaved: {}
+            )
         )
     }
 }

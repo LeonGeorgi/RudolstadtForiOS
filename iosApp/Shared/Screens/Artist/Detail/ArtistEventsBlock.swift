@@ -65,8 +65,7 @@ struct ArtistEventsBlock: View {
             if let event = events[id] {
                 NavigationLink(value: route(event)) {
                     label.eventContextMenu(
-                        event: event, state: contextState(event),
-                        onToggleSaved: { profile.toggleSavedEvent(event) }
+                        event: event, state: contextState(event)
                     ) {
                         ForEach(intersectionsByEventID[id] ?? []) { conflict in
                             Button {
@@ -80,7 +79,7 @@ struct ArtistEventsBlock: View {
             }
         } savedControl: { id in
             if let event = events[id] {
-                EventSavedIcon(event: event, isSaved: profile.isEventSaved(id), onToggle: { profile.toggleSavedEvent(event) })
+                EventSavedIcon(event: event, isSaved: profile.isEventSaved(id))
             }
         } chevron: { id, label in
             if let event = events[id] { NavigationLink(value: route(event)) { label } }
