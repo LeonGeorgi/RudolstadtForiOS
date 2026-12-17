@@ -195,14 +195,14 @@ enum TestFixtures {
         return date
     }
 
-    static func apiNewsItem(id: Int, language: String) -> APINewsItem {
-        APINewsItem(
-            id: id,
+    static func apiNewsItem(id: Int, language: String) -> NewsRecord {
+        NewsRecord(
+            recordID: Int64(id),
             title: "Title \(id)",
             language: language,
             teaser: "Teaser \(id)",
             text: "Text \(id)",
-            time: APITime(
+            time: NewsTime(
                 date: "2025-07-06 14:00:00.000000",
                 timezoneType: 3,
                 timezone: "Europe/Berlin"

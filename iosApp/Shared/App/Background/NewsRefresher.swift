@@ -5,14 +5,14 @@ import RudolstadtCore
 import UserNotifications
 
 protocol NewsFetching {
-    func fetchNews() async throws -> [APINewsItem]
+    func fetchNews() async throws -> [NewsRecord]
 }
 
 protocol NewsCaching {
     func deleteCachedNews() -> Bool
     func loadNewsFromFile() -> FileLoadingResult<[NewsItem]>
     func loadBundledNewsBackup() -> FileLoadingResult<[NewsItem]>
-    func storeAPINewsToFile(news: [APINewsItem], fileName: String) -> Bool
+    func storeAPINewsToFile(news: [NewsRecord], fileName: String) -> Bool
     func isFileOlderThan(fileName: String, date: Date?) -> Bool
 }
 

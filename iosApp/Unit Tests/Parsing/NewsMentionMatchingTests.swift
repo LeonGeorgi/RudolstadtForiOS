@@ -245,10 +245,8 @@ struct NewsMentionMatchingTests {
         )
 
         #expect(
-            firstWholeMentionAppearanceIndex(
-                in: normalizedText,
-                candidate: "BandAdriatica"
-            ) == nil
+            TextSearch.shared.firstMention(
+                text: normalizedText, candidate: normalizeForNewsMentionMatch("BandAdriatica"))?.intValue == nil
         )
     }
 
@@ -259,20 +257,16 @@ struct NewsMentionMatchingTests {
         )
 
         #expect(
-            firstWholeMentionAppearanceIndex(
-                in: normalizedText,
-                candidate: "BandAdriatica"
-            ) == nil
+            TextSearch.shared.firstMention(
+                text: normalizedText, candidate: normalizeForNewsMentionMatch("BandAdriatica"))?.intValue == nil
         )
     }
 
     @Test
     func artistMentionRangesRequireWordBoundaries() throws {
         let text = "superBandAdriatica opens for BandAdriatica."
-        let ranges = artistMentionRanges(
-            in: text,
-            candidate: "BandAdriatica"
-        )
+        let ranges = TextMentions.shared.ranges(text: text, candidate: "BandAdriatica", fold: foldNewsMention)
+            .compactMap { Range($0.nsRange, in: text) }
 
         #expect(ranges.count == 1)
         let range = try #require(ranges.first)
@@ -282,7 +276,8 @@ struct NewsMentionMatchingTests {
     @Test
     func artistMentionRangesPreserveOriginalUnicodeRanges() {
         let text = "🎶 Straße: La Nin\u{0303}a! LA NIÑA."
-        let ranges = artistMentionRanges(in: text, candidate: "La Nina")
+        let ranges = TextMentions.shared.ranges(text: text, candidate: "La Nina", fold: foldNewsMention)
+            .compactMap { Range($0.nsRange, in: text) }
 
         #expect(ranges.map { String(text[$0]) } == ["La Nin\u{0303}a", "LA NIÑA"])
         #expect(ranges.map { NSRange($0, in: text) } == [
@@ -294,7 +289,8 @@ struct NewsMentionMatchingTests {
     @Test
     func artistMentionRangesFoldWidthAndIncludeTrailingAccent() {
         let text = "ＢＡＮＤ, Band\u{0301}! SuperBand."
-        let ranges = artistMentionRanges(in: text, candidate: "Band")
+        let ranges = TextMentions.shared.ranges(text: text, candidate: "Band", fold: foldNewsMention)
+            .compactMap { Range($0.nsRange, in: text) }
 
         #expect(ranges.map { String(text[$0]) } == ["ＢＡＮＤ", "Band\u{0301}"])
     }
@@ -306,10 +302,8 @@ struct NewsMentionMatchingTests {
         )
 
         #expect(
-            firstWholeMentionAppearanceIndex(
-                in: normalizedText,
-                candidate: "La Ni"
-            ) == nil
+            TextSearch.shared.firstMention(
+                text: normalizedText, candidate: normalizeForNewsMentionMatch("La Ni"))?.intValue == nil
         )
     }
 
@@ -318,10 +312,8 @@ struct NewsMentionMatchingTests {
         let normalizedText = normalizeForNewsMentionMatch("Tonight: La Nina!")
 
         #expect(
-            firstWholeMentionAppearanceIndex(
-                in: normalizedText,
-                candidate: "La Niña"
-            ) == 8
+            TextSearch.shared.firstMention(
+                text: normalizedText, candidate: normalizeForNewsMentionMatch("La Niña"))?.intValue == 8
         )
     }
 }

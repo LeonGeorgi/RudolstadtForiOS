@@ -63,7 +63,7 @@ func newsAttributedText(
     for mention in mentions.sorted(by: { $0.range.start > $1.range.start }) {
         let destination = mention.artist.map(inlineArtistLinkURL) ?? mention.place.flatMap(inlineStageLinkURL)
         guard let destination else { continue }
-        let range = NSRange(location: Int(mention.range.start), length: Int(mention.range.endExclusive - mention.range.start))
+        let range = mention.range.nsRange
         guard range.location >= 0, NSMaxRange(range) <= result.length else { continue }
         let attributes: [NSAttributedString.Key: Any] = [
             .link: destination, .foregroundColor: accent, .underlineStyle: NSUnderlineStyle.single.rawValue,

@@ -241,16 +241,16 @@ final class FestivalDataProviderStub: RefreshableFestivalDataProviding, @uncheck
 }
 
 final class NewsAPIStub: NewsFetching {
-    var newsToReturn: [APINewsItem]
+    var newsToReturn: [NewsRecord]
     var fetchCallCount = 0
     var error: Error?
-    var fetchHandler: (() async throws -> [APINewsItem])?
+    var fetchHandler: (() async throws -> [NewsRecord])?
 
-    init(newsToReturn: [APINewsItem] = []) {
+    init(newsToReturn: [NewsRecord] = []) {
         self.newsToReturn = newsToReturn
     }
 
-    func fetchNews() async throws -> [APINewsItem] {
+    func fetchNews() async throws -> [NewsRecord] {
         fetchCallCount += 1
         if let fetchHandler { return try await fetchHandler() }
         if let error { throw error }
@@ -284,9 +284,9 @@ final class NewsCacheStub: NewsCaching {
         bundledResult
     }
 
-    func storeAPINewsToFile(news: [APINewsItem], fileName: String) -> Bool {
+    func storeAPINewsToFile(news: [NewsRecord], fileName: String) -> Bool {
         storeCallCount += 1
-        storedNewsIds = news.map(\.id)
+        storedNewsIds = news.map { Int($0.recordID) }
         return storeSucceeds
     }
 

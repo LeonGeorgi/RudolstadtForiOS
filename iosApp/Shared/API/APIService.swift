@@ -51,7 +51,7 @@ struct APIClient: FestivalDataFetching, Sendable {
         }
     }
 
-    func fetchNews() async throws -> [APINewsItem] {
+    func fetchNews() async throws -> [NewsRecord] {
         try await awaitKotlinRequest { request in
             try await remote.news(baseURL: baseURL.absoluteString, request: request)
         }

@@ -54,20 +54,20 @@ struct DataConverterTests {
 
     @Test
     func newsItemConversionDecodesNumericCharacterReferences() {
-        let apiNewsItem = APINewsItem(
-            id: 42,
+        let apiNewsItem = NewsRecord(
+            recordID: 42,
             title: "Interview &#40;extended&#41;",
             language: "en",
             teaser: "Quote: &#34;Hello&#34;",
             text: "Hex works too: &#x28;test&#x29;",
-            time: APITime(
+            time: NewsTime(
                 date: "2025-07-06 14:00:00.000000",
                 timezoneType: 3,
                 timezone: "Europe/Berlin"
             )
         )
 
-        let newsItem = convertAPINewsItemToNewsItem(apiNewsItem: apiNewsItem)
+        let newsItem = apiNewsItem.message()
 
         #expect(newsItem.shortDescription == "Interview (extended)")
         #expect(newsItem.longDescription == "Quote: \"Hello\"")
@@ -498,7 +498,7 @@ struct FestivalDataContractTests {
         "2026-02-30 12:00:00.000000", "2026-07-04 25:00:00.000000", "TBA", "2026-07-04 12:00:00",
     ])
     func invalidAPITimestampsAreRejected(value: String) {
-        #expect(APITime(date: value, timezoneType: 3, timezone: "Europe/Berlin").getDate() == nil)
+        #expect(NewsTime(date: value, timezoneType: 3, timezone: "Europe/Berlin").timestamp?.date == nil)
     }
 
     @Test(arguments: [
@@ -506,10 +506,10 @@ struct FestivalDataContractTests {
         ("&#999999999999999999999;", "&#999999999999999999999;"), ("&nbsp;<br>", "&nbsp;<br>"),
     ])
     func numericHTMLContractIsDeliberatelyLimited(input: String, expected: String) {
-        let item = APINewsItem(
-            id: 1, title: input, language: "en", teaser: input, text: input,
+        let item = NewsRecord(
+            recordID: 1, title: input, language: "en", teaser: input, text: input,
             time: TestFixtures.apiNewsItem(id: 1, language: "en").time)
-        let news = convertAPINewsItemToNewsItem(apiNewsItem: item)
+        let news = item.message()
         #expect(news.shortDescription == expected)
         #expect(news.longDescription == expected)
         #expect(news.content == expected)
@@ -600,11 +600,11 @@ extension FestivalDataContractTests {
     @Test
     func timestampMicrosecondsAreRetained() throws {
         let base = try #require(
-            APITime(date: "2026-07-04 01:30:00.000000", timezoneType: 3, timezone: "Europe/Berlin")
-                .getDate())
+            NewsTime(date: "2026-07-04 01:30:00.000000", timezoneType: 3, timezone: "Europe/Berlin")
+                .timestamp?.date)
         let precise = try #require(
-            APITime(date: "2026-07-04 01:30:00.123456", timezoneType: 3, timezone: "Europe/Berlin")
-                .getDate())
+            NewsTime(date: "2026-07-04 01:30:00.123456", timezoneType: 3, timezone: "Europe/Berlin")
+                .timestamp?.date)
         #expect(abs(precise.timeIntervalSince(base) - 0.123456) < 0.000001)
     }
 

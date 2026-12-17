@@ -183,7 +183,7 @@ final class DataLoader: FestivalDataCaching {
         modificationDate(for: Self.sourceCacheName)
     }
 
-    func storeAPINewsToFile(news: [APINewsItem], fileName: String) -> Bool {
+    func storeAPINewsToFile(news: [NewsRecord], fileName: String) -> Bool {
         do {
             try Data(NewsWire.shared.encode(records: news).utf8).write(
                 to: cacheFileURL(for: fileName), options: .atomic)

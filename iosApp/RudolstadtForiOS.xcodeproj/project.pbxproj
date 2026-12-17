@@ -101,7 +101,6 @@
 		354EB00E30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB00D30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift */; };
 		354EB02630A5CCFE00DEDFDE /* StageDetailContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB02530A5CCFE00DEDFDE /* StageDetailContentTests.swift */; };
 		354EB1FF30A6F91900DEDFDE /* ArtistOverviewContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EB1FE30A6F91900DEDFDE /* ArtistOverviewContentTests.swift */; };
-		35514C402DD0DFF30004137D /* APIModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C3F2DD0DFEE0004137D /* APIModel.swift */; };
 		35514C452DD0E2A20004137D /* DataConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C442DD0E2960004137D /* DataConverter.swift */; };
 		35514C4B2DD0EBB40004137D /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35514C4A2DD0EBB00004137D /* APIService.swift */; };
 		3551CC5A28043624004F9471 /* Tests_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3551CC5928043624004F9471 /* Tests_iOS.swift */; };
@@ -518,7 +517,6 @@
 		354EB00D30A5BEBB00DEDFDE /* ArtistDetailContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistDetailContentTests.swift; sourceTree = "<group>"; };
 		354EB02530A5CCFE00DEDFDE /* StageDetailContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageDetailContentTests.swift; sourceTree = "<group>"; };
 		354EB1FE30A6F91900DEDFDE /* ArtistOverviewContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewContentTests.swift; sourceTree = "<group>"; };
-		35514C3F2DD0DFEE0004137D /* APIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIModel.swift; sourceTree = "<group>"; };
 		35514C442DD0E2960004137D /* DataConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataConverter.swift; sourceTree = "<group>"; };
 		35514C4A2DD0EBB00004137D /* APIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIService.swift; sourceTree = "<group>"; };
 		3551CC4128043622004F9471 /* RudolstadtForiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RudolstadtForiOSApp.swift; sourceTree = "<group>"; };
@@ -1035,7 +1033,6 @@
 				F30000012FDD0001004F9471 /* AppleMusicPreviewService.swift */,
 				35514C4A2DD0EBB00004137D /* APIService.swift */,
 				35514C442DD0E2960004137D /* DataConverter.swift */,
-				35514C3F2DD0DFEE0004137D /* APIModel.swift */,
 			);
 			path = API;
 			sourceTree = "<group>";
@@ -1991,7 +1988,6 @@
 				32A115136B1411327F87FCFF /* DataLoader.swift in Sources */,
 				35143AB32F8E21FC006DA6B7 /* ArtistGridCell.swift in Sources */,
 				3568C7AA29F93B6700A7AA7D /* ScheduleTimelineContentView.swift in Sources */,
-				35514C402DD0DFF30004137D /* APIModel.swift in Sources */,
 				32A111B567F87F1627C561FF /* StageNumber.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

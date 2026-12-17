@@ -6,15 +6,17 @@
 import Foundation
 import RudolstadtCore
 
-func firstWholeMentionAppearanceIndex(in normalizedText: String, candidate: String) -> Int? {
-    guard let offset = TextSearch.shared.firstMention(text: normalizedText, candidate: normalizeForNewsMentionMatch(candidate)) else { return nil }
-    let index = String.Index(utf16Offset: Int(offset.intValue), in: normalizedText)
-    return normalizedText.distance(from: normalizedText.startIndex, to: index)
-    }
+extension TextMentionRange {
+    var nsRange: NSRange { NSRange(location: Int(start), length: Int(endExclusive - start)) }
+}
+
+func foldNewsMention(_ value: String) -> String {
+    value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
+}
 
 func normalizeForNewsMentionMatch(_ text: String) -> String {
     TextSearch.shared.normalizedMention(value: normalize(string: text))
-    }
+}
 
 func newsInlineMentions(texts: [String], artists: [Artist], stages: [Stage]) -> [ProgramInlineMention] {
     let occupied = texts.map { text in
@@ -25,7 +27,7 @@ func newsInlineMentions(texts: [String], artists: [Artist], stages: [Stage]) -> 
     }
     return ProgramMentions.shared.inline(
         texts: texts, artists: artists, places: stages, occupiedRanges: occupied,
-        fold: { $0.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current) },
+        fold: foldNewsMention,
         placeName: { $0.localizedName }
     )
 }
@@ -36,14 +38,6 @@ func inlineStageLinkURL(for stage: Stage) -> URL? {
     components.host = "stage"
     components.path = "/" + stage.placeKey
     return components.url
-}
-
-func artistMentionRanges(in text: String, candidate: String) -> [Range<String.Index>] {
-    TextMentions.shared.ranges(text: text, candidate: candidate) {
-        $0.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
-    }.compactMap { match in
-        Range(NSRange(location: Int(match.start), length: Int(match.endExclusive - match.start)), in: text)
-    }
 }
 
 func inlineArtistLinkURL(for artist: Artist) -> URL {
@@ -57,7 +51,7 @@ private func detectedLinkRanges(in text: String) -> [Range<String.Index>] {
 func detectedNewsLinks(in text: String) -> [(range: NSRange, url: URL)] {
     var links: [(range: NSRange, url: URL)] = NewsTextLinks.shared.find(text: text).compactMap { link in
         guard let url = URL(string: link.url) else { return nil }
-        return (NSRange(location: Int(link.range.start), length: Int(link.range.endExclusive - link.range.start)), url)
+        return (link.range.nsRange, url)
     }
     let detector = try? NSDataDetector(
         types: NSTextCheckingResult.CheckingType.link.rawValue

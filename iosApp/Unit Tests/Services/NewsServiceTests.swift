@@ -1,4 +1,5 @@
 import Foundation
+import RudolstadtCore
 import Testing
 
 @testable import Rudolstadt
@@ -168,7 +169,7 @@ private final class NewsTestContext {
 
 @MainActor
 struct NewsReliabilityTests {
-    private func news(_ ids: [Int], language: String = "en") -> [APINewsItem] {
+    private func news(_ ids: [Int], language: String = "en") -> [NewsRecord] {
         ids.map { TestFixtures.apiNewsItem(id: $0, language: language) }
     }
 
@@ -395,10 +396,10 @@ struct NewsReliabilityTests {
 
 @MainActor
 private final class NewsFetchGate {
-    private var continuation: CheckedContinuation<[APINewsItem], Error>?
+    private var continuation: CheckedContinuation<[NewsRecord], Error>?
     private var started: CheckedContinuation<Void, Never>?
 
-    func fetch() async throws -> [APINewsItem] {
+    func fetch() async throws -> [NewsRecord] {
         try await withCheckedThrowingContinuation {
             continuation = $0
             started?.resume()
@@ -411,7 +412,7 @@ private final class NewsFetchGate {
         await withCheckedContinuation { started = $0 }
     }
 
-    func finish(_ items: [APINewsItem]) { continuation?.resume(returning: items) }
+    func finish(_ items: [NewsRecord]) { continuation?.resume(returning: items) }
 }
 
 @MainActor

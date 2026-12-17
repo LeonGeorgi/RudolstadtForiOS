@@ -16,7 +16,3 @@ func convertFestivalSourceToProgram(
         payload: apiData, extraData: extraData,
         year: Int32(FestivalConfiguration.year), fold: KotlinCore.foldProgramText)
 }
-
-func convertAPINewsItemToNewsItem(apiNewsItem: APINewsItem) -> NewsItem {
-    apiNewsItem.message()
-}
