@@ -1,9 +1,3 @@
-@file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.ui.ExperimentalComposeUiApi::class,
-)
-
 package de.leongeorgi.rudolstadt.android
 
 import android.Manifest
