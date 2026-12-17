@@ -17,7 +17,12 @@ class BundledProgramTests {
     @Test
     fun everyArchiveLoadsWithoutLosingEntities() {
         FestivalDefinitions.archiveYears.forEach { year ->
-            val source = resource("FestivalBackup/${year}_archive.json")
+            val source =
+                javaClass
+                    .getResourceAsStream("/FestivalBackup/${year}_archive.json")
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: resource("FestivalBackup/${year}_rudolstadt_data.json")
             val expected = Json.parseToJsonElement(source).jsonObject
             val result = BundledSources.archive(source, year)
             assertNull(result.error, "Archive $year")
@@ -26,6 +31,21 @@ class BundledProgramTests {
             assertEquals(expected.getValue("artists").jsonArray.size, program.artists.size)
             assertTrue(program.events.all { it.start != null })
         }
+    }
+
+    @Test
+    fun currentEditionAndThePreviousBackupRemainSeparate() {
+        assertEquals(2027, FestivalDefinitions.currentYear)
+        assertEquals(2026, FestivalDefinitions.archiveYears.first())
+        val source = resource("FestivalBackup/2026_rudolstadt_data.json")
+        val program = assertNotNull(BundledSources.archive(source, 2026).program)
+        assertEquals(2026, program.year)
+        assertEquals(310, program.events.size)
+        assertEquals(153, program.artists.size)
+        assertEquals(35, program.places.size)
+        assertTrue(program.artists.all { it.summaryDE == null && it.summaryEN == null })
+        assertEquals("wrongYear", BundledSources.archive(source, 2027).error)
+        assertEquals("invalidData", BundledSources.archive("{}", 2026).error)
     }
 
     @Test
@@ -41,7 +61,7 @@ class BundledProgramTests {
     }
 
     @Test
-    fun currentProgramKeepsReferencesAndLossAccounting() {
+    fun apiBackupKeepsReferencesAndLossAccounting() {
         val source =
             Json.parseToJsonElement(resource("FestivalBackup/2026_rudolstadt_data.json")).jsonObject
         val extra = Json.parseToJsonElement(resource("extra_data.json")).jsonObject

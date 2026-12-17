@@ -82,27 +82,38 @@ internal data class FestivalContent(
  * Platform adapter supplies bytes; all interpretation, day assignment and planning remain shared.
  */
 internal class FestivalContentLoader(
-    private val resource: (String) -> String = ::resourceText,
+    private val resource: (String) -> String? = ::optionalResourceText,
     private val localize: (String, String) -> String = { key, _ -> key },
 ) {
+    private fun requireResource(name: String): String =
+        requireNotNull(resource(name)) { "Missing resource: $name" }
+
     fun bundled(edition: Edition): FestivalContent {
         val source =
             when {
                 edition.experimental ->
                     requireNotNull(
-                        BundledSources.ludwigsburg(resource("FestivalBackup/ludwigsburg_2026.json"))
+                        BundledSources.ludwigsburg(
+                                requireResource("FestivalBackup/ludwigsburg_2026.json")
+                            )
                             .program
                     )
                 edition.archive ->
                     requireNotNull(
                         BundledSources.archive(
-                                resource("FestivalBackup/${edition.year}_archive.json"),
+                                resource("FestivalBackup/${edition.year}_archive.json")
+                                    ?: requireResource(
+                                        "FestivalBackup/${edition.year}_rudolstadt_data.json"
+                                    ),
                                 edition.year,
                             )
                             .program
                     )
                 else ->
-                    return remote(edition, resource("FestivalBackup/${edition.year}_rudolstadt_data.json"))
+                    return remote(
+                        edition,
+                        requireResource("FestivalBackup/${edition.year}_rudolstadt_data.json"),
+                    )
             }
         return prepare(edition, source)
     }
@@ -111,7 +122,7 @@ internal class FestivalContentLoader(
         remote(edition, RudolstadtPayloads.decode(payload))
 
     fun remote(edition: Edition, payload: RudolstadtPayload): FestivalContent {
-        val extra = Json.parseToJsonElement(resource("extra_data.json")).jsonObject
+        val extra = Json.parseToJsonElement(requireResource("extra_data.json")).jsonObject
         require(!RudolstadtPayloads.hasForeignEventDates(payload, edition.year)) {
             "Program belongs to a different year"
         }
@@ -135,26 +146,32 @@ internal class FestivalContentLoader(
         val curated =
             if (edition.live)
                 CuratedLinks.parse(
-                    resource("${edition.year}_artist_urls.csv"),
-                    resource("${edition.year}_artist_preview_urls.csv"),
+                    resource("${edition.year}_artist_urls.csv").orEmpty(),
+                    resource("${edition.year}_artist_preview_urls.csv").orEmpty(),
                     ::foldText,
                 )
             else emptyMap()
         val taxonomy =
-            Json.decodeFromString<List<BrowseTaxonomyEntry>>(resource("browse_taxonomy.json")).map {
-                it.group()
-            }
+            Json.decodeFromString<List<BrowseTaxonomyEntry>>(
+                    requireResource("browse_taxonomy.json")
+                )
+                .map {
+                    it.group()
+                }
         val matrix =
-            if (rudolstadt) WalkingMatrices.decode(resource("stage_walk_distances.json"))
+            if (rudolstadt) WalkingMatrices.decode(requireResource("stage_walk_distances.json"))
             else WalkingDistanceMatrix(emptyMap())
         val similarities =
             if (edition.live) {
-                val root =
-                    Json.parseToJsonElement(resource("${edition.year}_artist_similarities.json"))
-                        .jsonObject
-                require(root.getValue("festivalYear").jsonPrimitive.int == edition.year)
-                root.getValue("similarArtistIDsByArtistID").jsonObject.map { (id, values) ->
-                    SimilarArtistIDs(id.toLong(), values.jsonArray.map { it.jsonPrimitive.long })
+                resource("${edition.year}_artist_similarities.json")?.let { json ->
+                    val root = Json.parseToJsonElement(json).jsonObject
+                    require(root.getValue("festivalYear").jsonPrimitive.int == edition.year)
+                    root.getValue("similarArtistIDsByArtistID").jsonObject.map { (id, values) ->
+                        SimilarArtistIDs(
+                            id.toLong(),
+                            values.jsonArray.map { it.jsonPrimitive.long },
+                        )
+                    }
                 }
             } else null
         val prepared =
@@ -189,11 +206,14 @@ internal class FestivalContentLoader(
 }
 
 internal fun resourceText(name: String): String =
-    requireNotNull(FestivalContentLoader::class.java.getResourceAsStream("/$name")) {
-            "Missing resource: $name"
-        }
-        .bufferedReader(Charsets.UTF_8)
-        .use { it.readText() }
+    requireNotNull(optionalResourceText(name)) { "Missing resource: $name" }
+
+internal fun optionalResourceText(name: String): String? =
+    FestivalContentLoader::class
+        .java
+        .getResourceAsStream("/$name")
+        ?.bufferedReader(Charsets.UTF_8)
+        ?.use { it.readText() }
 
 internal fun foldText(value: String): String = foldUnicodeText(value).trim()
 

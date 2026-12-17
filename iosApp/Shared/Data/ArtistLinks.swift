@@ -69,30 +69,14 @@ func normalizeArtistLinkKey(_ input: String) -> String {
 
 func parseArtistLinks() -> [String: ArtistLinks] {
     let resource = "\(DataStore.year)_artist_urls"
-    let fallbackResource = "2026_artist_urls"
-    let selectedResource: String
-    let filepath: String
-    if let currentFilepath = Bundle.main.path(
-        forResource: resource,
-        ofType: "csv"
-    ) {
-        selectedResource = resource
-        filepath = currentFilepath
-    } else if let fallbackFilepath = Bundle.main.path(
-        forResource: fallbackResource,
-        ofType: "csv"
-    ) {
-        selectedResource = fallbackResource
-        filepath = fallbackFilepath
-    } else {
-        print("File not found")
+    guard let filepath = Bundle.main.path(forResource: resource, ofType: "csv") else {
         return [:]
     }
 
     do {
         let contents = try String(contentsOfFile: filepath, encoding: .utf8)
         let previewContents = loadArtistPreviewContents(
-            forLinkResource: selectedResource
+            forLinkResource: resource
         )
         return parseArtistLinks(
             contents: contents,

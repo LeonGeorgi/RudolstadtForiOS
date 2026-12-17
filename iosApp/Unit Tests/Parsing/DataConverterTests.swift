@@ -201,10 +201,9 @@ struct DataConverterTests {
     @Test
     func worldMapCoversBundledArtistsWithCountryData() throws {
         let url = try #require(Bundle.main.url(
-                forResource: "\(FestivalConfiguration.year)_rudolstadt_data", withExtension: "json"
+                forResource: "2026_rudolstadt_data", withExtension: "json"
             ))
-        let apiData = try TestFixtures.sourcePayload(Data(contentsOf: url))
-        let program = try convertFestivalSourceToEntities(apiData: apiData, extraData: .empty())
+        let program = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026)
         let map = try WorldCountryOverlayStore.buildLoadedMap(resourceNames: ["world_countries"])
         let countryCodes = Set(map.overlayMetadataByID.values.map(\.code))
 
@@ -520,10 +519,10 @@ struct FestivalDataContractTests {
     func bundledProductionDataRetainsIDsAndRelations() throws {
         let url = try #require(
             Bundle.main.url(
-                forResource: "\(FestivalConfiguration.year)_rudolstadt_data", withExtension: "json")
+                forResource: "2026_rudolstadt_data", withExtension: "json")
         )
         let api = try TestFixtures.sourcePayload(Data(contentsOf: url))
-        let data = try convert(api)
+        let data = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026)
         #expect(api.omittedRecordCount == 0 && data.omittedRecordCount == 0)
         #expect(!data.events.isEmpty)
         #expect(Set(data.events.map(\.id)) == Set(try TestFixtures.sourceRecords(api, "events").compactMap { $0["id"] as? Int }))
@@ -739,12 +738,12 @@ extension CoreBoundaryContractTests {
         let resolved = DurationResolver.shared.withDurations(events: [event])
         #expect(resolved.first?.id == id)
         #expect(resolved.first?.duration?.minutes == 60)
-        let adapter = FestivalRegistry.rudolstadt(year: 2026,
-            source: RudolstadtArchiveDataProvider(year: 2026), archive: true,
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year,
+            source: FestivalDataProviderStub(), archive: true,
             includesSupplementaryInformation: false)
         let prepared = try adapter.prepare(TestFixtures.festivalData(events: [event]), source: .preview)
         #expect(prepared.events.first?.id == id)
-        #expect(prepared.events.first?.assignedDay?.date.id == "2026-07-03")
+        #expect(prepared.events.first?.assignedDay?.date.id == "\(FestivalConfiguration.year)-07-03")
     }
 }
 
@@ -764,7 +763,7 @@ extension CoreBoundaryContractTests {
         #expect(enriched.defaultContentLanguage == LanguageTag("de"))
         let cached = try KotlinCore.bridge.decodeProgram(cacheJSON: KotlinCore.bridge.encodeProgram(program: program))
         #expect(cached.artists.first?.id == artist.id)
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(),
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(),
             archive: false, includesSupplementaryInformation: false)
         let prepared = try adapter.prepare(data, source: .cache)
         #expect(prepared.artists.first?.content === artist.content)

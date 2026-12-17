@@ -45,7 +45,7 @@ enum FestivalConfiguration {
     static let year = Int(FestivalDefinitions.shared.currentYear)
     #else
     // The standalone Watch transport remains a native companion target.
-    static let year = 2026
+    static let year = 2027
     #endif
     static let timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
 }

@@ -77,12 +77,14 @@ internal class FestivalRepository(private val context: Context) : NewsRepository
 
     override suspend fun bundledNews(): List<NewsMessage> =
         withContext(Dispatchers.IO) {
-            NewsWire.decodeMessages(resourceText("FestivalBackup/2026_news.json"))
+            NewsWire.decodeMessages(
+                resourceText("FestivalBackup/${Edition.current.year}_news.json")
+            )
         }
 
     override suspend fun cachedNews(): List<NewsMessage>? =
         withContext(Dispatchers.IO) {
-            read("news-2026")?.let {
+            read("news-${Edition.current.year}")?.let {
                 NewsWire.decodeMessages(it.content)
             }
         }
@@ -92,7 +94,7 @@ internal class FestivalRepository(private val context: Context) : NewsRepository
             val records = remote.news(API)
             val now = System.currentTimeMillis() / 1000.0
             val items = records.map { it.message() }
-            write("news-2026", CachedDocument(now, NewsWire.encode(records)))
+            write("news-${Edition.current.year}", CachedDocument(now, NewsWire.encode(records)))
             items
         }
 

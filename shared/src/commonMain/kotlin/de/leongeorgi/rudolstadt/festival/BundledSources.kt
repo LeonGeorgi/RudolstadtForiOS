@@ -26,7 +26,8 @@ object BundledSources {
     fun archive(source: String, year: Int): SourceResult =
         try {
             val root = Json.parseToJsonElement(source).jsonObject
-            if (root.int("schemaVersion") != 1) SourceResult(error = "unsupportedSchema")
+            if ("schemaVersion" !in root) archiveBackup(root, year)
+            else if (root.int("schemaVersion") != 1) SourceResult(error = "unsupportedSchema")
             else if (root.int("year") != year) SourceResult(error = "wrongYear")
             else {
                 val areas =
@@ -137,6 +138,21 @@ object BundledSources {
         } catch (_: IllegalArgumentException) {
             SourceResult(error = "invalidData")
         }
+
+    private fun archiveBackup(root: JsonObject, year: Int): SourceResult {
+        listOf("artists", "areas", "stages", "events", "tags").forEach { records(root, it) }
+        val payload = RudolstadtPayloads.decode(root)
+        if (RudolstadtPayloads.hasForeignEventDates(payload, year))
+            return SourceResult(error = "wrongYear")
+        val program = RudolstadtSource(year).convert(payload, JsonObject(emptyMap()))
+        require(
+            program.omittedRecordCount == 0 &&
+                program.artists.isNotEmpty() &&
+                program.events.isNotEmpty()
+        )
+        require(program.events.all { it.start != null })
+        return SourceResult(program)
+    }
 
     fun ludwigsburg(source: String): SourceResult =
         try {

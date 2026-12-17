@@ -132,6 +132,7 @@ struct RudolstadtPublicLinks: FestivalPublicLinksProviding {
 extension FestivalEdition {
     static let current = FestivalEdition(identity: FestivalIdentity(festivalID: "rudolstadt", editionID: String(FestivalConfiguration.year)))
     static let ludwigsburg2026 = FestivalEdition(identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
+    static let archive2026 = archive(2026)
     static let archive2025 = archive(2025)
     static let archive2024 = archive(2024)
     static let archive2023 = archive(2023)

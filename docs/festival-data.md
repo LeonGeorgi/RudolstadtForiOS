@@ -197,8 +197,8 @@ required walking time between concerts, and unavailable coordinates in the share
 
 ## Festival archive
 
-With **Rudolstadt** selected, **Festival year** offers the current 2026 program and
-bundled archives for 2019 and 2022–2025. The selection replaces the festival data
+With **Rudolstadt** selected, **Festival year** offers the current 2027 program and
+bundled archives for 2019 and 2022–2026. The selection replaces the festival data
 throughout the regular app screens. There is no complete 2020 or 2021 program;
 the incomplete 2020 planning export is not offered as a festival archive.
 
@@ -215,8 +215,16 @@ News and travel information are not offered in the archive.
 Screenshot mode always selects the current festival.
 
 `RudolstadtArchiveDataProvider` loads immutable `FestivalBackup/<year>_archive.json`
-snapshots and validates their schema, year, IDs, references and dates before
-publishing a program. Text and schedules work offline; artist images use the
+snapshots or the original `<year>_rudolstadt_data.json` API backup. The 2026 archive
+uses that existing backup unchanged, without current curated artist metadata.
+The loaders validate schema, year, IDs and dates before publishing a program.
+Current API and cached programs with dates from another year are rejected; the
+source converter's explicit unknown-date behavior remains unchanged. There is
+no bundled 2027 program yet. Until one is captured, the current edition needs a
+successful API download; missing year-specific music links and similarities are
+optional and do not fall back to 2026.
+
+Archived text and schedules work offline; artist images use the
 original remote thumbnail and full-image URLs and depend on their availability.
 No current-year curated artist metadata or walking distances are applied to old
 years. The archive remains a captured program, not a claim to the final timetable.
@@ -228,6 +236,7 @@ years. The archive remains a captured program, not a claim to the final timetabl
 | 2023 | Official website text export | 140 | 282 | 43 |
 | 2024 | Official website text export (existing snapshot retained) | 151 | 304 | 45 |
 | 2025 | Official Android app 12.3.0, bundled production assets | 154 | 294 | 35 |
+| 2026 | Existing bundled API backup, retained unchanged | 153 | 310 | 35 |
 
 The snapshots retain their source URLs and capture time. Newly imported snapshots
 also identify APK versions and source-file SHA-256 hashes. To reproduce one from

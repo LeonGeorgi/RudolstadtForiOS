@@ -60,6 +60,13 @@ class CoreBridge {
     ): RudolstadtPayload = RudolstadtPayloads.assemble(areas, artists, events, stages, tags)
 
     @Throws(Exception::class)
+    fun validateRudolstadtYear(payload: RudolstadtPayload, year: Int) {
+        require(!RudolstadtPayloads.hasForeignEventDates(payload, year)) {
+            "Program belongs to a different year"
+        }
+    }
+
+    @Throws(Exception::class)
     fun programFromRudolstadtPayload(
         payload: RudolstadtPayload,
         extraData: ProgramExtras,

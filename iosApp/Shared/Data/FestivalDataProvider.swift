@@ -78,6 +78,8 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
             try Task.checkCancellation()
             let apiData = try await fetcher.fetchFestivalData()
             try Task.checkCancellation()
+            try KotlinCore.bridge.validateRudolstadtYear(
+                payload: apiData, year: Int32(FestivalConfiguration.year))
             let extraData = resolvedExtraData()
             let program = try convertFestivalSourceToProgram(
                 apiData: apiData, extraData: extraData)

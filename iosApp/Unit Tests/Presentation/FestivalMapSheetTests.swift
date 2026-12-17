@@ -81,7 +81,7 @@ struct FestivalMapSheetTests {
         let stage = TestFixtures.stage(id: 101, stageNumber: 7)
         let settings = TestFixtures.userSettings()
         let profile = FestivalProfileStore(userDefaults: settings.userDefaults, cloudSyncEnabled: false)
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(),
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(),
             archive: false, includesSupplementaryInformation: false)
         let data = try adapter.prepare(FestivalData(artists: [], areas: [], stages: [stage], events: []), source: .preview)
         var didShowDetail = false
@@ -120,7 +120,7 @@ struct FestivalMapSheetTests {
     func selectingAnotherPinKeepsTheSheetAtMediumHeight() async throws {
         let settings = TestFixtures.userSettings()
         let profile = FestivalProfileStore(userDefaults: settings.userDefaults, cloudSyncEnabled: false)
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(),
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(),
             archive: false, includesSupplementaryInformation: false)
         let stages = [TestFixtures.stage(id: 101), TestFixtures.stage(id: 102)]
         let raw = FestivalData(artists: [], areas: [], stages: stages, events: [])

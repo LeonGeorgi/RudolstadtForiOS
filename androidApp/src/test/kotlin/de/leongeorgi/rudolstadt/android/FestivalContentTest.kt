@@ -30,36 +30,44 @@ class FestivalContentTest {
         assertNull(content.prepared.planning)
     }
 
+    private fun currentPayload() =
+        resourceText("FestivalBackup/2026_rudolstadt_data.json")
+            .replace("2026-07-", "${Edition.current.year}-07-")
+            .replace(".2026", ".${Edition.current.year}")
+
     @Test
-    fun everyEditionLoadsRealResourcesAndRetainsItsIdentity() {
-        Edition.all.forEach { edition ->
-            val content = loader.bundled(edition)
-            assertEquals(edition.year, content.program.year)
-            assertTrue(
-                "Missing artists for ${edition.key}",
-                content.index.matching(false, emptyMap(), "", emptyMap()).isNotEmpty(),
-            )
-            assertTrue("Missing events for ${edition.key}", content.events.isNotEmpty())
-            assertTrue("Missing days for ${edition.key}", content.days.isNotEmpty())
-            assertTrue(content.days.all { it.year == edition.year })
-            assertEquals(
-                edition.definition.automaticPlanning,
-                content.prepared.planning != null,
-            )
-            assertTrue(
-                content.program.events.all {
-                    content.artists[it.artist.artistID] === it.artist &&
-                        content.places[it.stage.placeKey] === it.stage
-                }
-            )
-        }
+    fun everyBundledEditionLoadsRealResourcesAndRetainsItsIdentity() {
+        Edition.all
+            .filterNot { it.live }
+            .forEach { edition ->
+                val content = loader.bundled(edition)
+                assertEquals(edition.year, content.program.year)
+                assertTrue(
+                    "Missing artists for ${edition.key}",
+                    content.index.matching(false, emptyMap(), "", emptyMap()).isNotEmpty(),
+                )
+                assertTrue("Missing events for ${edition.key}", content.events.isNotEmpty())
+                assertTrue("Missing days for ${edition.key}", content.days.isNotEmpty())
+                assertTrue(content.days.all { it.year == edition.year })
+                assertEquals(
+                    edition.definition.automaticPlanning,
+                    content.prepared.planning != null,
+                )
+                assertTrue(
+                    content.program.events.all {
+                        content.artists[it.artist.artistID] === it.artist &&
+                            content.places[it.stage.placeKey] === it.stage
+                    }
+                )
+            }
     }
 
     @Test
-    fun currentProgramUsesCuratedMetadataAndSharedDayAndDurationRules() {
-        val content = loader.bundled(Edition.current)
+    fun currentProgramLoadsWithoutPreviousYearsCuratedMetadata() {
+        val content = loader.remote(Edition.current, currentPayload())
+        assertEquals(2027, content.program.year)
         assertTrue(
-            content.program.artists.any {
+            content.program.artists.none {
                 it.content.links.any { link -> link.linkID == "appleMusic" }
             }
         )
@@ -72,8 +80,8 @@ class FestivalContentTest {
             }
         )
         assertTrue(
-            content.program.artists.any {
-                content.details.similarArtists(it.artistID, 5).isNotEmpty()
+            content.program.artists.all {
+                content.details.similarArtists(it.artistID, 5).isEmpty()
             }
         )
         assertTrue(
@@ -96,8 +104,7 @@ class FestivalContentTest {
 
     @Test
     fun remoteDataForTheWrongYearCannotReplaceConfirmedData() {
-        val payload =
-            resourceText("FestivalBackup/2026_rudolstadt_data.json").replace("2026-07-", "2027-07-")
+        val payload = resourceText("FestivalBackup/2026_rudolstadt_data.json")
         assertThrows(IllegalArgumentException::class.java) {
             loader.remote(Edition.current, payload)
         }
@@ -109,7 +116,7 @@ class FestivalContentTest {
 
     @Test
     fun pastFestivalDoesNotInventFutureRecommendations() {
-        val content = loader.bundled(Edition.current)
+        val content = loader.remote(Edition.current, currentPayload())
         val artist =
             content.program.artists.first { a ->
                 content.program.events.any { it.artist.artistID == a.artistID }

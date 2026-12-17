@@ -67,16 +67,16 @@ struct ArtistSimilarityTests {
     }
 
     @Test
-    func bundledCatalogResolvesRealProgramAndCapsListsAtFive() throws {
+    func archivedCatalogResolvesRealProgramAndCapsListsAtFive() throws {
         let url = try #require(Bundle.main.url(
-            forResource: "\(FestivalConfiguration.year)_rudolstadt_data", withExtension: "json"
+            forResource: "2026_rudolstadt_data", withExtension: "json"
         ))
-        let apiData = try TestFixtures.sourcePayload(Data(contentsOf: url))
-        let program = try convertFestivalSourceToEntities(
-            apiData: apiData, extraData: .empty()
-        )
-        let catalog = ArtistSimilarityCatalog.bundled
-        #expect(catalog.festivalYear == FestivalConfiguration.year)
+        let program = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026)
+        let catalogURL = try #require(Bundle.main.url(
+            forResource: "2026_artist_similarities", withExtension: "json"))
+        let catalog = try JSONDecoder().decode(
+            ArtistSimilarityCatalog.self, from: Data(contentsOf: catalogURL))
+        #expect(catalog.festivalYear == 2026)
         let programIDs = Set(program.artists.map(\.id))
         #expect(!catalog.similarArtistIDsByArtistID.isEmpty)
         for (artistID, candidateIDs) in catalog.similarArtistIDsByArtistID {
@@ -85,12 +85,12 @@ struct ArtistSimilarityTests {
         }
         #expect(program.artists.contains { artist in
             !catalog.similarArtists(
-                to: artist, among: program.artists, festivalYear: FestivalConfiguration.year
+                to: artist, among: program.artists, festivalYear: 2026
             ).isEmpty
         })
         for artist in program.artists {
             let matches = catalog.similarArtists(
-                to: artist, among: program.artists, festivalYear: FestivalConfiguration.year
+                to: artist, among: program.artists, festivalYear: 2026
             )
             #expect(matches.count <= 5)
             #expect(matches.allSatisfy { $0.id != artist.id && !$0.hiddenFromArtistList })

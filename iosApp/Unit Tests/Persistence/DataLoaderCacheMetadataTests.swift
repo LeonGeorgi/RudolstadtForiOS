@@ -5,6 +5,55 @@ import Testing
 @testable import Rudolstadt
 
 struct DataLoaderCacheMetadataTests {
+    @Test(arguments: [false, true])
+    func previousYearCacheIsRejectedWithoutRewritingIt(converted: Bool) throws {
+        let directory = try makeTemporaryCacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let loader = DataLoader(cacheURL: directory)
+        let resource = try #require(Bundle.main.url(
+            forResource: "2026_rudolstadt_data", withExtension: "json"))
+        let payload = try TestFixtures.sourcePayload(Data(contentsOf: resource))
+        #expect(loader.storeFestivalSourceToFile(data: payload, fileName: "rudolstadt_data.json"))
+        let cacheURL = loader.cacheFileURL(for: "rudolstadt_data.json")
+        let original = try Data(contentsOf: cacheURL)
+        if converted {
+            let program = try RudolstadtArchiveDataProvider.decode(original, year: 2026)
+            loader.storeConvertedFestivalDataToFile(
+                program: program.coreProgram,
+                source: payload, extraData: .empty())
+        }
+        let result = converted
+            ? loader.loadConvertedFestivalDataFromFile(extraData: .empty())
+            : loader.loadFestivalDataFromFile(extraData: .empty())
+        guard case .unparsable = result else {
+            Issue.record("A 2026 cache must not be published as the current program")
+            return
+        }
+        #expect(try Data(contentsOf: cacheURL) == original)
+    }
+
+    @Test
+    func previousYearDownloadCannotOverwriteConfirmedCurrentCache() async throws {
+        let directory = try makeTemporaryCacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let loader = DataLoader(cacheURL: directory)
+        #expect(loader.storeFestivalSourceToFile(
+            data: TestFixtures.apiFestivalData(artistID: 1), fileName: "rudolstadt_data.json"))
+        let cacheURL = loader.cacheFileURL(for: "rudolstadt_data.json")
+        let original = try Data(contentsOf: cacheURL)
+        let resource = try #require(Bundle.main.url(
+            forResource: "2026_rudolstadt_data", withExtension: "json"))
+        let oldPayload = try TestFixtures.sourcePayload(Data(contentsOf: resource))
+        let provider = RudolstadtFestivalDataProvider(
+            fetcher: FestivalDataFetcherStub(data: oldPayload), cache: loader, extraData: .empty())
+        do {
+            _ = try await provider.refresh()
+            Issue.record("A 2026 response must fail before writing the current cache")
+        } catch {
+            #expect(try Data(contentsOf: cacheURL) == original)
+        }
+    }
+
     @Test
     func cachedFestivalDataModificationDateReadsCacheFileDate() throws {
         let cacheURL = try makeTemporaryCacheDirectory()

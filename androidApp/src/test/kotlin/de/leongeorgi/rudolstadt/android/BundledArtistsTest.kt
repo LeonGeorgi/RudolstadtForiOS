@@ -11,7 +11,11 @@ class BundledArtistsTest {
         val artists =
             de.leongeorgi.rudolstadt.android.data
                 .FestivalContentLoader()
-                .bundled(de.leongeorgi.rudolstadt.android.data.Edition.current)
+                .bundled(
+                    de.leongeorgi.rudolstadt.android.data.Edition.all.first {
+                        it.year == 2026 && it.archive
+                    }
+                )
                 .index
                 .matching(false, emptyMap(), "", emptyMap())
         assertTrue("Expected the actual festival lineup", artists.size > 100)

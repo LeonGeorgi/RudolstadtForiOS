@@ -153,13 +153,13 @@ struct FestivalDataStoreTests {
         let suiteName = "RudolstadtTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set([77], forKey: "2026/savedEvents")
-        defaults.set(["1": 3], forKey: "2026/ratings")
-        defaults.set(["1": "Rudolstadt note"], forKey: "2026/artistNotes")
+        defaults.set([77], forKey: "\(FestivalConfiguration.year)/savedEvents")
+        defaults.set(["1": 3], forKey: "\(FestivalConfiguration.year)/ratings")
+        defaults.set(["1": "Rudolstadt note"], forKey: "\(FestivalConfiguration.year)/artistNotes")
         let settings = UserSettings(userDefaults: defaults)
         let current = FestivalProfileStore(userDefaults: defaults, cloudSyncEnabled: false)
         let services = AppServices(userSettings: settings, festivalProfileStore: current,
-                                   festivalAdapter: FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false, includesSupplementaryInformation: false))
+                                   festivalAdapter: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(), archive: false, includesSupplementaryInformation: false))
         let before = defaults.persistentDomain(forName: suiteName) as NSDictionary?
         let testStore = services.dataStore(for: .ludwigsburg2026)
         await testStore.loadFestivalContentForAppLaunch()
@@ -237,7 +237,10 @@ struct FestivalDataStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let resource = try #require(
             Bundle.main.url(forResource: "2026_rudolstadt_data", withExtension: "json"))
-        let apiData = try TestFixtures.sourcePayload(Data(contentsOf: resource))
+        let apiData = try TestFixtures.sourcePayload(Data(
+            String(contentsOf: resource, encoding: .utf8)
+                .replacingOccurrences(of: "2026-07-", with: "\(FestivalConfiguration.year)-07-")
+                .replacingOccurrences(of: ".2026", with: ".\(FestivalConfiguration.year)").utf8))
         let firstFetcher = FestivalDataFetcherStub(data: apiData)
         let firstStore = makeStore(
             fetcher: firstFetcher, cache: DataLoader(cacheURL: directory), extraData: nil)
@@ -282,7 +285,10 @@ struct FestivalDataStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let resource = try #require(
             Bundle.main.url(forResource: "2026_rudolstadt_data", withExtension: "json"))
-        let payload = try TestFixtures.sourcePayload(Data(contentsOf: resource))
+        let payload = try TestFixtures.sourcePayload(Data(
+            String(contentsOf: resource, encoding: .utf8)
+                .replacingOccurrences(of: "2026-07-", with: "\(FestivalConfiguration.year)-07-")
+                .replacingOccurrences(of: ".2026", with: ".\(FestivalConfiguration.year)").utf8))
         let initial = makeStore(
             fetcher: FestivalDataFetcherStub(data: payload),
             cache: DataLoader(cacheURL: directory), extraData: nil)
@@ -678,7 +684,7 @@ struct FestivalDataStoreTests {
             userSettings: userSettings,
             newsService: newsService,
             festivalAdapter: FestivalRegistry.rudolstadt(
-                year: 2026,
+                year: FestivalConfiguration.year,
                 source: RudolstadtFestivalDataProvider(
                     fetcher: fetcher, cache: cache, extraData: extraData
                 ), archive: false, includesSupplementaryInformation: false),
@@ -858,7 +864,7 @@ extension FestivalDataStoreTests {
                 dataLoader: NewsCacheStub(loadResult: .notFound),
                 apiClient: NewsAPIStub(), userSettings: settings, notifier: NewsNotifierStub()
             ),
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2026, source: provider, archive: false, includesSupplementaryInformation: false),
+            festivalAdapter: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: provider, archive: false, includesSupplementaryInformation: false),
             loadInitialData: loadInitialData
         )
     }
@@ -866,10 +872,22 @@ extension FestivalDataStoreTests {
 
 @MainActor
 struct FestivalArchiveTests {
-    @Test(arguments: [2019, 2022, 2023, 2024, 2025])
+    @Test
+    func currentEditionAndSaved2026SelectionRemainDistinct() {
+        #expect(FestivalConfiguration.year == 2027)
+        #expect(FestivalEdition.current.year == 2027)
+        #expect(!FestivalEdition.current.isArchive)
+        #expect(TestFixtures.userSettings().festivalEdition == .current)
+        #expect(FestivalEdition(year: 2026) == .archive2026)
+        #expect(FestivalEdition(id: "rudolstadt-2026") == .archive2026)
+        #expect(FestivalEdition.archive2026.isArchive)
+    }
+
+    @Test(arguments: [2019, 2022, 2023, 2024, 2025, 2026])
     func everyAvailableArchiveLoadsACompleteProgram(year: Int) async throws {
         let expected = [2019: (158, 290, 48), 2022: (142, 259, 46),
-                        2023: (140, 282, 43), 2024: (151, 304, 45), 2025: (154, 294, 35)]
+                        2023: (140, 282, 43), 2024: (151, 304, 45), 2025: (154, 294, 35),
+                        2026: (153, 310, 35)]
         let counts = try #require(expected[year])
         let edition = try #require(FestivalEdition(year: year))
         let store = DataStore(userSettings: TestFixtures.userSettings(), edition: edition, loadInitialData: false)
@@ -914,7 +932,7 @@ struct FestivalArchiveTests {
         let currentData = TestFixtures.festivalData(events: [])
         let services = AppServices(
             userSettings: settings, festivalProfileStore: profile,
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(
+            festivalAdapter: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(
                     cachedData: .loaded(currentData), refreshResult: .success(currentData)
                 ), archive: false, includesSupplementaryInformation: false))
         for edition in years {
@@ -1034,7 +1052,7 @@ struct FestivalArchiveTests {
         let currentData = TestFixtures.festivalData(events: [event])
         let services = AppServices(
             userSettings: settings, festivalProfileStore: profile,
-            festivalAdapter: FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(
+            festivalAdapter: FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(
                     cachedData: .loaded(currentData), refreshResult: .success(currentData)
                 ), archive: false, includesSupplementaryInformation: false))
         var watchInputChanges = 0

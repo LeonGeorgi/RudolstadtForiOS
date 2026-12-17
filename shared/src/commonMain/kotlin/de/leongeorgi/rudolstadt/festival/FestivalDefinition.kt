@@ -57,8 +57,8 @@ data class ProgramRules(
 )
 
 object FestivalDefinitions {
-    const val currentYear = 2026
-    val archiveYears = listOf(2025, 2024, 2023, 2022, 2019)
+    const val currentYear = 2027
+    val archiveYears = listOf(2026, 2025, 2024, 2023, 2022, 2019)
 
     fun rudolstadt(year: Int, archive: Boolean): FestivalDefinition =
         FestivalDefinition(

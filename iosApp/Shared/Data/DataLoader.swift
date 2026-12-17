@@ -94,12 +94,15 @@ final class DataLoader: @unchecked Sendable {
                 guard !convertedOnly else { return .notFound }
                 let apiData = try KotlinCore.bridge.decodeRudolstadtPayload(
                     sourceJSON: sourceJSONString(source))
+                try KotlinCore.bridge.validateRudolstadtYear(
+                    payload: apiData, year: Int32(FestivalConfiguration.year))
                 program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
                 do { try storeConvertedProgram(program, source: source, extraData: extraData) } catch {
                     AppLog.data.error(
                         "Cannot cache converted program: \(error.localizedDescription)")
                 }
             }
+            guard program.year == FestivalConfiguration.year else { return .unparsable }
             let data = try program.native()
             return isFileStale(fileName: "rudolstadt_data.json") ? .stale(data) : .loaded(data)
         } catch {
@@ -163,6 +166,8 @@ final class DataLoader: @unchecked Sendable {
         do {
             let payload = try KotlinCore.bridge.decodeRudolstadtPayload(
                 sourceJSON: String(contentsOf: url, encoding: .utf8))
+            try KotlinCore.bridge.validateRudolstadtYear(
+                payload: payload, year: Int32(FestivalConfiguration.year))
             return .loaded(try convertFestivalSourceToEntities(apiData: payload, extraData: extraData))
         } catch {
             AppLog.data.error("Invalid bundled program: \(error.localizedDescription)")

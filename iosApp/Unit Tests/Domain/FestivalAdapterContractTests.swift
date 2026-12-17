@@ -63,7 +63,7 @@ struct FestivalAdapterContractTests {
             TestFixtures.event(id: 1, dayInJuly: 3, timeAsString: "12:00", stage: located, artist: TestFixtures.artist(id: 1)),
             TestFixtures.event(id: 2, dayInJuly: 3, timeAsString: "13:00", stage: unlocated, artist: TestFixtures.artist(id: 2))
         ])
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false)
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(), archive: false)
         let snapshot = try adapter.prepare(raw, source: .preview)
         let maps = try #require(snapshot.features.map.value)
         let coordinates = try #require(maps.maps.compactMap { map -> [FestivalPlaceID: FestivalCoordinate]? in
@@ -268,7 +268,7 @@ struct FestivalAdapterContractTests {
         let unknown = Event(id: 31, startDate: nil, knownDate: nil,
             stage: .missing(id: -31), artist: .missing(id: -31))
         let raw = TestFixtures.festivalData(events: [estimated, unknown])
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(),
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(),
             archive: false, includesSupplementaryInformation: false)
 
         let data = try adapter.prepare(raw, source: .staleCache)
@@ -286,7 +286,7 @@ struct FestivalAdapterContractTests {
     @Test
     func sourcePreparationRejectsAnotherFestivalEvenInTheSameYear() throws {
         let data = TestFixtures.festivalData(events: []).replacing(identity: FestivalEdition.ludwigsburg2026.identity)
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false)
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(), archive: false)
         #expect(throws: FestivalLoadingError.wrongIdentity) { try adapter.prepare(data, source: .cache) }
     }
 
@@ -399,7 +399,7 @@ struct FestivalAdapterContractTests {
     func sourceAdapterDoesNotEnableDetailsForOrdinaryProgramTags() throws {
         let raw = TestFixtures.festivalData(events: [TestFixtures.event(id: 1, dayInJuly: 3,
             timeAsString: "12:00", stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))])
-        let adapter = FestivalRegistry.rudolstadt(year: 2026, source: FestivalDataProviderStub(), archive: false)
+        let adapter = FestivalRegistry.rudolstadt(year: FestivalConfiguration.year, source: FestivalDataProviderStub(), archive: false)
         let disabled = try adapter.prepare(raw, source: .preview)
         #expect(!disabled.features.eventDetails.isSupported)
         let enabled = raw.replacing(features: FestivalFeatures(eventDetails: .available(EventDetailsFeature(contents: []))))

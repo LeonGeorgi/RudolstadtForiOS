@@ -21,10 +21,13 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
     }
 
     private var snapshotURL: URL? {
-        bundle.url(forResource: "\(year)_archive", withExtension: "json")
-            ?? bundle.url(
-                forResource: "\(year)_archive", withExtension: "json",
-                subdirectory: "FestivalBackup")
+        for name in ["\(year)_archive", "\(year)_rudolstadt_data"] {
+            if let url = bundle.url(forResource: name, withExtension: "json")
+                ?? bundle.url(forResource: name, withExtension: "json", subdirectory: "FestivalBackup") {
+                return url
+            }
+        }
+        return nil
     }
 
     static func decode(_ data: Data, year: Int) throws -> FestivalData {
