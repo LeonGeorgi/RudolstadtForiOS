@@ -2,12 +2,53 @@ import SwiftUI
 import UserNotifications
 import BackgroundTasks
 
-private enum AppTab: Int, Hashable {
-    case map
-    case schedule
-    case artists
-    case friends
-    case more
+enum AppTab: CaseIterable, Hashable {
+    case map, schedule, artists, friends, more
+
+    fileprivate var label: (title: LocalizedStringKey, icon: String) {
+        switch self {
+        case .map: ("locations.title", "map.fill")
+        case .schedule: ("schedule.title", "calendar")
+        case .artists: ("artists.title", "theatermasks.fill")
+        case .friends: ("more.friends.title", "person.2.fill")
+        case .more: ("more.title", "ellipsis")
+        }
+    }
+}
+
+struct TabNavigation {
+    private var selected: AppTab = .schedule
+    private var paths: [AppTab: NavigationPath] = [:]
+
+    subscript(tab: AppTab) -> NavigationPath {
+        get { paths[tab] ?? NavigationPath() }
+        set { paths[tab] = newValue }
+    }
+
+    var selection: AppTab {
+        get { selected }
+        set {
+            if selected == newValue { paths[newValue] = nil }
+            selected = newValue
+        }
+    }
+
+    mutating func openFriends() {
+        selected = .friends
+        paths[.friends] = nil
+    }
+
+    mutating func open(_ destination: FestivalDestination) {
+        switch destination {
+        case .overview:
+            selected = .schedule
+            return
+        case .artist, .event: selected = .artists
+        case .place: selected = .map
+        case .news, .information: selected = .more
+        }
+        paths[selected] = NavigationPath([AppNavigationRoute.festival(destination)])
+    }
 }
 
 struct RootTabView: View {
@@ -19,8 +60,6 @@ struct RootTabView: View {
     var pendingFriendsLink = false
     var onFriendsLinkHandled: () -> Void = {}
 
-    @Environment(\.festivalEdition) private var edition
-    @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var dataStore: DataStore
     @EnvironmentObject var newsStore: NewsStore
     @EnvironmentObject var userSettings: UserSettings
@@ -29,12 +68,7 @@ struct RootTabView: View {
 
     @StateObject private var notificationPermissionController =
         NotificationPermissionController.shared
-    @State private var selectedTab: AppTab = .schedule
-    @State private var mapPath = NavigationPath()
-    @State private var schedulePath = NavigationPath()
-    @State private var artistsPath = NavigationPath()
-    @State private var friendsPath = NavigationPath()
-    @State private var morePath = NavigationPath()
+    @State private var navigation = TabNavigation()
     @State private var newsSheetPath = NavigationPath()
     @State private var isShowingNewsSheet = false
     @State private var retainsNewsAccessoryForPresentedSheet = false
@@ -44,36 +78,6 @@ struct RootTabView: View {
         ScreenshotRuntime.isEnabled
     }
 
-    private var selectionBinding: Binding<AppTab> {
-        Binding(
-            get: {
-                selectedTab
-            },
-            set: { newTab in
-                if newTab == selectedTab {
-                    resetNavigation(for: newTab)
-                } else {
-                    selectedTab = newTab
-                }
-            }
-        )
-    }
-
-    private func resetNavigation(for tab: AppTab) {
-        switch tab {
-        case .map:
-            mapPath = NavigationPath()
-        case .schedule:
-            schedulePath = NavigationPath()
-        case .artists:
-            artistsPath = NavigationPath()
-        case .friends:
-            friendsPath = NavigationPath()
-        case .more:
-            morePath = NavigationPath()
-        }
-    }
-
     private func presentNewsSheet() {
         newsSheetPath = NavigationPath()
         retainsNewsAccessoryForPresentedSheet = true
@@ -81,26 +85,9 @@ struct RootTabView: View {
     }
 
     private var unreadNewsItems: [NewsItem] {
-        if dataStore.hasNews, newsStore.state.phase == .ready {
-            let news = newsStore.state.items
-            return news.filter { item in
-                item.isInCurrentLanguage
-                && !userSettings.readNews.contains(item.id)
-            }
-        } else {
-            return []
-        }
-    }
-
-    var unreadNewsCount: Int { unreadNewsItems.count }
-
-    private var unreadNewsAccessoryContent: [UnreadNewsAccessoryContent] {
-        return unreadNewsItems.map { newsItem in
-            UnreadNewsAccessoryContent(
-                title: newsItem.formattedShortDescription,
-                subtitle: newsItem.formattedLongDescription
-            )
-        }
+        guard dataStore.hasNews, newsStore.state.phase == .ready else { return [] }
+        let read = Set(userSettings.readNews)
+        return newsStore.state.items.filter { $0.isInCurrentLanguage && !read.contains($0.id) }
     }
 
     private var festivalAccentColor: Color {
@@ -108,130 +95,70 @@ struct RootTabView: View {
             ?? .rudolstadt
     }
 
-    private var shouldShowNewsAccessory: Bool {
-        unreadNewsCount > 0 || retainsNewsAccessoryForPresentedSheet
-    }
-
+    @ViewBuilder
     private var appTabView: some View {
-        #if os(iOS)
-            return modernTabView
-        #else
-            if #available(macOS 15.0, *) {
-                return AnyView(modernTabView)
-            } else {
-                return AnyView(legacyTabView)
+        if #available(iOS 18.0, macOS 15.0, *) {
+            TabView(selection: $navigation.selection) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    Tab(tab.label.title, systemImage: tab.label.icon, value: tab) {
+                        tabContent(tab)
+                    }
+                }
             }
-        #endif
-    }
-
-    #if os(macOS)
-    // The Tab API is unavailable on older supported macOS versions.
-    private var legacyTabView: some View {
-        TabView(selection: selectionBinding) {
-            mapTabContent
-                .tabItem { Label("locations.title", systemImage: "map.fill") }
-                .tag(AppTab.map)
-            scheduleTabContent
-                .tabItem { Label("schedule.title", systemImage: "calendar") }
-                .tag(AppTab.schedule)
-            artistsTabContent
-                .tabItem { Label("artists.title", systemImage: "theatermasks.fill") }
-                .tag(AppTab.artists)
-            friendsTabContent
-                .tabItem { Label("more.friends.title", systemImage: "person.2.fill") }
-                .tag(AppTab.friends)
-            moreTabContent
-                .tabItem { Label("more.title", systemImage: "ellipsis") }
-                .tag(AppTab.more)
-        }
-    }
-    #endif
-
-    @available(iOS 18.0, macOS 15.0, *)
-    private var modernTabView: some View {
-        TabView(selection: selectionBinding) {
-            Tab("locations.title", systemImage: "map.fill", value: AppTab.map) {
-                mapTabContent
-            }
-            Tab("schedule.title", systemImage: "calendar", value: AppTab.schedule) {
-                scheduleTabContent
-            }
-            Tab("artists.title", systemImage: "theatermasks.fill", value: AppTab.artists) {
-                artistsTabContent
-            }
-            Tab("more.friends.title", systemImage: "person.2.fill", value: AppTab.friends) {
-                friendsTabContent
-            }
-            Tab("more.title", systemImage: "ellipsis", value: AppTab.more) {
-                moreTabContent
+        } else {
+            TabView(selection: $navigation.selection) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    tabContent(tab)
+                        .tabItem { Label(tab.label.title, systemImage: tab.label.icon) }
+                        .tag(tab)
+                }
             }
         }
     }
 
-    private var mapTabContent: some View {
-        NavigationStack(path: $mapPath) {
-            MapOverview(presentsPlaceSheets: true, navigate: { mapPath.append($0) })
-                .appDestinations(path: $mapPath)
-        }
-    }
-
-    private var scheduleTabContent: some View {
-        NavigationStack(path: $schedulePath) {
-            ScheduleScreen()
-                .appDestinations(path: $schedulePath)
-        }
-    }
-
-    private var artistsTabContent: some View {
-        NavigationStack(path: $artistsPath) {
-            ArtistListView { route in
-                artistsPath.append(route)
-            }
-            .appDestinations(path: $artistsPath)
-        }
-    }
-
-    private var friendsTabContent: some View {
-        NavigationStack(path: $friendsPath) {
-            FriendsView(onAccountChange: { resetNavigation(for: .friends) })
-                .appDestinations(path: $friendsPath)
-        }
-    }
-
-    private var moreTabContent: some View {
-        NavigationStack(path: $morePath) {
-            MoreView()
-                .appDestinations(path: $morePath)
+    private func tabContent(_ tab: AppTab) -> some View {
+        let path = $navigation[tab]
+        return NavigationStack(path: path) {
+            tabRoot(tab, path: path).appDestinations(path: path)
         }
     }
 
     @ViewBuilder
+    private func tabRoot(_ tab: AppTab, path: Binding<NavigationPath>) -> some View {
+        switch tab {
+        case .map: MapOverview(presentsPlaceSheets: true, navigate: { path.wrappedValue.append($0) })
+        case .schedule: ScheduleScreen()
+        case .artists: ArtistListView { path.wrappedValue.append($0) }
+        case .friends: FriendsView(onAccountChange: { path.wrappedValue = NavigationPath() })
+        case .more: MoreView()
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func newsAccessory(_ items: [NewsItem]) -> some View {
+        UnreadNewsAccessory(
+            content: items.map {
+                UnreadNewsAccessoryContent(title: $0.formattedShortDescription, subtitle: $0.formattedLongDescription)
+            },
+            foregroundColorScheme: appColorScheme,
+            openNews: presentNewsSheet
+        )
+    }
+
+    @ViewBuilder
     private var tabViewWithNewsAccessory: some View {
-        if #available(iOS 26.1, *) {
-            appTabView
-                .tabBarMinimizeBehavior(shouldShowNewsAccessory ? .onScrollDown : .never)
-                .tabViewBottomAccessory(isEnabled: shouldShowNewsAccessory) {
-                    UnreadNewsAccessory(
-                        unreadCount: unreadNewsCount,
-                        content: unreadNewsAccessoryContent,
-                        foregroundColorScheme: appColorScheme,
-                        openNews: presentNewsSheet
-                    )
+        if #available(iOS 26.0, *) {
+            let items = unreadNewsItems
+            let show = !items.isEmpty || retainsNewsAccessoryForPresentedSheet
+            let tabs = appTabView.tabBarMinimizeBehavior(show ? .onScrollDown : .never)
+            if #available(iOS 26.1, *) {
+                tabs.tabViewBottomAccessory(isEnabled: show) { newsAccessory(items) }
+            } else {
+                tabs.tabViewBottomAccessory {
+                    // Keep the tab hierarchy stable while the accessory changes.
+                    if show { newsAccessory(items) }
                 }
-        } else if #available(iOS 26.0, *) {
-            appTabView
-                .tabBarMinimizeBehavior(shouldShowNewsAccessory ? .onScrollDown : .never)
-                .tabViewBottomAccessory {
-                    // Keep the tab hierarchy stable; only the accessory content changes.
-                    if shouldShowNewsAccessory {
-                        UnreadNewsAccessory(
-                            unreadCount: unreadNewsCount,
-                            content: unreadNewsAccessoryContent,
-                            foregroundColorScheme: appColorScheme,
-                            openNews: presentNewsSheet
-                        )
-                    }
-                }
+            }
         } else {
             appTabView
         }
@@ -240,16 +167,7 @@ struct RootTabView: View {
     var body: some View {
         tabViewWithNewsAccessory
         .onAppear {
-            if isScreenshotMode {
-                selectedTab = .schedule
-                mapPath = NavigationPath()
-                schedulePath = NavigationPath()
-                artistsPath = NavigationPath()
-                friendsPath = NavigationPath()
-                morePath = NavigationPath()
-                return
-            }
-
+            if isScreenshotMode { navigation = TabNavigation() }
         }
         .sheet(
             isPresented: $isShowingNewsSheet,
@@ -312,27 +230,12 @@ struct RootTabView: View {
         }
         .onChange(of: pendingFriendsLink, initial: true) { _, pending in
             guard pending else { return }
-            selectedTab = .friends
-            friendsPath = NavigationPath()
+            navigation.openFriends()
             onFriendsLinkHandled()
         }
         .onChange(of: pendingFestivalRoute, initial: true) { _, route in
             guard let route, route.identity == dataStore.metadata.identity else { return }
-            switch route.destination {
-            case .artist, .event:
-                selectedTab = .artists
-                artistsPath = NavigationPath()
-                artistsPath.append(AppNavigationRoute.festival(route.destination))
-            case .place:
-                selectedTab = .map
-                mapPath = NavigationPath()
-                mapPath.append(AppNavigationRoute.festival(route.destination))
-            case .overview: selectedTab = .schedule
-            case .news, .information:
-                selectedTab = .more
-                morePath = NavigationPath()
-                morePath.append(AppNavigationRoute.festival(route.destination))
-            }
+            navigation.open(route.destination)
             onFestivalRouteHandled(route)
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -341,7 +244,7 @@ struct RootTabView: View {
                     await refreshOnForeground()
                 }
             } else if newPhase == .inactive && dataStore.hasNews {
-                UNUserNotificationCenter.current().setBadgeCount(unreadNewsCount)
+                UNUserNotificationCenter.current().setBadgeCount(unreadNewsItems.count)
                 NewsRefresher.scheduleNextBackgroundTask()
             }
         }
@@ -393,7 +296,7 @@ private struct UnreadNewsAccessory: View {
 
     @State private var headlineIndex = 0
 
-    let unreadCount: Int
+    private var unreadCount: Int { content.count }
     let content: [UnreadNewsAccessoryContent]
     let foregroundColorScheme: ColorScheme
     let openNews: () -> Void

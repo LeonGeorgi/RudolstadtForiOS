@@ -5,6 +5,45 @@ import Testing
 @testable import Rudolstadt
 
 @MainActor
+struct TabNavigationTests {
+    @Test
+    func tabSwitchPreservesHistoryAndReselectionClearsOnlyTheActiveTab() {
+        var navigation = TabNavigation()
+        #expect(navigation.selection == .schedule)
+        navigation[.schedule].append(AppNavigationRoute.about)
+        navigation.open(.place(.numeric(101)))
+        #expect(navigation.selection == .map)
+        #expect(navigation[.map] == NavigationPath([AppNavigationRoute.festival(.place(.numeric(101)))]))
+        navigation.selection = .schedule
+        #expect(navigation[.schedule].count == 1)
+        navigation.selection = .schedule
+        #expect(navigation[.schedule].isEmpty)
+        #expect(navigation[.map].count == 1)
+    }
+
+    @Test
+    func deepLinksReplaceOnlyTheirTargetStackAndOverviewKeepsTheSchedule() {
+        var navigation = TabNavigation()
+        navigation[.schedule].append(AppNavigationRoute.settings)
+        navigation.open(.event(22))
+        #expect(navigation.selection == .artists)
+        navigation.open(.artist(5, highlightedEventID: 22))
+        #expect(navigation[.artists] == NavigationPath([AppNavigationRoute.festival(.artist(5, highlightedEventID: 22))]))
+        navigation.open(.news("12"))
+        #expect(navigation.selection == .more)
+        navigation.open(.information("arrival"))
+        #expect(navigation[.more] == NavigationPath([AppNavigationRoute.festival(.information("arrival"))]))
+        navigation[.friends].append(AppNavigationRoute.settings)
+        navigation.openFriends()
+        #expect(navigation.selection == .friends)
+        #expect(navigation[.friends].isEmpty)
+        navigation.open(.overview)
+        #expect(navigation.selection == .schedule)
+        #expect(navigation[.schedule].count == 1)
+    }
+}
+
+@MainActor
 @Suite(.serialized)
 struct FestivalMapSheetTests {
     @Test
