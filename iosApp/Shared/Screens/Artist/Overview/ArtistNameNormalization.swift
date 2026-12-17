@@ -2,12 +2,7 @@ import Foundation
 import RudolstadtCore
 
 func normalizedArtistName(_ name: String, locale: Locale = .current) -> String {
-    name.folding(
-        options: [
-            .diacriticInsensitive, .caseInsensitive, .widthInsensitive,
-        ],
-        locale: locale
-    )
+    name.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: locale)
 }
 
 struct ArtistOverviewIndex {
@@ -22,15 +17,13 @@ struct ArtistOverviewIndex {
         selectedGroups: [String: String] = [:], locale: Locale = .current
     ) -> [Artist] {
         index.matching(
-            favoritesOnly: favoritesOnly,
-            ratings: ratings,
-            search: normalize(string: searchTerm, locale: locale),
-            groups: selectedGroups, collation: KotlinCore.unicodeCollation)
+            favoritesOnly: favoritesOnly, ratings: ratings,
+            search: normalize(string: searchTerm, locale: locale), groups: selectedGroups,
+            collation: KotlinCore.unicodeCollation)
     }
 }
 
-@MainActor
-final class ArtistOverviewIndexCache {
+@MainActor final class ArtistOverviewIndexCache {
     private var cached: (artists: [Artist], locale: Locale, index: ArtistOverviewIndex)?
 
     func index(for artists: [Artist], locale: Locale) -> ArtistOverviewIndex {

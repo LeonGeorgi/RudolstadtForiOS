@@ -12,9 +12,7 @@ struct FestivalArtistPreference: Codable, Hashable, Identifiable, Sendable {
     var rating: Int
     var iconName: String?
 
-    var id: Int {
-        artistID
-    }
+    var id: Int { artistID }
 }
 
 struct FestivalProfileBadge: Hashable, Sendable {
@@ -23,12 +21,12 @@ struct FestivalProfileBadge: Hashable, Sendable {
     var displayName: String
     var hue: Double
 
-    var initials: String {
-        Self.initials(from: displayName)
-    }
+    var initials: String { Self.initials(from: displayName) }
 
     static func normalizedName(_ rawName: String?) -> String? {
-        guard let name = rawName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+        guard let name = rawName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
+            return nil
+        }
         return String(name.prefix(40))
     }
 
@@ -36,29 +34,16 @@ struct FestivalProfileBadge: Hashable, Sendable {
         ProfileReducer.shared.resolvedHue(value: rawHue.map { KotlinDouble(value: $0) })
     }
 
-    static func ownerBadge(
-        rawName: String?,
-        rawHue: Double?
-    ) -> FestivalProfileBadge {
-        FestivalProfileBadge(
-            displayName: normalizedName(rawName) ?? "You",
-            hue: resolvedHue(rawHue)
-        )
+    static func ownerBadge(rawName: String?, rawHue: Double?) -> FestivalProfileBadge {
+        FestivalProfileBadge(displayName: normalizedName(rawName) ?? "You", hue: resolvedHue(rawHue))
     }
 
-    static func sharedBadge(
-        rawName: String?,
-        rawHue: Double?,
-        ownerName: String?,
-        title: String
-    ) -> FestivalProfileBadge {
+    static func sharedBadge(rawName: String?, rawHue: Double?, ownerName: String?, title: String)
+        -> FestivalProfileBadge
+    {
         FestivalProfileBadge(
-            displayName: normalizedName(rawName)
-                ?? normalizedName(ownerName)
-                ?? normalizedName(title)
-                ?? "Friend",
-            hue: resolvedHue(rawHue)
-        )
+            displayName: normalizedName(rawName) ?? normalizedName(ownerName) ?? normalizedName(title)
+                ?? "Friend", hue: resolvedHue(rawHue))
     }
 
     static func initials(from displayName: String) -> String {
@@ -77,14 +62,13 @@ extension SharedProfile: @retroactive Identifiable, @unchecked @retroactive Send
         .sharedBadge(rawName: badgeName, rawHue: badgeHue, ownerName: ownerName, title: title)
     }
     convenience init(
-        id: String, title: String, ownerName: String?, badgeName: String?,
-        badgeHue: Double?, festivalYear: Int, savedEventIDs: [Int],
-        artistPreferences: [FestivalArtistPreference]
+        id: String, title: String, ownerName: String?, badgeName: String?, badgeHue: Double?,
+        festivalYear: Int, savedEventIDs: [Int], artistPreferences: [FestivalArtistPreference]
     ) {
         self.init(
             profileID: id, title: title, ownerName: ownerName, badgeName: badgeName,
-            badgeHue: FestivalProfileBadge.resolvedHue(badgeHue), year: Int32(festivalYear), saved: KotlinCore.ids(savedEventIDs),
-            preferences: artistPreferences.map(\.core))
+            badgeHue: FestivalProfileBadge.resolvedHue(badgeHue), year: Int32(festivalYear),
+            saved: KotlinCore.ids(savedEventIDs), preferences: artistPreferences.map(\.core))
     }
 }
 
@@ -93,8 +77,7 @@ enum FestivalProfileAccountStatus {
     case available
 }
 
-@MainActor
-final class FestivalProfileSyncStore: ObservableObject {
+@MainActor final class FestivalProfileSyncStore: ObservableObject {
     @Published private(set) var shouldWarnBeforeEditing = false
     @Published var accountStatus: FestivalProfileAccountStatus = .local {
         didSet { if accountStatus != oldValue { onWatchInputsChange?() } }
@@ -124,9 +107,7 @@ struct FestivalArtistNote: Codable, Hashable, Identifiable, Sendable {
     let artistID: Int
     var noteText: String
 
-    var id: Int {
-        artistID
-    }
+    var id: Int { artistID }
 }
 
 // Legacy system-field bytes below are retained only for decoding/backing up old local caches.
@@ -183,7 +164,10 @@ final class UserDefaultsFestivalProfilePersistence: FestivalProfilePersisting, @
     private let isArchive: Bool
     private let namespace: String?
 
-    init(userDefaults: UserDefaults, festivalYear: Int, isReadOnly: Bool = false, isArchive: Bool = false, namespace: String? = nil) {
+    init(
+        userDefaults: UserDefaults, festivalYear: Int, isReadOnly: Bool = false, isArchive: Bool = false,
+        namespace: String? = nil
+    ) {
         self.userDefaults = userDefaults
         self.festivalYear = festivalYear
         self.isReadOnly = isReadOnly
@@ -191,139 +175,94 @@ final class UserDefaultsFestivalProfilePersistence: FestivalProfilePersisting, @
         self.namespace = namespace
     }
 
-    private func scopedKey(_ key: String) -> String {
-        namespace.map { "festival/\($0)/\(key)" } ?? key
-    }
+    private func scopedKey(_ key: String) -> String { namespace.map { "festival/\($0)/\(key)" } ?? key }
 
     func loadCache() -> FestivalProfileCache? {
         // Archives may read the old global cache without moving or removing it.
         if !isReadOnly && !isArchive && namespace == nil { migrateLegacyCacheIfNeeded() }
         let cacheKey = scopedKey(FestivalProfileStore.Constants.cacheKey(for: festivalYear))
-        if let cache = decodedCache(forKey: cacheKey, expectedFestivalYear: festivalYear) {
-            return cache
-        }
+        if let cache = decodedCache(forKey: cacheKey, expectedFestivalYear: festivalYear) { return cache }
         guard (isReadOnly || isArchive) && namespace == nil else { return nil }
         return decodedCache(
-            forKey: FestivalProfileStore.Constants.legacyCacheKey,
-            expectedFestivalYear: festivalYear
-        )
+            forKey: FestivalProfileStore.Constants.legacyCacheKey, expectedFestivalYear: festivalYear)
     }
 
     private func migrateLegacyCacheIfNeeded() {
-        guard let legacyData = userDefaults.data(
-                forKey: FestivalProfileStore.Constants.legacyCacheKey
-            ),
-            let legacyCache = try? JSONDecoder().decode(
-                FestivalProfileCache.self,
-                from: legacyData
-            )
-        else {
-            return
-        }
+        guard let legacyData = userDefaults.data(forKey: FestivalProfileStore.Constants.legacyCacheKey),
+            let legacyCache = try? JSONDecoder().decode(FestivalProfileCache.self, from: legacyData)
+        else { return }
 
         let legacyFestivalYear = legacyCache.currentProfile.festivalYear
-        let destinationKey = FestivalProfileStore.Constants.cacheKey(
-            for: legacyFestivalYear
-        )
+        let destinationKey = FestivalProfileStore.Constants.cacheKey(for: legacyFestivalYear)
         if let destinationData = userDefaults.data(forKey: destinationKey) {
-            guard let destinationCache = try? JSONDecoder().decode(
-                    FestivalProfileCache.self,
-                    from: destinationData
-            ), destinationCache.currentProfile.festivalYear == legacyFestivalYear else {
-                return
-            }
+            guard
+                let destinationCache = try? JSONDecoder()
+                    .decode(FestivalProfileCache.self, from: destinationData),
+                destinationCache.currentProfile.festivalYear == legacyFestivalYear
+            else { return }
             userDefaults.removeObject(forKey: FestivalProfileStore.Constants.legacyCacheKey)
             return
         }
 
         userDefaults.set(legacyData, forKey: destinationKey)
-        guard userDefaults.data(forKey: destinationKey) == legacyData else {
-            return
-        }
+        guard userDefaults.data(forKey: destinationKey) == legacyData else { return }
         userDefaults.removeObject(forKey: FestivalProfileStore.Constants.legacyCacheKey)
     }
 
     func loadLegacyOwnerProfile() -> CachedOwnerFestivalProfile {
-        let savedEventIDs = (
-            userDefaults.array(
-                forKey: scopedKey(FestivalProfileStore.Constants.legacySavedEventsKey(for: festivalYear))
-            ) as? [Int]
-                ?? []
-        )
+        let savedEventIDs =
+            (userDefaults.array(
+                forKey: scopedKey(FestivalProfileStore.Constants.legacySavedEventsKey(for: festivalYear)))
+            as? [Int] ?? [])
             .sorted()
-        let ratings = userDefaults.dictionary(
-            forKey: scopedKey(FestivalProfileStore.Constants.legacyRatingsKey(for: festivalYear))
-            ) as? [String: Int] ?? [:]
-        let icons = userDefaults.dictionary(
-            forKey: scopedKey(FestivalProfileStore.Constants.legacyArtistIconsKey(for: festivalYear))
-            ) as? [String: String] ?? [:]
-        let notes = userDefaults.dictionary(
-            forKey: scopedKey(FestivalProfileStore.Constants.legacyArtistNotesKey(for: festivalYear))
-            ) as? [String: String] ?? [:]
+        let ratings =
+            userDefaults.dictionary(
+                forKey: scopedKey(FestivalProfileStore.Constants.legacyRatingsKey(for: festivalYear)))
+            as? [String: Int] ?? [:]
+        let icons =
+            userDefaults.dictionary(
+                forKey: scopedKey(FestivalProfileStore.Constants.legacyArtistIconsKey(for: festivalYear)))
+            as? [String: String] ?? [:]
+        let notes =
+            userDefaults.dictionary(
+                forKey: scopedKey(FestivalProfileStore.Constants.legacyArtistNotesKey(for: festivalYear)))
+            as? [String: String] ?? [:]
 
-        let preferences = ratings.compactMap { entry -> FestivalArtistPreference? in
-            guard let artistID = Int(entry.key) else {
-                return nil
+        let preferences =
+            ratings.compactMap { entry -> FestivalArtistPreference? in
+                guard let artistID = Int(entry.key) else { return nil }
+                return FestivalArtistPreference(
+                    artistID: artistID, rating: entry.value, iconName: icons[entry.key])
             }
-            return FestivalArtistPreference(
-                artistID: artistID,
-                rating: entry.value,
-                iconName: icons[entry.key]
-            )
-        }
-        .sorted { lhs, rhs in
-            lhs.artistID < rhs.artistID
-        }
+            .sorted { lhs, rhs in lhs.artistID < rhs.artistID }
 
-        let artistNotes = notes.compactMap { entry -> FestivalArtistNote? in
-            guard let artistID = Int(entry.key) else {
-                return nil
+        let artistNotes =
+            notes.compactMap { entry -> FestivalArtistNote? in
+                guard let artistID = Int(entry.key) else { return nil }
+                return FestivalArtistNote(artistID: artistID, noteText: entry.value)
             }
-            return FestivalArtistNote(artistID: artistID, noteText: entry.value)
-        }
-        .sorted { lhs, rhs in
-            lhs.artistID < rhs.artistID
-        }
+            .sorted { lhs, rhs in lhs.artistID < rhs.artistID }
 
         return CachedOwnerFestivalProfile(
-            festivalYear: festivalYear,
-            badgeName: nil,
-            badgeHue: FestivalProfileBadge.defaultHue,
-            savedEventIDs: savedEventIDs,
-            artistPreferences: preferences,
-            artistNotes: artistNotes,
-            shareRecordName: nil,
-            shareRecordSystemFieldsData: nil,
-            rootRecordSystemFieldsData: nil,
-            savedEventRecordSystemFieldsByName: [:],
-            artistPreferenceRecordSystemFieldsByName: [:],
-            artistNoteRecordSystemFieldsByName: [:]
-        )
+            festivalYear: festivalYear, badgeName: nil, badgeHue: FestivalProfileBadge.defaultHue,
+            savedEventIDs: savedEventIDs, artistPreferences: preferences, artistNotes: artistNotes,
+            shareRecordName: nil, shareRecordSystemFieldsData: nil, rootRecordSystemFieldsData: nil,
+            savedEventRecordSystemFieldsByName: [:], artistPreferenceRecordSystemFieldsByName: [:],
+            artistNoteRecordSystemFieldsByName: [:])
     }
 
     func persist(_ cache: FestivalProfileCache) {
-        guard !isReadOnly, cache.currentProfile.festivalYear == festivalYear else {
-            return
-        }
-        guard let encodedCache = try? JSONEncoder().encode(cache) else {
-            return
-        }
+        guard !isReadOnly, cache.currentProfile.festivalYear == festivalYear else { return }
+        guard let encodedCache = try? JSONEncoder().encode(cache) else { return }
         userDefaults.set(
-            encodedCache,
-            forKey: scopedKey(FestivalProfileStore.Constants.cacheKey(for: festivalYear))
-        )
+            encodedCache, forKey: scopedKey(FestivalProfileStore.Constants.cacheKey(for: festivalYear)))
     }
 
-    private func decodedCache(
-        forKey key: String,
-        expectedFestivalYear: Int
-    ) -> FestivalProfileCache? {
+    private func decodedCache(forKey key: String, expectedFestivalYear: Int) -> FestivalProfileCache? {
         guard let data = userDefaults.data(forKey: key),
             let cache = try? JSONDecoder().decode(FestivalProfileCache.self, from: data),
             cache.currentProfile.festivalYear == expectedFestivalYear
-        else {
-            return nil
-        }
+        else { return nil }
         return cache
     }
 }

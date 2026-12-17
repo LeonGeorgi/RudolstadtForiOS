@@ -17,15 +17,16 @@ struct EventSavedIcon: View {
 
     private func bookmark(animates: Bool = false) -> some View {
         EventSavedControlLabel(
-            isSaved: isSaved, symbolAlignment: symbolAlignment,
-            foregroundColor: foregroundColor, animatesChanges: animates)
+            isSaved: isSaved, symbolAlignment: symbolAlignment, foregroundColor: foregroundColor,
+            animatesChanges: animates)
     }
 
     var body: some View {
         if !bookmarkAction.isEditable {
             if isSaved || showsEmptyWhenReadOnly {
                 bookmark()
-                    .accessibilityLabel(Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved"))
+                    .accessibilityLabel(
+                        Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved"))
             }
         } else {
             Button {
@@ -33,13 +34,8 @@ struct EventSavedIcon: View {
             } label: {
                 bookmark(animates: true)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(
-                Text(isSaved ? "event.saved.remove" : "event.saved.add")
-            )
-            .accessibilityValue(
-                Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved")
-            )
+            .buttonStyle(.plain).accessibilityLabel(Text(isSaved ? "event.saved.remove" : "event.saved.add"))
+            .accessibilityValue(Text(isSaved ? "event.saved.value.saved" : "event.saved.value.not_saved"))
             .accessibilityAddTraits(isSaved ? .isSelected : [])
         }
     }
@@ -54,12 +50,9 @@ struct EventSavedIcon_Previews: PreviewProvider {
 }
 #endif
 
-extension EnvironmentValues {
-    @Entry var scheduleBookmarkContext: ScheduleBookmarkContext?
-}
+extension EnvironmentValues { @Entry var scheduleBookmarkContext: ScheduleBookmarkContext? }
 
-@MainActor
-struct EventBookmarkAction: DynamicProperty {
+@MainActor struct EventBookmarkAction: DynamicProperty {
     @EnvironmentObject private var profile: FestivalProfileStore
     @Environment(\.scheduleBookmarkContext) private var schedule
 

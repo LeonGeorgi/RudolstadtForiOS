@@ -10,17 +10,13 @@ struct FileWatchSnapshotPersistence: WatchSnapshotDataPersisting {
     var fileManager: FileManager = .default
 
     func read() throws -> Data? {
-        guard fileManager.fileExists(atPath: fileURL.path) else {
-            return nil
-        }
+        guard fileManager.fileExists(atPath: fileURL.path) else { return nil }
         return try Data(contentsOf: fileURL)
     }
 
     func replaceAtomically(with data: Data) throws {
         try fileManager.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: fileURL, options: .atomic)
     }
 }
@@ -29,27 +25,18 @@ enum WatchSnapshotStorage {
     static let appGroupIdentifier = "group.de.leongeorgi.RudolstadtForiOS.watch"
     static let fileName = "confirmed-festival-snapshot-v1.lzfse"
 
-    static func appGroupFileURL(
-        fileManager: FileManager = .default
-    ) -> URL? {
-        fileManager.containerURL(
-            forSecurityApplicationGroupIdentifier: appGroupIdentifier
-        )?.appendingPathComponent(fileName, isDirectory: false)
+    static func appGroupFileURL(fileManager: FileManager = .default) -> URL? {
+        fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)?
+            .appendingPathComponent(fileName, isDirectory: false)
     }
 }
 
-enum WatchSnapshotStorageError: Error {
-    case appGroupUnavailable
-}
+enum WatchSnapshotStorageError: Error { case appGroupUnavailable }
 
 struct UnavailableWatchSnapshotPersistence: WatchSnapshotDataPersisting {
-    func read() throws -> Data? {
-        throw WatchSnapshotStorageError.appGroupUnavailable
-    }
+    func read() throws -> Data? { throw WatchSnapshotStorageError.appGroupUnavailable }
 
-    func replaceAtomically(with data: Data) throws {
-        throw WatchSnapshotStorageError.appGroupUnavailable
-    }
+    func replaceAtomically(with data: Data) throws { throw WatchSnapshotStorageError.appGroupUnavailable }
 }
 
 actor WatchSnapshotRepository {
@@ -61,32 +48,26 @@ actor WatchSnapshotRepository {
     private var storedRevisionFloor: UInt64?
 
     init(
-        persistence: any WatchSnapshotDataPersisting,
-        expectedFestivalYear: Int,
+        persistence: any WatchSnapshotDataPersisting, expectedFestivalYear: Int,
         freshnessPolicy: WatchSnapshotFreshnessPolicy = WatchSnapshotFreshnessPolicy()
     ) {
         self.persistence = persistence
-        self.validator = WatchSnapshotValidator(
-            expectedFestivalYear: expectedFestivalYear
-        )
+        self.validator = WatchSnapshotValidator(expectedFestivalYear: expectedFestivalYear)
         self.freshnessPolicy = freshnessPolicy
     }
 
     static func live(expectedFestivalYear: Int) -> WatchSnapshotRepository {
         guard let fileURL = WatchSnapshotStorage.appGroupFileURL() else {
             return WatchSnapshotRepository(
-                persistence: UnavailableWatchSnapshotPersistence(),
-                expectedFestivalYear: expectedFestivalYear
+                persistence: UnavailableWatchSnapshotPersistence(), expectedFestivalYear: expectedFestivalYear
             )
         }
         return WatchSnapshotRepository(
             persistence: FileWatchSnapshotPersistence(fileURL: fileURL),
-            expectedFestivalYear: expectedFestivalYear
-        )
+            expectedFestivalYear: expectedFestivalYear)
     }
 
-    @discardableResult
-    func load(now: Date = .now) -> WatchSnapshotState {
+    @discardableResult func load(now: Date = .now) -> WatchSnapshotState {
         do {
             let data = try persistence.read()
             hasReadStorage = true
@@ -98,8 +79,7 @@ actor WatchSnapshotRepository {
             let result = validator.inspect(data, currentRevision: nil)
             storedRevisionFloor = result.revisionFloor
             switch result.validation {
-            case .accepted(let envelope):
-                state = makeState(snapshot: envelope, now: now, diagnostic: nil)
+            case .accepted(let envelope): state = makeState(snapshot: envelope, now: now, diagnostic: nil)
             case .rejected(let rejection):
                 state = rejection.unavailableState(invalidData: .corruptStoredSnapshot)
             }
@@ -110,27 +90,17 @@ actor WatchSnapshotRepository {
         return state
     }
 
-    @discardableResult
-    func ensureLoaded(now: Date = .now) -> WatchSnapshotState {
+    @discardableResult func ensureLoaded(now: Date = .now) -> WatchSnapshotState {
         hasReadStorage ? currentState(now: now) : load(now: now)
     }
 
     func currentState(now: Date = .now) -> WatchSnapshotState {
-        guard let snapshot = state.snapshot else {
-            return state
-        }
-        state = makeState(
-            snapshot: snapshot,
-            now: now,
-            diagnostic: state.importDiagnostic
-        )
+        guard let snapshot = state.snapshot else { return state }
+        state = makeState(snapshot: snapshot, now: now, diagnostic: state.importDiagnostic)
         return state
     }
 
-    func accept(
-        _ data: Data,
-        now: Date = .now
-    ) -> WatchSnapshotAcceptance {
+    func accept(_ data: Data, now: Date = .now) -> WatchSnapshotAcceptance {
         if !hasReadStorage { load(now: now) }
         guard hasReadStorage else { return .storageUnavailable }
 
@@ -147,8 +117,7 @@ actor WatchSnapshotRepository {
             }
         case .rejected(let rejection):
             switch rejection {
-            case .duplicateRevision, .olderRevision:
-                return .ignored(rejection)
+            case .duplicateRevision, .olderRevision: return .ignored(rejection)
             default:
                 retainSnapshot(on: rejection.unavailableState(invalidData: .invalidIncomingSnapshot))
                 return .rejected(rejection)
@@ -157,16 +126,12 @@ actor WatchSnapshotRepository {
     }
 
     private func makeState(
-        snapshot: WatchSnapshotEnvelope,
-        now: Date,
-        diagnostic: WatchSnapshotImportDiagnostic?
+        snapshot: WatchSnapshotEnvelope, now: Date, diagnostic: WatchSnapshotImportDiagnostic?
     ) -> WatchSnapshotState {
         let staleReasons = freshnessPolicy.staleReasons(for: snapshot, now: now)
         return WatchSnapshotState(
-            snapshot: snapshot,
-            availability: staleReasons.isEmpty ? .available : .stale(staleReasons),
-            importDiagnostic: diagnostic
-        )
+            snapshot: snapshot, availability: staleReasons.isEmpty ? .available : .stale(staleReasons),
+            importDiagnostic: diagnostic)
     }
 
     private func retainSnapshot(on failure: WatchSnapshotState) {
@@ -180,9 +145,7 @@ actor WatchSnapshotRepository {
 private extension WatchSnapshotState {
     static func unavailable(
         _ reason: WatchSnapshotUnavailableReason, diagnostic: WatchSnapshotImportDiagnostic? = nil
-    ) -> Self {
-        Self(snapshot: nil, availability: .unavailable(reason), importDiagnostic: diagnostic)
-    }
+    ) -> Self { Self(snapshot: nil, availability: .unavailable(reason), importDiagnostic: diagnostic) }
 }
 
 private extension WatchSnapshotRejection {
@@ -198,14 +161,10 @@ private extension WatchSnapshotRejection {
                 diagnostic: .wrongFestivalYear(received: received, expected: expected))
         case .disallowedEnvironment:
             return .unavailable(.disallowedStoredEnvironment, diagnostic: .disallowedEnvironment)
-        case .payloadTooLarge:
-            return .unavailable(invalidData, diagnostic: .payloadTooLarge)
-        case .corrupt:
-            return .unavailable(invalidData, diagnostic: .corrupt)
-        case .invalidPayload(let issue):
-            return .unavailable(invalidData, diagnostic: .invalidPayload(issue))
-        case .duplicateRevision, .olderRevision:
-            return .unavailable(invalidData)
+        case .payloadTooLarge: return .unavailable(invalidData, diagnostic: .payloadTooLarge)
+        case .corrupt: return .unavailable(invalidData, diagnostic: .corrupt)
+        case .invalidPayload(let issue): return .unavailable(invalidData, diagnostic: .invalidPayload(issue))
+        case .duplicateRevision, .olderRevision: return .unavailable(invalidData)
         }
     }
 }

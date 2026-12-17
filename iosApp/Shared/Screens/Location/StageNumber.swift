@@ -14,31 +14,26 @@ struct StageNumber: View {
 
     static func baseColor(for stageType: StageType) -> Color {
         switch stageType {
-        case .festivalTicket:
-            return .stageType1
-        case .festivalAndDayTicket:
-            return .stageType2
-        case .other, .unknown:
-            return .stageType3
+        case .festivalTicket: return .stageType1
+        case .festivalAndDayTicket: return .stageType2
+        case .other, .unknown: return .stageType3
         }
     }
 
     static func baseColor(for stage: Stage, colorScheme: ColorScheme = .light) -> Color {
         if let category = stage.admissionCategory {
-            return .festivalCategory(tintHex: category.tintHex, darkTintHex: category.darkTintHex,
-                                     colorScheme: colorScheme)
+            return .festivalCategory(
+                tintHex: category.tintHex, darkTintHex: category.darkTintHex, colorScheme: colorScheme)
         }
         if let category = stage.mapCategory {
-            return .festivalCategory(tintHex: category.tintHex, darkTintHex: category.darkTintHex,
-                                     colorScheme: colorScheme)
+            return .festivalCategory(
+                tintHex: category.tintHex, darkTintHex: category.darkTintHex, colorScheme: colorScheme)
         }
         if stage.displayCode == nil { return .festivalCategory(colorScheme: colorScheme) }
         return baseColor(for: stage.stageType)
     }
 
-    private var backgroundColor: Color {
-        return Self.baseColor(for: stage, colorScheme: colorScheme)
-    }
+    private var backgroundColor: Color { return Self.baseColor(for: stage, colorScheme: colorScheme) }
 
     var body: some View {
         StageNumberBadge(
@@ -48,25 +43,16 @@ struct StageNumber: View {
 }
 
 #if DEBUG
-@MainActor
-private struct StageNumberPreviewShowcase: View {
+@MainActor private struct StageNumberPreviewShowcase: View {
     private var stages: [Stage] {
         Array(PreviewMockData.festivalData.stages.prefix(4)) + [stageWithoutNumber]
     }
 
     private var stageWithoutNumber: Stage {
         Stage(
-            id: 9999,
-            germanName: "Preview Ort",
-            englishName: "Preview Location",
-            germanDescription: nil,
-            englishDescription: nil,
-            stageNumber: nil,
-            latitude: 50.72,
-            longitude: 11.34,
-            area: .example,
-            stageType: .other
-        )
+            id: 9999, germanName: "Preview Ort", englishName: "Preview Location", germanDescription: nil,
+            englishDescription: nil, stageNumber: nil, latitude: 50.72, longitude: 11.34, area: .example,
+            stageType: .other)
     }
 
     var body: some View {
@@ -77,10 +63,7 @@ private struct StageNumberPreviewShowcase: View {
                     StageNumber(stage: stage, size: 30)
                     StageNumber(stage: stage, size: 44)
 
-                    Text(stage.localizedName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    Text(stage.localizedName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
         }
@@ -89,10 +72,8 @@ private struct StageNumberPreviewShowcase: View {
 }
 
 struct StageNumber_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
-        StageNumberPreviewShowcase()
-            .previewMockEnvironment(suiteName: "StageNumberPreview")
+    @MainActor static var previews: some View {
+        StageNumberPreviewShowcase().previewMockEnvironment(suiteName: "StageNumberPreview")
             .previewLayout(.sizeThatFits)
     }
 }

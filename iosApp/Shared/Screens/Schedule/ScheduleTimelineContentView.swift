@@ -15,26 +15,17 @@ struct ScheduleTimelineContentView: View {
     let emptyState: ScheduleEmptyDay
     let onShowEndTimeInformation: () -> Void
 
-    var body: some View {
-        ZStack {
-            selectedDayContent
-        }
-        .clipped()
-    }
+    var body: some View { ZStack { selectedDayContent }.clipped() }
 
     private var dayTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
-            insertion: .move(edge: dayPullDirection == .next ? .bottom : .top)
-                .combined(with: .opacity),
+            insertion: .move(edge: dayPullDirection == .next ? .bottom : .top).combined(with: .opacity),
             removal: .opacity)
     }
 
-    @ViewBuilder
-    private var selectedDayContent: some View {
-        if let index = days.firstIndex(where: { $0.day.date.id == selectedDay })
-            ?? days.indices.first
-        {
+    @ViewBuilder private var selectedDayContent: some View {
+        if let index = days.firstIndex(where: { $0.day.date.id == selectedDay }) ?? days.indices.first {
             let day = days[index]
             ScheduleTimelineSelectedDay(
                 day: day, emptyState: emptyState, heightPerHour: $heightPerHour, columnWidth: $columnWidth,
@@ -52,20 +43,18 @@ struct ScheduleTimelineContentView: View {
                     }
                 }
             )
-            .id(day.day.date.id)
-            .transition(dayTransition)
-            .onChange(of: selectedDay) { _, id in
-                if enteringAtEnd != id { enteringAtEnd = nil }
-            }
+            .id(day.day.date.id).transition(dayTransition)
+            .onChange(of: selectedDay) { _, id in if enteringAtEnd != id { enteringAtEnd = nil } }
         } else {
             emptyState
         }
     }
     private func dayLabel(at index: Int) -> String? {
         guard days.indices.contains(index) else { return nil }
-        return days[index].day.scheduleLabel(
-            calendar: festivalData.metadata?.calendar ?? FestivalDateUtilities.festivalCalendar,
-            locale: locale)
+        return days[index].day
+            .scheduleLabel(
+                calendar: festivalData.metadata?.calendar ?? FestivalDateUtilities.festivalCalendar,
+                locale: locale)
     }
 
 }
@@ -93,35 +82,32 @@ private struct ScheduleTimelineSelectedDay: View {
             ScheduleTimelineEventPresentation(
                 event: event, duration: event.durationMinutes ?? 60,
                 contextPreviewState: EventContextPreviewState(
-                    event: event, profile: profile, friends: friends, settings: settings),
-                locale: locale, colorScheme: colorScheme, countryFormatter: formatter)
+                    event: event, profile: profile, friends: friends, settings: settings), locale: locale,
+                colorScheme: colorScheme, countryFormatter: formatter)
         }
         let ticks = day.timeline.nativeTicks.map { date in
             ScheduleTimelineTick(date: date, label: dateFormatter.string(from: date))
         }
         return ScheduleTimelineDayContent(
             ticks: ticks, stages: stages, clock: .minuteUpdates, timeLabel: dateFormatter.string,
-            heightPerHour: $heightPerHour, columnWidth: $columnWidth,
-            previousDayLabel: previousDayLabel, nextDayLabel: nextDayLabel,
-            initialAtEnd: initialAtEnd, onShowEndTimeInformation: onShowEndTimeInformation,
-            onDayPull: onDayPull, emptyState: emptyState
+            heightPerHour: $heightPerHour, columnWidth: $columnWidth, previousDayLabel: previousDayLabel,
+            nextDayLabel: nextDayLabel, initialAtEnd: initialAtEnd,
+            onShowEndTimeInformation: onShowEndTimeInformation, onDayPull: onDayPull, emptyState: emptyState
         ) { stage, label in
-            NavigationLink(value: AppNavigationRoute.stage(id: stage.id, highlightedEventId: nil)) {
-                label
-            }
-            .buttonStyle(.plain)
-            .contextMenu {
-                if stage.hasLocation {
-                    Button {
-                        StageMapView.openInMaps(stage: stage)
-                    } label: {
-                        Text("schedule.context.open_in_maps")
-                        Image(systemName: "map")
+            NavigationLink(value: AppNavigationRoute.stage(id: stage.id, highlightedEventId: nil)) { label }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    if stage.hasLocation {
+                        Button {
+                            StageMapView.openInMaps(stage: stage)
+                        } label: {
+                            Text("schedule.context.open_in_maps")
+                            Image(systemName: "map")
+                        }
                     }
+                } preview: {
+                    StagePreview(stage: stage)
                 }
-            } preview: {
-                StagePreview(stage: stage)
-            }
         } eventTile: { presentation, width, height in
             ScheduleTimelineEventCell(width: width, height: height, presentation: presentation)
         }

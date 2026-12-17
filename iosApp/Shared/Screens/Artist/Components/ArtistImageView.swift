@@ -10,11 +10,8 @@ struct ArtistImageView: View {
     let onImageLoaded: ((PlatformImage) -> Void)?
 
     init(
-        artist: Artist,
-        fullImage: Bool,
-        loadingStyle: ArtistImageLoadingStyle = .standard,
-        decodingSize: CGSize? = nil,
-        onImageLoaded: ((PlatformImage) -> Void)? = nil
+        artist: Artist, fullImage: Bool, loadingStyle: ArtistImageLoadingStyle = .standard,
+        decodingSize: CGSize? = nil, onImageLoaded: ((PlatformImage) -> Void)? = nil
     ) {
         self.artist = artist
         self.fullImage = fullImage
@@ -24,23 +21,17 @@ struct ArtistImageView: View {
     }
 
     private var selectedImageURL: URL? {
-        if fullImage, let fullImageUrl = artist.fullImageUrl {
-            return fullImageUrl
-        }
+        if fullImage, let fullImageUrl = artist.fullImageUrl { return fullImageUrl }
         return artist.thumbImageUrl
     }
 
-    private var placeholderImage: some View {
-        ArtistPlaceholderImage(fullImage: fullImage)
-    }
+    private var placeholderImage: some View { ArtistPlaceholderImage(fullImage: fullImage) }
 
     var body: some View {
-        RemoteImageView(url: selectedImageURL, loadingStyle: loadingStyle,
-                        decodingSize: decodingSize,
-                        identifier: { "artist-image-\($0)-\(artist.id)" },
-                        onImageLoaded: onImageLoaded) {
-            placeholderImage
-        }
+        RemoteImageView(
+            url: selectedImageURL, loadingStyle: loadingStyle, decodingSize: decodingSize,
+            identifier: { "artist-image-\($0)-\(artist.id)" }, onImageLoaded: onImageLoaded
+        ) { placeholderImage }
     }
 }
 
@@ -62,13 +53,13 @@ func displayImageRequest(for url: URL, size: CGSize, scale: CGFloat) -> ImageReq
     return ImageRequest(url: url, userInfo: [.thumbnailKey: options])
 }
 
-@MainActor
-func cachedRemoteImage(for url: URL, pipeline: ImagePipeline = .shared) -> PlatformImage? {
+@MainActor func cachedRemoteImage(for url: URL, pipeline: ImagePipeline = .shared) -> PlatformImage? {
     cachedRemoteImage(for: ImageRequest(url: url), pipeline: pipeline)
 }
 
-@MainActor
-private func cachedRemoteImage(for request: ImageRequest, pipeline: ImagePipeline = .shared) -> PlatformImage? {
+@MainActor private func cachedRemoteImage(for request: ImageRequest, pipeline: ImagePipeline = .shared)
+    -> PlatformImage?
+{
     guard let cached = pipeline.cache[request], !cached.isPreview else { return nil }
     return cached.image
 }
@@ -83,11 +74,11 @@ struct RemoteImageView<Placeholder: View>: View {
 
     @Environment(\.displayScale) private var displayScale
 
-    init(url: URL?, loadingStyle: ArtistImageLoadingStyle = .standard,
-         decodingSize: CGSize? = nil,
-         identifier: @escaping (String) -> String = { "remote-image-\($0)" },
-         onImageLoaded: ((PlatformImage) -> Void)? = nil,
-         @ViewBuilder placeholder: @escaping () -> Placeholder) {
+    init(
+        url: URL?, loadingStyle: ArtistImageLoadingStyle = .standard, decodingSize: CGSize? = nil,
+        identifier: @escaping (String) -> String = { "remote-image-\($0)" },
+        onImageLoaded: ((PlatformImage) -> Void)? = nil, @ViewBuilder placeholder: @escaping () -> Placeholder
+    ) {
         self.url = url
         self.loadingStyle = loadingStyle
         self.decodingSize = decodingSize
@@ -113,10 +104,9 @@ struct RemoteImageView<Placeholder: View>: View {
         if let url {
             GeometryReader { geometry in
                 if let request = displayImageRequest(
-                    for: url, size: decodingSize ?? geometry.size, scale: displayScale
-                ) {
-                    image(for: request)
-                        .frame(width: geometry.size.width, height: geometry.size.height)
+                    for: url, size: decodingSize ?? geometry.size, scale: displayScale)
+                {
+                    image(for: request).frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
                 } else {
                     skeleton
@@ -128,15 +118,12 @@ struct RemoteImageView<Placeholder: View>: View {
     }
 
     private var skeleton: some View {
-        RemoteImageLoadingSkeleton(loadingStyle: loadingStyle)
-            .accessibilityIdentifier(identifier("loading"))
+        RemoteImageLoadingSkeleton(loadingStyle: loadingStyle).accessibilityIdentifier(identifier("loading"))
     }
 
-    @ViewBuilder
-    private func image(for request: ImageRequest) -> some View {
+    @ViewBuilder private func image(for request: ImageRequest) -> some View {
         if let image = cachedRemoteImage(for: request) {
-            cached(image)
-                .task(id: ObjectIdentifier(image)) { onImageLoaded?(image) }
+            cached(image).task(id: ObjectIdentifier(image)) { onImageLoaded?(image) }
         } else {
             LazyImage(request: request) { state in
                 if let image = state.image {
@@ -149,19 +136,14 @@ struct RemoteImageView<Placeholder: View>: View {
             }
             .priority(.high)
             .onCompletion { result in
-                if case .success(let response) = result {
-                    onImageLoaded?(response.image)
-                }
+                if case .success(let response) = result { onImageLoaded?(response.image) }
             }
             // LazyImage compares requests without their thumbnail options.
-            .id(ImagePipeline.shared.cache.makeImageCacheKey(for: request))
-            .transaction { $0.animation = nil }
+            .id(ImagePipeline.shared.cache.makeImageCacheKey(for: request)).transaction { $0.animation = nil }
         }
     }
 }
 
 struct ArtistImageView_Previews: PreviewProvider {
-    static var previews: some View {
-        ArtistImageView(artist: .example, fullImage: false)
-    }
+    static var previews: some View { ArtistImageView(artist: .example, fullImage: false) }
 }

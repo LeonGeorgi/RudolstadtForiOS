@@ -21,73 +21,42 @@ struct AudioPreviewControlLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            playbackIcon
-                .frame(
-                    width: iconSize,
-                    height: iconSize
-                )
+            playbackIcon.frame(width: iconSize, height: iconSize)
 
             GeometryReader { proxy in
-                Capsule()
-                    .fill(.white.opacity(0.28))
+                Capsule().fill(.white.opacity(0.28))
                     .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(.white)
-                            .frame(
-                                width: proxy.size.width * progress
-                            )
+                        Capsule().fill(.white).frame(width: proxy.size.width * progress)
                     }
             }
-            .frame(
-                width: progressWidth,
-                height: Layout.progressHeight
-            )
-            .accessibilityHidden(true)
+            .frame(width: progressWidth, height: Layout.progressHeight).accessibilityHidden(true)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .frame(width: buttonWidth, height: buttonHeight)
-        .background(accentColor, in: Capsule())
-        .contentShape(Capsule())
+        .foregroundStyle(.white).padding(.horizontal, 16).frame(width: buttonWidth, height: buttonHeight)
+        .background(accentColor, in: Capsule()).contentShape(Capsule())
     }
 
     private var buttonWidth: CGFloat {
-        dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityWidth
-            : Layout.width
+        dynamicTypeSize.isAccessibilitySize ? Layout.accessibilityWidth : Layout.width
     }
 
     private var buttonHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityHeight
-            : Layout.height
+        dynamicTypeSize.isAccessibilitySize ? Layout.accessibilityHeight : Layout.height
     }
 
     private var progressWidth: CGFloat {
-        dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityProgressWidth
-            : Layout.progressWidth
+        dynamicTypeSize.isAccessibilitySize ? Layout.accessibilityProgressWidth : Layout.progressWidth
     }
 
     private var iconSize: CGFloat {
-        dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityIconSize
-            : Layout.iconSize
+        dynamicTypeSize.isAccessibilitySize ? Layout.accessibilityIconSize : Layout.iconSize
     }
 
-    @ViewBuilder
-    private var playbackIcon: some View {
+    @ViewBuilder private var playbackIcon: some View {
         if isLoading {
-            ProgressView()
-                .controlSize(.small)
-                .tint(.white)
+            ProgressView().controlSize(.small).tint(.white)
         } else {
-            Image(
-                systemName: isPlaying
-                    ? "pause.fill"
-                    : "play.fill"
-            )
-            .font(.system(size: iconSize, weight: .semibold))
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: iconSize, weight: .semibold))
         }
     }
 

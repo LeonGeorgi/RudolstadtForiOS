@@ -3,8 +3,7 @@ import Foundation
 import OSLog
 import RudolstadtCore
 
-@MainActor
-final class FestivalProfileStore: ObservableObject {
+@MainActor final class FestivalProfileStore: ObservableObject {
     // MARK: - Constants
 
     enum Constants {
@@ -66,17 +65,15 @@ final class FestivalProfileStore: ObservableObject {
     private let viewModel: ProfileViewModel
 
     #if os(iOS)
-        lazy var firebaseFriends = FirebaseFriendsStore(profile: self)
-        lazy var firebaseOwnProfile = FirebaseOwnProfileStore(profile: self, defaults: firebaseDefaults)
+    lazy var firebaseFriends = FirebaseFriendsStore(profile: self)
+    lazy var firebaseOwnProfile = FirebaseOwnProfileStore(profile: self, defaults: firebaseDefaults)
     #endif
 
     init(
-        userDefaults: UserDefaults = .standard,
-        readOnlyFestivalYear: Int? = nil,
+        userDefaults: UserDefaults = .standard, readOnlyFestivalYear: Int? = nil,
         archiveFestivalYear: Int? = nil,
         cloudSyncEnabled: Bool = FestivalProfileStore.defaultCloudSyncEnabled,
-        now: @escaping () -> Date = { .now },
-        persistence: (any FestivalProfilePersisting)? = nil,
+        now: @escaping () -> Date = { .now }, persistence: (any FestivalProfilePersisting)? = nil,
         userDataPolicy: FestivalUserDataPolicy? = nil,
         waitBeforePersisting: @escaping @Sendable () async -> Void = {
             try? await Task.sleep(for: .milliseconds(250))
@@ -85,37 +82,38 @@ final class FestivalProfileStore: ObservableObject {
         let resolvedPersistence: any FestivalProfilePersisting
         if let readOnlyFestivalYear {
             resolvedPersistence = UserDefaultsFestivalProfilePersistence(
-                userDefaults: userDefaults, festivalYear: readOnlyFestivalYear, isReadOnly: true
-            )
+                userDefaults: userDefaults, festivalYear: readOnlyFestivalYear, isReadOnly: true)
         } else {
-            resolvedPersistence = persistence ?? UserDefaultsFestivalProfilePersistence(
+            resolvedPersistence =
+                persistence
+                ?? UserDefaultsFestivalProfilePersistence(
                     userDefaults: userDefaults, festivalYear: archiveFestivalYear ?? DataStore.year,
-                    isArchive: archiveFestivalYear != nil
-                )
+                    isArchive: archiveFestivalYear != nil)
         }
         self.archiveSharing = archiveFestivalYear != nil
         let access: FestivalUserDataAccess = readOnlyFestivalYear == nil ? .editable : .readOnly
-        self.userDataPolicy = userDataPolicy ?? FestivalUserDataPolicy(savedEvents: access, artistRatings: access, artistNotes: access)
-        self.isReadOnly = readOnlyFestivalYear != nil || (self.userDataPolicy.savedEvents != .editable
-            && self.userDataPolicy.artistRatings != .editable && self.userDataPolicy.artistNotes != .editable)
+        self.userDataPolicy =
+            userDataPolicy
+            ?? FestivalUserDataPolicy(savedEvents: access, artistRatings: access, artistNotes: access)
+        self.isReadOnly =
+            readOnlyFestivalYear != nil
+            || (self.userDataPolicy.savedEvents != .editable && self.userDataPolicy.artistRatings != .editable
+                && self.userDataPolicy.artistNotes != .editable)
         #if os(iOS)
-            self.usesFirebaseSync = cloudSyncEnabled && !self.isReadOnly && FirebaseFriendsRuntime.isEnabled
+        self.usesFirebaseSync = cloudSyncEnabled && !self.isReadOnly && FirebaseFriendsRuntime.isEnabled
         #else
-            self.usesFirebaseSync = false
+        self.usesFirebaseSync = false
         #endif
         self.firebaseDefaults = userDefaults
         self.now = now
         self.persistence = resolvedPersistence
         self.waitBeforePersisting = waitBeforePersisting
-        self.cache = resolvedPersistence.loadCache()
+        self.cache =
+            resolvedPersistence.loadCache()
             ?? FestivalProfileCache(
-                currentProfile: resolvedPersistence.loadLegacyOwnerProfile(),
-                sharedProfiles: [],
-                migrationVersion: 0,
-                lastSuccessfulRefreshDate: nil,
-                privateStateSerializationData: nil,
-                sharedStateSerializationData: nil
-            )
+                currentProfile: resolvedPersistence.loadLegacyOwnerProfile(), sharedProfiles: [],
+                migrationVersion: 0, lastSuccessfulRefreshDate: nil, privateStateSerializationData: nil,
+                sharedStateSerializationData: nil)
         self.viewModel = ProfileViewModel(
             savedEditable: self.userDataPolicy.savedEvents == .editable,
             ratingsEditable: self.userDataPolicy.artistRatings == .editable,
@@ -126,7 +124,8 @@ final class FestivalProfileStore: ObservableObject {
             defer { previous = value }
             self?.profileChanged(from: previous, to: value)
         }
-        friendObservation = friendProfilesStore.viewModel.observe { [weak self] _ in self?.notifyWatchInputs() }
+        friendObservation = friendProfilesStore.viewModel.observe { [weak self] _ in self?.notifyWatchInputs()
+        }
         syncStore.onWatchInputsChange = { [weak self] in self?.notifyWatchInputs() }
         applyAcceptedFriendProfiles()
         syncStore.lastSuccessfulRefreshDate = cache.lastSuccessfulRefreshDate
@@ -138,9 +137,7 @@ final class FestivalProfileStore: ObservableObject {
 
     nonisolated static var defaultCloudSyncEnabled: Bool {
         !ScreenshotRuntime.isEnabled
-            && ProcessInfo.processInfo.environment[
-                "XCTestConfigurationFilePath"
-            ] == nil
+            && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
             && ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1"
     }
 
@@ -152,55 +149,33 @@ final class FestivalProfileStore: ObservableObject {
 
     // MARK: - Public API
 
-    func onChange(
-        of change: FestivalProfileStoreChange,
-        perform listener: @escaping () -> Void
-    ) {
+    func onChange(of change: FestivalProfileStoreChange, perform listener: @escaping () -> Void) {
         listeners[change, default: []].append(listener)
     }
 
-    private func notifyWatchInputs() {
-        listeners[.watchSnapshotInputs]?.forEach { $0() }
-    }
+    private func notifyWatchInputs() { listeners[.watchSnapshotInputs]?.forEach { $0() } }
 
     func toggleSavedEvent(_ event: Event) {
         updateCurrentProfile(ProfileMutation.ToggleSavedEvent(id: event.eventID))
     }
 
-    func idFor(event: Event) -> String {
-        "\(event.id)-\(isEventSaved(event.id))"
-    }
+    func idFor(event: Event) -> String { "\(event.id)-\(isEventSaved(event.id))" }
 
-    func isEventSaved(_ eventID: Int) -> Bool {
-        state.saved.contains(KotlinLong(value: Int64(eventID)))
-    }
+    func isEventSaved(_ eventID: Int) -> Bool { state.saved.contains(KotlinLong(value: Int64(eventID))) }
 
-    func rating(for artistID: Int) -> Int {
-        state.ratings[KotlinLong(value: Int64(artistID))]?.intValue ?? 0
-    }
+    func rating(for artistID: Int) -> Int { state.ratings[KotlinLong(value: Int64(artistID))]?.intValue ?? 0 }
 
-    func iconName(forArtistID artistID: Int) -> String? {
-        state.icons[String(artistID)]
-    }
+    func iconName(forArtistID artistID: Int) -> String? { state.icons[String(artistID)] }
 
-    var acceptedFriendProfiles: [SharedFestivalProfile] {
-        friendProfilesStore.state.profiles
-    }
+    var acceptedFriendProfiles: [SharedFestivalProfile] { friendProfilesStore.state.profiles }
 
-    var accountStatus: FestivalProfileAccountStatus {
-        syncStore.accountStatus
-    }
+    var accountStatus: FestivalProfileAccountStatus { syncStore.accountStatus }
 
     var ownerBadge: FestivalProfileBadge {
-        FestivalProfileBadge.ownerBadge(
-            rawName: badgeName,
-            rawHue: badgeHue
-        )
+        FestivalProfileBadge.ownerBadge(rawName: badgeName, rawHue: badgeHue)
     }
 
-    func updateBadge(name: String, hue: Double) {
-        updateCurrentProfile(.updateBadge(name: name, hue: hue))
-    }
+    func updateBadge(name: String, hue: Double) { updateCurrentProfile(.updateBadge(name: name, hue: hue)) }
 
     func setArtistRating(for artist: Artist, rating: Int) {
         updateCurrentProfile(
@@ -211,19 +186,15 @@ final class FestivalProfileStore: ObservableObject {
     func setArtistIcon(for artist: Artist, icon: String) {
         updateCurrentProfile(
             ProfileMutation.SetArtistIcon(id: artist.artistID, iconName: icon),
-            metadataAvailable: artist.isMetadataAvailable
-        )
+            metadataAvailable: artist.isMetadataAvailable)
     }
 
-    func noteText(for artist: Artist) -> String? {
-        state.notes[String(artist.id)]
-    }
+    func noteText(for artist: Artist) -> String? { state.notes[String(artist.id)] }
 
     func setArtistNote(for artist: Artist, note: String) {
         updateCurrentProfile(
             ProfileMutation.SetArtistNote(id: artist.artistID, text: note),
-            metadataAvailable: artist.isMetadataAvailable
-        )
+            metadataAvailable: artist.isMetadataAvailable)
     }
 
     func setArtistNote(forArtistID artistID: Int, note: String) {
@@ -232,7 +203,7 @@ final class FestivalProfileStore: ObservableObject {
 
     func refreshFromCloud() {
         #if os(iOS)
-            if usesFirebaseSync { firebaseOwnProfile.controller.retry() }
+        if usesFirebaseSync { firebaseOwnProfile.controller.retry() }
         #endif
     }
 
@@ -245,8 +216,7 @@ final class FestivalProfileStore: ObservableObject {
     private func restoreDomainProfile() {
         let profile = cache.currentProfile
         viewModel.restore(
-            profile: profile.domainProfile,
-            changes: profile.domainChanges,
+            profile: profile.domainProfile, changes: profile.domainChanges,
             pending: Set((cache.pendingProfileRecords ?? []).map(\.key)))
     }
 
@@ -254,24 +224,21 @@ final class FestivalProfileStore: ObservableObject {
         let state = viewModel.current
         cache.currentProfile.applyDomainProfile(state.profile)
         cache.currentProfile.changeVersions = Dictionary(
-            uniqueKeysWithValues: state.changes.map {
-                ($0.key, CachedProfileChangeVersion($0.version))
-            })
+            uniqueKeysWithValues: state.changes.map { ($0.key, CachedProfileChangeVersion($0.version)) })
         cache.pendingProfileRecords = pendingProfileRecords
     }
 
     private func updateCurrentProfile(_ mutation: ProfileMutation, metadataAvailable: Bool = true) {
         #if os(iOS)
-            if usesFirebaseSync {
-                guard viewModel.permits(mutation: mutation, metadataAvailable: metadataAvailable) else { return }
-                firebaseOwnProfile.controller.mutate(mutation: mutation)
-                return
-            }
+        if usesFirebaseSync {
+            guard viewModel.permits(mutation: mutation, metadataAvailable: metadataAvailable) else { return }
+            firebaseOwnProfile.controller.mutate(mutation: mutation)
+            return
+        }
         #endif
         guard
             viewModel.mutate(
-                mutation: mutation,
-                metadataAvailable: metadataAvailable, now: now().timeIntervalSince1970,
+                mutation: mutation, metadataAvailable: metadataAvailable, now: now().timeIntervalSince1970,
                 changeID: UUID().uuidString)
         else { return }
         storeDomainProfile()
@@ -282,9 +249,7 @@ final class FestivalProfileStore: ObservableObject {
         Set(viewModel.current.pending.compactMap(FestivalProfileSyncRecord.init(key:)))
     }
 
-    func bindFirebaseProfile(_ controller: OwnProfileController) {
-        ownProfileController = controller
-    }
+    func bindFirebaseProfile(_ controller: OwnProfileController) { ownProfileController = controller }
 
     func profileChanged(from previous: ProfileState, to current: ProfileState) {
         guard previous.profile != current.profile else { return }
@@ -300,32 +265,23 @@ final class FestivalProfileStore: ObservableObject {
         let cacheSnapshot = cache
         pendingPersistTask?.cancel()
         pendingPersistTask = Task { [persistence, waitBeforePersisting] in
-            if !immediately {
-                await waitBeforePersisting()
-            }
+            if !immediately { await waitBeforePersisting() }
             guard !Task.isCancelled else { return }
             persistence.persist(cacheSnapshot)
         }
     }
 
-    func flushPendingPersistence() async {
-        await pendingPersistTask?.value
-    }
+    func flushPendingPersistence() async { await pendingPersistTask?.value }
 
     private func applyAcceptedFriendProfiles() {
         #if os(iOS)
         guard !FirebaseFriendsRuntime.isEnabled else { return }
         #endif
-        let updatedProfiles = cache.sharedProfiles
-            .map(\.domain)
-            .sorted { lhs, rhs in
-                lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
-            }
+        let updatedProfiles = cache.sharedProfiles.map(\.domain)
+            .sorted { lhs, rhs in lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending }
         if friendProfilesStore.state.profiles != updatedProfiles {
             friendProfilesStore.viewModel.restore(profiles: updatedProfiles)
-            AppLog.sync.info(
-                "Accepted shared profiles updated to \(updatedProfiles.count) profiles"
-            )
+            AppLog.sync.info("Accepted shared profiles updated to \(updatedProfiles.count) profiles")
         }
     }
 }

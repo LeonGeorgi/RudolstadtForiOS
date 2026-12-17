@@ -15,8 +15,5 @@ struct StagePreview: View {
 }
 
 struct StagePreview_Previews: PreviewProvider {
-    static var previews: some View {
-        StagePreview(stage: .example)
-            .frame(width: 400, height: 400)
-    }
+    static var previews: some View { StagePreview(stage: .example).frame(width: 400, height: 400) }
 }

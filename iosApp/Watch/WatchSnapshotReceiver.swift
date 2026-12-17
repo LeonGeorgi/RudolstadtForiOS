@@ -2,8 +2,7 @@ import Foundation
 import WatchConnectivity
 import WidgetKit
 
-@MainActor
-final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate {
+@MainActor final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var state = WatchSnapshotState.loading
 
     nonisolated private let repository: WatchSnapshotRepository
@@ -12,9 +11,7 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
     private let session: WCSession?
 
     init(
-        repository: WatchSnapshotRepository = .live(
-            expectedFestivalYear: FestivalConfiguration.year
-        ),
+        repository: WatchSnapshotRepository = .live(expectedFestivalYear: FestivalConfiguration.year),
         session: WCSession? = WCSession.isSupported() ? .default : nil
     ) {
         self.repository = repository
@@ -23,15 +20,11 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
 
         enqueueInitialLoad()
         session?.delegate = self
-        if session?.activationState == .activated {
-            activationGate.signal(.activated)
-        }
+        if session?.activationState == .activated { activationGate.signal(.activated) }
         session?.activate()
     }
 
-    deinit {
-        importPipeline.suspendAndCancelAll()
-    }
+    deinit { importPipeline.suspendAndCancelAll() }
 
     func drainPendingContent() async {
         let lease = importPipeline.beginDrain()
@@ -47,8 +40,7 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
     private func performBackgroundDrain() async {
         guard let session else {
             AppLog.watchSync.error(
-                "Could not handle Watch background transfer because WatchConnectivity is unavailable"
-            )
+                "Could not handle Watch background transfer because WatchConnectivity is unavailable")
             return
         }
 
@@ -56,15 +48,10 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
         if session.activationState != .activated {
             session.activate()
             switch await activationGate.wait() {
-            case .activated:
-                break
+            case .activated: break
             case .failed:
                 enqueueApplicationContextIfPresent(session.receivedApplicationContext)
-                if Task.isCancelled {
-                    await drainCancelledImports()
-                } else {
-                    await importPipeline.drain()
-                }
+                if Task.isCancelled { await drainCancelledImports() } else { await importPipeline.drain() }
                 return
             case .cancelled:
                 await drainCancelledImports()
@@ -85,12 +72,8 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
             } else {
                 consecutiveQuiescentChecks += 1
             }
-            guard consecutiveQuiescentChecks < 2 else {
-                break
-            }
-            do {
-                try await Task.sleep(for: .milliseconds(75))
-            } catch is CancellationError {
+            guard consecutiveQuiescentChecks < 2 else { break }
+            do { try await Task.sleep(for: .milliseconds(75)) } catch is CancellationError {
                 await drainCancelledImports()
                 return
             } catch {
@@ -112,9 +95,7 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
     }
 
     private func enqueueStoredLoadIfNeeded() {
-        guard case .loading = state.availability else {
-            return
-        }
+        guard case .loading = state.availability else { return }
         enqueueInitialLoad()
     }
 
@@ -140,18 +121,10 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
         }
     }
 
-    private func applyCurrentState(_ updatedState: WatchSnapshotState) {
-        state = updatedState
-    }
+    private func applyCurrentState(_ updatedState: WatchSnapshotState) { state = updatedState }
 
-    private func enqueueApplicationContextIfPresent(
-        _ applicationContext: [String: Any]
-    ) {
-        guard let value = applicationContext[
-            WatchSnapshotTransport.applicationContextKey
-        ] else {
-            return
-        }
+    private func enqueueApplicationContextIfPresent(_ applicationContext: [String: Any]) {
+        guard let value = applicationContext[WatchSnapshotTransport.applicationContextKey] else { return }
         enqueueImport(value as? Data ?? Data())
     }
 
@@ -164,16 +137,11 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
         }
     }
 
-    private func apply(
-        _ acceptance: WatchSnapshotAcceptance,
-        state updatedState: WatchSnapshotState
-    ) {
+    private func apply(_ acceptance: WatchSnapshotAcceptance, state updatedState: WatchSnapshotState) {
         state = updatedState
         log(acceptance)
         if case .stored = acceptance {
-            WidgetCenter.shared.reloadTimelines(
-                ofKind: WatchWidgetKind.nextEvent
-            )
+            WidgetCenter.shared.reloadTimelines(ofKind: WatchWidgetKind.nextEvent)
         }
     }
 
@@ -184,36 +152,25 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
 
     private func logStoredState(_ state: WatchSnapshotState) {
         switch state.availability {
-        case .loading:
-            break
-        case .available:
-            AppLog.watchSync.info("Loaded the confirmed Watch snapshot")
-        case .stale:
-            AppLog.watchSync.info("Loaded a stale confirmed Watch snapshot")
+        case .loading: break
+        case .available: AppLog.watchSync.info("Loaded the confirmed Watch snapshot")
+        case .stale: AppLog.watchSync.info("Loaded a stale confirmed Watch snapshot")
         case .unavailable(let reason):
             switch reason {
-            case .noSnapshot:
-                AppLog.watchSync.debug("No confirmed Watch snapshot is stored yet")
+            case .noSnapshot: AppLog.watchSync.debug("No confirmed Watch snapshot is stored yet")
             case .incompatibleStoredSchema(let received, let supported):
                 AppLog.watchSync.error(
                     "Stored Watch snapshot schema \(received) is incompatible with supported schema \(supported)"
                 )
             case .wrongStoredFestivalYear(let received, let expected):
                 AppLog.watchSync.error(
-                    "Stored Watch snapshot festival year \(received) does not match \(expected)"
-                )
+                    "Stored Watch snapshot festival year \(received) does not match \(expected)")
             case .disallowedStoredEnvironment:
-                AppLog.watchSync.error(
-                    "Stored Watch snapshot belongs to a non-production environment"
-                )
-            case .corruptStoredSnapshot:
-                AppLog.watchSync.error("Stored Watch snapshot is corrupt")
-            case .invalidIncomingSnapshot:
-                AppLog.watchSync.error("Incoming Watch snapshot was invalid")
-            case .readFailure:
-                AppLog.watchSync.error("Could not read the stored Watch snapshot")
-            case .persistenceFailure:
-                AppLog.watchSync.error("Could not persist the Watch snapshot")
+                AppLog.watchSync.error("Stored Watch snapshot belongs to a non-production environment")
+            case .corruptStoredSnapshot: AppLog.watchSync.error("Stored Watch snapshot is corrupt")
+            case .invalidIncomingSnapshot: AppLog.watchSync.error("Incoming Watch snapshot was invalid")
+            case .readFailure: AppLog.watchSync.error("Could not read the stored Watch snapshot")
+            case .persistenceFailure: AppLog.watchSync.error("Could not persist the Watch snapshot")
             }
         }
     }
@@ -221,89 +178,61 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject, WCSessionDelegate
     private func log(_ acceptance: WatchSnapshotAcceptance) {
         switch acceptance {
         case .stored(let revision):
-            AppLog.watchSync.info(
-                "Confirmed Watch snapshot revision \(revision) in the shared store"
-            )
+            AppLog.watchSync.info("Confirmed Watch snapshot revision \(revision) in the shared store")
         case .ignored(let rejection):
             AppLog.watchSync.debug(
-                "Ignored Watch snapshot: \(self.logDescription(for: rejection), privacy: .public)"
-            )
+                "Ignored Watch snapshot: \(self.logDescription(for: rejection), privacy: .public)")
         case .rejected(let rejection):
             AppLog.watchSync.error(
-                "Rejected Watch snapshot: \(self.logDescription(for: rejection), privacy: .public)"
-            )
+                "Rejected Watch snapshot: \(self.logDescription(for: rejection), privacy: .public)")
         case .storageUnavailable:
-            AppLog.watchSync.error(
-                "Could not verify the stored Watch snapshot; skipped replacement"
-            )
+            AppLog.watchSync.error("Could not verify the stored Watch snapshot; skipped replacement")
         case .persistenceFailed:
-            AppLog.watchSync.error(
-                "Could not persist Watch snapshot; retained the last confirmed revision"
-            )
+            AppLog.watchSync.error("Could not persist Watch snapshot; retained the last confirmed revision")
         }
     }
 
-    private func logDescription(
-        for rejection: WatchSnapshotRejection
-    ) -> String {
+    private func logDescription(for rejection: WatchSnapshotRejection) -> String {
         switch rejection {
-        case .payloadTooLarge:
-            return "payload too large"
-        case .corrupt:
-            return "corrupt payload"
+        case .payloadTooLarge: return "payload too large"
+        case .corrupt: return "corrupt payload"
         case .incompatibleSchema(let received, let supported):
             return "schema \(received), supported \(supported)"
         case .wrongFestivalYear(let received, let expected):
             return "festival year \(received), expected \(expected)"
-        case .disallowedEnvironment(let environment):
-            return "disallowed environment \(environment)"
-        case .duplicateRevision(let revision):
-            return "duplicate revision \(revision)"
+        case .disallowedEnvironment(let environment): return "disallowed environment \(environment)"
+        case .duplicateRevision(let revision): return "duplicate revision \(revision)"
         case .olderRevision(let received, let current):
             return "older revision \(received), current \(current)"
-        case .invalidPayload:
-            return "invalid payload invariants"
+        case .invalidPayload: return "invalid payload invariants"
         }
     }
 
     nonisolated func session(
-        _ session: WCSession,
-        activationDidCompleteWith activationState: WCSessionActivationState,
+        _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
         let applicationContext = session.receivedApplicationContext
-        if let value = applicationContext[
-            WatchSnapshotTransport.applicationContextKey
-        ] {
+        if let value = applicationContext[WatchSnapshotTransport.applicationContextKey] {
             enqueueImport(value as? Data ?? Data())
         }
         let errorDescription = error?.localizedDescription
         let activationRawValue = activationState.rawValue
-        activationGate.signal(
-            error == nil && activationState == .activated ? .activated : .failed
-        )
+        activationGate.signal(error == nil && activationState == .activated ? .activated : .failed)
         Task { @MainActor in
             if let errorDescription {
                 AppLog.watchSync.error(
-                    "WatchConnectivity activation failed on Watch: \(errorDescription, privacy: .public)"
-                )
+                    "WatchConnectivity activation failed on Watch: \(errorDescription, privacy: .public)")
                 return
             }
-            AppLog.watchSync.info(
-                "WatchConnectivity activated on Watch with state \(activationRawValue)"
-            )
+            AppLog.watchSync.info("WatchConnectivity activated on Watch with state \(activationRawValue)")
         }
     }
 
     nonisolated func session(
-        _ session: WCSession,
-        didReceiveApplicationContext applicationContext: [String: Any]
+        _ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]
     ) {
-        guard let value = applicationContext[
-            WatchSnapshotTransport.applicationContextKey
-        ] else {
-            return
-        }
+        guard let value = applicationContext[WatchSnapshotTransport.applicationContextKey] else { return }
         enqueueImport(value as? Data ?? Data())
     }
 }
@@ -317,9 +246,7 @@ private enum WatchSessionActivationOutcome: Sendable {
 private final class WatchSessionActivationGate: @unchecked Sendable {
     private let lock = NSLock()
     private var outcome: WatchSessionActivationOutcome?
-    private var waiters: [
-        UUID: CheckedContinuation<WatchSessionActivationOutcome, Never>
-    ] = [:]
+    private var waiters: [UUID: CheckedContinuation<WatchSessionActivationOutcome, Never>] = [:]
     private var cancelledWaiterIDs = Set<UUID>()
 
     func prepareForActivation() {
@@ -352,9 +279,7 @@ private final class WatchSessionActivationGate: @unchecked Sendable {
                     immediateOutcome = nil
                 }
                 lock.unlock()
-                if let immediateOutcome {
-                    continuation.resume(returning: immediateOutcome)
-                }
+                if let immediateOutcome { continuation.resume(returning: immediateOutcome) }
             }
         } onCancel: {
             self.cancel(waiterID: waiterID)
@@ -364,9 +289,7 @@ private final class WatchSessionActivationGate: @unchecked Sendable {
     private func cancel(waiterID: UUID) {
         lock.lock()
         let continuation = waiters.removeValue(forKey: waiterID)
-        if continuation == nil && outcome == nil {
-            cancelledWaiterIDs.insert(waiterID)
-        }
+        if continuation == nil && outcome == nil { cancelledWaiterIDs.insert(waiterID) }
         lock.unlock()
         continuation?.resume(returning: .cancelled)
     }

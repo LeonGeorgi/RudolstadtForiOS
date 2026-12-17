@@ -13,14 +13,10 @@ struct AudioPreviewButton: View {
 
     var body: some View {
         Button(action: action) {
-            AudioPreviewControlLabel(isPlaying: isPlaying, isLoading: isLoading,
-                                     progress: progress, accentColor: accentColor)
+            AudioPreviewControlLabel(
+                isPlaying: isPlaying, isLoading: isLoading, progress: progress, accentColor: accentColor)
         }
-        .buttonStyle(.plain)
-        .disabled(isLoading)
-        .opacity(isLoading ? 0.72 : 1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(value)
+        .buttonStyle(.plain).disabled(isLoading).opacity(isLoading ? 0.72 : 1)
+        .accessibilityElement(children: .ignore).accessibilityLabel(label).accessibilityValue(value)
     }
 }

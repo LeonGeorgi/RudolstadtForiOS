@@ -6,8 +6,7 @@ struct ArtistImageTransition: Hashable {
 }
 
 extension View {
-    @ViewBuilder
-    func artistImageTransitionSource(_ transition: ArtistImageTransition?) -> some View {
+    @ViewBuilder func artistImageTransitionSource(_ transition: ArtistImageTransition?) -> some View {
         if let transition, #available(iOS 18.0, macOS 15.0, *) {
             self.matchedTransitionSource(id: transition.id, in: transition.namespace)
         } else {
@@ -15,8 +14,7 @@ extension View {
         }
     }
 
-    @ViewBuilder
-    func artistImageNavigationTransition(_ transition: ArtistImageTransition?) -> some View {
+    @ViewBuilder func artistImageNavigationTransition(_ transition: ArtistImageTransition?) -> some View {
         if let transition, #available(iOS 18.0, macOS 15.0, *) {
             self.navigationTransition(.zoom(sourceID: transition.id, in: transition.namespace))
         } else {

@@ -11,8 +11,8 @@ struct StageMapPreviewRequest: Hashable {
     private let isDark: Bool
 
     init?(stage: Stage, size: CGSize, scale: CGFloat, colorScheme: ColorScheme) {
-        guard stage.hasLocation, size.width.isFinite, size.height.isFinite,
-              size.width > 0, size.height > 0 else { return nil }
+        guard stage.hasLocation, size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0
+        else { return nil }
         latitude = stage.latitude
         longitude = stage.longitude
         width = ceil(size.width)
@@ -21,14 +21,11 @@ struct StageMapPreviewRequest: Hashable {
         isDark = colorScheme == .dark
     }
 
-    @MainActor
-    func snapshotOptions() -> MKMapSnapshotter.Options {
+    @MainActor func snapshotOptions() -> MKMapSnapshotter.Options {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
-            latitudinalMeters: 900,
-            longitudinalMeters: 900
-        )
+            center: CLLocationCoordinate2D(latitude: latitude, longitude: longitude), latitudinalMeters: 900,
+            longitudinalMeters: 900)
         options.size = CGSize(width: width, height: height)
         options.preferredConfiguration = FestivalMapStyle.standard.configuration
         options.traitCollection = UITraitCollection { traits in
@@ -58,9 +55,7 @@ struct StageMapPreview: View {
 
         override var hash: Int { request.hashValue }
 
-        override func isEqual(_ object: Any?) -> Bool {
-            (object as? CacheKey)?.request == request
-        }
+        override func isEqual(_ object: Any?) -> Bool { (object as? CacheKey)?.request == request }
     }
 
     private static let cache: NSCache<CacheKey, MKMapSnapshotter.Snapshot> = {
@@ -74,20 +69,15 @@ struct StageMapPreview: View {
         GeometryReader { geometry in
             let selectedStage = data.stages.first { $0.id == stage.id } ?? stage
             let request = StageMapPreviewRequest(
-                stage: selectedStage, size: geometry.size, scale: displayScale, colorScheme: colorScheme
-            )
+                stage: selectedStage, size: geometry.size, scale: displayScale, colorScheme: colorScheme)
 
             let state: StageMapPreviewState =
-                loaded != nil && loaded?.request == request ? .ready
-                : request == nil ? .empty
-                : failedRequest == request ? .unavailable : .loading
+                loaded != nil && loaded?.request == request
+                ? .ready : request == nil ? .empty : failedRequest == request ? .unavailable : .loading
             StageMapPreviewSurface(state: state) {
-                if let loaded {
-                    map(loaded.snapshot, size: geometry.size, selectedStage: selectedStage)
-                }
+                if let loaded { map(loaded.snapshot, size: geometry.size, selectedStage: selectedStage) }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            .clipped()
+            .frame(width: geometry.size.width, height: geometry.size.height).clipped()
             .task(id: request) {
                 guard let request else { return }
                 await load(request)
@@ -106,25 +96,21 @@ struct StageMapPreview: View {
             .insetBy(dx: pinSize / 2, dy: pinSize / 2)
         let imageSize = snapshot.image.size
         func position(for place: Stage) -> CGPoint {
-            let point = snapshot.point(for: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
-            return CGPoint(x: point.x * size.width / imageSize.width, y: point.y * size.height / imageSize.height)
+            let point = snapshot.point(
+                for: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
+            return CGPoint(
+                x: point.x * size.width / imageSize.width, y: point.y * size.height / imageSize.height)
         }
 
         return ZStack(alignment: .topLeading) {
-            Image(uiImage: snapshot.image)
-                .resizable()
-                .frame(width: size.width, height: size.height)
+            Image(uiImage: snapshot.image).resizable().frame(width: size.width, height: size.height)
 
             ForEach(data.stages.filter { $0.hasLocation && $0.id != selectedStage.id }) { place in
                 let point = position(for: place)
-                if pinBounds.contains(point) {
-                    StageNumber(stage: place, size: pinSize)
-                        .position(point)
-                }
+                if pinBounds.contains(point) { StageNumber(stage: place, size: pinSize).position(point) }
             }
 
-            StageNumber(stage: selectedStage, size: 40)
-                .position(position(for: selectedStage))
+            StageNumber(stage: selectedStage, size: 40).position(position(for: selectedStage))
         }
         .frame(width: size.width, height: size.height)
     }
@@ -156,8 +142,6 @@ struct StageMapPreview: View {
                 }
             }
             loaded = (request, snapshot)
-        } catch {
-            if !Task.isCancelled { failedRequest = request }
-        }
+        } catch { if !Task.isCancelled { failedRequest = request } }
     }
 }

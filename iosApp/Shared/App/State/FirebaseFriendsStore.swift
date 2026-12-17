@@ -24,8 +24,7 @@ enum FirebaseFriendsRuntime {
     }
 }
 
-@MainActor
-final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
+@MainActor final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
     let controller: FriendsController
     let keys: KotlinStateStore<AccountKeyState>
     let deletion: KotlinStateStore<AccountDeletionState>
@@ -44,13 +43,17 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
         FirebaseFriendsRuntime.configure()
         let transport = FirebaseFriendsTransport(enabled: FirebaseFriendsRuntime.isEnabled)
         let accountActions = AccountActionGate()
-        let controller = FriendsController(edition: FestivalEdition.current.legacySelectionID, transport: transport, accountActions: accountActions)
+        let controller = FriendsController(
+            edition: FestivalEdition.current.legacySelectionID, transport: transport,
+            accountActions: accountActions)
         self.transport = transport
         self.controller = controller
         let keyController = AccountKeyController(transport: transport, accountActions: accountActions)
         self.keyController = keyController
         self.keys = KotlinStateStore(keyController)
-        let deletionController = AccountDeletionController(transport: transport, profile: profile.firebaseOwnProfile.controller, accountActions: accountActions)
+        let deletionController = AccountDeletionController(
+            transport: transport, profile: profile.firebaseOwnProfile.controller,
+            accountActions: accountActions)
         self.deletionController = deletionController
         self.deletion = KotlinStateStore(deletionController)
         super.init(controller)
@@ -78,11 +81,14 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
     deinit {
         friendObservation?.cancel()
         ownerObservation?.cancel()
-        Task { @MainActor [controller, keyController, deletionController] in controller.close(); keyController.close(); deletionController.close() }
+        Task { @MainActor [controller, keyController, deletionController] in
+            controller.close();
+            keyController.close();
+            deletionController.close()
+        }
     }
 
-    @discardableResult
-    func receive(_ url: URL) -> Bool {
+    @discardableResult func receive(_ url: URL) -> Bool {
         let value = url.absoluteString
         guard controller.receive(value: value) else { return false }
         let current = controller.current
@@ -99,9 +105,7 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
     }
 
     func signInWithGoogle() {
-        controller.authenticate { [transport] completed in
-            transport.signInWithGoogle { _ = completed($0) }
-        }
+        controller.authenticate { [transport] completed in transport.signInWithGoogle { _ = completed($0) } }
     }
 
     func createKeyAccount() { keyController.createAccount() }
@@ -127,21 +131,30 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
 final class FirebaseFriendsSubscription: NSObject, FriendsSubscription {
     private var dispose: (() -> Void)?
     init(_ dispose: @escaping () -> Void) { self.dispose = dispose }
-    func cancel() { let action = dispose; dispose = nil; action?() }
+    func cancel() {
+        let action = dispose;
+        dispose = nil;
+        action?()
+    }
 }
 
-final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTransport, AccountDeletionTransport {
+final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTransport,
+    AccountDeletionTransport
+{
     private let enabled: Bool
     init(enabled: Bool) { self.enabled = enabled }
     private var auth: Auth { Auth.auth() }
     private var database: Firestore { Firestore.firestore() }
     func accountHasProvider() -> Bool {
         guard enabled, let user = auth.currentUser else { return false }
-        return user.email != nil || user.phoneNumber != nil || user.providerData.contains { $0.providerID != "firebase" }
+        return user.email != nil || user.phoneNumber != nil
+            || user.providerData.contains { $0.providerID != "firebase" }
     }
     var accountEmail: String? { enabled ? auth.currentUser?.email : nil }
     var hasAccountProvider: Bool {
-        enabled && auth.currentUser?.providerData.contains { ["apple.com", "google.com", "password"].contains($0.providerID) } == true
+        enabled
+            && auth.currentUser?.providerData
+                .contains { ["apple.com", "google.com", "password"].contains($0.providerID) } == true
     }
     var requiresAppleDeletionAuthorization: Bool {
         guard enabled, let user = auth.currentUser else { return false }
@@ -160,10 +173,17 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
         return FirebaseApp.app(name: "AccountDeletionRequests")
     }
 
-    @MainActor
-    func prepareAccountDeletion(owner: String, completed: @escaping (FriendsTransportError?) -> Void) {
-        guard let user = auth.currentUser, user.uid == owner else { completed(.cancelled); return }
-        guard hasAppleProvider(user) else { completed(nil); return }
+    @MainActor func prepareAccountDeletion(
+        owner: String, completed: @escaping (FriendsTransportError?) -> Void
+    ) {
+        guard let user = auth.currentUser, user.uid == owner else {
+            completed(.cancelled);
+            return
+        }
+        guard hasAppleProvider(user) else {
+            completed(nil);
+            return
+        }
         let authorization = AppleAccountDeletionAuthorization(owner: owner) { [weak self] error in
             self?.appleDeletion = nil
             completed(error)
@@ -182,8 +202,13 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
         return bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    func signInCustomToken(token: String, expectedUID: String?, completed: @escaping (FriendsTransportError?) -> Void) {
-        guard enabled, auth.currentUser?.uid == expectedUID else { completed(.cancelled); return }
+    func signInCustomToken(
+        token: String, expectedUID: String?, completed: @escaping (FriendsTransportError?) -> Void
+    ) {
+        guard enabled, auth.currentUser?.uid == expectedUID else {
+            completed(.cancelled);
+            return
+        }
         auth.signIn(withCustomToken: token) { _, error in completed(error?.friendsTransportError) }
     }
 
@@ -195,74 +220,123 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
     }
 
     func call(name: String, payload: String, completed: @escaping (String?, FriendsTransportError?) -> Void) {
-        call(name: name, payload: payload, publicRequest: name == "accountDeletionStatus", completed: completed)
+        call(
+            name: name, payload: payload, publicRequest: name == "accountDeletionStatus", completed: completed
+        )
     }
 
-    private func call(name: String, payload: String, publicRequest: Bool, completed: @escaping (String?, FriendsTransportError?) -> Void) {
-        guard enabled else { completed(nil, .failed); return }
+    private func call(
+        name: String, payload: String, publicRequest: Bool,
+        completed: @escaping (String?, FriendsTransportError?) -> Void
+    ) {
+        guard enabled else {
+            completed(nil, .failed);
+            return
+        }
         do {
             let data = try JSONSerialization.jsonObject(with: Data(payload.utf8))
             let functions: Functions
             if publicRequest {
-                guard let app = deletionRequests else { completed(nil, .failed); return }
-                functions = Functions.functions(app: app, region: FriendsConfiguration.shared.region)
-            } else { functions = Functions.functions(region: FriendsConfiguration.shared.region) }
-            functions.httpsCallable(name).call(data) { [weak self] result, error in
-                if error != nil, name == "deleteAccount", !publicRequest, let self {
-                    self.call(name: name, payload: payload, publicRequest: true, completed: completed)
+                guard let app = deletionRequests else {
+                    completed(nil, .failed);
                     return
                 }
-                guard error == nil, let result else { completed(nil, error?.friendsTransportError ?? .failed); return }
-                do {
-                    let json = try JSONSerialization.data(withJSONObject: result.data)
-                    completed(String(decoding: json, as: UTF8.self), nil)
-                } catch { completed(nil, .failed) }
+                functions = Functions.functions(app: app, region: FriendsConfiguration.shared.region)
+            } else {
+                functions = Functions.functions(region: FriendsConfiguration.shared.region)
             }
+            functions.httpsCallable(name)
+                .call(data) { [weak self] result, error in
+                    if error != nil, name == "deleteAccount", !publicRequest, let self {
+                        self.call(name: name, payload: payload, publicRequest: true, completed: completed)
+                        return
+                    }
+                    guard error == nil, let result else {
+                        completed(nil, error?.friendsTransportError ?? .failed);
+                        return
+                    }
+                    do {
+                        let json = try JSONSerialization.data(withJSONObject: result.data)
+                        completed(String(decoding: json, as: UTF8.self), nil)
+                    } catch { completed(nil, .failed) }
+                }
         } catch { completed(nil, .failed) }
     }
 
-    func observeMemberships(owner: String, changed: @escaping (String?, FriendsTransportError?) -> Void) -> any FriendsSubscription {
-        let registration = database.collection("friendships").document(owner).collection("friends").addSnapshotListener { snapshot, error in
-            guard let snapshot, error == nil else { changed(nil, error?.friendsTransportError ?? .failed); return }
-            do {
-                let data = try JSONSerialization.data(withJSONObject: snapshot.documents.map { $0.data() })
-                changed(String(decoding: data, as: UTF8.self), nil)
-            } catch { changed(nil, .failed) }
-        }
+    func observeMemberships(owner: String, changed: @escaping (String?, FriendsTransportError?) -> Void)
+        -> any FriendsSubscription
+    {
+        let registration = database.collection("friendships").document(owner).collection("friends")
+            .addSnapshotListener { snapshot, error in
+                guard let snapshot, error == nil else {
+                    changed(nil, error?.friendsTransportError ?? .failed);
+                    return
+                }
+                do {
+                    let data = try JSONSerialization.data(
+                        withJSONObject: snapshot.documents.map { $0.data() })
+                    changed(String(decoding: data, as: UTF8.self), nil)
+                } catch { changed(nil, .failed) }
+            }
         return FirebaseFriendsSubscription { registration.remove() }
     }
 
-    func observeIdentity(uid: String, changed: @escaping (String?, FriendsTransportError?) -> Void) -> any FriendsSubscription {
+    func observeIdentity(uid: String, changed: @escaping (String?, FriendsTransportError?) -> Void)
+        -> any FriendsSubscription
+    {
         observeDocument(
             database.collection("friendIdentities").document(uid),
-            waitForServerIfMissing: uid == auth.currentUser?.uid,
-            changed: changed)
+            waitForServerIfMissing: uid == auth.currentUser?.uid, changed: changed)
     }
 
-    func observeCategory(edition: String, uid: String, category: String, changed: @escaping (String?, FriendsTransportError?) -> Void) -> any FriendsSubscription {
+    func observeCategory(
+        edition: String, uid: String, category: String,
+        changed: @escaping (String?, FriendsTransportError?) -> Void
+    ) -> any FriendsSubscription {
         if category == "notes" {
-            let registration = database.collection("users").document(uid).collection("profileEditions").document(edition).collection("records")
-                .whereField("value.kind", isEqualTo: "note").addSnapshotListener { snapshot, error in
-                    guard let snapshot, error == nil else { changed(nil, error?.friendsTransportError ?? .failed); return }
-                    do { changed(String(decoding: try JSONSerialization.data(withJSONObject: snapshot.documents.map { $0.data() }), as: UTF8.self), nil) }
-                    catch { changed(nil, .failed) }
+            let registration = database.collection("users").document(uid).collection("profileEditions")
+                .document(edition).collection("records").whereField("value.kind", isEqualTo: "note")
+                .addSnapshotListener { snapshot, error in
+                    guard let snapshot, error == nil else {
+                        changed(nil, error?.friendsTransportError ?? .failed);
+                        return
+                    }
+                    do {
+                        changed(
+                            String(
+                                decoding: try JSONSerialization.data(
+                                    withJSONObject: snapshot.documents.map { $0.data() }), as: UTF8.self), nil
+                        )
+                    } catch { changed(nil, .failed) }
                 }
             return FirebaseFriendsSubscription { registration.remove() }
         }
-        return observeDocument(database.collection("friendProfileEditions").document(edition).collection("profiles").document(uid).collection("categories").document(category), changed: changed)
+        return observeDocument(
+            database.collection("friendProfileEditions").document(edition).collection("profiles")
+                .document(uid).collection("categories").document(category), changed: changed)
     }
 
     private func observeDocument(
-        _ document: DocumentReference,
-        waitForServerIfMissing: Bool = false,
+        _ document: DocumentReference, waitForServerIfMissing: Bool = false,
         changed: @escaping (String?, FriendsTransportError?) -> Void
     ) -> any FriendsSubscription {
-        let registration = document.addSnapshotListener(includeMetadataChanges: waitForServerIfMissing) { snapshot, error in
-            guard error == nil else { changed(nil, error?.friendsTransportError); return }
-            if waitForServerIfMissing, let snapshot, snapshot.metadata.isFromCache, !snapshot.exists { return }
-            guard let data = snapshot?.data() else { changed(nil, nil); return }
-            do { changed(String(decoding: try JSONSerialization.data(withJSONObject: data), as: UTF8.self), nil) }
-            catch { changed(nil, .failed) }
+        let registration = document.addSnapshotListener(includeMetadataChanges: waitForServerIfMissing) {
+            snapshot, error in
+            guard error == nil else {
+                changed(nil, error?.friendsTransportError);
+                return
+            }
+            if waitForServerIfMissing, let snapshot, snapshot.metadata.isFromCache, !snapshot.exists {
+                return
+            }
+            guard let data = snapshot?.data() else {
+                changed(nil, nil);
+                return
+            }
+            do {
+                changed(
+                    String(decoding: try JSONSerialization.data(withJSONObject: data), as: UTF8.self), nil)
+            } catch { changed(nil, .failed) }
         }
         return FirebaseFriendsSubscription { registration.remove() }
     }
@@ -274,9 +348,12 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
         settings.url = URL(string: FriendsConfiguration.shared.emailContinueURL)
         settings.handleCodeInApp = true
         settings.setIOSBundleID(FriendsConfiguration.shared.iosBundleID)
-        settings.setAndroidPackageName(FriendsConfiguration.shared.androidPackage, installIfNotAvailable: false, minimumVersion: nil)
+        settings.setAndroidPackageName(
+            FriendsConfiguration.shared.androidPackage, installIfNotAvailable: false, minimumVersion: nil)
         settings.linkDomain = FriendsConfiguration.shared.authDomain
-        auth.sendSignInLink(toEmail: email, actionCodeSettings: settings) { completed($0?.friendsTransportError) }
+        auth.sendSignInLink(toEmail: email, actionCodeSettings: settings) {
+            completed($0?.friendsTransportError)
+        }
     }
 
     func finishEmail(email: String, link: String, completed: @escaping (FriendsTransportError?) -> Void) {
@@ -288,45 +365,73 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
             try auth.signOut()
             GIDSignIn.sharedInstance.signOut()
             completed(nil)
-        }
-        catch { completed(error.friendsTransportError) }
+        } catch { completed(error.friendsTransportError) }
     }
 
-    @MainActor
-    func signInWithGoogle(completed: @escaping (FriendsTransportError?) -> Void) {
-        guard enabled, let clientID = FirebaseApp.app()?.options.clientID,
-              !clientID.isEmpty else { completed(.authConfiguration); return }
+    @MainActor func signInWithGoogle(completed: @escaping (FriendsTransportError?) -> Void) {
+        guard enabled, let clientID = FirebaseApp.app()?.options.clientID, !clientID.isEmpty else {
+            completed(.authConfiguration);
+            return
+        }
         let scheme = clientID.split(separator: ".").reversed().joined(separator: ".")
         let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
         guard urlTypes.contains(where: { ($0["CFBundleURLSchemes"] as? [String])?.contains(scheme) == true })
-        else { completed(.authConfiguration); return }
-        guard var presenter = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })?.windows.first(where: \.isKeyWindow)?.rootViewController
-        else { completed(.failed); return }
+        else {
+            completed(.authConfiguration);
+            return
+        }
+        guard
+            var presenter = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive })?
+                .windows.first(where: \.isKeyWindow)?
+                .rootViewController
+        else {
+            completed(.failed);
+            return
+        }
         while let presented = presenter.presentedViewController { presenter = presented }
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
         GIDSignIn.sharedInstance.signIn(withPresenting: presenter) { result, error in
-            if let error { completed(error.friendsTransportError); return }
-            guard let user = result?.user, let token = user.idToken?.tokenString else { completed(.failed); return }
-            let credential = GoogleAuthProvider.credential(withIDToken: token, accessToken: user.accessToken.tokenString)
+            if let error {
+                completed(error.friendsTransportError);
+                return
+            }
+            guard let user = result?.user, let token = user.idToken?.tokenString else {
+                completed(.failed);
+                return
+            }
+            let credential = GoogleAuthProvider.credential(
+                withIDToken: token, accessToken: user.accessToken.tokenString)
             Auth.auth().signIn(with: credential) { _, error in completed(error?.friendsTransportError) }
         }
     }
 
-    func signInWithApple(_ credential: ASAuthorizationAppleIDCredential, nonce: String, completed: @escaping (FriendsTransportError?) -> Void) {
-        guard let data = credential.identityToken, let token = String(data: data, encoding: .utf8) else { completed(.failed); return }
-        let credential = OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: credential.fullName)
+    func signInWithApple(
+        _ credential: ASAuthorizationAppleIDCredential, nonce: String,
+        completed: @escaping (FriendsTransportError?) -> Void
+    ) {
+        guard let data = credential.identityToken, let token = String(data: data, encoding: .utf8) else {
+            completed(.failed);
+            return
+        }
+        let credential = OAuthProvider.appleCredential(
+            withIDToken: token, rawNonce: nonce, fullName: credential.fullName)
         auth.signIn(with: credential) { _, error in completed(error?.friendsTransportError) }
     }
 }
 
 /// Reauthentication proves that the Apple grant belongs to this Firebase user.
 @MainActor
-private final class AppleAccountDeletionAuthorization: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+private final class AppleAccountDeletionAuthorization: NSObject, ASAuthorizationControllerDelegate,
+    ASAuthorizationControllerPresentationContextProviding
+{
     private let owner: String
     private var completed: ((FriendsTransportError?) -> Void)?
     private var nonce = ""
-    init(owner: String, completed: @escaping (FriendsTransportError?) -> Void) { self.owner = owner; self.completed = completed }
+    init(owner: String, completed: @escaping (FriendsTransportError?) -> Void) {
+        self.owner = owner;
+        self.completed = completed
+    }
     func start() {
         nonce = UUID().uuidString + UUID().uuidString
         let request = ASAuthorizationAppleIDProvider().createRequest()
@@ -337,33 +442,59 @@ private final class AppleAccountDeletionAuthorization: NSObject, ASAuthorization
         controller.performRequests()
     }
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow) ?? ASPresentationAnchor()
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .first(where: \.isKeyWindow) ?? ASPresentationAnchor()
     }
-    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+    func authorizationController(
+        controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization
+    ) {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }),
-              let code = credential.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }),
-              let user = Auth.auth().currentUser, user.uid == owner else { finish(.failed); return }
+            let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }),
+            let code = credential.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }),
+            let user = Auth.auth().currentUser, user.uid == owner
+        else {
+            finish(.failed);
+            return
+        }
         let firebase = OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: nil)
         user.reauthenticate(with: firebase) { [weak self] _, error in
             guard let self else { return }
-            if let error { self.finish(error.friendsTransportError); return }
-            guard Auth.auth().currentUser?.uid == self.owner else { self.finish(.cancelled); return }
-            Auth.auth().revokeToken(withAuthorizationCode: code) { [weak self] error in self?.finish(error?.friendsTransportError) }
+            if let error {
+                self.finish(error.friendsTransportError);
+                return
+            }
+            guard Auth.auth().currentUser?.uid == self.owner else {
+                self.finish(.cancelled);
+                return
+            }
+            Auth.auth()
+                .revokeToken(withAuthorizationCode: code) { [weak self] error in
+                    self?.finish(error?.friendsTransportError)
+                }
         }
     }
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         finish((error as? ASAuthorizationError)?.code == .canceled ? .cancelled : .failed)
     }
-    private func finish(_ error: FriendsTransportError?) { let callback = completed; completed = nil; callback?(error) }
+    private func finish(_ error: FriendsTransportError?) {
+        let callback = completed;
+        completed = nil;
+        callback?(error)
+    }
 }
 
 extension Error {
     var friendsTransportError: FriendsTransportError {
         let error = self as NSError
-        if error.domain == FirestoreErrorDomain, error.code == FirestoreErrorCode.permissionDenied.rawValue { return .permissionDenied }
+        if error.domain == FirestoreErrorDomain, error.code == FirestoreErrorCode.permissionDenied.rawValue {
+            return .permissionDenied
+        }
         if error.domain == FunctionsErrorDomain {
-            if (error.userInfo[FunctionsErrorDetailsKey] as? [String: Any])?["reason"] as? String == "key-auth-configuration" { return .authConfiguration }
+            if (error.userInfo[FunctionsErrorDetailsKey] as? [String: Any])?["reason"] as? String
+                == "key-auth-configuration"
+            {
+                return .authConfiguration
+            }
             switch FunctionsErrorCode(rawValue: error.code) {
             case .resourceExhausted: return .rateLimited
             case .unauthenticated: return .unauthenticated
@@ -371,11 +502,14 @@ extension Error {
             default: break
             }
         }
-        if error.domain == kGIDSignInErrorDomain, error.code == GIDSignInError.canceled.rawValue { return .cancelled }
+        if error.domain == kGIDSignInErrorDomain, error.code == GIDSignInError.canceled.rawValue {
+            return .cancelled
+        }
         if error.domain == AuthErrorDomain {
             switch AuthErrorCode(rawValue: error.code) {
             case .operationNotAllowed, .invalidClientID: return .authConfiguration
-            case .accountExistsWithDifferentCredential, .credentialAlreadyInUse, .emailAlreadyInUse: return .accountConflict
+            case .accountExistsWithDifferentCredential, .credentialAlreadyInUse, .emailAlreadyInUse:
+                return .accountConflict
             default: break
             }
         }

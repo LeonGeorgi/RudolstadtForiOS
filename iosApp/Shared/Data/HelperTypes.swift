@@ -14,9 +14,7 @@ private struct FestivalEditionEnvironmentKey: EnvironmentKey {
     static let defaultValue = FestivalEdition.current
 }
 
-private struct FestivalDataEnvironmentKey: EnvironmentKey {
-    static let defaultValue: FestivalData? = nil
-}
+private struct FestivalDataEnvironmentKey: EnvironmentKey { static let defaultValue: FestivalData? = nil }
 
 extension EnvironmentValues {
     var festivalEdition: FestivalEdition {
@@ -29,9 +27,7 @@ extension EnvironmentValues {
             self[FestivalDataEnvironmentKey.self]
                 ?? FestivalData(artists: [], areas: [], stages: [], events: [])
         }
-        set {
-            self[FestivalDataEnvironmentKey.self] = newValue
-        }
+        set { self[FestivalDataEnvironmentKey.self] = newValue }
     }
 }
 
@@ -68,10 +64,7 @@ struct FestivalDataDownloadFailure {
     let owner: FestivalDataDownloadFailureOwner
     let httpStatusCode: Int?
 
-    init(
-        owner: FestivalDataDownloadFailureOwner,
-        httpStatusCode: Int? = nil
-    ) {
+    init(owner: FestivalDataDownloadFailureOwner, httpStatusCode: Int? = nil) {
         self.owner = owner
         self.httpStatusCode = httpStatusCode
     }
@@ -101,22 +94,20 @@ private struct PreviewProfileSeed: Decodable {
     let friendProfiles: [CachedSharedFestivalProfile]
 }
 
-@MainActor
-enum PreviewMockData {
+@MainActor enum PreviewMockData {
     private static let featuredArtistID = 176
 
     static let festivalData: FestivalData = {
-        guard let apiData = loadAPIFestivalData() else {
-            return fallbackFestivalData
-        }
+        guard let apiData = loadAPIFestivalData() else { return fallbackFestivalData }
 
         do {
             let raw = try convertFestivalSourceToProgram(
                 apiData: apiData,
-                extraData: loadExtraDataFromResource(fileName: "extra_data")
-                    ?? ExtraDataCollection.empty()
-            ).sourceInput()
-            let adapter = FestivalRegistry.rudolstadt(year: Int(raw.program.year),
+                extraData: loadExtraDataFromResource(fileName: "extra_data") ?? ExtraDataCollection.empty()
+            )
+            .sourceInput()
+            let adapter = FestivalRegistry.rudolstadt(
+                year: Int(raw.program.year),
                 source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
             return try adapter.prepare(raw, source: .preview)
         } catch {
@@ -126,8 +117,7 @@ enum PreviewMockData {
     }()
 
     static var featuredArtist: Artist {
-        festivalData.artists.first { $0.id == featuredArtistID }
-            ?? festivalData.artists.first
+        festivalData.artists.first { $0.id == featuredArtistID } ?? festivalData.artists.first
             ?? Artist.example
     }
 
@@ -143,17 +133,13 @@ enum PreviewMockData {
         festivalData.events.first { $0.artist.id == featuredArtist.id }?.id
     }
 
-    static func makeEnvironment(
-        suiteName: String = "PreviewMockData"
-    ) -> PreviewAppEnvironment {
+    static func makeEnvironment(suiteName: String = "PreviewMockData") -> PreviewAppEnvironment {
         let settings = UserSettings()
         let profile = makeProfile(suiteName: suiteName)
-        let dataStore = DataStore(
-            festivalProfileStore: profile,
-            userSettings: settings
-        )
-        do { try dataStore.install(festivalData) }
-        catch { preconditionFailure("Invalid preview program: \(error)") }
+        let dataStore = DataStore(festivalProfileStore: profile, userSettings: settings)
+        do { try dataStore.install(festivalData) } catch {
+            preconditionFailure("Invalid preview program: \(error)")
+        }
         let recommendations = dataStore.recommendationStore.viewModel
         recommendations.complete(
             token: recommendations.beginRefresh(), ids: [],
@@ -161,32 +147,21 @@ enum PreviewMockData {
             savedEventIDs: profile.state.profile.savedEventIDs)
 
         return PreviewAppEnvironment(
-            settings: settings,
-            profile: profile,
-            dataStore: dataStore,
-            festivalData: festivalData
-        )
+            settings: settings, profile: profile, dataStore: dataStore, festivalData: festivalData)
     }
 
     private static func makeProfile(suiteName: String) -> FestivalProfileStore {
         let userDefaults = UserDefaults(suiteName: suiteName) ?? .standard
         userDefaults.removePersistentDomain(forName: suiteName)
 
-        let profile = FestivalProfileStore(
-            userDefaults: userDefaults,
-            cloudSyncEnabled: false
-        )
+        let profile = FestivalProfileStore(userDefaults: userDefaults, cloudSyncEnabled: false)
         let seed = loadProfileSeed()
 
         profile.updateBadge(
-            name: seed?.badgeName ?? "Preview",
-            hue: seed?.badgeHue ?? FestivalProfileBadge.defaultHue
-        )
+            name: seed?.badgeName ?? "Preview", hue: seed?.badgeHue ?? FestivalProfileBadge.defaultHue)
 
         for preference in seed?.artistPreferences ?? [] {
-            guard let artist = artist(withID: preference.artistID) else {
-                continue
-            }
+            guard let artist = artist(withID: preference.artistID) else { continue }
 
             if let iconName = preference.iconName, preference.rating < 0 {
                 profile.setArtistIcon(for: artist, icon: iconName)
@@ -200,28 +175,22 @@ enum PreviewMockData {
         }
 
         for eventID in seed?.savedEventIDs ?? [] {
-            guard let event = event(withID: eventID) else {
-                continue
-            }
+            guard let event = event(withID: eventID) else { continue }
             profile.toggleSavedEvent(event)
         }
 
-        profile.friendProfilesStore.viewModel.restore(
-            profiles: (seed?.friendProfiles ?? []).map(\.domain))
+        profile.friendProfilesStore.viewModel.restore(profiles: (seed?.friendProfiles ?? []).map(\.domain))
         return profile
     }
 
-    private static func artist(withID id: Int) -> Artist? {
-        festivalData.artists.first { $0.id == id }
-    }
+    private static func artist(withID id: Int) -> Artist? { festivalData.artists.first { $0.id == id } }
 
-    private static func event(withID id: Int) -> Event? {
-        festivalData.events.first { $0.id == id }
-    }
+    private static func event(withID id: Int) -> Event? { festivalData.events.first { $0.id == id } }
 
     private static func loadAPIFestivalData() -> RudolstadtPayload? {
         func records(_ endpoint: String) throws -> RudolstadtRecords {
-            try KotlinCore.bridge.rudolstadtRecords(endpoint: endpoint,
+            try KotlinCore.bridge.rudolstadtRecords(
+                endpoint: endpoint,
                 sourceJSON: String(contentsOf: festivalDataURL(endpoint + ".json"), encoding: .utf8))
         }
         return try? KotlinCore.bridge.assembleRudolstadtPayload(
@@ -230,10 +199,7 @@ enum PreviewMockData {
     }
 
     private static func loadProfileSeed() -> PreviewProfileSeed? {
-        loadJSON(
-            PreviewProfileSeed.self,
-            at: previewDataDirectory.appendingPathComponent("profile.json")
-        )
+        loadJSON(PreviewProfileSeed.self, at: previewDataDirectory.appendingPathComponent("profile.json"))
     }
 
     private static func loadJSON<T: Decodable>(_ type: T.Type, at url: URL) -> T? {
@@ -247,60 +213,41 @@ enum PreviewMockData {
     }
 
     private static func festivalDataURL(_ fileName: String) -> URL {
-        previewDataDirectory
-            .appendingPathComponent("Festival")
-            .appendingPathComponent(fileName)
+        previewDataDirectory.appendingPathComponent("Festival").appendingPathComponent(fileName)
     }
 
     private static var previewDataDirectory: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("PreviewData")
     }
 
     private static let fallbackFestivalData = FestivalData(
-        artists: [.example],
-        areas: [.example],
-        stages: [.example],
-        events: [.example]
-    )
+        artists: [.example], areas: [.example], stages: [.example], events: [.example])
 }
 
 extension View {
     func previewEnvironment(_ environment: PreviewAppEnvironment) -> some View {
-        self
-            .environmentObject(environment.dataStore)
-            .environmentObject(environment.settings)
-            .environmentObject(environment.profile)
-            .environmentObject(environment.profile.syncStore)
+        self.environmentObject(environment.dataStore).environmentObject(environment.settings)
+            .environmentObject(environment.profile).environmentObject(environment.profile.syncStore)
             .environmentObject(environment.profile.friendProfilesStore)
             .environmentObject(environment.dataStore.newsStore)
             .environmentObject(environment.dataStore.recommendationStore)
             .environment(\.festivalData, environment.festivalData)
     }
 
-    @MainActor
-    func previewMockEnvironment(
-        suiteName: String = "PreviewMockData"
-    ) -> some View {
-        previewEnvironment(
-            PreviewMockData.makeEnvironment(suiteName: suiteName)
-        )
+    @MainActor func previewMockEnvironment(suiteName: String = "PreviewMockData") -> some View {
+        previewEnvironment(PreviewMockData.makeEnvironment(suiteName: suiteName))
     }
 }
 #endif
 
-
 extension FestivalData {
-    var programDetails: ProgramDetailCatalog {
-        detailCatalog ?? makeDetailCatalog()
-    }
+    var programDetails: ProgramDetailCatalog { detailCatalog ?? makeDetailCatalog() }
 
     func makeDetailCatalog() -> ProgramDetailCatalog {
-        let similarities = metadata == nil
-            ? artistSimilarities?.coreCatalog(for: festivalYear)
-            : features.prepared?.similarities
+        let similarities =
+            metadata == nil
+            ? artistSimilarities?.coreCatalog(for: festivalYear) : features.prepared?.similarities
         return ProgramDetailCatalog(
             artists: artists, places: stages, events: events, transfer: coreWalkingTransfers,
             similarities: similarities)

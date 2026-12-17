@@ -12,29 +12,22 @@ struct ArtistDetailIntroContent<Note: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     introText
 
-                    note()
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    note().frame(maxWidth: .infinity, alignment: .trailing)
                 }
             } else {
                 HStack(alignment: .top, spacing: 12) {
-                    introText
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .layoutPriority(1)
+                    introText.frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
 
                     note()
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, topPadding)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, topPadding)
     }
 
-    @ViewBuilder
-    private var introText: some View {
+    @ViewBuilder private var introText: some View {
         if let summary {
-            Text(summary)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
+            Text(summary).font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

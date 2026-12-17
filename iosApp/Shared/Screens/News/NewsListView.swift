@@ -32,26 +32,16 @@ struct NewsListView: View {
 
     var body: some View {
         NewsListScreenContent(
-            state: displayState,
-            notices: notices,
-            allowsPullToRefresh: allowsPullToRefresh,
-            isRead: isRead,
+            state: displayState, notices: notices, allowsPullToRefresh: allowsPullToRefresh, isRead: isRead,
             onRefresh: { await newsStore.refreshNewsIfNecessary() },
             onToggleRead: { settings.toggleReadState(for: $0) },
             onMarkAllRead: { settings.markNewsAsRead(visibleItems.filter { !isRead($0) }) }
-        ) { newsItem in
-            NewsItemCell(newsItem: newsItem)
-        }
+        ) { newsItem in NewsItemCell(newsItem: newsItem) }
     }
 
-    private func isRead(_ item: NewsItem) -> Bool {
-        settings.readNews.contains(item.id)
-    }
+    private func isRead(_ item: NewsItem) -> Bool { settings.readNews.contains(item.id) }
 }
 
 struct NewsListView_Previews: PreviewProvider {
-    static var previews: some View {
-        NewsListView()
-            .previewMockEnvironment(suiteName: "NewsListViewPreview")
-    }
+    static var previews: some View { NewsListView().previewMockEnvironment(suiteName: "NewsListViewPreview") }
 }

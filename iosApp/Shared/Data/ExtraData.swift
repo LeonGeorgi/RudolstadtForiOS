@@ -28,7 +28,8 @@ func loadExtraDataFromResource(fileName: String) -> ExtraDataCollection? {
 func loadBrowseTaxonomyFromResource(fileName: String) -> [BrowseTaxonomyEntry]? {
     guard let url = Bundle.main.url(forResource: fileName, withExtension: "json") else { return nil }
     do {
-        return try KotlinCore.bridge.decodeBrowseTaxonomy(sourceJSON: String(contentsOf: url, encoding: .utf8))
+        return try KotlinCore.bridge.decodeBrowseTaxonomy(
+            sourceJSON: String(contentsOf: url, encoding: .utf8))
     } catch {
         AppLog.data.error("Invalid browse taxonomy: \(error.localizedDescription)")
         return nil

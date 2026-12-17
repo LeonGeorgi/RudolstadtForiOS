@@ -22,9 +22,7 @@ struct LocationListContents {
         var firstIndex: [String: Int] = [:]
         var ungrouped: [LocationListEntry] = []
         for (index, entry) in entries.enumerated() {
-            guard
-                query.isEmpty
-                    || entry.searchTerms.contains(where: { $0.localizedStandardContains(query) })
+            guard query.isEmpty || entry.searchTerms.contains(where: { $0.localizedStandardContains(query) })
             else { continue }
             if entry.sectionIDs.isEmpty { ungrouped.append(entry) }
             for id in entry.sectionIDs {
@@ -34,13 +32,11 @@ struct LocationListContents {
         }
         let order =
             sortsSectionsByFirstPlace
-            ? sections.sorted { (firstIndex[$0.id] ?? .max) < (firstIndex[$1.id] ?? .max) }
-            : sections
+            ? sections.sorted { (firstIndex[$0.id] ?? .max) < (firstIndex[$1.id] ?? .max) } : sections
         return (
             order.compactMap { section in
-                grouped[section.id].map {
-                    LocationListSection(id: section.id, title: section.title, entries: $0)
-                }
+                grouped[section.id]
+                    .map { LocationListSection(id: section.id, title: section.title, entries: $0) }
             }, ungrouped
         )
     }
@@ -60,29 +56,30 @@ struct LocationListView: View {
             usesAreas
             ? availableAreas.map { (id: String($0.id), title: $0.name.resolved(locale: locale)) }
             : (map?.categories ?? []).map { (id: $0.id, title: $0.title.resolved(locale: locale)) }
-        let entries = data.stages.map { place in
-            let title = place.name.resolved(locale: locale)
-            let details = place.descriptions?.texts.resolved(locale: locale)
-            let ids: Set<String>
-            if usesAreas {
-                ids = place.area.map { [String($0.id)] } ?? []
-            } else if usesCategories, let category = map?.category(for: place.id) {
-                ids = [category.id]
-            } else {
-                ids = []
+        let entries = data.stages
+            .map { place in
+                let title = place.name.resolved(locale: locale)
+                let details = place.descriptions?.texts.resolved(locale: locale)
+                let ids: Set<String>
+                if usesAreas {
+                    ids = place.area.map { [String($0.id)] } ?? []
+                } else if usesCategories, let category = map?.category(for: place.id) {
+                    ids = [category.id]
+                } else {
+                    ids = []
+                }
+                return LocationListEntry(
+                    stage: place, title: title,
+                    note: !performancePlaces.contains(place.id) && details?.isEmpty == false ? details : nil,
+                    searchTerms: [title, place.reference, details].compactMap { $0 }
+                        + (usesAreas ? sections.filter { ids.contains($0.id) }.map(\.title) : []),
+                    sectionIDs: ids)
             }
-            return LocationListEntry(
-                stage: place, title: title,
-                note: !performancePlaces.contains(place.id) && details?.isEmpty == false
-                    ? details : nil,
-                searchTerms: [title, place.reference, details].compactMap { $0 }
-                    + (usesAreas ? sections.filter { ids.contains($0.id) }.map(\.title) : []),
-                sectionIDs: ids)
-        }.sorted { first, second in
-            guard let left = first.stage.reference else { return false }
-            guard let right = second.stage.reference else { return true }
-            return left.compare(right, options: .numeric) == .orderedAscending
-        }
+            .sorted { first, second in
+                guard let left = first.stage.reference else { return false }
+                guard let right = second.stage.reference else { return true }
+                return left.compare(right, options: .numeric) == .orderedAscending
+            }
         LocationSearchList(
             contents: LocationListContents(
                 entries: entries, sections: sections, sortsSectionsByFirstPlace: usesAreas),
@@ -98,16 +95,14 @@ private struct LocationSearchList: View {
     var body: some View {
         let result = contents.filtered(by: searchTerm)
         LocationListContent(
-            sections: result.sections,
-            ungrouped: result.ungrouped,
+            sections: result.sections, ungrouped: result.ungrouped,
             sitePlanLink: plan.map { document in
                 NavigationLink {
                     FestivalOriginalPlanView(document: document)
                 } label: {
                     LocationSitePlanLabel(title: document.title.resolved())
                 }
-            },
-            searchText: $searchTerm
+            }, searchText: $searchTerm
         ) { entry in
             NavigationLink(value: entry.id) {
                 LocationListRowContent(title: entry.title, note: entry.note) {

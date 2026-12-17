@@ -43,7 +43,10 @@ enum FestivalProfileSyncRecord: Codable, Equatable, Hashable, Sendable {
     }
 
     init?(key: String) {
-        if key == "profile" { self = .profile; return }
+        if key == "profile" {
+            self = .profile;
+            return
+        }
         let parts = key.split(separator: ":")
         guard parts.count == 2, let id = Int(parts[1]) else { return nil }
         switch parts[0] {
@@ -60,11 +63,12 @@ extension CachedOwnerFestivalProfile {
     var domainProfile: PersonalProfile {
         PersonalProfile(
             badgeName: badgeName, badgeHue: FestivalProfileBadge.resolvedHue(badgeHue),
-            savedEventIDs: KotlinCore.ids(savedEventIDs),
-            artistPreferences: artistPreferences.map(\.core), artistNotes: artistNotes.map(\.core))
+            savedEventIDs: KotlinCore.ids(savedEventIDs), artistPreferences: artistPreferences.map(\.core),
+            artistNotes: artistNotes.map(\.core))
     }
     mutating func applyDomainProfile(_ profile: PersonalProfile) {
-        badgeName = profile.badgeName; badgeHue = profile.badgeHue
+        badgeName = profile.badgeName;
+        badgeHue = profile.badgeHue
         savedEventIDs = profile.savedEventIDs.map(\.intValue)
         artistPreferences = profile.artistPreferences.map(\.native)
         artistNotes = profile.artistNotes.map {
@@ -74,28 +78,23 @@ extension CachedOwnerFestivalProfile {
     var domainChanges: [ProfileRecordChange] {
         ProfileRecords.shared.changes(
             profile: domainProfile,
-            versions: (changeVersions ?? [:]).map {
-                ProfileRecordVersion(key: $0.key, version: $0.value.core)
-            },
+            versions: (changeVersions ?? [:])
+                .map { ProfileRecordVersion(key: $0.key, version: $0.value.core) },
             legacyDate: Date.distantPast.timeIntervalSince1970, hash: profileContentHash)
     }
 }
 extension CachedSharedFestivalProfile {
     var domain: SharedProfile {
         SharedProfile(
-            id: id, title: title, ownerName: ownerName, badgeName: badgeName,
-            badgeHue: badgeHue,
-            festivalYear: festivalYear, savedEventIDs: savedEventIDs,
-            artistPreferences: artistPreferences
-        ).ordered()
+            id: id, title: title, ownerName: ownerName, badgeName: badgeName, badgeHue: badgeHue,
+            festivalYear: festivalYear, savedEventIDs: savedEventIDs, artistPreferences: artistPreferences
+        )
+        .ordered()
     }
     init(_ value: SharedProfile) {
         self.init(
-            id: value.profileID, title: value.title, ownerName: value.ownerName,
-            badgeName: value.badgeName,
+            id: value.profileID, title: value.title, ownerName: value.ownerName, badgeName: value.badgeName,
             badgeHue: value.badgeHue, festivalYear: Int(value.year),
-            savedEventIDs: value.saved.map(\.intValue),
-            artistPreferences: value.preferences.map(\.native)
-        )
+            savedEventIDs: value.saved.map(\.intValue), artistPreferences: value.preferences.map(\.native))
     }
 }

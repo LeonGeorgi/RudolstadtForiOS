@@ -22,13 +22,9 @@ struct SavedProfileBadgeGroup: View {
 
     private let maxVisibleBadges = 2
 
-    private var visibleEntries: [ProfileActivityEntry] {
-        Array(entries.prefix(maxVisibleBadges))
-    }
+    private var visibleEntries: [ProfileActivityEntry] { Array(entries.prefix(maxVisibleBadges)) }
 
-    private var remainingCount: Int {
-        max(0, entries.count - maxVisibleBadges)
-    }
+    private var remainingCount: Int { max(0, entries.count - maxVisibleBadges) }
 
     private var placement: Placement {
         let seed = abs(eventID)
@@ -65,8 +61,7 @@ struct SavedProfileBadgeGroup: View {
                 HStack(spacing: badgeSpacing) {
                     ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { index, entry in
                         ProfileActivityBadge(
-                            badge: entry.badge,
-                            activity: .savedEvent,
+                            badge: entry.badge, activity: .savedEvent,
                             style: style == .capsule ? .capsule : .detailInline,
                             backgroundColor: backgroundColor, diameter: badgeDiameter
                         )
@@ -75,54 +70,38 @@ struct SavedProfileBadgeGroup: View {
                 }
 
                 if remainingCount > 0 {
-                    Text("+\(remainingCount)")
-                        .font(.caption2.weight(.bold))
+                    Text("+\(remainingCount)").font(.caption2.weight(.bold))
                         .foregroundStyle(isPlainStyle ? .primary : .secondary)
-                        .shadow(
-                            color: isPlainStyle ? .black.opacity(0.18) : .clear,
-                            radius: 3,
-                            y: 1
-                        )
+                        .shadow(color: isPlainStyle ? .black.opacity(0.18) : .clear, radius: 3, y: 1)
                 }
             }
-            .modifier(SavedProfileBadgeGroupChrome(style: style))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(accessibilityText))
-            .allowsHitTesting(false)
+            .modifier(SavedProfileBadgeGroupChrome(style: style)).accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(accessibilityText)).allowsHitTesting(false)
             .offset(x: placement.xOffset, y: placement.yOffset)
         }
     }
 
-    var overlayAlignment: Alignment {
-        placement.alignment
-    }
+    var overlayAlignment: Alignment { placement.alignment }
 
     private var isPlainStyle: Bool {
         switch style {
-        case .capsule:
-            return false
-        case .plainFloating, .plainInline, .plainFooter:
-            return true
+        case .capsule: return false
+        case .plainFloating, .plainInline, .plainFooter: return true
         }
     }
 
     private var badgeSpacing: CGFloat {
         switch style {
-        case .capsule:
-            return 6
-        case .plainFloating, .plainInline, .plainFooter:
-            return -2
+        case .capsule: return 6
+        case .plainFloating, .plainInline, .plainFooter: return -2
         }
     }
 
     private var badgeDiameter: CGFloat {
         switch style {
-        case .capsule:
-            return 20
-        case .plainFooter:
-            return 16
-        case .plainFloating, .plainInline:
-            return 18
+        case .capsule: return 20
+        case .plainFooter: return 16
+        case .plainFloating, .plainInline: return 18
         }
     }
 
@@ -131,21 +110,13 @@ struct SavedProfileBadgeGroup: View {
 private struct SavedProfileBadgeGroupChrome: ViewModifier {
     let style: SavedProfileBadgeGroup.Style
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         switch style {
         case .capsule:
-            content
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .overlay {
-                    Capsule()
-                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8)
-                }
+            content.padding(.horizontal, 8).padding(.vertical, 6).background(.regularMaterial, in: Capsule())
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8) }
                 .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-        case .plainFloating, .plainInline, .plainFooter:
-            content
+        case .plainFloating, .plainInline, .plainFooter: content
         }
     }
 }

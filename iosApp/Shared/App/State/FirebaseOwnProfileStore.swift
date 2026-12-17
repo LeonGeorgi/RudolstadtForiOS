@@ -3,8 +3,7 @@ import Foundation
 import FirebaseFirestore
 import RudolstadtCore
 
-@MainActor
-final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
+@MainActor final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
     let controller: OwnProfileController
     private let transport: FirebaseOwnProfileTransport
     private var projection: StateSubscription?
@@ -51,15 +50,24 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
         self.defaults = defaults
         key = FirebaseOwnProfileStore.journalKey(year: source.currentProfile.festivalYear)
     }
-    func observeAccount(changed: @escaping (String?) -> Void) -> any FriendsSubscription { backend.observeAccount(changed: changed) }
+    func observeAccount(changed: @escaping (String?) -> Void) -> any FriendsSubscription {
+        backend.observeAccount(changed: changed)
+    }
     func checkAccountDeleted(owner: String, completed: @escaping (KotlinBoolean) -> Void) {
-        let payload = (try? JSONSerialization.data(withJSONObject: ["owner": owner])).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        let payload =
+            (try? JSONSerialization.data(withJSONObject: ["owner": owner]))
+            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         backend.call(name: "accountDeletionStatus", payload: payload) { value, error in
-            let deleted = value.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["deleted"] as? Bool ?? false
+            let deleted =
+                value.flatMap { $0.data(using: .utf8) }
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["deleted"]
+                as? Bool ?? false
             _ = completed(KotlinBoolean(bool: error == nil && deleted))
         }
     }
-    func signOutDeletedAccount(owner: String, completed: @escaping (FriendsTransportError?) -> Void) { backend.signOutDeletedAccount(owner: owner, completed: completed) }
+    func signOutDeletedAccount(owner: String, completed: @escaping (FriendsTransportError?) -> Void) {
+        backend.signOutDeletedAccount(owner: owner, completed: completed)
+    }
 
     func loadLocal(completed: @escaping (String?, FriendsTransportError?) -> Void) {
         do {
@@ -67,13 +75,21 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
             if defaults.data(forKey: backupKey) == nil {
                 let backup = try JSONEncoder().encode(source)
                 defaults.set(backup, forKey: backupKey)
-                guard defaults.data(forKey: backupKey) == backup else { completed(nil, .failed); return }
+                guard defaults.data(forKey: backupKey) == backup else {
+                    completed(nil, .failed);
+                    return
+                }
             }
             let stored = defaults.data(forKey: key)
             let journal = stored.flatMap { String(data: $0, encoding: .utf8) }
-            guard stored == nil || journal != nil else { completed(nil, .failed); return }
-            completed(try OwnProfileData.shared.encodeLocal(journal: journal,
-                profile: source.currentProfile.domainProfile, changes: source.currentProfile.domainChanges), nil)
+            guard stored == nil || journal != nil else {
+                completed(nil, .failed);
+                return
+            }
+            completed(
+                try OwnProfileData.shared.encodeLocal(
+                    journal: journal, profile: source.currentProfile.domainProfile,
+                    changes: source.currentProfile.domainChanges), nil)
         } catch { completed(nil, .failed) }
     }
     func saveLocal(journal: String, completed: @escaping (FriendsTransportError?) -> Void) {
@@ -82,13 +98,23 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
         defaults.set(data, forKey: key)
         completed(defaults.data(forKey: key) == data ? nil : .failed)
     }
-    func observeRecords(edition: String, owner: String, changed: @escaping (String?, KotlinBoolean, FriendsTransportError?) -> Void) -> any FriendsSubscription {
+    func observeRecords(
+        edition: String, owner: String,
+        changed: @escaping (String?, KotlinBoolean, FriendsTransportError?) -> Void
+    ) -> any FriendsSubscription {
         let listener = Firestore.firestore().collection("users").document(owner).collection("profileEditions")
-            .document(edition).collection("records").addSnapshotListener(includeMetadataChanges: true) { snapshot, error in
-                guard let snapshot, error == nil else { changed(nil, KotlinBoolean(bool: false), error?.friendsTransportError ?? .failed); return }
+            .document(edition).collection("records")
+            .addSnapshotListener(includeMetadataChanges: true) { snapshot, error in
+                guard let snapshot, error == nil else {
+                    changed(nil, KotlinBoolean(bool: false), error?.friendsTransportError ?? .failed);
+                    return
+                }
                 do {
-                    let data = try JSONSerialization.data(withJSONObject: snapshot.documents.map { $0.data() })
-                    changed(String(decoding: data, as: UTF8.self), KotlinBoolean(bool: !snapshot.metadata.isFromCache), nil)
+                    let data = try JSONSerialization.data(
+                        withJSONObject: snapshot.documents.map { $0.data() })
+                    changed(
+                        String(decoding: data, as: UTF8.self),
+                        KotlinBoolean(bool: !snapshot.metadata.isFromCache), nil)
                 } catch { changed(nil, KotlinBoolean(bool: false), .failed) }
             }
         return FirebaseFriendsSubscription { listener.remove() }

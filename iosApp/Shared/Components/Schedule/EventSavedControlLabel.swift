@@ -9,8 +9,7 @@ struct EventSavedControlLabel: View {
 
     private var symbol: Image { Image(systemName: isSaved ? "bookmark.fill" : "bookmark") }
 
-    @ViewBuilder
-    private var animatedSymbol: some View {
+    @ViewBuilder private var animatedSymbol: some View {
         if #available(iOS 17.0, macOS 14.0, *) {
             symbol.contentTransition(.symbolEffect(.replace))
         } else {
@@ -18,18 +17,12 @@ struct EventSavedControlLabel: View {
         }
     }
 
-    @ViewBuilder
-    var body: some View {
+    @ViewBuilder var body: some View {
         if animatesChanges {
-            animatedSymbol
-                .animation(.default, value: isSaved)
-                .foregroundStyle(foregroundColor)
-                .frame(width: 44, height: 44, alignment: symbolAlignment)
-                .contentShape(Rectangle())
+            animatedSymbol.animation(.default, value: isSaved).foregroundStyle(foregroundColor)
+                .frame(width: 44, height: 44, alignment: symbolAlignment).contentShape(Rectangle())
         } else {
-            symbol
-                .foregroundStyle(foregroundColor)
-                .frame(width: 44, height: 44, alignment: symbolAlignment)
+            symbol.foregroundStyle(foregroundColor).frame(width: 44, height: 44, alignment: symbolAlignment)
         }
     }
 }

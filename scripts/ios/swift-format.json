@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "lineLength": 110,
+  "indentation": { "spaces": 4 },
+  "lineBreakAroundMultilineExpressionChainComponents": true,
+  "indentConditionalCompilationBlocks": false,
+  "respectsExistingLineBreaks": true,
+  "multiElementCollectionTrailingCommas": false,
+  "multilineTrailingCommaBehavior": "keptAsWritten",
+  "rules": {}
+}

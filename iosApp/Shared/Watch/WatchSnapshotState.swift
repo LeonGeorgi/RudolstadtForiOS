@@ -23,16 +23,12 @@ struct WatchSnapshotFreshnessPolicy: Equatable, Sendable {
     var core: PlanFreshnessPolicy {
         PlanFreshnessPolicy(
             maximumFestivalDataAge: maximumFestivalDataAge,
-            maximumRecommendationAge: maximumRecommendationAge,
-            maximumFriendDataAge: maximumFriendDataAge,
+            maximumRecommendationAge: maximumRecommendationAge, maximumFriendDataAge: maximumFriendDataAge,
             maximumSnapshotAge: maximumSnapshotAge, maximumClockSkew: maximumClockSkew)
     }
-    func staleReasons(for envelope: WatchSnapshotEnvelope, now: Date) -> [WatchSnapshotStaleReason]
-    {
-        core.staleReasons(
-            input: envelope.coreFreshness, now: now.timeIntervalSince1970, scheduleOnly: false
-        )
-        .compactMap(WatchSnapshotStaleReason.init(rawValue:))
+    func staleReasons(for envelope: WatchSnapshotEnvelope, now: Date) -> [WatchSnapshotStaleReason] {
+        core.staleReasons(input: envelope.coreFreshness, now: now.timeIntervalSince1970, scheduleOnly: false)
+            .compactMap(WatchSnapshotStaleReason.init(rawValue:))
     }
 }
 
@@ -49,13 +45,12 @@ enum WatchSnapshotUnavailableReason: Equatable, Sendable {
     var isIncompatible: Bool {
         switch self {
         case .incompatibleStoredSchema, .wrongStoredFestivalYear, .disallowedStoredEnvironment: true
-        case .noSnapshot, .corruptStoredSnapshot, .invalidIncomingSnapshot, .readFailure, .persistenceFailure: false
+        case .noSnapshot, .corruptStoredSnapshot, .invalidIncomingSnapshot, .readFailure, .persistenceFailure:
+            false
         }
     }
 
-    var systemImage: String {
-        isIncompatible ? "exclamationmark.triangle" : "iphone.and.arrow.forward"
-    }
+    var systemImage: String { isIncompatible ? "exclamationmark.triangle" : "iphone.and.arrow.forward" }
 }
 
 enum WatchSnapshotAvailability: Equatable, Sendable {
@@ -82,24 +77,15 @@ struct WatchSnapshotState: Equatable, Sendable {
     let importDiagnostic: WatchSnapshotImportDiagnostic?
 
     var isShowingRetainedSnapshotAfterFailedImport: Bool {
-        guard snapshot != nil else {
-            return false
-        }
+        guard snapshot != nil else { return false }
         switch importDiagnostic {
-        case .payloadTooLarge, .corrupt, .invalidPayload, .storageReadFailure,
-             .persistenceFailure:
+        case .payloadTooLarge, .corrupt, .invalidPayload, .storageReadFailure, .persistenceFailure:
             return true
-        case .none, .incompatibleSchema, .wrongFestivalYear,
-             .disallowedEnvironment:
-            return false
+        case .none, .incompatibleSchema, .wrongFestivalYear, .disallowedEnvironment: return false
         }
     }
 
-    static let loading = WatchSnapshotState(
-        snapshot: nil,
-        availability: .loading,
-        importDiagnostic: nil
-    )
+    static let loading = WatchSnapshotState(snapshot: nil, availability: .loading, importDiagnostic: nil)
 }
 
 enum WatchSnapshotAcceptance: Equatable, Sendable {

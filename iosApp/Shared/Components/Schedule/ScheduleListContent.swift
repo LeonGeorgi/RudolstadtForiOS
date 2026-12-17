@@ -33,11 +33,7 @@ struct ScheduleListContent<Entry: Identifiable, Row: View>: View {
                     }
                 }
             }
-            if !undated.isEmpty {
-                Section("event.date.unknown") {
-                    ForEach(undated) { eventRow($0) }
-                }
-            }
+            if !undated.isEmpty { Section("event.date.unknown") { ForEach(undated) { eventRow($0) } } }
         }
         .listStyle(.plain)
     }
@@ -46,6 +42,7 @@ struct ScheduleListContent<Entry: Identifiable, Row: View>: View {
         let verticalInset: CGFloat = dynamicTypeSize.isAccessibilitySize ? 12 : 6
         return row(entry)
             .listRowInsets(.init(top: verticalInset, leading: 16, bottom: verticalInset, trailing: 16))
-            .listRowBackground(isSaved(entry) ? accent.opacity(colorScheme == .dark ? 0.24 : 0.12) : Color.clear)
+            .listRowBackground(
+                isSaved(entry) ? accent.opacity(colorScheme == .dark ? 0.24 : 0.12) : Color.clear)
     }
 }

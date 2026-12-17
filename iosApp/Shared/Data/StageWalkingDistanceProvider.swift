@@ -8,10 +8,9 @@ enum StageWalkingDistanceProvider {
         try WalkingMatrices.shared.decode(sourceJSON: sourceJSONString(data))
     }
 
-    private static func loadBundledMatrix(
-        bundle: Bundle = .main,
-        fileName: String = "stage_walk_distances"
-    ) -> StageWalkingDistanceMatrix {
+    private static func loadBundledMatrix(bundle: Bundle = .main, fileName: String = "stage_walk_distances")
+        -> StageWalkingDistanceMatrix
+    {
         guard let url = bundle.url(forResource: fileName, withExtension: "json") else {
             AppLog.data.error("Missing bundled stage walking-distance matrix")
             return .empty
@@ -22,8 +21,7 @@ enum StageWalkingDistanceProvider {
             return try decodeMatrix(from: data)
         } catch {
             AppLog.data.error(
-                "Could not decode bundled stage walking-distance matrix: \(error.localizedDescription)"
-            )
+                "Could not decode bundled stage walking-distance matrix: \(error.localizedDescription)")
             return .empty
         }
     }

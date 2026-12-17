@@ -4,9 +4,7 @@ import OSLog
 import RudolstadtCore
 import UserNotifications
 
-protocol NewsFetching {
-    func fetchNews() async throws -> [NewsRecord]
-}
+protocol NewsFetching { func fetchNews() async throws -> [NewsRecord] }
 
 protocol NewsCaching {
     func deleteCachedNews() -> Bool
@@ -16,21 +14,16 @@ protocol NewsCaching {
     func isFileOlderThan(fileName: String, date: Date?) -> Bool
 }
 
-extension NewsCaching {
-    func deleteCachedNews() -> Bool { false }
-}
+extension NewsCaching { func deleteCachedNews() -> Bool { false } }
 
-protocol NewsNotifying {
-    func notifyUser(of item: NewsItem) async throws
-}
+protocol NewsNotifying { func notifyUser(of item: NewsItem) async throws }
 
 enum NewsNotificationPayload {
     static let newsItemIDKey = "newsItemID"
 
     static func itemID(userInfo: [AnyHashable: Any], identifier: String) -> Int? {
         let id =
-            (userInfo[newsItemIDKey] as? Int)
-            ?? (userInfo[newsItemIDKey] as? String).flatMap(Int.init)
+            (userInfo[newsItemIDKey] as? Int) ?? (userInfo[newsItemIDKey] as? String).flatMap(Int.init)
             ?? Int(identifier)
         return id.flatMap { $0 > 0 ? $0 : nil }
     }
@@ -38,31 +31,34 @@ enum NewsNotificationPayload {
     static func route(userInfo: [AnyHashable: Any], identifier: String) -> FestivalRoute? {
         if userInfo["festivalID"] != nil || userInfo["editionID"] != nil {
             guard let festival = userInfo["festivalID"] as? String, !festival.isEmpty,
-                  let edition = userInfo["editionID"] as? String, !edition.isEmpty else { return nil }
-            let id = (userInfo[newsItemIDKey] as? String) ?? (userInfo[newsItemIDKey] as? Int).map(String.init)
+                let edition = userInfo["editionID"] as? String, !edition.isEmpty
+            else { return nil }
+            let id =
+                (userInfo[newsItemIDKey] as? String) ?? (userInfo[newsItemIDKey] as? Int).map(String.init)
             guard let id, !id.isEmpty else { return nil }
-            return FestivalRoute(identity: FestivalIdentity(festivalID: festival, editionID: edition), destination: .news(id))
+            return FestivalRoute(
+                identity: FestivalIdentity(festivalID: festival, editionID: edition), destination: .news(id))
         }
         // Only notifications from the original app lacked a festival identity.
-        return itemID(userInfo: userInfo, identifier: identifier).map {
-            FestivalRoute(identity: FestivalEdition.current.identity, destination: .news(String($0)))
-        }
+        return itemID(userInfo: userInfo, identifier: identifier)
+            .map { FestivalRoute(identity: FestivalEdition.current.identity, destination: .news(String($0))) }
     }
 
-    @MainActor
-    static func request(for item: NewsItem) -> UNNotificationRequest {
+    @MainActor static func request(for item: NewsItem) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = item.formattedShortDescription
         content.body = item.formattedLongDescription
         content.sound = .default
         let identity = FestivalEdition.current.identity
-        content.userInfo = [newsItemIDKey: item.id, "festivalID": identity.festivalID, "editionID": identity.editionID]
-        return UNNotificationRequest(identifier: identity.storageKey + "/news/" + String(item.id), content: content, trigger: nil)
+        content.userInfo = [
+            newsItemIDKey: item.id, "festivalID": identity.festivalID, "editionID": identity.editionID
+        ]
+        return UNNotificationRequest(
+            identifier: identity.storageKey + "/news/" + String(item.id), content: content, trigger: nil)
     }
 }
 
-@MainActor
-final class NotificationPermissionController: ObservableObject {
+@MainActor final class NotificationPermissionController: ObservableObject {
     static let shared = NotificationPermissionController()
 
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
@@ -78,48 +74,39 @@ final class NotificationPermissionController: ObservableObject {
         authorizationStatus = settings.authorizationStatus
     }
 
-    @discardableResult
-    func requestAuthorization() async -> Bool {
+    @discardableResult func requestAuthorization() async -> Bool {
         do {
-            let granted = try await notificationCenter.requestAuthorization(
-                options: [.alert, .sound, .badge]
-            )
+            let granted = try await notificationCenter.requestAuthorization(options: [.alert, .sound, .badge])
             await refreshAuthorizationStatus()
             return granted
         } catch {
             AppLog.news.error(
-                "Notification authorization failed: \(error.localizedDescription, privacy: .public)"
-            )
+                "Notification authorization failed: \(error.localizedDescription, privacy: .public)")
             await refreshAuthorizationStatus()
             return false
         }
     }
 
     static func shouldPresentPrePrompt(
-        authorizationStatus: UNAuthorizationStatus,
-        promptState: NotificationPromptState
-    ) -> Bool {
-        authorizationStatus == .notDetermined && promptState == .notPresented
-    }
+        authorizationStatus: UNAuthorizationStatus, promptState: NotificationPromptState
+    ) -> Bool { authorizationStatus == .notDetermined && promptState == .notPresented }
 }
 
-@MainActor
-final class NewsNotificationNavigationController: ObservableObject {
+@MainActor final class NewsNotificationNavigationController: ObservableObject {
     static let shared = NewsNotificationNavigationController()
 
     @Published private(set) var requestedRoute: FestivalRoute?
 
     func requestOpeningNewsItem(from response: UNNotificationResponse) {
         let request = response.notification.request
-        guard let route = NewsNotificationPayload.route(
-            userInfo: request.content.userInfo, identifier: request.identifier
-        ) else { return }
+        guard
+            let route = NewsNotificationPayload.route(
+                userInfo: request.content.userInfo, identifier: request.identifier)
+        else { return }
         requestOpening(route)
     }
 
-    func requestOpening(_ route: FestivalRoute) {
-        requestedRoute = route
-    }
+    func requestOpening(_ route: FestivalRoute) { requestedRoute = route }
 
     func clearRequestedRoute(_ route: FestivalRoute) {
         guard requestedRoute == route else { return }
@@ -131,8 +118,7 @@ extension APIClient: NewsFetching {}
 extension DataLoader: NewsCaching {}
 
 final class UserNotificationNewsNotifier: NewsNotifying {
-    @MainActor
-    func notifyUser(of item: NewsItem) async throws {
+    @MainActor func notifyUser(of item: NewsItem) async throws {
         try await UNUserNotificationCenter.current().add(NewsNotificationPayload.request(for: item))
     }
 }
@@ -140,8 +126,7 @@ final class UserNotificationNewsNotifier: NewsNotifying {
 typealias NewsSource = RudolstadtCore.NewsSource
 typealias NewsNotice = RudolstadtCore.NewsNotice
 
-@MainActor
-final class NewsService {
+@MainActor final class NewsService {
     private let dataLoader: NewsCaching
     private let apiClient: NewsFetching
     private let userSettings: UserSettings
@@ -151,13 +136,9 @@ final class NewsService {
     private let now: () -> Date
 
     init(
-        dataLoader: NewsCaching,
-        apiClient: NewsFetching,
-        userSettings: UserSettings,
-        notifier: NewsNotifying = UserNotificationNewsNotifier(),
-        calendar: Calendar = .current,
-        locale: Locale = .current,
-        now: @escaping () -> Date = { .now }
+        dataLoader: NewsCaching, apiClient: NewsFetching, userSettings: UserSettings,
+        notifier: NewsNotifying = UserNotificationNewsNotifier(), calendar: Calendar = .current,
+        locale: Locale = .current, now: @escaping () -> Date = { .now }
     ) {
         self.dataLoader = dataLoader
         self.apiClient = apiClient
@@ -170,16 +151,9 @@ final class NewsService {
 
     convenience init(userSettings: UserSettings) {
         let cacheURL = try! FileManager.default.url(
-            for: .cachesDirectory,
-            in: .allDomainsMask,
-            appropriateFor: nil,
-            create: false
-        )
+            for: .cachesDirectory, in: .allDomainsMask, appropriateFor: nil, create: false)
         self.init(
-            dataLoader: DataLoader(cacheURL: cacheURL),
-            apiClient: APIClient(),
-            userSettings: userSettings
-        )
+            dataLoader: DataLoader(cacheURL: cacheURL), apiClient: APIClient(), userSettings: userSettings)
     }
 
     let viewModel = NewsViewModel()
@@ -195,17 +169,14 @@ final class NewsService {
     private var refreshTask: Task<LoadingResult<[NewsItem]>, Never>?
 
     func loadCachedNews() -> [NewsItem]? {
-        if case .success(let items) = latestResult {
-            return items
-        }
+        if case .success(let items) = latestResult { return items }
         switch dataLoader.loadNewsFromFile() {
         case .loaded(let items), .stale(let items):
             let items = uniqueNews(items)
             initializeBaseline(with: items)
             viewModel.cached(items: items)
             return items
-        case .notFound, .unparsable:
-            return nil
+        case .notFound, .unparsable: return nil
         }
     }
 
@@ -220,22 +191,17 @@ final class NewsService {
 
     func refreshNewsIfNecessary() async -> LoadingResult<[NewsItem]> {
         let result = await refreshNews(inBackground: false)
-        if !Task.isCancelled, case .success(let items) = result {
-            remember(items.map(\.id))
-        }
+        if !Task.isCancelled, case .success(let items) = result { remember(items.map(\.id)) }
         return result
     }
 
-    func refreshNewsInBackground() async {
-        _ = await refreshNews(inBackground: true)
-    }
+    func refreshNewsInBackground() async { _ = await refreshNews(inBackground: true) }
 
     private func refreshNews(inBackground: Bool) async -> LoadingResult<[NewsItem]> {
         guard !Task.isCancelled else { return availableNews() }
         _ = loadCachedNews()
         let freshDisk = !dataLoader.isFileOlderThan(
-            fileName: "news.json",
-            date: calendar.date(byAdding: .minute, value: -3, to: now()))
+            fileName: "news.json", date: calendar.date(byAdding: .minute, value: -3, to: now()))
         switch viewModel.begin(
             background: inBackground, now: now().timeIntervalSince1970, freshDisk: freshDisk)
         {
@@ -275,18 +241,13 @@ final class NewsService {
             let delivery = viewModel.downloadedRecords(
                 records: apiNews, stored: stored, history: userSettings.newsHistory,
                 language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en")
-            if history !== userSettings.newsHistory.current {
-                userSettings.persistNewsHistory()
-            }
+            if history !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
             await notifyAboutNewItems(delivery.notifications)
             let items = delivery.items
             return .success(items)
         } catch {
-            if Task.isCancelled || error is CancellationError {
-                return latestResult ?? availableNews()
-            }
-            AppLog.news.error(
-                "News refresh failed: \(error.localizedDescription, privacy: .public)")
+            if Task.isCancelled || error is CancellationError { return latestResult ?? availableNews() }
+            AppLog.news.error("News refresh failed: \(error.localizedDescription, privacy: .public)")
             let result = availableNews()
             viewModel.failed()
             return result
@@ -303,13 +264,11 @@ final class NewsService {
             initializeBaseline(with: items)
             viewModel.bundled(items: items)
             return .success(items)
-        case .notFound, .unparsable:
-            return .failure(.apiNotResponding)
+        case .notFound, .unparsable: return .failure(.apiNotResponding)
         }
     }
 
-    @discardableResult
-    private func initializeBaseline(with items: [NewsItem]) -> Bool {
+    @discardableResult private func initializeBaseline(with items: [NewsItem]) -> Bool {
         let old = userSettings.newsHistory.current
         let result = userSettings.newsHistory.initialize(items: items)
         if old !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
@@ -318,9 +277,7 @@ final class NewsService {
     private func remember(_ ids: [Int]) {
         let old = userSettings.newsHistory.current.known
         userSettings.newsHistory.remember(ids: KotlinCore.ids(ids))
-        if old != userSettings.newsHistory.current.known {
-            userSettings.persistNewsHistory()
-        }
+        if old != userSettings.newsHistory.current.known { userSettings.persistNewsHistory() }
     }
     private func uniqueNews(_ items: [NewsItem]) -> [NewsItem] { viewModel.unique(items: items) }
 
@@ -328,8 +285,7 @@ final class NewsService {
         for item in items {
             guard !Task.isCancelled else { return }
             if !userSettings.newsHistory.notificationEligible(
-                item: item,
-                language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en",
+                item: item, language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en",
                 foreground: viewModel.foregroundRequested)
             {
                 remember([item.id])
@@ -351,9 +307,7 @@ final class NewsService {
 final class NewsRefresher {
     private let newsService: NewsService
 
-    init(newsService: NewsService) {
-        self.newsService = newsService
-    }
+    init(newsService: NewsService) { self.newsService = newsService }
 
     static func scheduleNextBackgroundTask() {
         let request = BGAppRefreshTaskRequest(identifier: "updateNews")

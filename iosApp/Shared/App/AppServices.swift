@@ -1,52 +1,41 @@
 import SwiftUI
 
-@MainActor
-final class AppServices {
+@MainActor final class AppServices {
     let dataStore: DataStore
     private var editionDataStores: [FestivalEdition: DataStore] = [:]
     let userSettings: UserSettings
     let festivalProfileStore: FestivalProfileStore
     let iapManager: IAPManager
     let newsRefresher: NewsRefresher
-#if os(iOS)
+    #if os(iOS)
     let watchSnapshotCoordinator: WatchSnapshotCoordinator?
-#endif
+    #endif
 
     init(
-        userSettings: UserSettings? = nil,
-        festivalProfileStore: FestivalProfileStore? = nil,
+        userSettings: UserSettings? = nil, festivalProfileStore: FestivalProfileStore? = nil,
         festivalAdapter: (any FestivalAdapter)? = nil
     ) {
         let userSettings = userSettings ?? UserSettings()
-        if ScreenshotRuntime.isEnabled {
-            ScreenshotRuntime.configure(userSettings: userSettings)
-        }
+        if ScreenshotRuntime.isEnabled { ScreenshotRuntime.configure(userSettings: userSettings) }
 
         let resolvedProfileStore: FestivalProfileStore
         if ScreenshotRuntime.isEnabled {
             let suiteName = "AppStoreScreenshots"
-            let screenshotDefaults =
-                UserDefaults(suiteName: suiteName) ?? .standard
+            let screenshotDefaults = UserDefaults(suiteName: suiteName) ?? .standard
             screenshotDefaults.removePersistentDomain(forName: suiteName)
             resolvedProfileStore = FestivalProfileStore(
-                userDefaults: screenshotDefaults,
-                cloudSyncEnabled: false
-            )
+                userDefaults: screenshotDefaults, cloudSyncEnabled: false)
         } else {
-            resolvedProfileStore = festivalProfileStore ?? FestivalProfileStore(userDefaults: userSettings.userDefaults)
+            resolvedProfileStore =
+                festivalProfileStore ?? FestivalProfileStore(userDefaults: userSettings.userDefaults)
         }
         let newsService = festivalAdapter?.news ?? NewsService(userSettings: userSettings)
         let dataStore = DataStore(
-            festivalProfileStore: resolvedProfileStore,
-            userSettings: userSettings,
+            festivalProfileStore: resolvedProfileStore, userSettings: userSettings,
             newsService: festivalAdapter == nil ? newsService : nil,
-            edition: festivalAdapter?.edition ?? .current
-        )
+            edition: festivalAdapter?.edition ?? .current)
         if ScreenshotRuntime.isEnabled {
-            ScreenshotRuntime.configure(
-                profile: resolvedProfileStore,
-                dataStore: dataStore
-            )
+            ScreenshotRuntime.configure(profile: resolvedProfileStore, dataStore: dataStore)
         }
 
         self.userSettings = userSettings
@@ -54,18 +43,15 @@ final class AppServices {
         self.dataStore = dataStore
         self.iapManager = IAPManager()
         self.newsRefresher = NewsRefresher(newsService: newsService)
-#if os(iOS)
-        self.watchSnapshotCoordinator = WatchSnapshotTransportRuntime.isEnabled
-            ? WatchSnapshotCoordinator(
-                dataStore: dataStore,
-                profileStore: resolvedProfileStore
-            )
-            : nil
-#endif
+        #if os(iOS)
+        self.watchSnapshotCoordinator =
+            WatchSnapshotTransportRuntime.isEnabled
+            ? WatchSnapshotCoordinator(dataStore: dataStore, profileStore: resolvedProfileStore) : nil
+        #endif
 
         observeRecommendationInputs(in: dataStore)
 
-#if os(iOS)
+        #if os(iOS)
         if resolvedProfileStore.usesFirebaseSync {
             _ = resolvedProfileStore.firebaseOwnProfile
             // Resume durable account deletion even if the friends screen is not opened.
@@ -73,13 +59,16 @@ final class AppServices {
         }
         if FirebaseFriendsRuntime.isEnabled {
             _ = resolvedProfileStore.firebaseFriends
-            for edition in FestivalEdition.availableEditions where edition.isArchive && edition.supportsFirebaseFriends {
-                if userSettings.userDefaults.data(forKey: FirebaseOwnProfileStore.journalKey(year: edition.year)) != nil {
+            for edition in FestivalEdition.availableEditions
+            where edition.isArchive && edition.supportsFirebaseFriends {
+                if userSettings.userDefaults.data(
+                    forKey: FirebaseOwnProfileStore.journalKey(year: edition.year)) != nil
+                {
                     _ = self.dataStore(for: edition)
                 }
             }
         }
-#endif
+        #endif
     }
 
     private func observeRecommendationInputs(in store: DataStore) {
@@ -102,17 +91,18 @@ final class AppServices {
         return store
     }
 
-#if os(iOS)
+    #if os(iOS)
     func selectFriendsEdition(_ edition: FestivalEdition) {
         guard FirebaseFriendsRuntime.isEnabled else { return }
         let friends = festivalProfileStore.firebaseFriends
         if edition.supportsFirebaseFriends && edition.isArchive {
-            friends.showArchive(edition: edition.legacySelectionID, profile: dataStore(for: edition).festivalProfileStore)
+            friends.showArchive(
+                edition: edition.legacySelectionID, profile: dataStore(for: edition).festivalProfileStore)
         } else {
             friends.showArchive(edition: nil, profile: nil)
         }
     }
-#endif
+    #endif
 
     func refreshOnForeground() async {
         festivalProfileStore.refreshFromCloud()
@@ -127,34 +117,22 @@ enum ScreenshotRuntime {
     static let referenceDate: Date = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
-        return calendar.date(
-            from: DateComponents(
-                year: DataStore.year,
-                month: 7,
-                day: 4,
-                hour: 12
-            )
-        )!
+        return calendar.date(from: DateComponents(year: DataStore.year, month: 7, day: 4, hour: 12))!
     }()
 
-    static var isEnabled: Bool {
-        ProcessInfo.processInfo.arguments.contains(launchArgument)
-    }
+    static var isEnabled: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
 
     static var appearance: String? {
         let arguments = ProcessInfo.processInfo.arguments
         if let argumentIndex = arguments.firstIndex(of: appearanceLaunchArgument) {
             let valueIndex = arguments.index(after: argumentIndex)
-            if valueIndex < arguments.endIndex {
-                return arguments[valueIndex]
-            }
+            if valueIndex < arguments.endIndex { return arguments[valueIndex] }
         }
 
         return ProcessInfo.processInfo.environment["APP_STORE_SCREENSHOT_APPEARANCE"]
     }
 
-    @MainActor
-    static func configure(userSettings: UserSettings) {
+    @MainActor static func configure(userSettings: UserSettings) {
         userSettings.festivalEdition = .current
         userSettings.scheduleDisplayMode = .timeline
         userSettings.scheduleDaySelectionStyle = .toolbarMenu
@@ -166,50 +144,29 @@ enum ScreenshotRuntime {
         userSettings.oldNews = []
     }
 
-    @MainActor
-    static func configure(
-        profile: FestivalProfileStore,
-        dataStore: DataStore
-    ) {
-        guard case .success(let festivalData) = dataStore.festivalData else {
-            return
-        }
+    @MainActor static func configure(profile: FestivalProfileStore, dataStore: DataStore) {
+        guard case .success(let festivalData) = dataStore.festivalData else { return }
 
         func preferredEvent(forArtistNamed artistName: String) -> Event? {
-            festivalData.events
-                .filter { $0.artist.name == artistName }
+            festivalData.events.filter { $0.artist.name == artistName }
                 .min { first, second in
                     let firstDayPriority = first.festivalDay == 5 ? 0 : 1
                     let secondDayPriority = second.festivalDay == 5 ? 0 : 1
-                    if firstDayPriority != secondDayPriority {
-                        return firstDayPriority < secondDayPriority
-                    }
+                    if firstDayPriority != secondDayPriority { return firstDayPriority < secondDayPriority }
                     return Event.precedes(first, second)
                 }
         }
 
-        let savedScheduleEvents = [
-            "Dota Kehr",
-            "Throes + The Shine"
-        ].compactMap(preferredEvent(forArtistNamed:))
+        let savedScheduleEvents = ["Dota Kehr", "Throes + The Shine"]
+            .compactMap(preferredEvent(forArtistNamed:))
 
-        let likedScheduleArtists = [
-            "AltBadSeer Musi",
-            "Adaya",
-            "La Niña"
-        ].compactMap { artistName in
-            festivalData.artists.first { $0.name == artistName }
-        }
+        let likedScheduleArtists = ["AltBadSeer Musi", "Adaya", "La Niña"]
+            .compactMap { artistName in festivalData.artists.first { $0.name == artistName } }
 
-        let friendScheduleEvents = [
-            "Zgarda",
-            "Joce Reyome",
-            "Baba Yaga"
-        ].compactMap(preferredEvent(forArtistNamed:))
+        let friendScheduleEvents = ["Zgarda", "Joce Reyome", "Baba Yaga"]
+            .compactMap(preferredEvent(forArtistNamed:))
 
-        if let featuredArtist = festivalData.artists.first(where: {
-            $0.name == "Duo Ruut"
-        }) {
+        if let featuredArtist = festivalData.artists.first(where: { $0.name == "Duo Ruut" }) {
             profile.setArtistRating(for: featuredArtist, rating: 3)
         }
 
@@ -217,71 +174,48 @@ enum ScreenshotRuntime {
             profile.setArtistRating(for: likedScheduleArtist, rating: 3)
         }
 
-        for savedScheduleEvent in savedScheduleEvents {
-            profile.toggleSavedEvent(savedScheduleEvent)
-        }
+        for savedScheduleEvent in savedScheduleEvents { profile.toggleSavedEvent(savedScheduleEvent) }
 
         let accessoryArtistIDs = Set([302, 336, 194])
         let firstDayEvents = festivalData.events.filter { event in
             event.festivalDay == 2 && accessoryArtistIDs.contains(event.artist.id)
         }
 
-        for event in firstDayEvents {
-            profile.toggleSavedEvent(event)
-        }
+        for event in firstDayEvents { profile.toggleSavedEvent(event) }
 
         if let firstEvent = firstDayEvents.first {
             profile.setArtistRating(for: firstEvent.artist, rating: 3)
         }
-        if firstDayEvents.count > 1 {
-            profile.setArtistRating(for: firstDayEvents[1].artist, rating: 1)
-        }
+        if firstDayEvents.count > 1 { profile.setArtistRating(for: firstDayEvents[1].artist, rating: 1) }
 
         profile.updateBadge(name: "Leon", hue: 315)
         profile.syncStore.accountStatus = .available
 
         func firstEventIDs(for artistNames: [String]) -> [Int] {
             artistNames.compactMap { artistName in
-                festivalData.events
-                    .filter { $0.artist.name == artistName }
-                    .min(by: Event.precedes)?
-                    .id
+                festivalData.events.filter { $0.artist.name == artistName }.min(by: Event.precedes)?.id
             }
         }
 
         func friendRatings(for artistNames: [String], rating: Int) -> [FestivalArtistPreference] {
             artistNames.compactMap { name in
-                festivalData.artists.first { $0.name == name }.map {
-                    FestivalArtistPreference(artistID: $0.id, rating: rating, iconName: nil)
-                }
+                festivalData.artists.first { $0.name == name }
+                    .map { FestivalArtistPreference(artistID: $0.id, rating: rating, iconName: nil) }
             }
         }
 
         profile.friendProfilesStore.viewModel.restore(profiles: [
             SharedFestivalProfile(
-                id: "screenshot-friend-aya",
-                title: "Aya's Festival",
-                ownerName: "Aya",
-                badgeName: "Aya",
-                badgeHue: 255,
-                festivalYear: DataStore.year,
-                savedEventIDs: firstEventIDs(
-                    for: ["Kitty, Daisy & Lewis", "RIAN", "Raquel Martins"]
-                ) + friendScheduleEvents.map(\.id),
-                artistPreferences: friendRatings(for: ["Duo Ruut", "Adaya"], rating: 2)
-            ),
+                id: "screenshot-friend-aya", title: "Aya's Festival", ownerName: "Aya", badgeName: "Aya",
+                badgeHue: 255, festivalYear: DataStore.year,
+                savedEventIDs: firstEventIDs(for: ["Kitty, Daisy & Lewis", "RIAN", "Raquel Martins"])
+                    + friendScheduleEvents.map(\.id),
+                artistPreferences: friendRatings(for: ["Duo Ruut", "Adaya"], rating: 2)),
             SharedFestivalProfile(
-                id: "screenshot-friend-mika",
-                title: "Mika's Festival",
-                ownerName: "Mika",
-                badgeName: "Mika",
-                badgeHue: 345,
-                festivalYear: DataStore.year,
-                savedEventIDs: firstEventIDs(
-                    for: ["RIAN", "Sara Curruchich", "Raquel Martins"]
-                ),
-                artistPreferences: friendRatings(for: ["Adaya"], rating: 3)
-            )
+                id: "screenshot-friend-mika", title: "Mika's Festival", ownerName: "Mika", badgeName: "Mika",
+                badgeHue: 345, festivalYear: DataStore.year,
+                savedEventIDs: firstEventIDs(for: ["RIAN", "Sara Curruchich", "Raquel Martins"]),
+                artistPreferences: friendRatings(for: ["Adaya"], rating: 3))
         ])
     }
 }
@@ -300,21 +234,19 @@ extension EnvironmentValues {
 #endif
 
 extension View {
-    @MainActor
-    func appEnvironment(_ services: AppServices, edition: FestivalEdition = .current) -> some View {
+    @MainActor func appEnvironment(_ services: AppServices, edition: FestivalEdition = .current) -> some View
+    {
         let dataStore = services.dataStore(for: edition)
         let profile = dataStore.festivalProfileStore
-        let view = environmentObject(dataStore)
-            .environmentObject(services.userSettings)
-            .environmentObject(profile)
-            .environmentObject(profile.syncStore)
-            .environmentObject(profile.friendProfilesStore)
-            .environmentObject(dataStore.newsStore)
-            .environmentObject(dataStore.recommendationStore)
-            .environmentObject(services.iapManager)
+        let view = environmentObject(dataStore).environmentObject(services.userSettings)
+            .environmentObject(profile).environmentObject(profile.syncStore)
+            .environmentObject(profile.friendProfilesStore).environmentObject(dataStore.newsStore)
+            .environmentObject(dataStore.recommendationStore).environmentObject(services.iapManager)
         #if os(iOS)
-        return view.environment(\.firebaseAccountProfile,
-            FirebaseFriendsRuntime.isEnabled && edition.supportsFirebaseFriends ? services.festivalProfileStore : nil)
+        return view.environment(
+            \.firebaseAccountProfile,
+            FirebaseFriendsRuntime.isEnabled && edition.supportsFirebaseFriends
+                ? services.festivalProfileStore : nil)
         #else
         return view
         #endif
@@ -323,17 +255,12 @@ extension View {
 
 enum ScreenshotAppearance {
     static var colorScheme: ColorScheme? {
-        guard ScreenshotRuntime.isEnabled else {
-            return nil
-        }
+        guard ScreenshotRuntime.isEnabled else { return nil }
 
         switch ScreenshotRuntime.appearance {
-        case "dark":
-            return .dark
-        case "light":
-            return .light
-        default:
-            return nil
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
         }
     }
 }

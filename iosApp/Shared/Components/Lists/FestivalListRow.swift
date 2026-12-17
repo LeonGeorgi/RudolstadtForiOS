@@ -30,30 +30,22 @@ struct FestivalListRow<Leading: View, Content: View, Accessories: View>: View {
             VStack(
                 alignment: .leading,
                 spacing: hasThirdLine
-                    ? FestivalListRowStyle.threeLineSpacing
-                    : FestivalListRowStyle.twoLineSpacing
-            ) {
-                content
-            }
+                    ? FestivalListRowStyle.threeLineSpacing : FestivalListRowStyle.twoLineSpacing
+            ) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if Accessories.self != EmptyView.self {
-                HStack(spacing: 8) {
-                    accessories
-                }
-                .fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: 8) { accessories }.fixedSize(horizontal: true, vertical: false)
             }
         }
     }
 }
 
 extension FestivalListRow where Accessories == EmptyView {
-    init(
-        hasThirdLine: Bool = false,
-        @ViewBuilder leading: () -> Leading,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.init(hasThirdLine: hasThirdLine, leading: leading, content: content, accessories: { EmptyView() })
+    init(hasThirdLine: Bool = false, @ViewBuilder leading: () -> Leading, @ViewBuilder content: () -> Content)
+    {
+        self.init(
+            hasThirdLine: hasThirdLine, leading: leading, content: content, accessories: { EmptyView() })
     }
 }
 
@@ -69,10 +61,7 @@ struct FestivalListRowTitle: View {
     }
 
     var body: some View {
-        Text(title)
-            .font(.headline.weight(.semibold))
-            .foregroundStyle(.primary)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lineLimit)
-            .allowsTightening(true)
+        Text(title).font(.headline.weight(.semibold)).foregroundStyle(.primary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lineLimit).allowsTightening(true)
     }
 }

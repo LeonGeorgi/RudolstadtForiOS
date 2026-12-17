@@ -34,9 +34,7 @@ struct ArtistDetailView: View {
     @StateObject private var playback = ArtistDetailPlaybackSession()
 
     init(
-        artist: Artist,
-        highlightedEventId: Int?,
-        scrollToHighlightedEvent: Bool = false,
+        artist: Artist, highlightedEventId: Int?, scrollToHighlightedEvent: Bool = false,
         navigate: ((AppNavigationRoute) -> Void)? = nil
     ) {
         self.artist = artist
@@ -45,13 +43,9 @@ struct ArtistDetailView: View {
         self.navigate = navigate
     }
 
-    var artistEvents: [Event] {
-        festivalData.programDetails.artistEvents(id: artist.artistID)
-    }
+    var artistEvents: [Event] { festivalData.programDetails.artistEvents(id: artist.artistID) }
 
-    var artistNote: String? {
-        profile.noteText(for: artist)
-    }
+    var artistNote: String? { profile.noteText(for: artist) }
 
     private var heroTitleVisible: Bool { hero.usesEdgeToEdgeHero && isArtistTitleVisible }
 
@@ -63,17 +57,11 @@ struct ArtistDetailView: View {
     }
 
     private func requestNoteEditorDismissal() {
-        if noteDraft.hasChanges {
-            isEditAlertShown = true
-        } else {
-            isShowingNoteEditor = false
-        }
+        if noteDraft.hasChanges { isEditAlertShown = true } else { isShowingNoteEditor = false }
     }
 
     private func saveNote() {
-        if noteDraft.hasChanges {
-            profile.setArtistNote(for: artist, note: noteDraft.text)
-        }
+        if noteDraft.hasChanges { profile.setArtistNote(for: artist, note: noteDraft.text) }
         isShowingNoteEditor = false
     }
 
@@ -82,25 +70,15 @@ struct ArtistDetailView: View {
         isShowingNoteEditor = false
     }
 
-    private var artistTheme: ArtistDetailTheme {
-        .fallback(for: systemColorScheme)
-    }
+    private var artistTheme: ArtistDetailTheme { .fallback(for: systemColorScheme) }
 
     private var onCountrySelected: ((String) -> Void)? {
-        guard let navigate else {
-            return nil
-        }
-        return { countryCode in
-            navigate(.artistCountry(code: countryCode))
-        }
+        guard let navigate else { return nil }
+        return { countryCode in navigate(.artistCountry(code: countryCode)) }
     }
 
     private func navigateToCollision(_ route: AppNavigationRoute) {
-        if let navigate {
-            navigate(route)
-        } else {
-            collisionDestination = route
-        }
+        if let navigate { navigate(route) } else { collisionDestination = route }
     }
 
     private func scrollTargetID(in events: [Event]) -> Int? {
@@ -109,15 +87,20 @@ struct ArtistDetailView: View {
     }
 
     private func screenData(events: [Event], similarArtists: [Artist]) -> ArtistDetailScreenData {
-        ArtistDetailScreenData(title: artist.formattedName,
+        ArtistDetailScreenData(
+            title: artist.formattedName,
             summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
-            note: artistNote, noteAccess: profile.userDataPolicy.artistNotes == .editable ? .editable : .readOnly,
+            note: artistNote,
+            noteAccess: profile.userDataPolicy.artistNotes == .editable ? .editable : .readOnly,
             isMetadataAvailable: artist.isMetadataAvailable,
-            countries: localizedArtistCountries(rawValue: artist.countries, countryCodes: artist.countryCodes,
-                locale: locale).map { .init(name: $0.name, code: $0.countryCode) },
-            description: artist.formattedDescription, hasEvents: !events.isEmpty,
+            countries: localizedArtistCountries(
+                rawValue: artist.countries, countryCodes: artist.countryCodes, locale: locale
+            )
+            .map { .init(name: $0.name, code: $0.countryCode) }, description: artist.formattedDescription,
+            hasEvents: !events.isEmpty,
             hasVideo: artist.videoUrl.flatMap(extractYouTubeVideoID(from:)) != nil,
-            hasSimilarArtists: !similarArtists.isEmpty, profileAccessibilityIdentifier: "artist-profile-\(artist.id)")
+            hasSimilarArtists: !similarArtists.isEmpty,
+            profileAccessibilityIdentifier: "artist-profile-\(artist.id)")
     }
 
     private var similarArtists: [Artist] {
@@ -127,21 +110,25 @@ struct ArtistDetailView: View {
     var body: some View {
         let events = artistEvents
         let similarArtists = similarArtists
-        ArtistDetailScreenContent(data: screenData(events: events, similarArtists: similarArtists), usesEdgeToEdgeHero: hero.usesEdgeToEdgeHero,
-            allowsColumns: hero.allowsColumns, horizontalMargin: hero.horizontalMargin,
-            isTitleVisible: isArtistTitleVisible, scrollRequestID: highlightedEventId, scrollTargetID: scrollTargetID(in: events),
+        ArtistDetailScreenContent(
+            data: screenData(events: events, similarArtists: similarArtists),
+            usesEdgeToEdgeHero: hero.usesEdgeToEdgeHero, allowsColumns: hero.allowsColumns,
+            horizontalMargin: hero.horizontalMargin, isTitleVisible: isArtistTitleVisible,
+            scrollRequestID: highlightedEventId, scrollTargetID: scrollTargetID(in: events),
             onTitleVisibilityChange: { isArtistTitleVisible = $0 }, onCountrySelected: onCountrySelected,
-            onEditNote: presentNoteEditor) { presentation in
+            onEditNote: presentNoteEditor
+        ) { presentation in
             ArtistDetailImageView(artist: artist, presentation: presentation)
         } rating: { reservesSpace in
             ArtistRatingPopoverButton(artist: artist, reservesSpaceForFriendRatings: reservesSpace)
         } links: { spacing in
-            ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) { url in
-                presentedBrowserURL = PresentedBrowserURL(url: url)
+            ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) {
+                url in presentedBrowserURL = PresentedBrowserURL(url: url)
             }
         } events: { margin in
-            ArtistEventsBlock(artistEvents: events, highlightedEventId: highlightedEventId,
-                navigate: navigateToCollision, horizontalHighlightBleed: margin)
+            ArtistEventsBlock(
+                artistEvents: events, highlightedEventId: highlightedEventId, navigate: navigateToCollision,
+                horizontalHighlightBleed: margin)
         } video: {
             if let url = artist.videoUrl, let id = extractYouTubeVideoID(from: url) {
                 ArtistYouTubeVideoView(videoID: id, videoURL: url)
@@ -150,80 +137,53 @@ struct ArtistDetailView: View {
             ArtistSimilarArtistsBlock(artists: similarArtists)
         }
         #if os(iOS)
-            .modifier(FriendArtistRatingsPresentationModifier(artistName: artist.formattedName))
+        .modifier(FriendArtistRatingsPresentationModifier(artistName: artist.formattedName))
         #endif
-            .environment(\.artistDetailTheme, artistTheme)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(
-                "artist-detail-\(artist.id)-theme-ready"
-            )
-            .background(artistTheme.pageBackground.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(isArtistTitleVisible ? "" : artist.formattedName)
-            .navigationDestination(
-                isPresented: Binding {
-                    collisionDestination != nil
-                } set: { isPresented in
-                    if !isPresented {
-                        collisionDestination = nil
-                    }
-                }
-            ) {
-                if let collisionDestination {
-                    AppNavigationDestination(route: collisionDestination)
-                }
+        .environment(\.artistDetailTheme, artistTheme).accessibilityElement(children: .contain)
+        .accessibilityIdentifier("artist-detail-\(artist.id)-theme-ready")
+        .background(artistTheme.pageBackground.ignoresSafeArea()).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(isArtistTitleVisible ? "" : artist.formattedName)
+        .navigationDestination(
+            isPresented: Binding {
+                collisionDestination != nil
+            } set: { isPresented in
+                if !isPresented { collisionDestination = nil }
             }
-            .toolbarBackgroundVisibility(
-                heroTitleVisible ? .hidden : .automatic,
-                for: .navigationBar
-            )
+        ) { if let collisionDestination { AppNavigationDestination(route: collisionDestination) } }
+        .toolbarBackgroundVisibility(heroTitleVisible ? .hidden : .automatic, for: .navigationBar)
         #if os(iOS)
-            .modifier(ArtistHeroStatusBarStyle(isVisible: heroTitleVisible))
+        .modifier(ArtistHeroStatusBarStyle(isVisible: heroTitleVisible))
         #endif
-            .toolbar {
-                if let url = dataStore.adapter.publicLinks?.url(for: .artist(artist.id)) {
-                    ToolbarItem(placement: .primaryAction) {
-                        FestivalShareButton(url: url, subject: artist.formattedName, title: "artist.share")
-                            .accessibilityIdentifier("artist-share")
-                    }
+        .toolbar {
+            if let url = dataStore.adapter.publicLinks?.url(for: .artist(artist.id)) {
+                ToolbarItem(placement: .primaryAction) {
+                    FestivalShareButton(url: url, subject: artist.formattedName, title: "artist.share")
+                        .accessibilityIdentifier("artist-share")
                 }
             }
-            .sheet(isPresented: $isShowingNoteEditor) {
-                ArtistNoteEditorView(
-                    noteText: $noteDraft.text,
-                    onCancel: requestNoteEditorDismissal,
-                    onSave: saveNote
-                )
-                .modifier(NoteDismissalConfirmation(
+        }
+        .sheet(isPresented: $isShowingNoteEditor) {
+            ArtistNoteEditorView(
+                noteText: $noteDraft.text, onCancel: requestNoteEditorDismissal, onSave: saveNote
+            )
+            .modifier(
+                NoteDismissalConfirmation(
                     hasChanges: noteDraft.hasChanges, isPresented: $isEditAlertShown,
                     discard: discardNoteChanges))
-            }
-            .onReceive(profile.objectWillChange) {
-                if isShowingNoteEditor {
-                    noteDraft.receiveSavedNote(profile.state.notes[String(artist.id)])
-                }
-            }
-            .sheet(item: $presentedBrowserURL) { destination in
-                InAppSafariView(url: destination.url)
-                    .ignoresSafeArea()
-            }
-            #if os(iOS)
-            .onChange(of: scenePhase) { _, newPhase in
-                if newPhase != .active {
-                    playback.player.pause()
-                }
-            }
-            #else
-            // Keep the overload available on macOS 12.
-            .onChange(of: scenePhase) { newPhase in
-                if newPhase != .active {
-                    playback.player.pause()
-                }
-            }
-            #endif
-            .onDisappear {
-                playback.player.stop()
-            }
+        }
+        .onReceive(profile.objectWillChange) {
+            if isShowingNoteEditor { noteDraft.receiveSavedNote(profile.state.notes[String(artist.id)]) }
+        }
+        .sheet(item: $presentedBrowserURL) { destination in
+            InAppSafariView(url: destination.url).ignoresSafeArea()
+        }
+        #if os(iOS)
+        .onChange(of: scenePhase) { _, newPhase in if newPhase != .active { playback.player.pause() } }
+        #else
+        // Keep the overload available on macOS 12.
+        .onChange(of: scenePhase) { newPhase in if newPhase != .active { playback.player.pause() } }
+        #endif
+        .onDisappear { playback.player.stop() }
     }
 }
 
@@ -231,8 +191,7 @@ struct ArtistDetailView: View {
 private struct ArtistHeroStatusBarStyle: ViewModifier {
     let isVisible: Bool
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         if #available(iOS 27.0, *) {
             content.toolbarColorScheme(isVisible ? .dark : nil, for: .navigationBar, .statusBar)
         } else {
@@ -271,18 +230,16 @@ private struct NoteDismissalConfirmation: ViewModifier {
         Group {
             #if os(iOS)
             if #available(iOS 27.0, *) {
-                content.dismissalConfirmationDialog("artist.note.cancel.alert.title", shouldPresent: hasChanges) {
+                content.dismissalConfirmationDialog(
+                    "artist.note.cancel.alert.title", shouldPresent: hasChanges
+                ) {
                     actions
                 } message: {
                     Text("artist.note.cancel.alert.message")
                 }
             } else {
                 content.interactiveDismissDisabled(hasChanges)
-                    .background {
-                        if hasChanges {
-                            NoteDismissAttempt { isPresented = true }
-                        }
-                    }
+                    .background { if hasChanges { NoteDismissAttempt { isPresented = true } } }
             }
             #else
             content.interactiveDismissDisabled(hasChanges)
@@ -311,9 +268,7 @@ private struct NoteDismissAttempt: UIViewControllerRepresentable {
         controller.onAttempt = onAttempt
         controller.attach()
     }
-    static func dismantleUIViewController(_ controller: Observer, coordinator: ()) {
-        controller.detach()
-    }
+    static func dismantleUIViewController(_ controller: Observer, coordinator: ()) { controller.detach() }
 
     final class Observer: UIViewController, UIAdaptivePresentationControllerDelegate {
         var onAttempt: (() -> Void)?
@@ -328,16 +283,15 @@ private struct NoteDismissAttempt: UIViewControllerRepresentable {
         func attach() {
             var host = parent
             while let parent = host?.parent { host = parent }
-            guard let presentation = host?.presentationController,
-                  presentation.delegate !== self else { return }
+            guard let presentation = host?.presentationController, presentation.delegate !== self else {
+                return
+            }
             sheet = presentation
             original = presentation.delegate
             presentation.delegate = self
         }
 
-        func detach() {
-            if sheet?.delegate === self { sheet?.delegate = original }
-        }
+        func detach() { if sheet?.delegate === self { sheet?.delegate = original } }
 
         func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
             false
@@ -350,13 +304,7 @@ private struct NoteDismissAttempt: UIViewControllerRepresentable {
 }
 #endif
 
-private var confirmationButtonRole: ButtonRole? {
-    if #available(iOS 26.0, *) {
-        .confirm
-    } else {
-        nil
-    }
-}
+private var confirmationButtonRole: ButtonRole? { if #available(iOS 26.0, *) { .confirm } else { nil } }
 
 private struct ArtistNoteEditorView: View {
     @Binding var noteText: String
@@ -368,72 +316,45 @@ private struct ArtistNoteEditorView: View {
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isEditorFocused: Bool
 
-    private var noteFont: Font {
-        .custom(
-            "PatrickHand-Regular",
-            size: 20,
-            relativeTo: .body
-        )
-    }
+    private var noteFont: Font { .custom("PatrickHand-Regular", size: 20, relativeTo: .body) }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if profileSync.shouldWarnBeforeEditing {
-                    Label("artist.note.sync-warning", systemImage: "exclamationmark.icloud")
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(.background)
+                    Label("artist.note.sync-warning", systemImage: "exclamationmark.icloud").font(.callout)
+                        .foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding().background(.background)
                         .accessibilityIdentifier("artist-note-sync-warning")
                 }
 
                 ZStack(alignment: .topLeading) {
-                    TextEditor(text: $noteText)
-                        .font(noteFont)
-                        .scrollContentBackground(.hidden)
-                        .focused($isEditorFocused)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                    TextEditor(text: $noteText).font(noteFont).scrollContentBackground(.hidden)
+                        .focused($isEditorFocused).padding(.horizontal, 10).padding(.vertical, 8)
 
                     if noteText.isEmpty {
-                        Text("artist.note.placeholder")
-                            .font(noteFont)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 16)
-                            .allowsHitTesting(false)
+                        Text("artist.note.placeholder").font(noteFont).foregroundStyle(.secondary)
+                            .padding(.horizontal, 16).padding(.vertical, 16).allowsHitTesting(false)
                     }
                 }
             }
-            .background { sheetBackground }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("artist.edit-note.headline")
-            .navigationBarTitleDisplayMode(.inline)
+            .background { sheetBackground }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle("artist.edit-note.headline").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel, action: onCancel) {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel(Text("artist.note.cancel"))
+                    Button(role: .cancel, action: onCancel) { Image(systemName: "xmark") }
+                        .accessibilityLabel(Text("artist.note.cancel"))
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(
-                        role: confirmationButtonRole,
-                        action: saveEditing
-                    ) {
+                    Button(role: confirmationButtonRole, action: saveEditing) {
                         Image(systemName: "checkmark")
                     }
                     .accessibilityLabel(Text("artist.note.save"))
                 }
             }
         }
-        .task {
-            isEditorFocused = true
-        }
+        .task { isEditorFocused = true }
     }
 
     private var sheetBackground: some View {
@@ -444,9 +365,7 @@ private struct ArtistNoteEditorView: View {
                 Color(red: 1.00, green: 0.96, blue: 0.72)
             }
 
-            Image(decorative: "artist-note-paper-texture")
-                .resizable(resizingMode: .tile)
-                .blendMode(.multiply)
+            Image(decorative: "artist-note-paper-texture").resizable(resizingMode: .tile).blendMode(.multiply)
                 .opacity(colorScheme == .dark ? 0.30 : 0.52)
         }
         .ignoresSafeArea()
@@ -460,13 +379,11 @@ private struct ArtistNoteEditorView: View {
 
 #if DEBUG
 struct ArtistDetailView_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
+    @MainActor static var previews: some View {
         NavigationStack {
             ArtistDetailView(
                 artist: PreviewMockData.featuredArtist,
-                highlightedEventId: PreviewMockData.highlightedArtistEventID
-            )
+                highlightedEventId: PreviewMockData.highlightedArtistEventID)
         }
         .previewMockEnvironment(suiteName: "ArtistDetailViewPreviewProfile")
     }
@@ -474,7 +391,6 @@ struct ArtistDetailView_Previews: PreviewProvider {
 #endif
 
 /// Retains the player for the screen lifetime without forwarding its frequent progress publications.
-@MainActor
-private final class ArtistDetailPlaybackSession: ObservableObject {
+@MainActor private final class ArtistDetailPlaybackSession: ObservableObject {
     let player = AppleMusicPreviewPlayer()
 }

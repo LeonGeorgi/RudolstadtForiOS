@@ -1,8 +1,6 @@
 import SwiftUI
 
-enum ArtistDetailImagePresentation {
-    case inset, column, edgeToEdgeParallax
-}
+enum ArtistDetailImagePresentation { case inset, column, edgeToEdgeParallax }
 
 struct ArtistDetailArtwork<ImageContent: View>: View {
     let presentation: ArtistDetailImagePresentation
@@ -12,23 +10,14 @@ struct ArtistDetailArtwork<ImageContent: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @ViewBuilder
-    var body: some View {
+    @ViewBuilder var body: some View {
         switch presentation {
         case .inset:
-            roundedImage
-                .aspectRatio(ArtistDetailArtworkLayout.insetAspectRatio, contentMode: .fit)
-                .frame(maxWidth: isCompactHeight ? 220 : 480)
-                .frame(maxWidth: .infinity)
-                .padding(
-                    .horizontal,
-                    dynamicTypeSize.isAccessibilitySize ? 16 : 24
-                )
-        case .column:
-            roundedImage
-                .aspectRatio(ArtistDetailArtworkLayout.insetAspectRatio, contentMode: .fit)
-        case .edgeToEdgeParallax:
-            parallaxImage
+            roundedImage.aspectRatio(ArtistDetailArtworkLayout.insetAspectRatio, contentMode: .fit)
+                .frame(maxWidth: isCompactHeight ? 220 : 480).frame(maxWidth: .infinity)
+                .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 16 : 24)
+        case .column: roundedImage.aspectRatio(ArtistDetailArtworkLayout.insetAspectRatio, contentMode: .fit)
+        case .edgeToEdgeParallax: parallaxImage
         }
     }
 
@@ -36,14 +25,11 @@ struct ArtistDetailArtwork<ImageContent: View>: View {
         imageContent()
             .clipShape(
                 RoundedRectangle(
-                    cornerRadius: ArtistDetailArtworkLayout.insetCornerRadius,
-                    style: .continuous
-                )
+                    cornerRadius: ArtistDetailArtworkLayout.insetCornerRadius, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(
-                    cornerRadius: ArtistDetailArtworkLayout.insetCornerRadius,
-                    style: .continuous
+                    cornerRadius: ArtistDetailArtworkLayout.insetCornerRadius, style: .continuous
                 )
                 .stroke(borderColor, lineWidth: 0.5)
             }
@@ -55,27 +41,17 @@ struct ArtistDetailArtwork<ImageContent: View>: View {
             let baseHeight = proxy.size.width / ArtistDetailArtworkLayout.edgeToEdgeAspectRatio
             let stretch = reduceMotion ? 0 : max(minY, 0)
             let parallaxOffset =
-                reduceMotion
-                ? 0
-                : (minY > 0 ? -minY : -minY * ArtistDetailArtworkLayout.parallaxFactor)
+                reduceMotion ? 0 : (minY > 0 ? -minY : -minY * ArtistDetailArtworkLayout.parallaxFactor)
 
             imageContent(decodingSize: CGSize(width: proxy.size.width, height: baseHeight))
-                .frame(
-                    width: proxy.size.width,
-                    height: baseHeight + stretch
-                )
-                .offset(y: parallaxOffset)
+                .frame(width: proxy.size.width, height: baseHeight + stretch).offset(y: parallaxOffset)
         }
         .aspectRatio(ArtistDetailArtworkLayout.edgeToEdgeAspectRatio, contentMode: .fit)
     }
 
     private func imageContent(decodingSize: CGSize? = nil) -> some View {
         Color.secondary.opacity(0.12)
-            .overlay {
-                image(decodingSize)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-            }
+            .overlay { image(decodingSize).frame(maxWidth: .infinity, maxHeight: .infinity).clipped() }
     }
 }
 

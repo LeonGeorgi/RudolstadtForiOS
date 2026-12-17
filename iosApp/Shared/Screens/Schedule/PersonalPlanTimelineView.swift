@@ -12,14 +12,13 @@ struct PersonalPlanTimelineView: View {
     @EnvironmentObject private var profile: FestivalProfileStore
 
     var body: some View {
-        let entries = PlanDayTimeline.shared.entries(events: events, transfer: festivalData.coreWalkingTransfers)
+        let entries = PlanDayTimeline.shared.entries(
+            events: events, transfer: festivalData.coreWalkingTransfers)
         let eventsByID = Dictionary(
             (entries.map(\.event) + unknownTime + unknownDate).map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
+            uniquingKeysWith: { first, _ in first })
         PersonalPlanTimelineContent(
-            entries: entries.map(entryPresentation),
-            unknownTime: unknownTime.map(concertPresentation),
+            entries: entries.map(entryPresentation), unknownTime: unknownTime.map(concertPresentation),
             unknownDate: unknownDate.map(concertPresentation),
             openRoute: { eventID, routeID in
                 guard let entry = entries.first(where: { $0.event.id == eventID }),
@@ -28,26 +27,21 @@ struct PersonalPlanTimelineView: View {
                 openRoute(entry.incomingWalks[routeID])
             }
         ) { concert in
-            if let event = eventsByID[concert.id] {
-                PlanConcertLink(event: event, concert: concert)
-            }
+            if let event = eventsByID[concert.id] { PlanConcertLink(event: event, concert: concert) }
         }
     }
 
     private func concertPresentation(_ event: Event) -> PersonalPlanConcert {
         PersonalPlanConcert(
             id: event.id, title: event.artist.formattedName, stage: event.stage.localizedName,
-            time: event.timeAsString, isSaved: profile.isEventSaved(event.id)
-        )
+            time: event.timeAsString, isSaved: profile.isEventSaved(event.id))
     }
 
     private func entryPresentation(_ entry: PlanTimelineEntry) -> PersonalPlanTimelineEntry {
         PersonalPlanTimelineEntry(
-            concert: concertPresentation(entry.event),
-            hasBreakBefore: entry.hasDashedConnectorBefore,
+            concert: concertPresentation(entry.event), hasBreakBefore: entry.hasDashedConnectorBefore,
             walk: entry.incomingWalks.isEmpty ? nil : walkPresentation(entry),
-            conflictDescription: entry.hasConflict ? conflictDescription(entry) : nil
-        )
+            conflictDescription: entry.hasConflict ? conflictDescription(entry) : nil)
     }
 
     private func conflictDescription(_ entry: PlanTimelineEntry) -> String {
@@ -56,18 +50,19 @@ struct PersonalPlanTimelineView: View {
         let artists = entry.previousConflicts.map { $0.artist.formattedName }
         let names = formatter.string(from: artists) ?? artists.joined(separator: ", ")
         return String(
-            format: NSLocalizedString("schedule.plan.conflict_with", comment: ""),
-            locale: locale, names)
+            format: NSLocalizedString("schedule.plan.conflict_with", comment: ""), locale: locale, names)
     }
 
     private func walkPresentation(_ entry: PlanTimelineEntry) -> PersonalPlanWalk {
         PersonalPlanWalk(
-            departureTime: entry.departureTimestamp.map { timeLabel(Date(timeIntervalSince1970: $0.doubleValue)) },
-            duration: walkingTime(entry),
-            routes: entry.incomingWalks.enumerated().map { index, walk in
-                PersonalPlanWalk.Route(id: index, title: routeTitle(walk), isAvailable: canOpenRoute(walk))
-            }
-        )
+            departureTime: entry.departureTimestamp.map {
+                timeLabel(Date(timeIntervalSince1970: $0.doubleValue))
+            }, duration: walkingTime(entry),
+            routes: entry.incomingWalks.enumerated()
+                .map { index, walk in
+                    PersonalPlanWalk.Route(
+                        id: index, title: routeTitle(walk), isAvailable: canOpenRoute(walk))
+                })
     }
 
     private var calendar: Calendar {
@@ -84,8 +79,7 @@ struct PersonalPlanTimelineView: View {
     }
 
     private func walkingTime(_ entry: PlanTimelineEntry) -> String {
-        guard !entry.hasUnknownWalkingTime,
-            let minimum = entry.minimumWalkingMinutes?.intValue,
+        guard !entry.hasUnknownWalkingTime, let minimum = entry.minimumWalkingMinutes?.intValue,
             let maximum = entry.maximumWalkingMinutes?.intValue
         else { return String(localized: "schedule.plan.walking.unknown") }
         let key = minimum == maximum ? "schedule.plan.walk_minutes" : "schedule.plan.walk_minutes_range"
@@ -94,8 +88,8 @@ struct PersonalPlanTimelineView: View {
 
     private func routeTitle(_ walk: PlanTimelineWalk) -> String {
         String(
-            format: NSLocalizedString("schedule.plan.route_from_to", comment: ""),
-            locale: locale, walk.from.localizedName, walk.to.localizedName)
+            format: NSLocalizedString("schedule.plan.route_from_to", comment: ""), locale: locale,
+            walk.from.localizedName, walk.to.localizedName)
     }
 
     private func canOpenRoute(_ walk: PlanTimelineWalk) -> Bool {
@@ -104,15 +98,18 @@ struct PersonalPlanTimelineView: View {
 
     private func openRoute(_ walk: PlanTimelineWalk) {
         guard canOpenRoute(walk) else { return }
-        let items = [walk.from, walk.to].map { stage in
-            let item = MKMapItem(placemark: MKPlacemark(coordinate:
-                CLLocationCoordinate2D(latitude: stage.latitude, longitude: stage.longitude)))
-            item.name = stage.localizedName
-            return item
-        }
-        MKMapItem.openMaps(with: items, launchOptions: [
-            MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking
-        ])
+        let items = [walk.from, walk.to]
+            .map { stage in
+                let item = MKMapItem(
+                    placemark: MKPlacemark(
+                        coordinate: CLLocationCoordinate2D(
+                            latitude: stage.latitude, longitude: stage.longitude)))
+                item.name = stage.localizedName
+                return item
+            }
+        MKMapItem.openMaps(
+            with: items,
+            launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
 }
 
@@ -128,24 +125,23 @@ private struct PlanConcertLink: View {
     var body: some View {
         PersonalPlanConcertCard(concert: concert) {
             NavigationLink(
-                value: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)
+                value: festivalData.eventDestination(
+                    event, alwaysShowDetails: settings.alwaysShowEventDetails)
             ) {
                 PlanConcertContent(
                     title: concert.title, stage: concert.stage, isSaved: concert.isSaved, accent: accent,
                     suggestionLabel: Text("schedule.plan.suggestion")
-                ) {
-                    ArtistImageView(artist: event.artist, fullImage: false, loadingStyle: .quiet)
-                }
+                ) { ArtistImageView(artist: event.artist, fullImage: false, loadingStyle: .quiet) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(concert.time), \(concert.title), \(concert.stage)")
-            .accessibilityValue(concert.isSaved
-                ? Text("event.saved.value.saved") : Text("schedule.plan.recommended"))
+            .buttonStyle(.plain).accessibilityLabel("\(concert.time), \(concert.title), \(concert.stage)")
+            .accessibilityValue(
+                concert.isSaved ? Text("event.saved.value.saved") : Text("schedule.plan.recommended")
+            )
             .accessibilityIdentifier("personal-plan-event-\(concert.id)")
             .eventContextMenu(
                 event: event,
-                state: EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
-            )
+                state: EventContextPreviewState(
+                    event: event, profile: profile, friends: friends, settings: settings))
         } bookmark: {
             EventSavedIcon(event: event, isSaved: concert.isSaved, foregroundColor: .primary)
         }

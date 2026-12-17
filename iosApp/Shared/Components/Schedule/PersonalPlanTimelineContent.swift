@@ -49,18 +49,13 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if entries.isEmpty && unknownTime.isEmpty && unknownDate.isEmpty {
-                    Text("schedule.plan.empty")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
+                    Text("schedule.plan.empty").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity).padding(.vertical, 40)
                 }
 
                 ForEach(entries) { entry in
                     VStack(alignment: .leading, spacing: 0) {
-                        if entry.id != entries.first?.id {
-                            connector(hasBreak: entry.hasBreakBefore)
-                        }
+                        if entry.id != entries.first?.id { connector(hasBreak: entry.hasBreakBefore) }
                         if let walk = entry.walk {
                             timelineRow(time: walk.departureTime, marker: .walk) {
                                 PlanWalkContent(walkingTime: walk.duration) {
@@ -75,21 +70,17 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
                 unplacedSection(unknownTime, title: "event.time.unknown")
                 unplacedSection(unknownDate, title: "event.date.unknown")
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 16).padding(.bottom, 16)
             .animation(reduceMotion ? nil : .default, value: concertsBySection.map { $0.map(\.id) })
             .animation(reduceMotion ? nil : .default, value: concertsBySection.map { $0.map(\.isSaved) })
         }
         .accessibilityIdentifier("personal-plan-timeline")
     }
 
-    @ViewBuilder
-    private func connector(hasBreak: Bool) -> some View {
+    @ViewBuilder private func connector(hasBreak: Bool) -> some View {
         if hasBreak {
             timelineRow(isPause: true) {
-                Text("schedule.plan.free_time")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text("schedule.plan.free_time").font(.footnote).foregroundStyle(.secondary)
                     .padding(.leading, PlanTimelineLayout.rowInset)
                     .frame(minHeight: PlanTimelineLayout.pauseHeight)
             }
@@ -106,9 +97,7 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
                 time: entry.concert.time,
                 marker: .concert(conflict: conflict != nil, recommended: !entry.concert.isSaved),
                 isConcert: true
-            ) {
-                concert(entry.concert)
-            }
+            ) { concert(entry.concert) }
             if let conflict {
                 timelineRow {
                     Label {
@@ -116,12 +105,8 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
                     } icon: {
                         Image(systemName: "bolt").frame(width: 18)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, PlanTimelineLayout.rowInset)
-                    .padding(.top, 4)
-                    .padding(.bottom, 8)
+                    .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, PlanTimelineLayout.rowInset).padding(.top, 4).padding(.bottom, 8)
                 }
             }
         }
@@ -131,8 +116,7 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
                 HStack(spacing: 0) {
                     Color.clear.frame(width: timeWidth + PlanTimelineLayout.timelineGutter)
                     RoundedRectangle(cornerRadius: PlanTimelineLayout.cardRadius, style: .continuous)
-                        .fill(Color.red.opacity(colorScheme == .dark ? 0.16 : 0.055))
-                        .padding(.leading, -4)
+                        .fill(Color.red.opacity(colorScheme == .dark ? 0.16 : 0.055)).padding(.leading, -4)
                 }
                 .accessibilityHidden(true)
             }
@@ -140,46 +124,48 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
     }
 
     private func timelineRow<Content: View>(
-        time: String? = nil, marker: PlanTimelineMarker = .none,
-        isConcert: Bool = false, isPause: Bool = false, @ViewBuilder content: @escaping () -> Content
+        time: String? = nil, marker: PlanTimelineMarker = .none, isConcert: Bool = false,
+        isPause: Bool = false, @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        PlanTimelineRow(time: time, marker: marker, backgroundColor: background, timeWidth: timeWidth,
+        PlanTimelineRow(
+            time: time, marker: marker, backgroundColor: background, timeWidth: timeWidth,
             isConcert: isConcert, isPause: isPause, content: content)
     }
 
-    @ViewBuilder
-    private func unplacedSection(_ concerts: [PersonalPlanConcert], title: LocalizedStringKey) -> some View {
+    @ViewBuilder private func unplacedSection(_ concerts: [PersonalPlanConcert], title: LocalizedStringKey)
+        -> some View
+    {
         if !concerts.isEmpty {
-            Text(title)
-                .font(.headline)
-                .padding(.horizontal, PlanTimelineLayout.contentInset)
-                .padding(.top, 24)
-                .padding(.bottom, PlanTimelineLayout.sectionSpacing)
+            Text(title).font(.headline).padding(.horizontal, PlanTimelineLayout.contentInset)
+                .padding(.top, 24).padding(.bottom, PlanTimelineLayout.sectionSpacing)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(concerts) { item in
-                concert(item).padding(.bottom, PlanTimelineLayout.sectionSpacing)
-            }
+            ForEach(concerts) { item in concert(item).padding(.bottom, PlanTimelineLayout.sectionSpacing) }
         }
     }
 
-    private func routeControl(_ routes: [PersonalPlanWalk.Route], entryID: PersonalPlanTimelineEntry.ID) -> some View {
+    private func routeControl(_ routes: [PersonalPlanWalk.Route], entryID: PersonalPlanTimelineEntry.ID)
+        -> some View
+    {
         Group {
             if routes.count == 1, let route = routes.first {
-                Button { openRoute(entryID, route.id) } label: { routeIcon }
-                    .disabled(!route.isAvailable)
-                    .accessibilityLabel(route.title)
+                Button {
+                    openRoute(entryID, route.id)
+                } label: {
+                    routeIcon
+                }
+                .disabled(!route.isAvailable).accessibilityLabel(route.title)
             } else if !routes.isEmpty {
                 Menu {
                     ForEach(routes) { route in
-                        Button(route.title) { openRoute(entryID, route.id) }
-                            .disabled(!route.isAvailable)
+                        Button(route.title) { openRoute(entryID, route.id) }.disabled(!route.isAvailable)
                     }
-                } label: { routeIcon }
+                } label: {
+                    routeIcon
+                }
                 .accessibilityLabel(Text("schedule.plan.routes"))
             }
         }
-        .labelStyle(.iconOnly)
-        .frame(minWidth: 44, minHeight: 44)
+        .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
         .accessibilityIdentifier("personal-plan-routes-\(entryID)")
     }
 
@@ -220,10 +206,11 @@ struct PersonalPlanConcertCard<Label: View, Bookmark: View>: View {
 
     var body: some View {
         label()
-            .padding(.trailing, PlanTimelineLayout.trailingControlSize - PlanTimelineLayout.trailingControlOffset)
+            .padding(
+                .trailing, PlanTimelineLayout.trailingControlSize - PlanTimelineLayout.trailingControlOffset
+            )
             .overlay(alignment: .trailing) {
-                bookmark()
-                    .font(.system(size: statusSymbolSize))
+                bookmark().font(.system(size: statusSymbolSize))
                     .accessibilityIdentifier("personal-plan-save-\(concert.id)")
                     .offset(x: PlanTimelineLayout.trailingControlOffset)
             }

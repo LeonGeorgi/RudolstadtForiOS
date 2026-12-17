@@ -45,9 +45,7 @@ struct MapSheetNavigation<Selection> {
     }
 }
 
-private struct MapSheetPresentationKey: EnvironmentKey {
-    static let defaultValue = false
-}
+private struct MapSheetPresentationKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
     var isPresentedInMapSheet: Bool {

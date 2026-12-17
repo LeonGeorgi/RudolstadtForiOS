@@ -60,13 +60,13 @@ struct ScheduleContentView: View {
                 Group {
                     if showsPlanTransitions {
                         PersonalPlanTimelineView(
-                            events: sections.scheduled,
-                            unknownTime: sections.unknownTime,
+                            events: sections.scheduled, unknownTime: sections.unknownTime,
                             unknownDate: sections.unknownDate
                         )
                         .id(selectedDay)
                     } else if effectiveDisplayMode == .timeline {
-                        ScheduleTimelineView(events: events, selectedDay: $selectedDay, emptyState: emptyState)
+                        ScheduleTimelineView(
+                            events: events, selectedDay: $selectedDay, emptyState: emptyState)
                     } else if sections.scheduled.isEmpty {
                         emptyState
                     } else {
@@ -80,8 +80,7 @@ struct ScheduleContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .sheet(isPresented: $isShowingUnplacedEvents) {
             NavigationStack(path: $unplacedNavigationPath) {
-                ScheduleListView(events: unplacedEvents)
-                    .modifier(ScheduleBookmarkUndo(filter: filter))
+                ScheduleListView(events: unplacedEvents).modifier(ScheduleBookmarkUndo(filter: filter))
                     .navigationTitle("event.time.unplaced")
                     .navigationDestination(for: AppNavigationRoute.self) { route in
                         AppNavigationDestination(
@@ -98,8 +97,5 @@ struct ScheduleContentView: View {
 }
 
 struct ScheduleContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ScheduleScreen()
-            .environmentObject(DataStore())
-    }
+    static var previews: some View { ScheduleScreen().environmentObject(DataStore()) }
 }

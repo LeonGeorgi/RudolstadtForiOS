@@ -6,10 +6,7 @@ typealias ArtistLinks = CuratedArtistLinks
 extension CuratedArtistLinks: @unchecked @retroactive Sendable {
     var appleMusicPreviewReference: AppleMusicCatalogReference? {
         MediaLinks.shared.previewReference(
-            links: self,
-            parse: { value in
-                URL(string: value).map(MediaURLParts.init)
-            })
+            links: self, parse: { value in URL(string: value).map(MediaURLParts.init) })
     }
 }
 
@@ -18,22 +15,18 @@ extension ProgramArtist {
         let spotify = linkURL("spotify")?.absoluteString
         let apple = linkURL("appleMusic")?.absoluteString
         guard spotify != nil || apple != nil else { return nil }
-        return ArtistLinks(spotifyURL: spotify, appleMusicURL: apple,
-            preview: content.previewKind, previewURL: content.previewURL)
+        return ArtistLinks(
+            spotifyURL: spotify, appleMusicURL: apple, preview: content.previewKind,
+            previewURL: content.previewURL)
     }
 }
 
 func normalizeArtistLinkKey(_ input: String) -> String {
-    input
-        .replacingOccurrences(of: "&#34;", with: "\"")
-        .replacingOccurrences(of: "“", with: "\"")
-        .replacingOccurrences(of: "”", with: "\"")
-        .replacingOccurrences(of: "’", with: "'")
+    input.replacingOccurrences(of: "&#34;", with: "\"").replacingOccurrences(of: "“", with: "\"")
+        .replacingOccurrences(of: "”", with: "\"").replacingOccurrences(of: "’", with: "'")
         .trimmingCharacters(in: .whitespacesAndNewlines)
         .folding(
-            options: [.diacriticInsensitive, .caseInsensitive],
-            locale: Locale(identifier: "en_US_POSIX")
-        )
+            options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
 }
 
 func parseArtistLinks() -> [String: ArtistLinks] {
@@ -52,10 +45,7 @@ func parseArtistLinks() -> [String: ArtistLinks] {
     }
 }
 
-func parseArtistLinks(
-    contents: String,
-    previewContents: String? = nil
-) -> [String: ArtistLinks] {
+func parseArtistLinks(contents: String, previewContents: String? = nil) -> [String: ArtistLinks] {
     CuratedLinks.shared.parse(
         contents: contents, previewContents: previewContents, normalize: normalizeArtistLinkKey)
 }

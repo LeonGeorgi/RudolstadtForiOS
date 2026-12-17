@@ -23,23 +23,28 @@ struct NewsTextView: View {
     @State private var previews: [String: NewsLinkPreview] = [:]
 
     private var webURLs: [URL] {
-        Array(Set(detectedNewsLinks(in: text).map(\.url).filter { NewsLinkPreviews.shared.requestURL(url: $0.absoluteString) != nil }))
-            .sorted { $0.absoluteString < $1.absoluteString }
+        Array(
+            Set(
+                detectedNewsLinks(in: text).map(\.url)
+                    .filter { NewsLinkPreviews.shared.requestURL(url: $0.absoluteString) != nil })
+        )
+        .sorted { $0.absoluteString < $1.absoluteString }
     }
 
     private var imageURLs: [URL] {
-        Array(Set(mentions.compactMap { $0.artist?.thumbImageUrl ?? $0.artist?.fullImageUrl }
-                  + previews.values.compactMap { $0.imageURL.flatMap(URL.init(string:)) }))
-            .sorted { $0.absoluteString < $1.absoluteString }
+        Array(
+            Set(
+                mentions.compactMap { $0.artist?.thumbImageUrl ?? $0.artist?.fullImageUrl }
+                    + previews.values.compactMap { $0.imageURL.flatMap(URL.init(string:)) })
+        )
+        .sorted { $0.absoluteString < $1.absoluteString }
     }
 
     var body: some View {
         NativeNewsText(
-            text: text, mentions: mentions, images: images, isSubtitle: isSubtitle,
-            colorScheme: colorScheme, dynamicTypeSize: dynamicTypeSize, previews: previews
-        ) { url in
-            if !onInternalLink(url) { openURL(url) }
-        }
+            text: text, mentions: mentions, images: images, isSubtitle: isSubtitle, colorScheme: colorScheme,
+            dynamicTypeSize: dynamicTypeSize, previews: previews
+        ) { url in if !onInternalLink(url) { openURL(url) } }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: webURLs) {
             await withTaskGroup(of: (String, NewsLinkPreview?).self) { group in
@@ -48,9 +53,12 @@ struct NewsTextView: View {
                         let cached = await NewsPreviewDiskCache.shared.read(url.absoluteString)
                         do {
                             let preview = try await awaitKotlinRequest { request in
-                                try await sharedRemoteClient.linkPreview(url: url.absoluteString, cached: cached, request: request)
+                                try await sharedRemoteClient.linkPreview(
+                                    url: url.absoluteString, cached: cached, request: request)
                             }
-                            if let preview, !Task.isCancelled { await NewsPreviewDiskCache.shared.write(preview) }
+                            if let preview, !Task.isCancelled {
+                                await NewsPreviewDiskCache.shared.write(preview)
+                            }
                             return (url.absoluteString, preview)
                         } catch { return (url.absoluteString, cached) }
                     }
@@ -64,15 +72,15 @@ struct NewsTextView: View {
         .task(id: imageURLs) {
             for url in imageURLs where images[url] == nil {
                 do {
-                    guard let request = displayImageRequest(
-                        for: url, size: CGSize(width: thumbnailSide, height: thumbnailSide), scale: displayScale
-                    ) else { continue }
+                    guard
+                        let request = displayImageRequest(
+                            for: url, size: CGSize(width: thumbnailSide, height: thumbnailSide),
+                            scale: displayScale)
+                    else { continue }
                     let image = try await ImagePipeline.shared.image(for: request)
                     guard !Task.isCancelled else { return }
                     images[url] = image
-                } catch {
-                    if Task.isCancelled { return }
-                }
+                } catch { if Task.isCancelled { return } }
             }
         }
     }

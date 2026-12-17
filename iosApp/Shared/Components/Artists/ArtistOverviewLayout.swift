@@ -6,19 +6,15 @@ enum ArtistGridDensity: Int, CaseIterable {
 
     var systemImageName: String {
         switch self {
-        case .comfortable:
-            return "square.grid.2x2"
-        case .compact:
-            return "square.grid.3x3"
+        case .comfortable: return "square.grid.2x2"
+        case .compact: return "square.grid.3x3"
         }
     }
 
     var localizedTitle: LocalizedStringKey {
         switch self {
-        case .comfortable:
-            return "artists.grid.comfortable"
-        case .compact:
-            return "artists.grid.compact"
+        case .comfortable: return "artists.grid.comfortable"
+        case .compact: return "artists.grid.compact"
         }
     }
 }
@@ -29,19 +25,15 @@ enum ArtistPresentationMode: Int, CaseIterable {
 
     var systemImageName: String {
         switch self {
-        case .list:
-            return "list.bullet"
-        case .grid:
-            return "square.grid.3x3"
+        case .list: return "list.bullet"
+        case .grid: return "square.grid.3x3"
         }
     }
 
     var localizedTitle: LocalizedStringKey {
         switch self {
-        case .list:
-            return "list.title"
-        case .grid:
-            return "grid.title"
+        case .list: return "list.title"
+        case .grid: return "grid.title"
         }
     }
 }
@@ -52,23 +44,15 @@ enum ArtistGridLayout {
     static let rowSpacing: CGFloat = 18
 
     static func columns(
-        for dynamicTypeSize: DynamicTypeSize,
-        density: ArtistGridDensity,
-        availableWidth: CGFloat = .infinity,
+        for dynamicTypeSize: DynamicTypeSize, density: ArtistGridDensity, availableWidth: CGFloat = .infinity,
         minimumCaptionWidth: CGFloat = 0
     ) -> [GridItem] {
-        let columnCount = dynamicTypeSize.isAccessibilitySize
-            ? (availableWidth >= 2 * minimumCaptionWidth + columnSpacing ? 2 : 1)
-            : density.rawValue
+        let columnCount =
+            dynamicTypeSize.isAccessibilitySize
+            ? (availableWidth >= 2 * minimumCaptionWidth + columnSpacing ? 2 : 1) : density.rawValue
 
         return Array(
-            repeating: GridItem(
-                .flexible(),
-                spacing: columnSpacing,
-                alignment: .top
-            ),
-            count: columnCount
-        )
+            repeating: GridItem(.flexible(), spacing: columnSpacing, alignment: .top), count: columnCount)
     }
 }
 
@@ -80,8 +64,9 @@ struct ArtistGrid<Content: View>: View {
     @State private var width: CGFloat = .infinity
 
     var body: some View {
-        let columns = ArtistGridLayout.columns(for: dynamicTypeSize, density: density,
-            availableWidth: width, minimumCaptionWidth: minimumCaptionWidth)
+        let columns = ArtistGridLayout.columns(
+            for: dynamicTypeSize, density: density, availableWidth: width,
+            minimumCaptionWidth: minimumCaptionWidth)
         let grid = LazyVGrid(columns: columns, spacing: ArtistGridLayout.rowSpacing, content: content)
         if #available(macOS 13.0, *), dynamicTypeSize.isAccessibilitySize {
             grid.onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }

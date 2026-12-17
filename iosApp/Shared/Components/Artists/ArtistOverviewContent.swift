@@ -39,12 +39,11 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
                 } else {
                     ArtistGrid(density: layout.density) {
                         ForEach(entries) { item in
-                            link(item.id, true, row(item, true))
-                                .buttonStyle(.plain).accessibilityIdentifier("artist-\(item.id)")
+                            link(item.id, true, row(item, true)).buttonStyle(.plain)
+                                .accessibilityIdentifier("artist-\(item.id)")
                         }
                     }
-                    .padding(.horizontal, ArtistGridLayout.horizontalPadding)
-                    .padding(.vertical, 14)
+                    .padding(.horizontal, ArtistGridLayout.horizontalPadding).padding(.vertical, 14)
                 }
             }
         } else {
@@ -53,12 +52,12 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
                     emptyListRow
                 } else {
                     ForEach(entries) { item in
-                        link(item.id, false, row(item, false))
-                            .accessibilityIdentifier("artist-\(item.id)")
+                        link(item.id, false, row(item, false)).accessibilityIdentifier("artist-\(item.id)")
                             .listRowInsets(.init(top: 0, leading: 0, bottom: 0, trailing: 16))
                     }
                 }
-            }.listStyle(.plain)
+            }
+            .listStyle(.plain)
         }
     }
 
@@ -67,18 +66,14 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
     }
 
     @ViewBuilder private var emptyListRow: some View {
-        let row = emptyMessage
-            .frame(maxWidth: .infinity, minHeight: 240)
+        let row = emptyMessage.frame(maxWidth: .infinity, minHeight: 240)
             .listRowInsets(.init(top: 20, leading: 24, bottom: 20, trailing: 24))
-        if #available(macOS 13.0, *) {
-            row.listRowSeparator(.hidden)
-        } else {
-            row
-        }
+        if #available(macOS 13.0, *) { row.listRowSeparator(.hidden) } else { row }
     }
 }
 
-struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, Toolbar: ToolbarContent>: View {
+struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, Toolbar: ToolbarContent>: View
+{
     let entries: [Entry]
     let layout: ArtistOverviewLayout
     let emptyMessageKey: LocalizedStringKey
@@ -90,16 +85,15 @@ struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, T
     @ToolbarContentBuilder let toolbar: () -> Toolbar
 
     var body: some View {
-        ArtistOverviewItemsContent(entries: entries, layout: layout, emptyMessageKey: emptyMessageKey,
-                                   searchTerm: searchText, clearFilters: clearFilters, row: row, link: link)
-            .searchable(text: $searchText)
-            .autocorrectionDisabled(true)
-            .navigationTitle(titleKey)
-            .toolbar(content: toolbar)
-            #if os(iOS)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(nil, for: .navigationBar)
-            #endif
+        ArtistOverviewItemsContent(
+            entries: entries, layout: layout, emptyMessageKey: emptyMessageKey, searchTerm: searchText,
+            clearFilters: clearFilters, row: row, link: link
+        )
+        .searchable(text: $searchText).autocorrectionDisabled(true).navigationTitle(titleKey)
+        .toolbar(content: toolbar)
+        #if os(iOS)
+        .toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(nil, for: .navigationBar)
+        #endif
     }
 }
 
@@ -111,7 +105,11 @@ struct ArtistOverviewListItem<Artwork: View, Friends: View, Rating: View>: View 
     @ViewBuilder let rating: () -> Rating
 
     var body: some View {
-        FestivalListRow { artwork() } content: { FestivalListRowTitle(title) } accessories: {
+        FestivalListRow {
+            artwork()
+        } content: {
+            FestivalListRowTitle(title)
+        } accessories: {
             if showsFriends { friends().frame(minHeight: 24, alignment: .center) }
             rating()
         }
@@ -124,12 +122,16 @@ struct ArtistOverviewGridItem<Artwork: View, Rating: View, Friends: View, Decora
     @ViewBuilder let artwork: () -> Artwork
     @ViewBuilder let rating: () -> Rating
     @ViewBuilder let friends: () -> Friends
-    @ViewBuilder let decorateArtwork: (ArtistArtwork<Artwork, Rating, ArtistOverviewGridFriends<Friends>>) -> DecoratedArtwork
+    @ViewBuilder let decorateArtwork:
+        (ArtistArtwork<Artwork, Rating, ArtistOverviewGridFriends<Friends>>) -> DecoratedArtwork
 
     // The transition decorates the complete artwork, including its rating and friend overlays.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            decorateArtwork(ArtistArtwork(image: artwork, rating: rating) { ArtistOverviewGridFriends(content: friends()) })
+            decorateArtwork(
+                ArtistArtwork(image: artwork, rating: rating) {
+                    ArtistOverviewGridFriends(content: friends())
+                })
             ArtistGridCaption(title: title, subtitle: subtitle)
         }
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

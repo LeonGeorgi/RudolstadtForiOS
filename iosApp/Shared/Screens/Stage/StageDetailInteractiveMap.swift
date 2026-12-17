@@ -9,17 +9,12 @@ struct StageDetailInteractiveMap: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottomTrailing) {
-                StageMapView(
-                    stage: stage,
-                    isInteractive: true,
-                    recenterTrigger: recenterTrigger
-                )
-                .ignoresSafeArea()
+                StageMapView(stage: stage, isInteractive: true, recenterTrigger: recenterTrigger)
+                    .ignoresSafeArea()
 
                 recenterButton
             }
-            .navigationTitle(stage.localizedName)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(stage.localizedName).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .cancel) {
@@ -46,26 +41,18 @@ struct StageDetailInteractiveMap: View {
         Button {
             recenterTrigger += 1
         } label: {
-            Label("map.locate_me", systemImage: "location")
-                .labelStyle(.iconOnly)
+            Label("map.locate_me", systemImage: "location").labelStyle(.iconOnly)
         }
-        .modifier(MapLocateButtonStyle())
-        .padding(.trailing, 16)
-        .padding(.bottom, 24)
+        .modifier(MapLocateButtonStyle()).padding(.trailing, 16).padding(.bottom, 24)
     }
 }
 
 private struct MapLocateButtonStyle: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content
-                .buttonBorderShape(.circle)
-                .buttonStyle(.glass)
-                .controlSize(.large)
+            content.buttonBorderShape(.circle).buttonStyle(.glass).controlSize(.large)
         } else {
-            content
-                .frame(width: 36, height: 36)
-                .background(.ultraThinMaterial, in: Circle())
+            content.frame(width: 36, height: 36).background(.ultraThinMaterial, in: Circle())
                 .clipShape(Circle())
         }
     }

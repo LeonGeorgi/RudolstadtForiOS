@@ -5,8 +5,7 @@ typealias AppleMusicCatalogReference = MusicReference
 extension MusicReference: @unchecked @retroactive Sendable {
     convenience init?(url: URL) {
         guard let reference = MediaLinks.shared.music(parts: MediaURLParts(url)) else { return nil }
-        self.init(
-            kind: reference.kind, catalogID: reference.catalogID, storefront: reference.storefront)
+        self.init(kind: reference.kind, catalogID: reference.catalogID, storefront: reference.storefront)
     }
     convenience init?(urlString: String) {
         guard let url = URL(string: urlString) else { return nil }
@@ -16,11 +15,9 @@ extension MusicReference: @unchecked @retroactive Sendable {
 extension MediaURLParts {
     convenience init(_ url: URL) {
         self.init(
-            scheme: url.scheme, host: url.host,
-            path: url.pathComponents.filter { $0 != "/" },
-            query: URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map {
-                MediaParameter(name: $0.name, value: $0.value)
-            } ?? [])
+            scheme: url.scheme, host: url.host, path: url.pathComponents.filter { $0 != "/" },
+            query: URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .map { MediaParameter(name: $0.name, value: $0.value) } ?? [])
     }
 }
 
@@ -37,12 +34,9 @@ enum AppleMusicPreviewServiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .httpStatus(let statusCode):
-            return "Apple Music returned HTTP status \(statusCode)."
-        case .decoding(let error):
-            return "The Apple Music response could not be decoded: \(error)"
-        case .previewUnavailable:
-            return "No Apple Music preview is available."
+        case .httpStatus(let statusCode): return "Apple Music returned HTTP status \(statusCode)."
+        case .decoding(let error): return "The Apple Music response could not be decoded: \(error)"
+        case .previewUnavailable: return "No Apple Music preview is available."
         }
     }
 }
@@ -50,27 +44,21 @@ enum AppleMusicPreviewServiceError: LocalizedError {
 struct AppleMusicPreviewService: Sendable {
     private let remote: AppleRemoteClient
 
-    init(remote: AppleRemoteClient? = nil) {
-        self.remote = remote ?? sharedRemoteClient
-    }
+    init(remote: AppleRemoteClient? = nil) { self.remote = remote ?? sharedRemoteClient }
 
-    func fetchPreview(
-        for reference: AppleMusicCatalogReference
-    ) async throws -> AppleMusicPreview {
+    func fetchPreview(for reference: AppleMusicCatalogReference) async throws -> AppleMusicPreview {
         let selection: MusicPreviewSelection?
         do {
             selection = try await awaitKotlinRequest { request in
                 try await remote.musicPreview(
-                    reference: reference,
-                    validURL: { KotlinBoolean(bool: URL(string: $0) != nil) },
+                    reference: reference, validURL: { KotlinBoolean(bool: URL(string: $0) != nil) },
                     request: request)
             }
         } catch {
             switch (error as NSError).kotlinException {
             case let failure as RemoteHttpError:
                 throw AppleMusicPreviewServiceError.httpStatus(Int(failure.statusCode))
-            case is RemoteDecodingError:
-                throw AppleMusicPreviewServiceError.decoding(error)
+            case is RemoteDecodingError: throw AppleMusicPreviewServiceError.decoding(error)
             default: throw error
             }
         }
@@ -78,10 +66,7 @@ struct AppleMusicPreviewService: Sendable {
             throw AppleMusicPreviewServiceError.previewUnavailable
         }
         return AppleMusicPreview(
-            trackName: selection.trackName,
-            artistName: selection.artistName,
-            previewURL: previewURL
-        )
+            trackName: selection.trackName, artistName: selection.artistName, previewURL: previewURL)
     }
 
 }

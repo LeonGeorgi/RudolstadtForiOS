@@ -21,9 +21,8 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
     var tag: Tag? { tags.first }
 
     convenience init(
-        id: Int, startDate: Date?, knownDate: Date?, stage: Stage, artist: Artist,
-        tag: Tag? = nil, tags: [Tag]? = nil, durationMinutes: Int? = nil,
-        timeZone: TimeZone = FestivalConfiguration.timeZone
+        id: Int, startDate: Date?, knownDate: Date?, stage: Stage, artist: Artist, tag: Tag? = nil,
+        tags: [Tag]? = nil, durationMinutes: Int? = nil, timeZone: TimeZone = FestivalConfiguration.timeZone
     ) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -31,23 +30,16 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         self.init(
             eventID: Int64(id),
             startTimestamp: startDate.map { KotlinDouble(value: $0.timeIntervalSince1970) },
-            knownDateTimestamp: knownDate.map { KotlinDouble(value: $0.timeIntervalSince1970) },
-            stage: stage, artist: artist,
-            tags: tags ?? tag.map { [$0] } ?? [],
-            eventDuration: durationMinutes.map {
-                EventDuration(minutes: Int32($0), isEstimated: false)
-            },
+            knownDateTimestamp: knownDate.map { KotlinDouble(value: $0.timeIntervalSince1970) }, stage: stage,
+            artist: artist, tags: tags ?? tag.map { [$0] } ?? [],
+            eventDuration: durationMinutes.map { EventDuration(minutes: Int32($0), isEstimated: false) },
             assignedDay: nil, zoneID: timeZone.identifier)
     }
 
-    convenience init(
-        id: Int, dayInJuly: Int, timeAsString: String, stage: Stage, artist: Artist, tag: Tag?
-    ) {
+    convenience init(id: Int, dayInJuly: Int, timeAsString: String, stage: Stage, artist: Artist, tag: Tag?) {
         let day = String(format: "%02d.07.%04d", dayInJuly, FestivalConfiguration.year)
         let knownDate = FestivalDateUtilities.festivalDate(day, format: "dd.MM.yyyy")
-        let parts = timeAsString.split(separator: ":").map {
-            $0.trimmingCharacters(in: .whitespaces)
-        }
+        let parts = timeAsString.split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
         let time: String
         if parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]) {
             time = String(format: "%02d:%02d", hour, minute)
@@ -56,9 +48,8 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         }
         self.init(
             id: id,
-            startDate: FestivalDateUtilities.festivalDate(
-                day + " " + time, format: "dd.MM.yyyy HH:mm"
-            ), knownDate: knownDate, stage: stage, artist: artist, tag: tag)
+            startDate: FestivalDateUtilities.festivalDate(day + " " + time, format: "dd.MM.yyyy HH:mm"),
+            knownDate: knownDate, stage: stage, artist: artist, tag: tag)
     }
 
     var hasCompleteMetadata: Bool { eligibleForPlanning }
@@ -71,11 +62,11 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         if let startDate {
             return startDate.formatted(
                 Date.VerbatimFormatStyle(
-                    format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                    format:
+                        "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
                     locale: Locale(identifier: "en_US_POSIX"), timeZone: timeZone, calendar: calendar))
         }
-        return NSLocalizedString(
-            knownDate == nil ? "event.date.unknown" : "event.time.unknown", comment: "")
+        return NSLocalizedString(knownDate == nil ? "event.date.unknown" : "event.time.unknown", comment: "")
     }
 
     var festivalHour: Int { Int(festivalHourValue) }
@@ -86,9 +77,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         ProgramSchedule.shared.precedes(first: first, second: second)
     }
 
-    var shortInformation: String {
-        shortInformation(locale: .current)
-    }
+    var shortInformation: String { shortInformation(locale: .current) }
 
     func shortInformation(locale: Locale) -> String {
         if let tag = tag {
@@ -106,8 +95,7 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         if let assignedDay { return assignedDay.calendarDate(in: self.calendar) }
         guard let knownDate else { return nil }
         return self.calendar.date(
-            byAdding: .day,
-            value: startDate != nil && festivalHour >= 24 ? -1 : 0, to: knownDate)
+            byAdding: .day, value: startDate != nil && festivalHour >= 24 ? -1 : 0, to: knownDate)
     }
 
     func weekDay(locale: Locale) -> String {
@@ -122,17 +110,12 @@ extension ProgramOccurrence: @retroactive Identifiable, @unchecked @retroactive 
         guard let knownDate else { return NSLocalizedString("event.date.unknown", comment: "") }
         return knownDate.formatted(
             Date.VerbatimFormatStyle(
-                format: "\(weekday: .abbreviated)", locale: locale, timeZone: timeZone, calendar: self.calendar))
+                format: "\(weekday: .abbreviated)", locale: locale, timeZone: timeZone,
+                calendar: self.calendar))
     }
 
     static let example = Event(
-        id: 1,
-        dayInJuly: 6,
-        timeAsString: "17:00",
-        stage: .example,
-        artist: .example,
-        tag: .example
-    )
+        id: 1, dayInJuly: 6, timeAsString: "17:00", stage: .example, artist: .example, tag: .example)
 }
 
 extension ProgramTag: @retroactive Identifiable, @unchecked @retroactive Sendable {
@@ -142,14 +125,12 @@ extension ProgramTag: @retroactive Identifiable, @unchecked @retroactive Sendabl
     var introduction: LocalizedText? { introductionTexts }
 
     convenience init(
-        id: String, title: LocalizedText, introduction: LocalizedText? = nil,
-        isDiscoverable: Bool = true, showsOnTimeline: Bool = true,
-        editorialContent: FestivalEditorialContent? = nil
+        id: String, title: LocalizedText, introduction: LocalizedText? = nil, isDiscoverable: Bool = true,
+        showsOnTimeline: Bool = true, editorialContent: FestivalEditorialContent? = nil
     ) {
         self.init(
-            tagID: id, titles: title, introductionTexts: introduction,
-            isDiscoverable: isDiscoverable, showsOnTimeline: showsOnTimeline,
-            editorialContent: editorialContent)
+            tagID: id, titles: title, introductionTexts: introduction, isDiscoverable: isDiscoverable,
+            showsOnTimeline: showsOnTimeline, editorialContent: editorialContent)
     }
 
     convenience init(id: Int, germanName: String, englishName: String) {

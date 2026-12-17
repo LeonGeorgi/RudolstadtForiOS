@@ -1,8 +1,7 @@
 import OSLog
 
 enum AppLog {
-    private static let subsystem =
-        Bundle.main.bundleIdentifier ?? "de.leongeorgi.RudolstadtForiOS"
+    private static let subsystem = Bundle.main.bundleIdentifier ?? "de.leongeorgi.RudolstadtForiOS"
 
     static let app = Logger(subsystem: subsystem, category: "app")
     static let data = Logger(subsystem: subsystem, category: "data")

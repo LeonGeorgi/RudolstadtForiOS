@@ -19,15 +19,13 @@ struct ScheduleListView: View {
     var body: some View {
         let dated = events.filter { $0.knownDate != nil }
         let undated = events.filter { $0.knownDate == nil }
-        let dateLabel = dated.allSatisfy { $0.startDate == nil }
-            ? dated.first?.knownDate.map { FestivalDateUtilities.format($0, pattern: "EEEE, dd.MM.") }
-            : nil
+        let dateLabel =
+            dated.allSatisfy { $0.startDate == nil }
+            ? dated.first?.knownDate.map { FestivalDateUtilities.format($0, pattern: "EEEE, dd.MM.") } : nil
         ScheduleListContent(
             dated: dated, undated: undated, unknownTimeDateLabel: dateLabel,
             isSaved: { profile.isEventSaved($0.id) }
-        ) { event in
-            eventRow(event)
-        }
+        ) { event in eventRow(event) }
     }
 
     private func eventRow(_ event: Event) -> some View {
@@ -37,19 +35,13 @@ struct ScheduleListView: View {
             ScheduleEventCell(
                 event: event,
                 contextPreviewState: EventContextPreviewState(
-                    event: event,
-                    profile: profile,
-                    friends: friends,
-                    settings: settings
-                )
-            )
+                    event: event, profile: profile, friends: friends, settings: settings))
         }
     }
 }
 
 struct ScheduleListView_Previews: PreviewProvider {
     static var previews: some View {
-        ScheduleListView(events: [Event.example])
-            .previewMockEnvironment(suiteName: "ScheduleListViewPreview")
+        ScheduleListView(events: [Event.example]).previewMockEnvironment(suiteName: "ScheduleListViewPreview")
     }
 }

@@ -9,8 +9,7 @@ struct RatingSymbol: View {
 
     var body: some View {
         if rating <= 0 {
-            Text("No Rating")
-                .foregroundStyle(.secondary)
+            Text("No Rating").foregroundStyle(.secondary)
         } else {
             RatingGlyphs(
                 rating: rating, iconName: settings.likeIcon, spread: circleRadius,
@@ -19,8 +18,7 @@ struct RatingSymbol: View {
                         .shadow(color: .black.opacity(0.18), radius: 1, y: 0.5)
                 },
                 symbol: { count in
-                    RatingSymbolGlyph(systemName: settings.likeIcon)
-                        .scaleEffect(glyphScale(for: count))
+                    RatingSymbolGlyph(systemName: settings.likeIcon).scaleEffect(glyphScale(for: count))
                 }
             )
             .frame(width: stackWidth, height: stackHeight)
@@ -41,13 +39,10 @@ private struct RatingSymbolGlyph: View {
 
     var body: some View {
         ZStack {
-            Image(systemName: systemName)
-                .foregroundStyle(.white)
-                .scaleEffect(1.22)
+            Image(systemName: systemName).foregroundStyle(.white).scaleEffect(1.22)
                 .shadow(color: .black.opacity(0.16), radius: 0.5)
 
-            Image(systemName: systemName)
-                .foregroundStyle(.red)
+            Image(systemName: systemName).foregroundStyle(.red)
         }
     }
 }
@@ -60,14 +55,9 @@ struct RatingSymbolPreviewRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 96, alignment: .trailing)
+            Text(title).font(.caption).foregroundStyle(.secondary).frame(width: 96, alignment: .trailing)
 
-            content()
-                .foregroundStyle(.secondary)
-                .ratingSymbolPreviewBounds(showsCircle: showsCircle)
+            content().foregroundStyle(.secondary).ratingSymbolPreviewBounds(showsCircle: showsCircle)
         }
     }
 }
@@ -76,11 +66,8 @@ private extension View {
     func ratingSymbolPreviewBounds(showsCircle: Bool) -> some View {
         let size: CGFloat = showsCircle ? 34 : 25
         let stroke = Color.secondary.opacity(0.35)
-        return frame(width: size, height: size)
-            .overlay { Rectangle().strokeBorder(stroke, lineWidth: 0.5) }
-            .overlay {
-                if showsCircle { Circle().strokeBorder(stroke, lineWidth: 0.5) }
-            }
+        return frame(width: size, height: size).overlay { Rectangle().strokeBorder(stroke, lineWidth: 0.5) }
+            .overlay { if showsCircle { Circle().strokeBorder(stroke, lineWidth: 0.5) } }
     }
 }
 
@@ -94,8 +81,9 @@ struct CompactRatingPreviewRow: View {
         HStack(spacing: 18) {
             ForEach(ratings, id: \.self) { rating in
                 CompactArtistRatingSymbol(
-                    rating: rating, iconName: rating < 0 ? negativeIcon : nil, style: style)
-                    .ratingSymbolPreviewBounds(showsCircle: showsCircle)
+                    rating: rating, iconName: rating < 0 ? negativeIcon : nil, style: style
+                )
+                .ratingSymbolPreviewBounds(showsCircle: showsCircle)
             }
         }
     }
@@ -107,9 +95,7 @@ private struct RatingSymbolPreviewShowcase: View {
             GroupBox("RatingSymbol") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(0...4, id: \.self) { rating in
-                        RatingSymbolPreviewRow(title: "rating \(rating)") {
-                            RatingSymbol(rating: rating)
-                        }
+                        RatingSymbolPreviewRow(title: "rating \(rating)") { RatingSymbol(rating: rating) }
                     }
                 }
                 .padding(.vertical, 4)
@@ -118,15 +104,10 @@ private struct RatingSymbolPreviewShowcase: View {
             GroupBox("ArtistRatingSymbol") {
                 VStack(alignment: .leading, spacing: 10) {
                     RatingSymbolPreviewRow(title: "negative") {
-                        ArtistRatingSymbol(
-                            rating: -1,
-                            iconName: "questionmark.circle.fill"
-                        )
+                        ArtistRatingSymbol(rating: -1, iconName: "questionmark.circle.fill")
                     }
 
-                    RatingSymbolPreviewRow(title: "positive") {
-                        ArtistRatingSymbol(rating: 3, iconName: nil)
-                    }
+                    RatingSymbolPreviewRow(title: "positive") { ArtistRatingSymbol(rating: 3, iconName: nil) }
                 }
                 .padding(.vertical, 4)
             }
@@ -136,8 +117,7 @@ private struct RatingSymbolPreviewShowcase: View {
                     CompactRatingPreviewRow(ratings: [-1, 1, 2, 3], style: .inline)
                     CompactRatingPreviewRow(ratings: [-1, 1, 2, 3], style: .imageOverlay)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
             }
         }
         .padding()
@@ -145,11 +125,8 @@ private struct RatingSymbolPreviewShowcase: View {
 }
 
 struct RatingSymbol_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
-        RatingSymbolPreviewShowcase()
-            .environmentObject(UserSettings())
-            .previewLayout(.sizeThatFits)
+    @MainActor static var previews: some View {
+        RatingSymbolPreviewShowcase().environmentObject(UserSettings()).previewLayout(.sizeThatFits)
     }
 }
 #endif

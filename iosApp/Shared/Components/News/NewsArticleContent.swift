@@ -13,16 +13,11 @@ struct NewsArticleContent<Subtitle: View, Article: View, Videos: View, Artists: 
 
     var body: some View {
         if showsNavigation {
-            content
-                .navigationTitle(title)
+            content.navigationTitle(title)
                 #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
                 #endif
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Text("").accessibilityHidden(true)
-                    }
-                }
+                .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
         } else {
             content
         }
@@ -31,42 +26,26 @@ struct NewsArticleContent<Subtitle: View, Article: View, Videos: View, Artists: 
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading) {
-                Text(title)
-                    .font(.title)
-                    .bold()
-                Text(timestamp)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 5)
+                Text(title).font(.title).bold()
+                Text(timestamp).font(.subheadline).foregroundStyle(.secondary).padding(.bottom, 5)
 
                 Divider()
 
-                if let subtitle {
-                    subtitle.padding(.bottom, 5)
-                }
+                if let subtitle { subtitle.padding(.bottom, 5) }
                 if let article { article }
 
-                if let videos {
-                    VStack(alignment: .leading, spacing: 14) {
-                        videos
-                    }
-                    .padding(.top, 12)
-                }
+                if let videos { VStack(alignment: .leading, spacing: 14) { videos }.padding(.top, 12) }
 
                 if artists != nil || stages != nil {
                     Divider().padding(.vertical, 8)
 
                     if let artists {
-                        Text("news.featured_artists")
-                            .font(.headline)
-                            .padding(.bottom, 4)
+                        Text("news.featured_artists").font(.headline).padding(.bottom, 4)
                         artists
                     }
 
                     if let stages {
-                        Text("news.featured_stages")
-                            .font(.headline)
-                            .padding(.top, artists == nil ? 0 : 8)
+                        Text("news.featured_stages").font(.headline).padding(.top, artists == nil ? 0 : 8)
                             .padding(.bottom, 2)
                         stages
                     }
@@ -96,10 +75,7 @@ struct NewsArticleArtistRow<Artwork: View>: View {
                 } icon: {
                     Image(systemName: "globe.europe.africa")
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .labelStyle(.titleAndIcon)
-                .lineLimit(1)
+                .font(.subheadline).foregroundStyle(.secondary).labelStyle(.titleAndIcon).lineLimit(1)
             }
 
             if let tags {
@@ -108,12 +84,9 @@ struct NewsArticleArtistRow<Artwork: View>: View {
                 } icon: {
                     Image(systemName: "sparkles.2")
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .labelStyle(.titleAndIcon)
+                .font(.subheadline).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
     }
 }

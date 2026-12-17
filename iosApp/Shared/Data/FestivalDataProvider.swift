@@ -16,9 +16,7 @@ protocol FestivalDataProviding: Sendable {
     func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry]
 }
 
-extension FestivalDataProviding {
-    func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { [] }
-}
+extension FestivalDataProviding { func loadBrowseTaxonomy() -> [BrowseTaxonomyEntry] { [] } }
 
 protocol RefreshableFestivalDataProviding: FestivalDataProviding {
     func loadCachedData(_ mode: FestivalCacheRead) -> FileLoadingResult<FestivalProgramInput>
@@ -43,8 +41,7 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
     private let refreshGeneration = RefreshGeneration()
 
     init(
-        fetcher: any FestivalDataFetching = APIClient(),
-        cache: any FestivalDataCaching,
+        fetcher: any FestivalDataFetching = APIClient(), cache: any FestivalDataCaching,
         extraData: ExtraDataCollection? = nil
     ) {
         self.fetcher = fetcher
@@ -69,18 +66,16 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
             try KotlinCore.bridge.validateRudolstadtYear(
                 payload: apiData, year: Int32(FestivalConfiguration.year))
             let extraData = resolvedExtraData()
-            let program = try convertFestivalSourceToProgram(
-                apiData: apiData, extraData: extraData)
+            let program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
             let data = try program.sourceInput()
             try Task.checkCancellation()
             if refreshGeneration.isCurrent(token: generation),
-                !cache.storeFestivalProgram(program, source: apiData, extraData: extraData) {
+                !cache.storeFestivalProgram(program, source: apiData, extraData: extraData)
+            {
                 AppLog.data.error("Downloaded festival data but failed to cache it")
             }
             return data
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
+        } catch is CancellationError { throw CancellationError() } catch {
             throw Self.providerError(from: error)
         }
     }
@@ -94,9 +89,7 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
         loadBrowseTaxonomyFromResource(fileName: "browse_taxonomy") ?? []
     }
 
-    nonisolated func loadArtistLinks() -> [String: ArtistLinks] {
-        parseArtistLinks()
-    }
+    nonisolated func loadArtistLinks() -> [String: ArtistLinks] { parseArtistLinks() }
 
     private nonisolated func resolvedExtraData() -> ExtraDataCollection {
         extraData ?? loadExtraDataFromResource(fileName: "extra_data") ?? .empty()
@@ -108,7 +101,9 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
         switch (error as NSError).kotlinException {
         case let httpError as RemoteHttpError:
             let statusCode = Int(httpError.statusCode)
-            reason = HttpPolicy.shared.failureOwner(statusCode: Int32(statusCode)) == .server ? .festivalServerError : .apiNotResponding
+            reason =
+                HttpPolicy.shared.failureOwner(statusCode: Int32(statusCode)) == .server
+                ? .festivalServerError : .apiNotResponding
             let owner: FestivalDataDownloadFailureOwner
             switch HttpPolicy.shared.failureOwner(statusCode: Int32(statusCode)) {
             case .server: owner = .festivalSide
@@ -124,8 +119,6 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
             failure = FestivalDataDownloadFailure(
                 owner: (error as NSError).domain == NSURLErrorDomain ? .connection : .unknown)
         }
-        return FestivalDataProviderError(
-            reason: reason, failure: failure, underlyingError: error
-        )
+        return FestivalDataProviderError(reason: reason, failure: failure, underlyingError: error)
     }
 }

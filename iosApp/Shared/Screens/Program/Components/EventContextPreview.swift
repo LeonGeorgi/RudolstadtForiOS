@@ -9,12 +9,8 @@ struct EventContextPreviewState {
     let isArtistSummaryEnabled: Bool
     let likeIconName: String
 
-    @MainActor
-    init(
-        event: Event,
-        profile: FestivalProfileStore,
-        friends: FriendProfilesStore,
-        settings: UserSettings
+    @MainActor init(
+        event: Event, profile: FestivalProfileStore, friends: FriendProfilesStore, settings: UserSettings
     ) {
         isSaved = profile.isEventSaved(event.id)
         artistRating = profile.rating(for: event.artist.id)
@@ -26,13 +22,9 @@ struct EventContextPreviewState {
     }
 
     init(
-        isSaved: Bool,
-        artistRating: Int,
-        artistIconName: String?,
-        friendProfilesWhoSavedEvent: [SharedFestivalProfile],
-        artistNote: String?,
-        isArtistSummaryEnabled: Bool,
-        likeIconName: String = "heart.fill"
+        isSaved: Bool, artistRating: Int, artistIconName: String?,
+        friendProfilesWhoSavedEvent: [SharedFestivalProfile], artistNote: String?,
+        isArtistSummaryEnabled: Bool, likeIconName: String = "heart.fill"
     ) {
         self.isSaved = isSaved
         self.artistRating = artistRating
@@ -62,32 +54,24 @@ struct EventContextPreview: View {
             artistName: event.artist.formattedName,
             time: "\(event.shortWeekDay( locale: locale)) " + event.timeAsString,
             stageName: event.stage.localizedName(locale: locale),
-            tag: event.tag?.localizedName(locale: locale).uppercased(),
-            note: nonBlank(state.artistNote),
+            tag: event.tag?.localizedName(locale: locale).uppercased(), note: nonBlank(state.artistNote),
             summary: state.isArtistSummaryEnabled ? nonBlank(event.artist.summary(locale: locale)) : nil,
-            rating: rating,
-            isSaved: state.isSaved,
+            rating: rating, isSaved: state.isSaved,
             tintColor: Color.okhsl(
-                h: event.artist.artistType.okhslHue,
-                s: colorScheme == .dark ? 0.68 : 0.74,
-                l: colorScheme == .dark ? 0.68 : 0.62
-            )
-        )
+                h: event.artist.artistType.okhslHue, s: colorScheme == .dark ? 0.68 : 0.74,
+                l: colorScheme == .dark ? 0.68 : 0.62))
     }
 
     private var friendBadges: FriendSavedEventBadges? {
         guard !state.friendProfilesWhoSavedEvent.isEmpty else { return nil }
         return FriendSavedEventBadges(
-            eventID: event.id, profiles: state.friendProfilesWhoSavedEvent, style: .plainInline
-        )
+            eventID: event.id, profiles: state.friendProfilesWhoSavedEvent, style: .plainInline)
     }
 
     private var rating: EventContextPreviewData.Rating? {
         switch state.artistRating {
-        case ..<0:
-            return .negative(iconName: state.artistIconName ?? "hand.thumbsdown.fill")
-        case 0:
-            return nil
+        case ..<0: return .negative(iconName: state.artistIconName ?? "hand.thumbsdown.fill")
+        case 0: return nil
         default:
             return .positive(value: state.artistRating, iconName: state.artistIconName ?? state.likeIconName)
         }
@@ -102,20 +86,13 @@ struct EventContextPreview: View {
 }
 
 struct EventContextPreview_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
+    @MainActor static var previews: some View {
         EventContextPreview(
             event: .example,
             state: EventContextPreviewState(
-                isSaved: true,
-                artistRating: 2,
-                artistIconName: nil,
-                friendProfilesWhoSavedEvent: [],
-                artistNote: "Meet at the left side of the stage.",
-                isArtistSummaryEnabled: true
-            )
+                isSaved: true, artistRating: 2, artistIconName: nil, friendProfilesWhoSavedEvent: [],
+                artistNote: "Meet at the left side of the stage.", isArtistSummaryEnabled: true)
         )
-            .previewMockEnvironment(suiteName: "EventContextPreviewShowcase")
-            .previewLayout(.sizeThatFits)
+        .previewMockEnvironment(suiteName: "EventContextPreviewShowcase").previewLayout(.sizeThatFits)
     }
 }

@@ -3,7 +3,7 @@ import RudolstadtCore
 import SwiftUI
 
 #if canImport(UIKit)
-    import UIKit
+import UIKit
 #endif
 
 struct StageDetailView: View {
@@ -18,18 +18,16 @@ struct StageDetailView: View {
 
     var body: some View {
         let events = Dictionary(
-            uniqueKeysWithValues: festivalData.programDetails.placeDays(
-                id: stage.id.coreID
-            ).map { ($0.dayID, $0.events) })
+            uniqueKeysWithValues: festivalData.programDetails.placeDays(id: stage.id.coreID)
+                .map { ($0.dayID, $0.events) })
         let distances =
             showsNearbyStages
             ? festivalData.programDetails.nearby(id: stage.id.coreID)
-                .map { StageDistance(stage: $0.place, transfer: $0.transfer) }
-            : []
+                .map { StageDistance(stage: $0.place, transfer: $0.transfer) } : []
         StageDetailAdapter(
-            stage: stage, highlightedEventId: highlightedEventId, showsMap: showsMap,
-            navigate: navigate, programDaySelection: programDaySelection,
-            eventsByDay: events, days: events.keys.sorted(), stageDistances: distances)
+            stage: stage, highlightedEventId: highlightedEventId, showsMap: showsMap, navigate: navigate,
+            programDaySelection: programDaySelection, eventsByDay: events, days: events.keys.sorted(),
+            stageDistances: distances)
     }
 }
 
@@ -90,37 +88,35 @@ private struct StageDetailAdapter: View {
 
     private var selectedDay: Binding<String> { programDaySelection ?? $localSelectedDay }
 
-    private var usesCompactHeader: Bool {
-        isPresentedInMapSheet && !dynamicTypeSize.isAccessibilitySize
-    }
+    private var usesCompactHeader: Bool { isPresentedInMapSheet && !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         let selectedEvents = eventsByDay[selectedDay.wrappedValue] ?? []
-        StageDetailScreenContent(data: screenData, showsMap: showsMap,
-            usesEdgeToEdgeHero: usesEdgeToEdgeHero, isPresentedInMapSheet: isPresentedInMapSheet,
-            attributionInset: Layout.mapAttributionInset, isTitleVisible: isStageTitleVisible,
-            hasEvents: hasEvents, days: days.map { StageDetailDay(id: $0, label: dayLabel($0)) },
-            selectedDay: selectedDay, events: selectedEvents, nearby: stageDistances,
+        StageDetailScreenContent(
+            data: screenData, showsMap: showsMap, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+            isPresentedInMapSheet: isPresentedInMapSheet, attributionInset: Layout.mapAttributionInset,
+            isTitleVisible: isStageTitleVisible, hasEvents: hasEvents,
+            days: days.map { StageDetailDay(id: $0, label: dayLabel($0)) }, selectedDay: selectedDay,
+            events: selectedEvents, nearby: stageDistances,
             onTitleVisibilityChange: { isStageTitleVisible = $0 },
-            onOpenMap: { isShowingInteractiveMap = true }) { offset in
-                stageMapPreview(scrollOffset: offset)
-            } eventLink: { event in
-                navigationLink(route: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)) {
-                    eventLabel(event)
-                }
-            } nearbyLink: { place in
-                navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) {
-                    StageNearbyRow(title: place.stage.localizedName, walkTimeAndDistance: place.walkTimeAndDistanceText) {
-                        badgeData(place.stage).view(size: 30)
-                    }
-                }
+            onOpenMap: { isShowingInteractiveMap = true }
+        ) { offset in
+            stageMapPreview(scrollOffset: offset)
+        } eventLink: { event in
+            navigationLink(
+                route: festivalData.eventDestination(
+                    event, alwaysShowDetails: settings.alwaysShowEventDetails)
+            ) { eventLabel(event) }
+        } nearbyLink: { place in
+            navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) {
+                StageNearbyRow(
+                    title: place.stage.localizedName, walkTimeAndDistance: place.walkTimeAndDistanceText
+                ) { badgeData(place.stage).view(size: 30) }
             }
+        }
         .navigationTitle(usesCompactHeader || !isStageTitleVisible ? stage.localizedName : "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackgroundVisibility(
-            navigationBarBackgroundVisibility,
-            for: .navigationBar
-        )
+        .toolbarBackgroundVisibility(navigationBarBackgroundVisibility, for: .navigationBar)
         .toolbar {
             if usesCompactHeader {
                 ToolbarItem(placement: .principal) {
@@ -136,8 +132,7 @@ private struct StageDetailAdapter: View {
                     } label: {
                         Label("site_plan.show_geographic_location", systemImage: "map")
                     }
-                    .labelStyle(.iconOnly)
-                    .accessibilityIdentifier("stage-open-in-maps")
+                    .labelStyle(.iconOnly).accessibilityIdentifier("stage-open-in-maps")
                 }
             }
         }
@@ -147,8 +142,7 @@ private struct StageDetailAdapter: View {
             }
         }
         .sheet(isPresented: $isShowingInteractiveMap) {
-            StageDetailInteractiveMap(stage: stage)
-                .presentationDetents([.large])
+            StageDetailInteractiveMap(stage: stage).presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
     }
@@ -156,8 +150,10 @@ private struct StageDetailAdapter: View {
     private func eventLabel(_ event: Event) -> some View {
         let state = contextState(event)
         return StageDetailEventRow(isHighlighted: highlightedEventId == event.id) {
-            StageEventRowContent(artistName: event.artist.formattedName, time: event.timeAsString,
-                tag: event.tag?.localizedName.uppercased()) {
+            StageEventRowContent(
+                artistName: event.artist.formattedName, time: event.timeAsString,
+                tag: event.tag?.localizedName.uppercased()
+            ) {
                 ArtistListRowImage(artist: event.artist)
             } accessories: {
                 EventAccessories(event: event, state: state)
@@ -169,27 +165,33 @@ private struct StageDetailAdapter: View {
 
     private func initialSelectedDay() -> String {
         festivalData.programDetails.initialPlaceDay(
-            id: stage.id.coreID,
-            highlighted: highlightedEventId.map { KotlinLong(value: Int64($0)) },
+            id: stage.id.coreID, highlighted: highlightedEventId.map { KotlinLong(value: Int64($0)) },
             days: festivalData.days.map(\.date), now: Date.now.timeIntervalSince1970)
     }
 
     private func badgeData(_ stage: Stage) -> DetailStageBadgeData {
-        DetailStageBadgeData(code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
+        DetailStageBadgeData(
+            code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
             color: StageNumber.baseColor(for: stage, colorScheme: colorScheme))
     }
 
     private var screenData: StageDetailScreenData {
         var tags: [StageDetailScreenData.Tag] = []
-        if let area = stage.area { tags.append(.init(id: "area", title: area.localizedName, systemImage: "map")) }
+        if let area = stage.area {
+            tags.append(.init(id: "area", title: area.localizedName, systemImage: "map"))
+        }
         if let category = stage.admissionCategory {
             tags.append(.init(id: "admission", title: category.title.resolved(), systemImage: "ticket"))
         }
-        return StageDetailScreenData(title: stage.localizedName, badge: badgeData(stage), tags: tags,
+        return StageDetailScreenData(
+            title: stage.localizedName, badge: badgeData(stage), tags: tags,
             description: stage.localizedDescription,
-            links: festivalData.features.links(for: stage).map {
-                DetailExternalLink(id: String(describing: $0.id), title: $0.title.resolved(), destination: $0.destination)
-            }, hasLocation: stage.hasLocation, locationIsApproximate: stage.locationIsApproximate)
+            links: festivalData.features.links(for: stage)
+                .map {
+                    DetailExternalLink(
+                        id: String(describing: $0.id), title: $0.title.resolved(), destination: $0.destination
+                    )
+                }, hasLocation: stage.hasLocation, locationIsApproximate: stage.locationIsApproximate)
     }
 
     private var sheetMetadata: String? { screenData.metadata }
@@ -199,20 +201,20 @@ private struct StageDetailAdapter: View {
     }
 
     private func dayLabel(_ day: String) -> String {
-        festivalData.days.first { $0.id == day }?
-            .label(calendar: festivalData.metadata?.calendar ?? .current) ?? day
+        festivalData.days.first { $0.id == day }?.label(calendar: festivalData.metadata?.calendar ?? .current)
+            ?? day
     }
 
     private func stageMapPreview(scrollOffset: CGFloat = 0) -> some View {
         #if os(iOS)
         StageMapPreview(stage: stage)
         #else
-        StageMapView(stage: stage, verticalContentOffset: reduceMotion ? 0 : scrollOffset * Layout.mapParallaxFactor)
+        StageMapView(
+            stage: stage, verticalContentOffset: reduceMotion ? 0 : scrollOffset * Layout.mapParallaxFactor)
         #endif
     }
 
-    @ViewBuilder
-    private func navigationLink<Label: View>(
+    @ViewBuilder private func navigationLink<Label: View>(
         route: AppNavigationRoute, @ViewBuilder label: () -> Label
     ) -> some View {
         if let navigate {
@@ -232,17 +234,11 @@ private struct StageDistance: Identifiable {
     let stage: Stage
     let transfer: Transfer
 
-    var id: FestivalPlaceID {
-        stage.id
-    }
+    var id: FestivalPlaceID { stage.id }
 
     var walkTimeAndDistanceText: String {
         let distanceString = StageDetailAdapter.distanceFormatter.string(
-            from: Measurement(
-                value: transfer.distanceInMeters,
-                unit: UnitLength.meters
-            )
-        )
+            from: Measurement(value: transfer.distanceInMeters, unit: UnitLength.meters))
         let estimatedSeconds = TimeInterval(transfer.walkingMinutes) * 60
         let timeString =
             StageDetailAdapter.walkTimeFormatter.string(from: estimatedSeconds)
@@ -252,25 +248,17 @@ private struct StageDistance: Identifiable {
 }
 
 #if DEBUG
-    struct StageDetailView_Previews: PreviewProvider {
-        @MainActor
-        static var previews: some View {
-            NavigationStack {
-                StageDetailView(
-                    stage: previewStage,
-                    highlightedEventId: 350
-                )
-                .navigationDestination(for: AppNavigationRoute.self) { _ in
-                    EmptyView()
-                }
-            }
-            .previewMockEnvironment(suiteName: "StageDetailViewPreview")
+struct StageDetailView_Previews: PreviewProvider {
+    @MainActor static var previews: some View {
+        NavigationStack {
+            StageDetailView(stage: previewStage, highlightedEventId: 350)
+                .navigationDestination(for: AppNavigationRoute.self) { _ in EmptyView() }
         }
-
-        @MainActor
-        private static var previewStage: Stage {
-            PreviewMockData.festivalData.stages.first { $0.id == 44 }
-                ?? PreviewMockData.mainStage
-        }
+        .previewMockEnvironment(suiteName: "StageDetailViewPreview")
     }
+
+    @MainActor private static var previewStage: Stage {
+        PreviewMockData.festivalData.stages.first { $0.id == 44 } ?? PreviewMockData.mainStage
+    }
+}
 #endif

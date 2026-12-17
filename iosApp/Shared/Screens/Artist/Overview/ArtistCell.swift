@@ -12,12 +12,11 @@ struct ArtistOverviewCell: View {
         let summary = friends.friendArtistRatingSummary(for: artist.id)
         if let imageTransition {
             ArtistGridCell(
-                artist: artist, imageTransition: imageTransition,
-                artistRating: rating, artistIconName: icon, friendRatingSummary: summary)
+                artist: artist, imageTransition: imageTransition, artistRating: rating, artistIconName: icon,
+                friendRatingSummary: summary)
         } else {
             ArtistCell(
-                artist: artist, artistRating: rating, artistIconName: icon,
-                friendRatingSummary: summary)
+                artist: artist, artistRating: rating, artistIconName: icon, friendRatingSummary: summary)
         }
     }
 }
@@ -32,9 +31,12 @@ struct ArtistCell: View {
         ArtistOverviewListItem(title: artist.formattedName, showsFriends: friendRatingSummary != nil) {
             ArtistListRowImage(artist: artist)
         } friends: {
-            if let friendRatingSummary { FriendArtistRatingsBubble(summary: friendRatingSummary, style: .plainInline) }
+            if let friendRatingSummary {
+                FriendArtistRatingsBubble(summary: friendRatingSummary, style: .plainInline)
+            }
         } rating: {
-            ArtistRatingListSlot(rating: artistRating, iconName: artistIconName, reservesSpace: friendRatingSummary != nil)
+            ArtistRatingListSlot(
+                rating: artistRating, iconName: artistIconName, reservesSpace: friendRatingSummary != nil)
         }
     }
 }
@@ -48,27 +50,17 @@ struct ArtistRatingListSlot: View {
 
     var body: some View {
         if rating != 0 {
-            CompactArtistRatingSymbol(
-                rating: rating,
-                iconName: iconName
-            )
-            .frame(width: slotSize, height: slotSize)
-        } else if reservesSpace {
-            Color.clear
+            CompactArtistRatingSymbol(rating: rating, iconName: iconName)
                 .frame(width: slotSize, height: slotSize)
-                .accessibilityHidden(true)
+        } else if reservesSpace {
+            Color.clear.frame(width: slotSize, height: slotSize).accessibilityHidden(true)
         }
     }
 }
 
 struct ArtistListItem_Previews: PreviewProvider {
     static var previews: some View {
-        ArtistCell(
-            artist: .example,
-            artistRating: 0,
-            artistIconName: nil,
-            friendRatingSummary: nil
-        )
-        .environmentObject(DataStore())
+        ArtistCell(artist: .example, artistRating: 0, artistIconName: nil, friendRatingSummary: nil)
+            .environmentObject(DataStore())
     }
 }

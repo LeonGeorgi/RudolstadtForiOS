@@ -13,17 +13,14 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
 
     func loadBundledData() -> FileLoadingResult<FestivalProgramInput> {
         guard let url = snapshotURL else { return .notFound }
-        do {
-            return .loaded(try Self.decode(Data(contentsOf: url), year: year))
-        } catch {
-            return .unparsable
-        }
+        do { return .loaded(try Self.decode(Data(contentsOf: url), year: year)) } catch { return .unparsable }
     }
 
     private var snapshotURL: URL? {
         for name in ["\(year)_archive", "\(year)_rudolstadt_data"] {
             if let url = bundle.url(forResource: name, withExtension: "json")
-                ?? bundle.url(forResource: name, withExtension: "json", subdirectory: "FestivalBackup") {
+                ?? bundle.url(forResource: name, withExtension: "json", subdirectory: "FestivalBackup")
+            {
                 return url
             }
         }
@@ -44,7 +41,5 @@ struct RudolstadtArchiveDataProvider: FestivalDataProviding {
         return try program.sourceInput(festivalID: "rudolstadt", curated: false)
     }
 
-    enum ArchiveError: Error {
-        case unavailable, unsupportedSchema, wrongYear, invalidData
-    }
+    enum ArchiveError: Error { case unavailable, unsupportedSchema, wrongYear, invalidData }
 }

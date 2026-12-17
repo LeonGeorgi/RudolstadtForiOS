@@ -26,23 +26,17 @@ struct ArtistShareLink: Equatable {
         return URL(string: value)
     }
 
-    func selectedEventID(in events: [Event]) -> Int? {
-        core?.selectedEventID(events: events)?.intValue
-    }
+    func selectedEventID(in events: [Event]) -> Int? { core?.selectedEventID(events: events)?.intValue }
 
     init?(url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              components.scheme?.lowercased() == "https",
-              let host = components.host?.lowercased(),
-              Self.hosts.contains(host),
-              components.user == nil,
-              components.password == nil,
-              components.port == nil || components.port == 443
-        else {
-            return nil
-        }
+            components.scheme?.lowercased() == "https", let host = components.host?.lowercased(),
+            Self.hosts.contains(host), components.user == nil, components.password == nil,
+            components.port == nil || components.port == 443
+        else { return nil }
 
-        let canonical = "https://" + host + "/" + url.pathComponents.dropFirst().joined(separator: "/")
+        let canonical =
+            "https://" + host + "/" + url.pathComponents.dropFirst().joined(separator: "/")
             + (components.percentEncodedQuery.map { "?" + $0 } ?? "")
         let value = ArtistPublicLink.companion.parse(value: canonical)
         guard let value else { return nil }

@@ -33,8 +33,7 @@ struct WatchSnapshotValidator: Sendable {
     let codec: WatchSnapshotCodec
 
     init(
-        expectedFestivalYear: Int,
-        supportedSchemaVersion: Int = WatchSnapshotEnvelope.currentSchemaVersion,
+        expectedFestivalYear: Int, supportedSchemaVersion: Int = WatchSnapshotEnvelope.currentSchemaVersion,
         expectedEnvironment: WatchSnapshotEnvironment = .production,
         codec: WatchSnapshotCodec = WatchSnapshotCodec()
     ) {
@@ -44,21 +43,18 @@ struct WatchSnapshotValidator: Sendable {
         self.codec = codec
     }
 
-    func inspect(_ data: Data, currentRevision: UInt64?)
-        -> (validation: WatchSnapshotValidation, revisionFloor: UInt64?)
-    {
+    func inspect(_ data: Data, currentRevision: UInt64?) -> (
+        validation: WatchSnapshotValidation, revisionFloor: UInt64?
+    ) {
         let document: WatchSnapshotCodec.Document
-        do {
-            document = try codec.open(data)
-        } catch is WatchSnapshotCodecError {
+        do { document = try codec.open(data) } catch is WatchSnapshotCodecError {
             return (.rejected(.payloadTooLarge), nil)
-        } catch {
-            return (.rejected(.corrupt), nil)
-        }
+        } catch { return (.rejected(.corrupt), nil) }
 
         // Even an unreadable payload can have a newer revision for this festival and environment.
         let header = document.header
-        let matches = header.festivalYear == expectedFestivalYear && header.environment == expectedEnvironment.rawValue
+        let matches =
+            header.festivalYear == expectedFestivalYear && header.environment == expectedEnvironment.rawValue
         return (validate(document, currentRevision: currentRevision), matches ? header.revision : nil)
     }
 
@@ -67,63 +63,43 @@ struct WatchSnapshotValidator: Sendable {
     {
         let header = document.header
         guard header.schemaVersion == supportedSchemaVersion else {
-            return .rejected(.incompatibleSchema(
-                received: header.schemaVersion,
-                supported: supportedSchemaVersion
-            ))
+            return .rejected(
+                .incompatibleSchema(received: header.schemaVersion, supported: supportedSchemaVersion))
         }
         guard header.festivalYear == expectedFestivalYear else {
-            return .rejected(.wrongFestivalYear(
-                received: header.festivalYear,
-                expected: expectedFestivalYear
-            ))
+            return .rejected(
+                .wrongFestivalYear(received: header.festivalYear, expected: expectedFestivalYear))
         }
         guard header.environment == expectedEnvironment.rawValue else {
             return .rejected(.disallowedEnvironment(header.environment))
         }
         if let currentRevision {
-            if header.revision == currentRevision {
-                return .rejected(.duplicateRevision(header.revision))
-            }
+            if header.revision == currentRevision { return .rejected(.duplicateRevision(header.revision)) }
             if header.revision < currentRevision {
-                return .rejected(.olderRevision(
-                    received: header.revision,
-                    current: currentRevision
-                ))
+                return .rejected(.olderRevision(received: header.revision, current: currentRevision))
             }
         }
 
         guard let envelope = try? document.envelope() else { return .rejected(.corrupt) }
-        if let issue = payloadIssue(in: envelope.payload) {
-            return .rejected(.invalidPayload(issue))
-        }
+        if let issue = payloadIssue(in: envelope.payload) { return .rejected(.invalidPayload(issue)) }
         return .accepted(envelope)
     }
 
-    private func payloadIssue(
-        in payload: WatchFestivalSnapshot
-    ) -> WatchSnapshotPayloadIssue? {
+    private func payloadIssue(in payload: WatchFestivalSnapshot) -> WatchSnapshotPayloadIssue? {
         var eventIDs = Set<Int>()
         for event in payload.events {
-            guard eventIDs.insert(event.id).inserted else {
-                return .duplicateEventID(event.id)
-            }
-            guard event.startDate < event.endDate else {
-                return .invalidEventDates(event.id)
-            }
+            guard eventIDs.insert(event.id).inserted else { return .duplicateEventID(event.id) }
+            guard event.startDate < event.endDate else { return .invalidEventDates(event.id) }
         }
 
         if let unplaced = payload.unplacedSavedEvents, !unplaced.isEmpty {
             guard payload.hasIncompleteProgram == true,
                 (payload.missingSavedEventCount ?? 0) >= unplaced.count
-            else {
-                return .invalidPlanContract
-            }
+            else { return .invalidPlanContract }
         }
         var unplacedIDs = Set<Int>()
         for event in payload.unplacedSavedEvents ?? [] {
-            guard event.id > 0, !eventIDs.contains(event.id), unplacedIDs.insert(event.id).inserted
-            else {
+            guard event.id > 0, !eventIDs.contains(event.id), unplacedIDs.insert(event.id).inserted else {
                 return .duplicateEventID(event.id)
             }
             if let day = event.knownDay {
@@ -135,9 +111,7 @@ struct WatchSnapshotValidator: Sendable {
             }
         }
 
-        if payload.missingSavedEventCount.map({ $0 < 0 }) == true {
-            return .invalidPlanContract
-        }
+        if payload.missingSavedEventCount.map({ $0 < 0 }) == true { return .invalidPlanContract }
 
         let recommendedIDs = payload.recommendations.orderedEventIDs
         let recommendedIDSet = Set(recommendedIDs)
@@ -146,27 +120,19 @@ struct WatchSnapshotValidator: Sendable {
         }
         switch payload.recommendations.state {
         case .available:
-            guard recommendedIDSet.count == recommendedIDs.count,
-                  recommendedIDSet.isSubset(of: eventIDs),
-                  rankedEvents.count == recommendedIDs.count,
-                  rankedEvents.allSatisfy({ eventID, rank in
-                      recommendedIDs.indices.contains(rank)
-                          && recommendedIDs[rank] == eventID
-                  })
-            else {
-                return .invalidRecommendationContract
-            }
+            guard recommendedIDSet.count == recommendedIDs.count, recommendedIDSet.isSubset(of: eventIDs),
+                rankedEvents.count == recommendedIDs.count,
+                rankedEvents.allSatisfy({ eventID, rank in
+                    recommendedIDs.indices.contains(rank) && recommendedIDs[rank] == eventID
+                })
+            else { return .invalidRecommendationContract }
         case .loading, .failed, .unavailable:
-            guard recommendedIDs.isEmpty, rankedEvents.isEmpty else {
-                return .invalidRecommendationContract
-            }
+            guard recommendedIDs.isEmpty, rankedEvents.isEmpty else { return .invalidRecommendationContract }
         }
 
         switch payload.friends.state {
         case .available:
-            guard payload.events.allSatisfy({ event in
-                event.friendSaveCount.map { $0 >= 0 } == true
-            }) else {
+            guard payload.events.allSatisfy({ event in event.friendSaveCount.map { $0 >= 0 } == true }) else {
                 return .invalidFriendContract
             }
         case .loading, .failed, .unavailable:
@@ -176,24 +142,17 @@ struct WatchSnapshotValidator: Sendable {
         }
 
         for transition in payload.planTransitions {
-            guard eventIDs.contains(transition.fromEventID),
-                  eventIDs.contains(transition.toEventID),
-                  transition.fromEventID != transition.toEventID,
-                  transition.walkingMinutes.map({ $0 >= 0 }) ?? true,
-                  transition.projectedLatenessMinutes.map({ $0 >= 0 }) ?? true
-            else {
-                return .invalidTransitionReference
-            }
+            guard eventIDs.contains(transition.fromEventID), eventIDs.contains(transition.toEventID),
+                transition.fromEventID != transition.toEventID,
+                transition.walkingMinutes.map({ $0 >= 0 }) ?? true,
+                transition.projectedLatenessMinutes.map({ $0 >= 0 }) ?? true
+            else { return .invalidTransitionReference }
         }
 
         for overlap in payload.planOverlaps {
-            guard eventIDs.contains(overlap.firstEventID),
-                  eventIDs.contains(overlap.secondEventID),
-                  overlap.firstEventID != overlap.secondEventID,
-                  overlap.overlapMinutes > 0
-            else {
-                return .invalidOverlapReference
-            }
+            guard eventIDs.contains(overlap.firstEventID), eventIDs.contains(overlap.secondEventID),
+                overlap.firstEventID != overlap.secondEventID, overlap.overlapMinutes > 0
+            else { return .invalidOverlapReference }
         }
         return nil
     }

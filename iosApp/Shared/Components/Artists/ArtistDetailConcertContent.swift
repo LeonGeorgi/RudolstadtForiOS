@@ -31,9 +31,7 @@ struct ArtistDetailConcertLabel<Friends: View>: View {
             if dynamicTypeSize.isAccessibilitySize {
                 let parts = [data.weekday, data.time].compactMap { $0 }
                 if !parts.isEmpty {
-                    Text(parts.joined(separator: " · "))
-                        .font(FestivalListRowStyle.timeFont)
-                        .monospacedDigit()
+                    Text(parts.joined(separator: " · ")).font(FestivalListRowStyle.timeFont).monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -50,9 +48,12 @@ struct ArtistDetailConcertLabel<Friends: View>: View {
                 HStack(spacing: 5) {
                     Image(systemName: "exclamationmark.circle").font(.caption)
                     Text(conflict).font(.caption)
-                }.foregroundStyle(.primary.opacity(0.72))
+                }
+                .foregroundStyle(.primary.opacity(0.72))
             }
-        } accessories: { friends() }
+        } accessories: {
+            friends()
+        }
         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }
 }
@@ -72,19 +73,26 @@ struct ArtistDetailConcertsContent<Friends: View, LabelLink: View, Saved: View, 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                ArtistDetailEventRow(isHighlighted: event.isHighlighted,
-                    horizontalHighlightBleed: horizontalHighlightBleed, highlightColor: .rudolstadt,
-                    separatorColor: theme.separator, timeBadgeSize: badgeSize,
-                    showsDivider: index < events.count - 1) {
+                ArtistDetailEventRow(
+                    isHighlighted: event.isHighlighted, horizontalHighlightBleed: horizontalHighlightBleed,
+                    highlightColor: .rudolstadt, separatorColor: theme.separator, timeBadgeSize: badgeSize,
+                    showsDivider: index < events.count - 1
+                ) {
                     HStack(spacing: 0) {
-                        link(event.id, ArtistDetailConcertLabel(data: event, timeBadgeSize: badgeSize) { friends(event.id) })
-                            .buttonStyle(.plain)
-                            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        link(
+                            event.id,
+                            ArtistDetailConcertLabel(data: event, timeBadgeSize: badgeSize) {
+                                friends(event.id)
+                            }
+                        )
+                        .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                         savedControl(event.id)
-                        chevron(event.id, ArtistDetailConcertChevron())
-                            .buttonStyle(.plain).accessibilityHidden(true)
+                        chevron(event.id, ArtistDetailConcertChevron()).buttonStyle(.plain)
+                            .accessibilityHidden(true)
                     }
-                }.id(event.id)
+                }
+                .id(event.id)
             }
         }
     }
@@ -102,15 +110,17 @@ struct ArtistDetailSimilarLabel<Artwork: View, Rating: View>: View {
     let rating: Rating
 
     var body: some View {
-        FestivalListRow { artwork } content: {
+        FestivalListRow {
+            artwork
+        } content: {
             FestivalListRowTitle(artist.title)
             if let countries = artist.countries {
                 Text(countries).font(.subheadline).foregroundStyle(.secondary)
             }
         } accessories: {
             rating
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary).accessibilityHidden(true)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 4).contentShape(Rectangle())
     }
@@ -126,8 +136,12 @@ struct ArtistDetailSimilarArtistsContent<Artwork: View, Rating: View, Link: View
     var body: some View {
         ArtistDetailSimilarSection(title: title) {
             ForEach(artists) { artist in
-                link(artist.id, ArtistDetailSimilarLabel(artist: artist, artwork: artwork(artist.id), rating: rating(artist.id)))
-                    .buttonStyle(.plain).accessibilityIdentifier("similar-artist-\(artist.id)")
+                link(
+                    artist.id,
+                    ArtistDetailSimilarLabel(
+                        artist: artist, artwork: artwork(artist.id), rating: rating(artist.id))
+                )
+                .buttonStyle(.plain).accessibilityIdentifier("similar-artist-\(artist.id)")
             }
         }
     }

@@ -12,14 +12,11 @@ import GoogleSignIn
 import Nuke
 #endif
 
-@MainActor
-@main
-struct RudolstadtForiOSApp: App {
+@MainActor @main struct RudolstadtForiOSApp: App {
     private let services: AppServices
 
     #if os(iOS)
-        @UIApplicationDelegateAdaptor(AppNotificationDelegate.self)
-        private var notificationDelegate
+    @UIApplicationDelegateAdaptor(AppNotificationDelegate.self) private var notificationDelegate
     #endif
 
     init() {
@@ -34,9 +31,8 @@ struct RudolstadtForiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            FestivalRootView(services: services)
-            .environmentObject(services.userSettings)
-            .preferredColorScheme(ScreenshotAppearance.colorScheme)
+            FestivalRootView(services: services).environmentObject(services.userSettings)
+                .preferredColorScheme(ScreenshotAppearance.colorScheme)
         }
         .backgroundTask(.appRefresh("updateNews")) {
             AppLog.news.info("Background news refresh task started")
@@ -54,42 +50,32 @@ private struct FestivalRootView: View {
     @State private var pendingFestivalRoute: FestivalRoute?
     @State private var pendingFriendsLink = false
 
-    private var edition: FestivalEdition {
-        settings.festivalEdition
-    }
+    private var edition: FestivalEdition { settings.festivalEdition }
 
     var body: some View {
         FestivalDataGate {
             RootTabView(
-                refreshOnForeground: services.refreshOnForeground,
-                pendingFestivalRoute: pendingFestivalRoute,
+                refreshOnForeground: services.refreshOnForeground, pendingFestivalRoute: pendingFestivalRoute,
                 onFestivalRouteHandled: { route in
                     if pendingFestivalRoute == route { pendingFestivalRoute = nil }
                     newsNavigation.clearRequestedRoute(route)
-                },
-                pendingFriendsLink: pendingFriendsLink,
-                onFriendsLinkHandled: { pendingFriendsLink = false }
-            )
+                }, pendingFriendsLink: pendingFriendsLink,
+                onFriendsLinkHandled: { pendingFriendsLink = false })
         }
-        .appEnvironment(services, edition: edition)
-        .id(edition)
+        .appEnvironment(services, edition: edition).id(edition)
         #if os(iOS)
-        .onChange(of: edition, initial: true) { _, edition in
-            services.selectFriendsEdition(edition)
-        }
+        .onChange(of: edition, initial: true) { _, edition in services.selectFriendsEdition(edition) }
         #endif
         .onChange(of: newsNavigation.requestedRoute, initial: true) { _, route in
-            guard let route, let adapter = FestivalRegistry.catalog.adapter(for: route.identity) else { return }
+            guard let route, let adapter = FestivalRegistry.catalog.adapter(for: route.identity) else {
+                return
+            }
             settings.festivalEdition = adapter.edition
             pendingFestivalRoute = route
         }
-        .onOpenURL { url in
-            receiveArtistLink(url)
-        }
+        .onOpenURL { url in receiveArtistLink(url) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-            if let url = activity.webpageURL {
-                receiveArtistLink(url)
-            }
+            if let url = activity.webpageURL { receiveArtistLink(url) }
         }
     }
 
@@ -105,7 +91,8 @@ private struct FestivalRootView: View {
         for adapter in FestivalRegistry.catalog.adapters {
             if let destination = adapter.publicLinks?.destination(for: url) {
                 settings.festivalEdition = adapter.edition
-                pendingFestivalRoute = FestivalRoute(identity: adapter.metadata.identity, destination: destination)
+                pendingFestivalRoute = FestivalRoute(
+                    identity: adapter.metadata.identity, destination: destination)
                 return
             }
         }

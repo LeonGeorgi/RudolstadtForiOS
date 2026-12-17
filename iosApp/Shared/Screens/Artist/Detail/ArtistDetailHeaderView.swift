@@ -16,8 +16,7 @@ struct ArtistDetailImageView: View {
                 } label: {
                     presentedImage
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(imageButtonAccessibilityLabel))
+                .buttonStyle(.plain).accessibilityLabel(Text(imageButtonAccessibilityLabel))
                 .fullScreenCover(isPresented: $isShowingFullImage) {
                     ZoomableRemoteImageViewer(url: fullImageURL)
                 }
@@ -28,20 +27,16 @@ struct ArtistDetailImageView: View {
     }
 
     private var presentedImage: some View {
-        ArtistDetailArtwork(presentation: presentation, borderColor: theme.imageBorder,
-                            isCompactHeight: verticalSizeClass == .compact) { decodingSize in
-            ArtistImageView(artist: artist, fullImage: true, decodingSize: decodingSize)
-        }
+        ArtistDetailArtwork(
+            presentation: presentation, borderColor: theme.imageBorder,
+            isCompactHeight: verticalSizeClass == .compact
+        ) { decodingSize in ArtistImageView(artist: artist, fullImage: true, decodingSize: decodingSize) }
     }
 
     private var imageButtonAccessibilityLabel: String {
         String.localizedStringWithFormat(
-            NSLocalizedString(
-                "artist.image.open",
-                comment: "Open an artist image full screen"
-            ),
-            artist.formattedName
-        )
+            NSLocalizedString("artist.image.open", comment: "Open an artist image full screen"),
+            artist.formattedName)
     }
 }
 
@@ -52,31 +47,37 @@ struct ArtistDetailLinksView: View {
     let openURL: (URL) -> Void
 
     private func openPreferInstalledApp(_ url: URL) {
-        UIApplication.shared.open(
-            url,
-            options: [.universalLinksOnly: true]
-        ) { success in
-            if !success {
-                openURL(url)
-            }
+        UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { success in
+            if !success { openURL(url) }
         }
     }
 
-    private func destinations(spotifyURL: String?)
-        -> [(data: ArtistDetailLinkData, url: URL, preferInstalledApp: Bool)]
-    {
+    private func destinations(spotifyURL: String?) -> [(
+        data: ArtistDetailLinkData, url: URL, preferInstalledApp: Bool
+    )] {
         var result: [(ArtistDetailLinkData, URL, Bool)] = []
         if let url = artist.linkURL("website") {
-            result.append((.init(id: "website", label: Text("artist.website"), icon: Image(systemName: "globe")), url, false))
+            result.append(
+                (
+                    .init(id: "website", label: Text("artist.website"), icon: Image(systemName: "globe")),
+                    url, false
+                ))
         }
         if let url = artist.linkURL("facebook") {
-            result.append((.init(id: "facebook", label: Text("Facebook"), icon: Image("facebook"), scale: 1.15), url, true))
+            result.append(
+                (
+                    .init(id: "facebook", label: Text("Facebook"), icon: Image("facebook"), scale: 1.15), url,
+                    true
+                ))
         }
         if let url = artist.linkURL("instagram") {
-            result.append((.init(id: "instagram", label: Text("Instagram"), icon: Image("instagram")), url, true))
+            result.append(
+                (.init(id: "instagram", label: Text("Instagram"), icon: Image("instagram")), url, true))
         }
         if let value = spotifyURL, let url = URL(string: value) {
-            result.append((.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15), url, true))
+            result.append(
+                (.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15), url, true)
+            )
         }
         return result
     }
@@ -89,16 +90,23 @@ struct ArtistDetailLinksView: View {
         ArtistDetailLinksPanel(
             hasLinks: music != nil || !destinations.isEmpty, showsPreview: appleMusicReference != nil,
             appleMusic: appleMusicLinkURL.map { _ in
-                ArtistDetailLinkData(id: "appleMusic", label: Text("Apple Music"), icon: Image(systemName: "music.note"))
-            }, links: destinations.map(\.data), attribution: Text("artist.preview.attribution"), topPadding: topPadding) {
+                ArtistDetailLinkData(
+                    id: "appleMusic", label: Text("Apple Music"), icon: Image(systemName: "music.note"))
+            }, links: destinations.map(\.data), attribution: Text("artist.preview.attribution"),
+            topPadding: topPadding
+        ) {
             if let appleMusicReference {
                 ArtistAppleMusicPreviewButton(player: previewPlayer, reference: appleMusicReference)
             }
         } onOpenLink: { id in
-            if id == "appleMusic", let url = appleMusicLinkURL { openPreferInstalledApp(url) }
-            else if let destination = destinations.first(where: { $0.data.id == id }) {
-                if destination.preferInstalledApp { openPreferInstalledApp(destination.url) }
-                else { openURL(destination.url) }
+            if id == "appleMusic", let url = appleMusicLinkURL {
+                openPreferInstalledApp(url)
+            } else if let destination = destinations.first(where: { $0.data.id == id }) {
+                if destination.preferInstalledApp {
+                    openPreferInstalledApp(destination.url)
+                } else {
+                    openURL(destination.url)
+                }
             }
         }
     }

@@ -29,13 +29,13 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         map.cameraZoomRange = MKMapView.CameraZoomRange(minCenterCoordinateDistance: 2_500_000)
         context.coordinator.configureProjection(in: map)
         map.camera = MKMapCamera(
-            lookingAtCenter: CLLocationCoordinate2D(latitude: 18, longitude: 8),
-            fromDistance: 44_000_000, pitch: 0, heading: 0
-        )
+            lookingAtCenter: CLLocationCoordinate2D(latitude: 18, longitude: 8), fromDistance: 44_000_000,
+            pitch: 0, heading: 0)
         // An opaque overlay replaces the Apple imagery, without raster tiles.
         map.addOverlay(context.coordinator.background, level: .aboveRoads)
         context.coordinator.updateCountries(in: map)
-        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.selectCountry(_:)))
+        let tap = UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.selectCountry(_:)))
         for recognizer in map.gestureRecognizers ?? [] {
             if let doubleTap = recognizer as? UITapGestureRecognizer, doubleTap.numberOfTapsRequired == 2 {
                 tap.require(toFail: doubleTap)
@@ -59,9 +59,7 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         }
     }
 
-    static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) {
-        map.delegate = nil
-    }
+    static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) { map.delegate = nil }
 
     private var oceanColor: UIColor {
         // "Mehr Kontrast / Eisblau" from the world-map color study.
@@ -76,17 +74,13 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
             : UIColor(red: 156.0 / 255, green: 168.0 / 255, blue: 182.0 / 255, alpha: 1)
     }
 
-    private var accentColor: Color.Resolved {
-        environment.festivalAccentColor.resolve(in: environment)
-    }
+    private var accentColor: Color.Resolved { environment.festivalAccentColor.resolve(in: environment) }
 
     private func selectionColor(accent: Color.Resolved) -> UIColor {
         guard environment.colorScheme != .dark else { return .white }
         return UIColor(
-            red: CGFloat(accent.red) * 0.6,
-            green: CGFloat(accent.green) * 0.6,
-            blue: CGFloat(accent.blue) * 0.6, alpha: 1
-        )
+            red: CGFloat(accent.red) * 0.6, green: CGFloat(accent.green) * 0.6,
+            blue: CGFloat(accent.blue) * 0.6, alpha: 1)
     }
 
     private func fillColor(for count: Int, accent: Color.Resolved) -> UIColor {
@@ -94,28 +88,30 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         let red = land.0 / 255
         let green = land.1 / 255
         let blue = land.2 / 255
-        let relativeCount = log(Double(count) + 1)
-            / log(Double(max(artistCountsByCountryCode.values.max() ?? 1, 1)) + 1)
+        let relativeCount =
+            log(Double(count) + 1) / log(Double(max(artistCountsByCountryCode.values.max() ?? 1, 1)) + 1)
         // Keep countries with few artists legible without changing the accent endpoint.
         let strength = pow(relativeCount, 0.55)
         return UIColor(
             red: red + strength * (Double(accent.red) - red),
             green: green + strength * (Double(accent.green) - green),
-            blue: blue + strength * (Double(accent.blue) - blue), alpha: 1
-        )
+            blue: blue + strength * (Double(accent.blue) - blue), alpha: 1)
     }
 
     private func updateAccessibility(in map: MKMapView) {
         let codes = artistCountsByCountryCode.keys.sorted {
-            localizedCountryName(forRegionCode: $0).localizedCaseInsensitiveCompare(
-                localizedCountryName(forRegionCode: $1)
-            ) == .orderedAscending
+            localizedCountryName(forRegionCode: $0)
+                .localizedCaseInsensitiveCompare(localizedCountryName(forRegionCode: $1)) == .orderedAscending
         }
         map.accessibilityCustomActions = codes.map { code in
             let count = artistCountsByCountryCode[code] ?? 0
-            let key = count == 1 ? "artists.map.accessibility.artist_count.one" : "artists.map.accessibility.artist_count.other"
+            let key =
+                count == 1
+                ? "artists.map.accessibility.artist_count.one"
+                : "artists.map.accessibility.artist_count.other"
             let label = String(format: NSLocalizedString(key, comment: ""), locale: Locale.current, count)
-            return UIAccessibilityCustomAction(name: "\(localizedCountryName(forRegionCode: code)), \(label)") { _ in
+            return UIAccessibilityCustomAction(name: "\(localizedCountryName(forRegionCode: code)), \(label)")
+            { _ in
                 onCountrySelected(code)
                 return true
             }
@@ -135,7 +131,8 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
 
         func updateSelectionFocus() {
             if lastSelectedCountryCode != parent.selectedCountryCode
-                || lastFocusTrigger != parent.focusTrigger {
+                || lastFocusTrigger != parent.focusTrigger
+            {
                 lastSelectedCountryCode = parent.selectedCountryCode
                 lastFocusTrigger = parent.focusTrigger
                 pendingFocus = parent.selectedCountryCode
@@ -143,17 +140,14 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         }
 
         func performPendingFocus(in map: MKMapView) {
-            guard let country = pendingFocus,
-                map.bounds.width > 0, map.bounds.height > 120,
+            guard let country = pendingFocus, map.bounds.width > 0, map.bounds.height > 120,
                 let coordinate = parent.loadedMap?.focusCoordinate(for: country)
             else { return }
             let visibleTop = map.safeAreaInsets.top + 80
             let visibleBottom = map.bounds.height / 2
             guard visibleBottom > visibleTop else { return }
             pendingFocus = nil
-            let camera = focusedCamera(
-                on: coordinate, at: (visibleTop + visibleBottom) / 2, in: map
-            )
+            let camera = focusedCamera(on: coordinate, at: (visibleTop + visibleBottom) / 2, in: map)
             map.setCamera(camera, animated: !parent.environment.accessibilityReduceMotion)
         }
 
@@ -162,9 +156,8 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         ) -> MKMapCamera {
             let original = map.camera
             let camera = MKMapCamera(
-                lookingAtCenter: coordinate,
-                fromDistance: original.centerCoordinateDistance, pitch: 0, heading: 0
-            )
+                lookingAtCenter: coordinate, fromDistance: original.centerCoordinateDistance, pitch: 0,
+                heading: 0)
             // Resolve the screen offset with MapKit's current projection at a fixed
             // camera distance. Restore the starting camera before the single animation;
             // these synchronous probes do not commit an intermediate display frame.
@@ -174,25 +167,24 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
                 let point = map.convert(coordinate, toPointTo: map)
                 let error = point.y - targetY
                 if abs(error) < 0.5 { break }
-                let north = map.convert(CLLocationCoordinate2D(
-                    latitude: min(coordinate.latitude + 0.25, 85), longitude: coordinate.longitude
-                ), toPointTo: map)
-                let south = map.convert(CLLocationCoordinate2D(
-                    latitude: max(coordinate.latitude - 0.25, -85), longitude: coordinate.longitude
-                ), toPointTo: map)
+                let north = map.convert(
+                    CLLocationCoordinate2D(
+                        latitude: min(coordinate.latitude + 0.25, 85), longitude: coordinate.longitude),
+                    toPointTo: map)
+                let south = map.convert(
+                    CLLocationCoordinate2D(
+                        latitude: max(coordinate.latitude - 0.25, -85), longitude: coordinate.longitude),
+                    toPointTo: map)
                 let pixelsPerDegree = (north.y - south.y) / 0.5
                 guard pixelsPerDegree.isFinite, abs(pixelsPerDegree) > 0.01 else { break }
                 let step = max(-15, min(15, error / pixelsPerDegree))
                 // At globe scale the desired screen point can lie beyond the horizon.
                 // Keep the country on the visible hemisphere rather than zooming out.
                 let latitude = max(
-                    max(-85, coordinate.latitude - 60),
-                    min(85, camera.centerCoordinate.latitude + step)
-                )
+                    max(-85, coordinate.latitude - 60), min(85, camera.centerCoordinate.latitude + step))
                 if abs(latitude - camera.centerCoordinate.latitude) < 0.001 { break }
                 camera.centerCoordinate = CLLocationCoordinate2D(
-                    latitude: latitude, longitude: coordinate.longitude
-                )
+                    latitude: latitude, longitude: coordinate.longitude)
             }
             return camera
         }
@@ -205,7 +197,8 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
             guard appliedGlobe != parent.showsGlobe else { return }
             appliedGlobe = parent.showsGlobe
             // Imagery supplies the native globe camera without Apple's map labels above our vectors.
-            let configuration = MKImageryMapConfiguration(elevationStyle: parent.showsGlobe ? .realistic : .flat)
+            let configuration = MKImageryMapConfiguration(
+                elevationStyle: parent.showsGlobe ? .realistic : .flat)
             map.preferredConfiguration = configuration
         }
 
@@ -220,17 +213,13 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
         }
 
         func updateAppearance(in map: MKMapView) {
-            if map.backgroundColor != parent.oceanColor {
-                map.backgroundColor = parent.oceanColor
-            }
+            if map.backgroundColor != parent.oceanColor { map.backgroundColor = parent.oceanColor }
             let accent = parent.accentColor
             for overlay in map.overlays {
                 guard let renderer = map.renderer(for: overlay) else { continue }
                 // MapKit rasterizes globe overlays into textures. Unchanged SwiftUI updates
                 // must not invalidate every country, especially during navigation transitions.
-                if configure(renderer, for: overlay, accent: accent) {
-                    renderer.setNeedsDisplay()
-                }
+                if configure(renderer, for: overlay, accent: accent) { renderer.setNeedsDisplay() }
             }
         }
 
@@ -245,8 +234,7 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
             return renderer
         }
 
-        @discardableResult
-        private func configure(
+        @discardableResult private func configure(
             _ renderer: MKOverlayRenderer, for overlay: MKOverlay, accent: Color.Resolved
         ) -> Bool {
             if let background = renderer as? WorldMapBackgroundRenderer {
@@ -261,9 +249,9 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
                 let fillColor = parent.fillColor(for: count, accent: accent)
                 let strokeColor = selected ? parent.selectionColor(accent: accent) : parent.borderColor
                 let lineWidth = selected ? 1.8 : 0.65
-                guard renderer.fillColor != fillColor
-                    || renderer.strokeColor != strokeColor
-                    || renderer.lineWidth != lineWidth
+                guard
+                    renderer.fillColor != fillColor || renderer.strokeColor != strokeColor
+                        || renderer.lineWidth != lineWidth
                 else { return false }
                 renderer.fillColor = fillColor
                 renderer.strokeColor = strokeColor
@@ -284,7 +272,9 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
             guard let loadedMap = parent.loadedMap, map.bounds.contains(screenPoint) else { return nil }
             let coordinate: CLLocationCoordinate2D
             if parent.showsGlobe {
-                guard let hit = WorldGlobeProjection(map: map)?.coordinate(at: screenPoint) else { return nil }
+                guard let hit = WorldGlobeProjection(map: map)?.coordinate(at: screenPoint) else {
+                    return nil
+                }
                 coordinate = hit
             } else {
                 coordinate = map.convert(screenPoint, toCoordinateFrom: map)
@@ -293,8 +283,7 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
             let point = MKMapPoint(coordinate)
             for polygon in loadedMap.overlays.reversed() {
                 let id = ObjectIdentifier(polygon)
-                guard
-                    let code = loadedMap.overlayMetadataByID[id]?.code,
+                guard let code = loadedMap.overlayMetadataByID[id]?.code,
                     parent.artistCountsByCountryCode[code] != nil,
                     let path = loadedMap.hitPathsByOverlayID[id],
                     path.contains(CGPoint(x: point.x, y: point.y), using: .evenOdd)
@@ -317,8 +306,9 @@ struct WorldGlobeProjection {
     private let centerPoint: CGPoint
     private let focalLength: CGSize
 
-    init(center coordinate: CLLocationCoordinate2D, distance: Double,
-         centerPoint: CGPoint, focalLength: CGSize) {
+    init(
+        center coordinate: CLLocationCoordinate2D, distance: Double, centerPoint: CGPoint, focalLength: CGSize
+    ) {
         let latitude = coordinate.latitude * .pi / 180
         let longitude = coordinate.longitude * .pi / 180
         center = Self.position(coordinate)
@@ -329,29 +319,30 @@ struct WorldGlobeProjection {
         self.focalLength = focalLength
     }
 
-    @MainActor
-    init?(map: MKMapView) {
+    @MainActor init?(map: MKMapView) {
         let camera = map.camera
         let coordinate = camera.centerCoordinate
         let step = 0.01
         let longitudeStep = coordinate.longitude > 179 ? -step : step
         let latitudeStep = coordinate.latitude > 84 ? -step : step
         let origin = map.convert(coordinate, toPointTo: map)
-        let eastPoint = map.convert(CLLocationCoordinate2D(
-            latitude: coordinate.latitude, longitude: coordinate.longitude + longitudeStep
-        ), toPointTo: map)
-        let northPoint = map.convert(CLLocationCoordinate2D(
-            latitude: coordinate.latitude + latitudeStep, longitude: coordinate.longitude
-        ), toPointTo: map)
+        let eastPoint = map.convert(
+            CLLocationCoordinate2D(
+                latitude: coordinate.latitude, longitude: coordinate.longitude + longitudeStep),
+            toPointTo: map)
+        let northPoint = map.convert(
+            CLLocationCoordinate2D(
+                latitude: coordinate.latitude + latitudeStep, longitude: coordinate.longitude), toPointTo: map
+        )
         let distance = camera.centerCoordinateDistance
         let cosine = cos(coordinate.latitude * .pi / 180)
-        let fx = abs((eastPoint.x - origin.x) / (longitudeStep * .pi / 180 * cosine))
-            * distance / Self.earthRadius
-        let fy = abs((northPoint.y - origin.y) / (latitudeStep * .pi / 180))
-            * distance / Self.earthRadius
+        let fx =
+            abs((eastPoint.x - origin.x) / (longitudeStep * .pi / 180 * cosine)) * distance / Self.earthRadius
+        let fy = abs((northPoint.y - origin.y) / (latitudeStep * .pi / 180)) * distance / Self.earthRadius
         guard distance > 0, fx.isFinite, fy.isFinite, fx > 0, fy > 0 else { return nil }
-        self.init(center: coordinate, distance: distance, centerPoint: origin,
-                  focalLength: CGSize(width: fx, height: fy))
+        self.init(
+            center: coordinate, distance: distance, centerPoint: origin,
+            focalLength: CGSize(width: fx, height: fy))
     }
 
     func coordinate(at point: CGPoint) -> CLLocationCoordinate2D? {
@@ -367,9 +358,7 @@ struct WorldGlobeProjection {
         guard distance >= 0 else { return nil }
         let hit = simd_normalize(eye + distance * ray)
         return CLLocationCoordinate2D(
-            latitude: asin(max(-1, min(1, hit.z))) * 180 / .pi,
-            longitude: atan2(hit.y, hit.x) * 180 / .pi
-        )
+            latitude: asin(max(-1, min(1, hit.z))) * 180 / .pi, longitude: atan2(hit.y, hit.x) * 180 / .pi)
     }
 
     func screenPoint(for coordinate: CLLocationCoordinate2D) -> CGPoint? {
@@ -379,8 +368,7 @@ struct WorldGlobeProjection {
         let depth = eyeDistance - simd_dot(position, center)
         return CGPoint(
             x: centerPoint.x + focalLength.width * simd_dot(position, east) / depth,
-            y: centerPoint.y - focalLength.height * simd_dot(position, north) / depth
-        )
+            y: centerPoint.y - focalLength.height * simd_dot(position, north) / depth)
     }
 
     private static func position(_ coordinate: CLLocationCoordinate2D) -> SIMD3<Double> {
@@ -394,16 +382,12 @@ final class WorldMapBackgroundOverlay: NSObject, MKOverlay {
     let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
     // The normal Mercator world ends near 85 degrees. Extend the background toward both poles.
     let boundingMapRect = MKMapRect(
-        x: 0, y: -MKMapRect.world.height,
-        width: MKMapRect.world.width, height: MKMapRect.world.height * 3
-    )
+        x: 0, y: -MKMapRect.world.height, width: MKMapRect.world.width, height: MKMapRect.world.height * 3)
 
     func canReplaceMapContent() -> Bool { true }
 }
 
 final class WorldMapBackgroundRenderer: MKOverlayPathRenderer {
-    override func createPath() {
-        path = CGPath(rect: rect(for: overlay.boundingMapRect), transform: nil)
-    }
+    override func createPath() { path = CGPath(rect: rect(for: overlay.boundingMapRect), transform: nil) }
 }
 #endif

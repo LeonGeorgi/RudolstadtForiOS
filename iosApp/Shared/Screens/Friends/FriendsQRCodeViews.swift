@@ -10,27 +10,19 @@ struct QRCodeImageCard: View {
     init(url: URL) { value = url.absoluteString }
     init(value: String) { self.value = value }
 
-    private var qrCodeImage: UIImage? {
-        QRCodeRenderer.image(for: value)
-    }
+    private var qrCodeImage: UIImage? { QRCodeRenderer.image(for: value) }
 
     var body: some View {
         VStack(spacing: 16) {
             if let qrCodeImage {
-                Image(uiImage: qrCodeImage)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 280, maxHeight: 280)
-                    .padding(20)
+                Image(uiImage: qrCodeImage).interpolation(.none).resizable().scaledToFit()
+                    .frame(maxWidth: 280, maxHeight: 280).padding(20)
                     .background(.white, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
                     .shadow(color: .black.opacity(0.08), radius: 16, y: 8)
             } else {
                 ContentUnavailableView(
-                    "friends.qr.unavailable.title",
-                    systemImage: "qrcode",
-                    description: Text("friends.qr.render_failed")
-                )
+                    "friends.qr.unavailable.title", systemImage: "qrcode",
+                    description: Text("friends.qr.render_failed"))
             }
         }
         .frame(maxWidth: .infinity)
@@ -45,9 +37,7 @@ private enum QRCodeRenderer {
         filter.message = Data(value.utf8)
         filter.correctionLevel = "M"
 
-        guard let outputImage = filter.outputImage else {
-            return nil
-        }
+        guard let outputImage = filter.outputImage else { return nil }
 
         let transformedImage = outputImage.transformed(by: CGAffineTransform(scaleX: 14, y: 14))
         guard let cgImage = context.createCGImage(transformedImage, from: transformedImage.extent) else {
@@ -63,16 +53,10 @@ struct QRCodeScannerView: UIViewControllerRepresentable {
     let onFailure: (String) -> Void
 
     func makeUIViewController(context: Context) -> QRCodeScannerViewController {
-        QRCodeScannerViewController(
-            onCodeDetected: onCodeDetected,
-            onFailure: onFailure
-        )
+        QRCodeScannerViewController(onCodeDetected: onCodeDetected, onFailure: onFailure)
     }
 
-    func updateUIViewController(
-        _ uiViewController: QRCodeScannerViewController,
-        context: Context
-    ) {}
+    func updateUIViewController(_ uiViewController: QRCodeScannerViewController, context: Context) {}
 }
 
 final class QRCodeScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
@@ -85,17 +69,13 @@ final class QRCodeScannerViewController: UIViewController, AVCaptureMetadataOutp
     private var hasDeliveredCode = false
     private var didFinishConfiguration = false
 
-    init(
-        onCodeDetected: @escaping (String) -> Void,
-        onFailure: @escaping (String) -> Void
-    ) {
+    init(onCodeDetected: @escaping (String) -> Void, onFailure: @escaping (String) -> Void) {
         self.onCodeDetected = onCodeDetected
         self.onFailure = onFailure
         super.init(nibName: nil, bundle: nil)
     }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
+    @available(*, unavailable) required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
@@ -121,20 +101,14 @@ final class QRCodeScannerViewController: UIViewController, AVCaptureMetadataOutp
     }
 
     func metadataOutput(
-        _ output: AVCaptureMetadataOutput,
-        didOutput metadataObjects: [AVMetadataObject],
+        _ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject],
         from connection: AVCaptureConnection
     ) {
-        guard !hasDeliveredCode else {
-            return
-        }
+        guard !hasDeliveredCode else { return }
 
-        guard
-            let metadataObject = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
+        guard let metadataObject = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
             let scannedValue = metadataObject.stringValue
-        else {
-            return
-        }
+        else { return }
 
         hasDeliveredCode = true
         stopCaptureSession()
@@ -187,28 +161,20 @@ final class QRCodeScannerViewController: UIViewController, AVCaptureMetadataOutp
                     self.previewLayer = previewLayer
                 }
                 self.startCaptureSession()
-            } catch {
-                DispatchQueue.main.async {
-                    self.onFailure(error.localizedDescription)
-                }
-            }
+            } catch { DispatchQueue.main.async { self.onFailure(error.localizedDescription) } }
         }
     }
 
     private func startCaptureSession() {
         sessionQueue.async {
-            guard self.didFinishConfiguration, !self.captureSession.isRunning else {
-                return
-            }
+            guard self.didFinishConfiguration, !self.captureSession.isRunning else { return }
             self.captureSession.startRunning()
         }
     }
 
     private func stopCaptureSession() {
         sessionQueue.async {
-            guard self.captureSession.isRunning else {
-                return
-            }
+            guard self.captureSession.isRunning else { return }
             self.captureSession.stopRunning()
         }
     }

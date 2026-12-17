@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-private func syncLocalizedString(_ key: String) -> String {
-    NSLocalizedString(key, comment: "")
-}
+private func syncLocalizedString(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
 struct SyncStatusView: View {
     @EnvironmentObject private var dataStore: DataStore
@@ -15,19 +13,11 @@ struct SyncStatusView: View {
     var body: some View {
         List {
             Section {
+                SyncStatusRow(title: "sync.festival_data.row.program", value: festivalDataSummaryText)
+                SyncStatusRow(title: "sync.festival_data.row.last_update", value: festivalDataLastUpdateText)
                 SyncStatusRow(
-                    title: "sync.festival_data.row.program",
-                    value: festivalDataSummaryText
-                )
-                SyncStatusRow(
-                    title: "sync.festival_data.row.last_update",
-                    value: festivalDataLastUpdateText
-                )
-                SyncStatusRow(
-                    title: "sync.festival_data.row.status",
-                    value: festivalDataStatusText,
-                    valueColor: festivalDataStatusIsProblem ? .red : .secondary
-                )
+                    title: "sync.festival_data.row.status", value: festivalDataStatusText,
+                    valueColor: festivalDataStatusIsProblem ? .red : .secondary)
 
                 Button {
                     checkFestivalData()
@@ -35,11 +25,8 @@ struct SyncStatusView: View {
                     Label(
                         LocalizedStringKey(
                             isCheckingFestivalData
-                                ? "sync.festival_data.checking"
-                                : "sync.festival_data.check_updates"
-                        ),
-                        systemImage: "arrow.triangle.2.circlepath"
-                    )
+                                ? "sync.festival_data.checking" : "sync.festival_data.check_updates"),
+                        systemImage: "arrow.triangle.2.circlepath")
                 }
                 .disabled(isCheckingFestivalData)
             } header: {
@@ -53,11 +40,10 @@ struct SyncStatusView: View {
             } else {
                 Section {
                     SyncStatusRow(title: "sync.row.account", value: profileSync.accountStatusText)
-                    SyncStatusRow(title: "sync.row.sync", value: syncLocalizedString("sync.status.up_to_date"))
                     SyncStatusRow(
-                        title: "sync.row.last_successful_sync",
-                        value: profileSync.lastSuccessfulRefreshText
-                    )
+                        title: "sync.row.sync", value: syncLocalizedString("sync.status.up_to_date"))
+                    SyncStatusRow(
+                        title: "sync.row.last_successful_sync", value: profileSync.lastSuccessfulRefreshText)
 
                     Button {
                         profile.refreshFromCloud()
@@ -79,14 +65,10 @@ struct SyncStatusView: View {
         case .success(let festivalData):
             return String(
                 format: syncLocalizedString("sync.festival_data.program.summary.format"),
-                Int64(festivalData.artists.count),
-                Int64(festivalData.events.count),
-                Int64(festivalData.stages.count)
-            )
-        case .loading:
-            return syncLocalizedString("sync.festival_data.program.loading")
-        case .failure:
-            return syncLocalizedString("sync.festival_data.program.unavailable")
+                Int64(festivalData.artists.count), Int64(festivalData.events.count),
+                Int64(festivalData.stages.count))
+        case .loading: return syncLocalizedString("sync.festival_data.program.loading")
+        case .failure: return syncLocalizedString("sync.festival_data.program.unavailable")
         }
     }
 
@@ -104,10 +86,7 @@ struct SyncStatusView: View {
 
     private var festivalDataLastUpdateText: String {
         if let festivalDataLastDownloadDate = dataStore.festivalDataLastDownloadDate {
-            return festivalDataLastDownloadDate.formatted(
-                date: .abbreviated,
-                time: .shortened
-            )
+            return festivalDataLastDownloadDate.formatted(date: .abbreviated, time: .shortened)
         }
 
         if dataStore.isUsingBundledFestivalDataBackup {
@@ -118,32 +97,22 @@ struct SyncStatusView: View {
     }
 
     private var festivalDataStatusIsProblem: Bool {
-        if dataStore.festivalDataFallbackStatus != nil {
-            return true
-        }
+        if dataStore.festivalDataFallbackStatus != nil { return true }
 
-        if dataStore.isUsingBundledFestivalDataBackup {
-            return true
-        }
+        if dataStore.isUsingBundledFestivalDataBackup { return true }
 
         switch dataStore.festivalData {
-        case .failure:
-            return true
-        case .loading, .success:
-            return false
+        case .failure: return true
+        case .loading, .success: return false
         }
     }
 
     private func fallbackStatusText(for status: FestivalDataFallbackStatus) -> String {
         switch status.failure.owner {
-        case .festivalSide:
-            return syncLocalizedString("sync.festival_data.status.festival_problem")
-        case .appSide:
-            return syncLocalizedString("sync.festival_data.status.app_problem")
-        case .connection:
-            return syncLocalizedString("sync.festival_data.status.connection_problem")
-        case .unknown:
-            return syncLocalizedString("sync.festival_data.status.update_failed")
+        case .festivalSide: return syncLocalizedString("sync.festival_data.status.festival_problem")
+        case .appSide: return syncLocalizedString("sync.festival_data.status.app_problem")
+        case .connection: return syncLocalizedString("sync.festival_data.status.connection_problem")
+        case .unknown: return syncLocalizedString("sync.festival_data.status.update_failed")
         }
     }
 
@@ -168,10 +137,7 @@ private extension FestivalProfileSyncStore {
         guard let lastSuccessfulRefreshDate else {
             return syncLocalizedString("sync.last_successful.not_yet")
         }
-        return lastSuccessfulRefreshDate.formatted(
-            date: .abbreviated,
-            time: .shortened
-        )
+        return lastSuccessfulRefreshDate.formatted(date: .abbreviated, time: .shortened)
     }
 }
 

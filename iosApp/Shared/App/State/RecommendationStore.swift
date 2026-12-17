@@ -3,8 +3,7 @@ import RudolstadtCore
 
 extension ProfileState: @unchecked @retroactive Sendable {}
 
-@MainActor
-final class RecommendationStore: KotlinStateStore<RecommendationState> {
+@MainActor final class RecommendationStore: KotlinStateStore<RecommendationState> {
     let viewModel: RecommendationViewModel
     private var pendingRefresh: Task<Void, Never>?
 
@@ -13,9 +12,7 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
         super.init(viewModel)
     }
 
-    deinit {
-        pendingRefresh?.cancel()
-    }
+    deinit { pendingRefresh?.cancel() }
 
     func invalidate() {
         pendingRefresh?.cancel()
@@ -39,15 +36,13 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
         let token = viewModel.beginRefresh()
         let input = profile.state
         let ids = await withTaskGroup(of: [KotlinLong].self) { group in
-            group.addTask(priority: .userInitiated) {
-                data.recommendedEventIDs(for: input, now: now)
-            }
+            group.addTask(priority: .userInitiated) { data.recommendedEventIDs(for: input, now: now) }
             return await group.next()
         }
         guard !Task.isCancelled, let ids else { return }
         viewModel.complete(
-            token: token, ids: ids, now: now.timeIntervalSince1970,
-            savedEventIDs: input.profile.savedEventIDs)
+            token: token, ids: ids, now: now.timeIntervalSince1970, savedEventIDs: input.profile.savedEventIDs
+        )
     }
 }
 
@@ -57,10 +52,11 @@ extension FestivalData {
     func recommendedEventIDs(for profile: ProfileState, now: Date) -> [KotlinLong] {
         guard canCalculateRecommendations else { return [] }
         let planning = features.planning
-        let transfers: any TransferSource = planning ?? TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
+        let transfers: any TransferSource =
+            planning ?? TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
         return ProgramRecommendations.shared.build(
             program: coreProgram, saved: profile.profile.savedEventIDs, ratings: profile.ratings,
-            now: now.timeIntervalSince1970, eligibleIDs: planning?.eligibleIDs,
-            transfer: transfers, cancelled: { KotlinBoolean(bool: Task.isCancelled) })
+            now: now.timeIntervalSince1970, eligibleIDs: planning?.eligibleIDs, transfer: transfers,
+            cancelled: { KotlinBoolean(bool: Task.isCancelled) })
     }
 }

@@ -12,28 +12,19 @@ struct ArtistDetailEventRow<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            content()
-                .padding(
-                    .vertical,
-                    dynamicTypeSize.isAccessibilitySize ? 10 : 4
-                )
+            content().padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 10 : 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     if isHighlighted {
-                        highlightColor
-                            .opacity(0.10)
-                            .padding(.horizontal, -horizontalHighlightBleed)
+                        highlightColor.opacity(0.10).padding(.horizontal, -horizontalHighlightBleed)
                     }
                 }
                 .accessibilityAddTraits(isHighlighted ? .isSelected : [])
 
             if showsDivider {
-                Divider()
-                    .overlay(separatorColor)
+                Divider().overlay(separatorColor)
                     .padding(
-                        .leading,
-                        timeBadgeSize > 0 ? timeBadgeSize + FestivalListRowStyle.columnSpacing : 0
-                    )
+                        .leading, timeBadgeSize > 0 ? timeBadgeSize + FestivalListRowStyle.columnSpacing : 0)
             }
         }
     }
@@ -54,7 +45,5 @@ struct ArtistDetailSimilarSection<Rows: View>: View {
 struct ArtistDetailSectionLabel: View {
     let title: Text
 
-    var body: some View {
-        title.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-    }
+    var body: some View { title.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
 }

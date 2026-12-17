@@ -14,20 +14,13 @@ struct LocationListContent<Entry: Identifiable, SitePlanLink: View, Row: View>: 
     @ViewBuilder let row: (Entry) -> Row
 
     var body: some View {
-        list
-            .searchable(text: $searchText)
-            .autocorrectionDisabled(true)
-            .navigationTitle("locations.title")
+        list.searchable(text: $searchText).autocorrectionDisabled(true).navigationTitle("locations.title")
     }
 
     var list: some View {
         List {
-            if let sitePlanLink {
-                Section { sitePlanLink }
-            }
-            ForEach(sections) { section in
-                Section(section.title) { ForEach(section.entries, content: row) }
-            }
+            if let sitePlanLink { Section { sitePlanLink } }
+            ForEach(sections) { section in Section(section.title) { ForEach(section.entries, content: row) } }
             ForEach(ungrouped, content: row)
         }
     }
@@ -36,7 +29,5 @@ struct LocationListContent<Entry: Identifiable, SitePlanLink: View, Row: View>: 
 struct LocationSitePlanLabel: View {
     let title: String
 
-    var body: some View {
-        Label(title, systemImage: "map")
-    }
+    var body: some View { Label(title, systemImage: "map") }
 }

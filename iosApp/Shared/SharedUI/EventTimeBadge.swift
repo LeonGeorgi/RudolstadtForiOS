@@ -9,11 +9,11 @@ struct EventTimeBadge: View {
     var body: some View {
         TimeBadge(
             weekday: event.startDate == nil && event.knownDate == nil ? nil : event.shortWeekDay,
-            time: event.startDate == nil ? nil : event.timeAsString,
-            accentColor: festivalAccentColor,
-            headerPrefersDarkForeground: headerColor?.prefersDarkForeground ?? false,
-            size: size, headerColor: headerColor)
-            .accessibilityLabel(Text("\(event.shortWeekDay) \(event.timeAsString)"))
+            time: event.startDate == nil ? nil : event.timeAsString, accentColor: festivalAccentColor,
+            headerPrefersDarkForeground: headerColor?.prefersDarkForeground ?? false, size: size,
+            headerColor: headerColor
+        )
+        .accessibilityLabel(Text("\(event.shortWeekDay) \(event.timeAsString)"))
     }
 }
 
@@ -25,19 +25,13 @@ struct EventTimeBadge_Previews: PreviewProvider {
             EventTimeBadge(event: previewEvent(dayInJuly: 4, timeAsString: "09:30"))
             EventTimeBadge(event: previewEvent(dayInJuly: 5, timeAsString: "23:45"))
         }
-        .padding()
-        .previewLayout(.sizeThatFits)
+        .padding().previewLayout(.sizeThatFits)
     }
 
     private static func previewEvent(dayInJuly: Int, timeAsString: String) -> Event {
         Event(
-            id: dayInJuly * 100,
-            dayInJuly: dayInJuly,
-            timeAsString: timeAsString,
-            stage: .example,
-            artist: .example,
-            tag: nil
-        )
+            id: dayInJuly * 100, dayInJuly: dayInJuly, timeAsString: timeAsString, stage: .example,
+            artist: .example, tag: nil)
     }
 }
 #endif

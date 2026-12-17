@@ -11,8 +11,7 @@ struct FriendSavedEventBadges: View {
             eventID: eventID,
             entries: profiles.map {
                 ProfileActivityEntry(id: $0.id, badge: $0.badge.displayData, activity: .savedEvent)
-            },
-            backgroundColor: Color(.systemBackground), accessibilityText: accessibilityText, style: style)
+            }, backgroundColor: Color(.systemBackground), accessibilityText: accessibilityText, style: style)
     }
 
     var body: some View { content }

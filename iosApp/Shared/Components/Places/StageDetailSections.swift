@@ -16,7 +16,9 @@ struct StageDetailEventsSection<Rows: View>: View {
             if days.count > 1 {
                 Picker(selection: $selectedDay) {
                     ForEach(days) { day in Text(day.label).tag(day.id) }
-                } label: { pickerLabel }
+                } label: {
+                    pickerLabel
+                }
                 .pickerStyle(.segmented)
             } else if let day = days.first, !day.id.isEmpty {
                 Text(day.label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -59,12 +61,20 @@ struct StageEventRowContent<Artwork: View, Accessories: View>: View {
             artwork()
         } content: {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: FestivalListRowStyle.twoLineSpacing) { timeLabel; tagLabel }
+                VStack(alignment: .leading, spacing: FestivalListRowStyle.twoLineSpacing) {
+                    timeLabel;
+                    tagLabel
+                }
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) { timeLabel; tagLabel }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    timeLabel;
+                    tagLabel
+                }
             }
             FestivalListRowTitle(artistName, lineLimit: 1)
-        } accessories: { accessories() }
+        } accessories: {
+            accessories()
+        }
     }
 
     private var timeLabel: some View {
@@ -72,8 +82,7 @@ struct StageEventRowContent<Artwork: View, Accessories: View>: View {
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1).layoutPriority(1)
     }
 
-    @ViewBuilder
-    private var tagLabel: some View {
+    @ViewBuilder private var tagLabel: some View {
         if let tag {
             Text(tag).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)

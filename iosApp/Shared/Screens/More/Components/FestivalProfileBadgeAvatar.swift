@@ -14,7 +14,5 @@ struct FestivalProfileBadgeAvatar: View {
     let badge: FestivalProfileBadge
     var diameter: CGFloat = 44
 
-    var body: some View {
-        ProfileBadgeAvatar(data: badge.displayData, diameter: diameter)
-    }
+    var body: some View { ProfileBadgeAvatar(data: badge.displayData, diameter: diameter) }
 }

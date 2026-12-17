@@ -59,11 +59,10 @@ struct StageDetailScreenMap<Preview: View>: View {
 
     var body: some View {
         StageDetailMapButton(label: labels.map, action: onOpenMap) {
-            StageDetailMap(title: data.title, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
-                attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
-                preview: preview) {
-                StageDetailScreenTags(tags: data.tags, appearance: .overImage)
-            }
+            StageDetailMap(
+                title: data.title, usesEdgeToEdgeHero: usesEdgeToEdgeHero, attributionInset: attributionInset,
+                onTitleVisibilityChange: onTitleVisibilityChange, preview: preview
+            ) { StageDetailScreenTags(tags: data.tags, appearance: .overImage) }
         }
         .accessibilityIdentifier("stage-map-preview")
     }
@@ -84,8 +83,9 @@ private struct StageDetailScreenTags: View {
     }
 }
 
-struct StageDetailScreenContent<Map: View, EventItem: Identifiable, NearbyItem: Identifiable,
-                                EventLink: View, NearbyLink: View>: View {
+struct StageDetailScreenContent<
+    Map: View, EventItem: Identifiable, NearbyItem: Identifiable, EventLink: View, NearbyLink: View
+>: View {
     let data: StageDetailScreenData
     var labels = StageDetailScreenLabels()
     var showsMap = true
@@ -122,32 +122,45 @@ struct StageDetailScreenContent<Map: View, EventItem: Identifiable, NearbyItem: 
 
     @ViewBuilder private var mapSection: some View {
         if showsMap && data.hasLocation {
-            StageDetailScreenMap(data: data, labels: labels, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+            StageDetailScreenMap(
+                data: data, labels: labels, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
                 attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
-                onOpenMap: onOpenMap, preview: map)
-                .padding(.top, usesEdgeToEdgeHero ? 0 : 16)
+                onOpenMap: onOpenMap, preview: map
+            )
+            .padding(.top, usesEdgeToEdgeHero ? 0 : 16)
         } else if !data.hasLocation {
-            Label { labels.unknownLocation } icon: { Image(systemName: "mappin.slash") }
-                .foregroundStyle(.secondary).padding()
+            Label {
+                labels.unknownLocation
+            } icon: {
+                Image(systemName: "mappin.slash")
+            }
+            .foregroundStyle(.secondary).padding()
         }
     }
 
     @ViewBuilder private var headerSection: some View {
         if isPresentedInMapSheet {
-            StageDetailSheetHeader(title: data.title, metadata: data.metadata,
+            StageDetailSheetHeader(
+                title: data.title, metadata: data.metadata,
                 usesCompactHeader: !dynamicTypeSize.isAccessibilitySize,
                 approximateLocationLabel: data.locationIsApproximate ? labels.approximateLocation : nil,
-                hasLocationInfo: data.hasLocationInfo, hasEvents: hasEvents, locationInfoLabel: labels.locationInformation,
+                hasLocationInfo: data.hasLocationInfo, hasEvents: hasEvents,
+                locationInfoLabel: labels.locationInformation,
                 onTitleVisibilityChange: onTitleVisibilityChange, badge: { data.badge.view(size: 40) },
-                info: { information(approximate: false) }, showsLocationInfo: initiallyExpandedInformation)
-                .padding(.horizontal, 16).padding(.top, 8)
+                info: { information(approximate: false) }, showsLocationInfo: initiallyExpandedInformation
+            )
+            .padding(.horizontal, 16).padding(.top, 8)
         } else if !usesEdgeToEdgeHero || data.hasLocationInfo || data.locationIsApproximate {
-            StageDetailHeader(title: data.title, showsInlineIdentity: !usesEdgeToEdgeHero,
-                onTitleVisibilityChange: onTitleVisibilityChange) {
+            StageDetailHeader(
+                title: data.title, showsInlineIdentity: !usesEdgeToEdgeHero,
+                onTitleVisibilityChange: onTitleVisibilityChange
+            ) {
                 data.badge.view(size: 40)
             } tags: {
                 StageDetailScreenTags(tags: data.tags, appearance: .inline)
-            } info: { information(approximate: data.locationIsApproximate) }
+            } info: {
+                information(approximate: data.locationIsApproximate)
+            }
             .padding(.horizontal, 16).padding(.top, usesEdgeToEdgeHero ? 16 : 20)
         }
     }
@@ -167,17 +180,16 @@ struct StageDetailScreenContent<Map: View, EventItem: Identifiable, NearbyItem: 
     private var nearbySection: some View {
         StageNearbySection(title: labels.nearby) {
             ForEach(Array(nearby.enumerated()), id: \.element.id) { index, place in
-                nearbyLink(place).buttonStyle(.plain)
-                    .accessibilityIdentifier("stage-nearby-\(place.id)")
+                nearbyLink(place).buttonStyle(.plain).accessibilityIdentifier("stage-nearby-\(place.id)")
                 if index < nearby.count - 1 { Divider().padding(.leading, 42) }
             }
         }
     }
 
     private func information(approximate: Bool) -> some View {
-        StageLocationInfo(description: data.description,
-            approximateLocationLabel: approximate ? labels.approximateInformation : nil) {
-            ForEach(data.links) { link in Link(link.title, destination: link.destination) }
-        }
+        StageLocationInfo(
+            description: data.description,
+            approximateLocationLabel: approximate ? labels.approximateInformation : nil
+        ) { ForEach(data.links) { link in Link(link.title, destination: link.destination) } }
     }
 }

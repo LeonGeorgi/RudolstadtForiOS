@@ -17,16 +17,15 @@ enum FestivalDateUtilities {
     }
 
     static func parse(_ value: String, format: String, timeZone: TimeZone? = nil) -> Date? {
-        FestivalTime.shared.parse(value: value, pattern: format, zone: (timeZone ?? festivalTimeZone).identifier)
+        FestivalTime.shared
+            .parse(value: value, pattern: format, zone: (timeZone ?? festivalTimeZone).identifier)
             .map { Date(timeIntervalSince1970: $0.doubleValue) }
     }
 
     static func festivalDate(_ value: String, format: String) -> Date? {
         guard let date = parse(value, format: format),
             festivalCalendar.component(.year, from: date) == FestivalConfiguration.year
-        else {
-            return nil
-        }
+        else { return nil }
         return date
     }
 
@@ -40,10 +39,7 @@ enum FestivalDateUtilities {
     }
 
     static func fullWeekDay(
-        day: Int,
-        year: Int = FestivalConfiguration.year,
-        month: Int = 7,
-        locale: Locale = .current
+        day: Int, year: Int = FestivalConfiguration.year, month: Int = 7, locale: Locale = .current
     ) -> String {
         guard day > 0 else { return NSLocalizedString("event.date.unknown", comment: "") }
         let components = DateComponents(year: year, month: month, day: day)

@@ -6,13 +6,8 @@ struct ArtistMapScreenView: View {
     var navigate: ((AppNavigationRoute) -> Void)? = nil
 
     var body: some View {
-        ArtistMapOverviewView(
-            artists: artists,
-            navigate: navigate
-        )
-        .navigationTitle(navigationTitleKey)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(.visible, for: .tabBar)
+        ArtistMapOverviewView(artists: artists, navigate: navigate).navigationTitle(navigationTitleKey)
+            .navigationBarTitleDisplayMode(.inline).toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(.visible, for: .tabBar)
     }
 }

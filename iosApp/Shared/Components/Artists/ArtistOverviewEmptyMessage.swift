@@ -23,13 +23,10 @@ struct ArtistOverviewEmptyMessage: View {
                 Text(emptyMessageKey).foregroundStyle(.secondary)
             }
             if let clearFilters {
-                Button("filter.clear", action: clearFilters)
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: 44)
+                Button("filter.clear", action: clearFilters).buttonStyle(.borderless).frame(minHeight: 44)
             }
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 24)
+        .multilineTextAlignment(.center).padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

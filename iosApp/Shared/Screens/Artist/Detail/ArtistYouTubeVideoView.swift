@@ -12,14 +12,9 @@ struct ArtistYouTubeVideoView: View {
     var body: some View {
         ArtistDetailVideoSection(title: Text("artist.video")) {
             YouTubeVideoView(
-                videoID: videoID,
-                videoURL: videoURL,
-                backgroundColor: theme.contentSurface,
-                borderColor: theme.imageBorder,
-                isPlayerLoaded: isPlayerLoaded
-            ) {
-                isPlayerLoaded = true
-            }
+                videoID: videoID, videoURL: videoURL, backgroundColor: theme.contentSurface,
+                borderColor: theme.imageBorder, isPlayerLoaded: isPlayerLoaded
+            ) { isPlayerLoaded = true }
         }
     }
 }
@@ -34,12 +29,8 @@ struct YouTubeVideoView: View {
     let loadPlayer: () -> Void
 
     init(
-        videoID: String,
-        videoURL: URL,
-        backgroundColor: Color = Color.secondary.opacity(0.12),
-        borderColor: Color = Color.primary.opacity(0.12),
-        cornerRadius: CGFloat = 14,
-        isPlayerLoaded: Bool,
+        videoID: String, videoURL: URL, backgroundColor: Color = Color.secondary.opacity(0.12),
+        borderColor: Color = Color.primary.opacity(0.12), cornerRadius: CGFloat = 14, isPlayerLoaded: Bool,
         loadPlayer: @escaping () -> Void
     ) {
         self.videoID = videoID
@@ -52,7 +43,9 @@ struct YouTubeVideoView: View {
     }
 
     var body: some View {
-        VideoPreviewFrame(backgroundColor: backgroundColor, borderColor: borderColor, cornerRadius: cornerRadius) {
+        VideoPreviewFrame(
+            backgroundColor: backgroundColor, borderColor: borderColor, cornerRadius: cornerRadius
+        ) {
             if isPlayerLoaded {
                 LoadedYouTubePlayerView(videoID: videoID, videoURL: videoURL)
             } else {
@@ -62,40 +55,28 @@ struct YouTubeVideoView: View {
     }
 
     private var thumbnailButton: some View {
-        Button(action: loadPlayer) {
-            VideoPreviewLabel(title: Text("youtube.video.load")) { thumbnail }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("youtube.video.load")
+        Button(action: loadPlayer) { VideoPreviewLabel(title: Text("youtube.video.load")) { thumbnail } }
+            .buttonStyle(.plain).accessibilityLabel("youtube.video.load")
     }
 
-    @ViewBuilder
-    private var thumbnail: some View {
+    @ViewBuilder private var thumbnail: some View {
         if let thumbnailURL = youtubeThumbnailURL(for: videoID) {
             LazyImage(url: thumbnailURL) { state in
                 if let image = state.image {
-                    image
-                        .resizable()
-                        .scaledToFill()
+                    image.resizable().scaledToFill()
                 } else if state.error != nil {
                     thumbnailPlaceholder
                 } else {
-                    thumbnailPlaceholder
-                        .overlay {
-                            ProgressView()
-                        }
+                    thumbnailPlaceholder.overlay { ProgressView() }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
+            .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
         } else {
             thumbnailPlaceholder
         }
     }
 
-    private var thumbnailPlaceholder: some View {
-        VideoPreviewPlaceholder(backgroundColor: backgroundColor)
-    }
+    private var thumbnailPlaceholder: some View { VideoPreviewPlaceholder(backgroundColor: backgroundColor) }
 }
 
 private struct LoadedYouTubePlayerView: View {
@@ -109,85 +90,45 @@ private struct LoadedYouTubePlayerView: View {
         self.videoURL = videoURL
         _player = StateObject(
             wrappedValue: YouTubePlayer(
-                source: .video(id: videoID),
-                parameters: .init(
-                    autoPlay: false,
-                    showControls: true
-                ),
-                configuration: .init(
-                    useNonPersistentWebsiteDataStore: true
-                )
-            )
-        )
+                source: .video(id: videoID), parameters: .init(autoPlay: false, showControls: true),
+                configuration: .init(useNonPersistentWebsiteDataStore: true)))
     }
 
     var body: some View {
         YouTubePlayerView(
-            player,
-            idleOverlay: {
-                loadingView
-            },
-            readyOverlay: {
-                EmptyView()
-            },
-            errorOverlay: { _ in
-                unavailableView
-            }
+            player, idleOverlay: { loadingView }, readyOverlay: { EmptyView() },
+            errorOverlay: { _ in unavailableView }
         )
         #if os(iOS)
-        .onChange(of: scenePhase) { _, newPhase in
-            if newPhase != .active {
-                pause()
-            }
-        }
+        .onChange(of: scenePhase) { _, newPhase in if newPhase != .active { pause() } }
         #else
         // Keep the overload available on macOS 12.
-        .onChange(of: scenePhase) { newPhase in
-            if newPhase != .active {
-                pause()
-            }
-        }
+        .onChange(of: scenePhase) { newPhase in if newPhase != .active { pause() } }
         #endif
-        .onDisappear {
-            pause()
-        }
+        .onDisappear { pause() }
     }
 
     private var loadingView: some View {
-        ProgressView("youtube.video.loading")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding()
+        ProgressView("youtube.video.loading").frame(maxWidth: .infinity, maxHeight: .infinity).padding()
     }
 
     private var unavailableView: some View {
-        VideoUnavailableContent(message: Text("youtube.video.unavailable"),
-                                actionLabel: Text("youtube.video.open_youtube")) {
-            openURL(videoURL)
-        }
+        VideoUnavailableContent(
+            message: Text("youtube.video.unavailable"), actionLabel: Text("youtube.video.open_youtube")
+        ) { openURL(videoURL) }
     }
 
-    private func pause() {
-        Task {
-            try? await player.pause()
-        }
-    }
+    private func pause() { Task { try? await player.pause() } }
 }
 
 #if DEBUG
 struct ArtistYouTubeVideoView_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
+    @MainActor static var previews: some View {
         Group {
-            if let videoURL = URL(
-                string: "https://www.youtube.com/watch?v=QNJL6nfu__Q"
-            ) {
-                ArtistYouTubeVideoView(
-                    videoID: "QNJL6nfu__Q",
-                    videoURL: videoURL
-                )
-                .padding()
-                .previewMockEnvironment(suiteName: "ArtistYouTubeVideoViewPreview")
-                .previewLayout(.sizeThatFits)
+            if let videoURL = URL(string: "https://www.youtube.com/watch?v=QNJL6nfu__Q") {
+                ArtistYouTubeVideoView(videoID: "QNJL6nfu__Q", videoURL: videoURL).padding()
+                    .previewMockEnvironment(suiteName: "ArtistYouTubeVideoViewPreview")
+                    .previewLayout(.sizeThatFits)
             }
         }
     }

@@ -14,8 +14,7 @@ struct LudwigsburgFestivalDataProvider: FestivalDataProviding {
     private var snapshotURL: URL? {
         bundle.url(forResource: "ludwigsburg_2026", withExtension: "json")
             ?? bundle.url(
-                forResource: "ludwigsburg_2026", withExtension: "json",
-                subdirectory: "FestivalBackup")
+                forResource: "ludwigsburg_2026", withExtension: "json", subdirectory: "FestivalBackup")
     }
 
     static func decode(_ data: Data) throws -> FestivalProgramInput {

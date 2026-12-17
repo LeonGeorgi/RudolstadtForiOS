@@ -24,8 +24,8 @@ struct ScheduleEventTileLayout {
     var indicatorSize: CGFloat { ratingFrame.width }
 
     init(
-        width: CGFloat, height: CGFloat, contentPadding: CGFloat = 4,
-        hasRating: Bool = false, friendCount: Int = 0, hasTag: Bool = false
+        width: CGFloat, height: CGFloat, contentPadding: CGFloat = 4, hasRating: Bool = false,
+        friendCount: Int = 0, hasTag: Bool = false
     ) {
         let width = max(0, width)
         let height = max(0, height)
@@ -58,14 +58,13 @@ struct ScheduleEventTileLayout {
         friendBadgeSpacing = -overlap * friendBadgeSize
         let groupWidth = friendBadgeSize * span
         friendFrame = CGRect(
-            x: width - inset - groupWidth, y: indicatorY + (side - friendBadgeSize) / 2,
-            width: groupWidth, height: friendBadgeSize)
+            x: width - inset - groupWidth, y: indicatorY + (side - friendBadgeSize) / 2, width: groupWidth,
+            height: friendBadgeSize)
 
         let padding = min(contentPadding, 2)
         let verticalPadding: CGFloat = height < 20 ? 1 : 2
         showsTag = hasTag && width >= 54 && height >= 54
-        tagFrame = CGRect(
-            x: padding, y: verticalPadding, width: max(0, width - padding * 2), height: 11)
+        tagFrame = CGRect(x: padding, y: verticalPadding, width: max(0, width - padding * 2), height: 11)
         let titleTop = verticalPadding + (showsTag ? tagFrame.height + 2 : 0)
         let left = hasRating ? ratingFrame.maxX + 2 : padding
         let right = hasFriends ? friendFrame.minX - 2 : width - padding
@@ -78,8 +77,7 @@ struct ScheduleEventTileLayout {
 
         let above = hasRating || hasFriends ? Self.fittingTitle(in: aboveIcons) : nil
         // Two status symbols in a 48-pt column leave too little horizontal room for a name.
-        let beside = hasRating && hasFriends && width < 64
-            ? nil : Self.fittingTitle(in: besideIcons)
+        let beside = hasRating && hasFriends && width < 64 ? nil : Self.fittingTitle(in: besideIcons)
         let usesAbove: Bool
         if let above, let beside {
             // Prefer the full width above the footer; extra lines beside an icon
@@ -97,8 +95,7 @@ struct ScheduleEventTileLayout {
             titleMode = .hidden
             titleFontSize = 8
             titleLineLimit = 1
-            titleFrame = CGRect(
-                x: padding, y: titleTop, width: max(0, width - padding * 2), height: 10)
+            titleFrame = CGRect(x: padding, y: titleTop, width: max(0, width - padding * 2), height: 10)
         }
         showsBadgeText = friendBadgeSize >= 12
     }
@@ -112,15 +109,13 @@ struct ScheduleEventTileLayout {
     private static func fittingTitle(in available: CGRect) -> TitleFit? {
         for fontSize: CGFloat in [11.5, 9.5, 8] {
             let lineHeight = ceil(fontSize * 1.25)
-            guard available.height >= lineHeight, available.width >= fontSize * 2.5 else {
-                continue
-            }
+            guard available.height >= lineHeight, available.width >= fontSize * 2.5 else { continue }
             let lines = max(1, Int((available.height + 1) / (lineHeight + 1)))
             return TitleFit(
                 frame: CGRect(
-                    x: available.minX, y: available.minY,
-                    width: available.width, height: lineHeight * CGFloat(lines) + CGFloat(lines - 1)),
-                fontSize: fontSize, lines: lines)
+                    x: available.minX, y: available.minY, width: available.width,
+                    height: lineHeight * CGFloat(lines) + CGFloat(lines - 1)), fontSize: fontSize,
+                lines: lines)
         }
         return nil
     }
@@ -139,23 +134,15 @@ enum ScheduleEventTileDetailLevel: Int, Comparable {
 
     init(width: CGFloat, height: CGFloat) {
         switch (width, height) {
-        case (128..., 168...):
-            self = .summary
-        case (70..., 148...):
-            self = .discovery
-        case (64..., 104...):
-            self = .origin
-        case (54..., 84...):
-            self = .time
-        default:
-            self = .compact
+        case (128..., 168...): self = .summary
+        case (70..., 148...): self = .discovery
+        case (64..., 104...): self = .origin
+        case (54..., 84...): self = .time
+        default: self = .compact
         }
     }
 
-    static func < (
-        lhs: ScheduleEventTileDetailLevel,
-        rhs: ScheduleEventTileDetailLevel
-    ) -> Bool {
+    static func < (lhs: ScheduleEventTileDetailLevel, rhs: ScheduleEventTileDetailLevel) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
 }

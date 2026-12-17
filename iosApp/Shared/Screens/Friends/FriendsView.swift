@@ -12,10 +12,8 @@ struct FriendsView: View {
     var body: some View {
         if let accountProfile {
             FirebaseFriendsView(
-                accountProfile: accountProfile,
-                sync: profile.firebaseOwnProfile,
-                onAccountChange: onAccountChange
-            )
+                accountProfile: accountProfile, sync: profile.firebaseOwnProfile,
+                onAccountChange: onAccountChange)
         } else {
             List {
                 if edition.isExperimental {

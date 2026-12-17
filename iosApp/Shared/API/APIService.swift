@@ -1,9 +1,7 @@
 import Foundation
 import RudolstadtCore
 
-protocol FestivalDataFetching: Sendable {
-    func fetchFestivalData() async throws -> RudolstadtPayload
-}
+protocol FestivalDataFetching: Sendable { func fetchFestivalData() async throws -> RudolstadtPayload }
 
 extension AppleRemoteClient: @unchecked @retroactive Sendable {}
 extension AppleRequest: @unchecked @retroactive Sendable {}
@@ -11,9 +9,7 @@ extension AppleRequest: @unchecked @retroactive Sendable {}
 // Its Kotlin HTTP client is lazy; constructing this does not start networking.
 let sharedRemoteClient = AppleRemoteClient()
 
-func awaitKotlinRequest<T>(
-    _ operation: (AppleRequest) async throws -> T
-) async throws -> T {
+func awaitKotlinRequest<T>(_ operation: (AppleRequest) async throws -> T) async throws -> T {
     let request = AppleRequest()
     do {
         return try await withTaskCancellationHandler {

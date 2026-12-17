@@ -48,13 +48,12 @@ struct WatchSnapshotCodec: Sendable {
         return Document(header: try JSONDecoder().decode(WatchSnapshotHeader.self, from: json), json: json)
     }
 
-    func decode(_ data: Data) throws -> WatchSnapshotEnvelope {
-        try open(data).envelope()
-    }
+    func decode(_ data: Data) throws -> WatchSnapshotEnvelope { try open(data).envelope() }
 
     private func checkSize(of data: Data, limit: Int) throws {
         guard data.count <= limit else {
-            throw WatchSnapshotCodecError.payloadTooLarge(actualByteCount: data.count, maximumByteCount: limit)
+            throw WatchSnapshotCodecError.payloadTooLarge(
+                actualByteCount: data.count, maximumByteCount: limit)
         }
     }
 }

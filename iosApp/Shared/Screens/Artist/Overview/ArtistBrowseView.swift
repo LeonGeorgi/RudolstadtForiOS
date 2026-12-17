@@ -12,68 +12,53 @@ struct ArtistBrowseView: View {
 
     var body: some View {
         let clearFilters: (() -> Void)? = state.hasActiveFilters ? { state.clearFilters() } : nil
-        ArtistOverviewScreenContent(entries: artists, layout: settings.artistOverviewLayout,
-            emptyMessageKey: emptyMessageKey, titleKey: navigationTitleKey, searchText: $state.searchText,
-            clearFilters: clearFilters) { artist, grid in
+        ArtistOverviewScreenContent(
+            entries: artists, layout: settings.artistOverviewLayout, emptyMessageKey: emptyMessageKey,
+            titleKey: navigationTitleKey, searchText: $state.searchText, clearFilters: clearFilters
+        ) { artist, grid in
             ArtistOverviewCell(artist: artist, imageTransition: transition(id: artist.id, grid: grid))
         } link: { id, grid, label in
-            NavigationLink(value: AppNavigationRoute.artist(id: id, highlightedEventId: nil,
-                imageTransition: transition(id: id, grid: grid))) { label }
+            NavigationLink(
+                value: AppNavigationRoute.artist(
+                    id: id, highlightedEventId: nil, imageTransition: transition(id: id, grid: grid))
+            ) { label }
+        } toolbar: {
+            ArtistListToolbar(state: state, showWorldMap: showWorldMap)
         }
-            toolbar: {
-                ArtistListToolbar(state: state,
-                    showWorldMap: showWorldMap)
-            }
     }
 
     private func transition(id: Int, grid: Bool) -> ArtistImageTransition? {
         grid ? ArtistImageTransition(id: id, namespace: imageTransitionNamespace) : nil
     }
 
-    private func showWorldMap() {
-        navigate(.artistWorldMap)
-    }
+    private func showWorldMap() { navigate(.artistWorldMap) }
 }
 
 #if DEBUG
-    @MainActor
-    private struct ArtistBrowseViewPreview: View {
-        @StateObject private var state = ArtistOverviewState()
+@MainActor private struct ArtistBrowseViewPreview: View {
+    @StateObject private var state = ArtistOverviewState()
 
-        private var previewArtists: [Artist] {
-            Array(
-                PreviewMockData.festivalData.artists
-                    .filter { artist in
-                        !artist.hiddenFromArtistList && artist.fullImageUrl != nil
-                    }
-                    .prefix(18)
+    private var previewArtists: [Artist] {
+        Array(
+            PreviewMockData.festivalData.artists
+                .filter { artist in !artist.hiddenFromArtistList && artist.fullImageUrl != nil }.prefix(18))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ArtistBrowseView(
+                artists: ArtistOverviewIndex(previewArtists).matching(favoritesOnly: false, ratings: [:]),
+                state: state, emptyMessageKey: "artists.none-found", navigationTitleKey: "artists.title",
+                navigate: { _ in }
             )
-        }
-
-        var body: some View {
-            NavigationStack {
-                ArtistBrowseView(
-                    artists: ArtistOverviewIndex(previewArtists).matching(
-                        favoritesOnly: false,
-                        ratings: [:]
-                    ),
-                    state: state,
-                    emptyMessageKey: "artists.none-found",
-                    navigationTitleKey: "artists.title",
-                    navigate: { _ in }
-                )
-                .navigationDestination(for: AppNavigationRoute.self) { _ in
-                    EmptyView()
-                }
-            }
+            .navigationDestination(for: AppNavigationRoute.self) { _ in EmptyView() }
         }
     }
+}
 
-    struct ArtistBrowseView_Previews: PreviewProvider {
-        @MainActor
-        static var previews: some View {
-            ArtistBrowseViewPreview()
-                .previewMockEnvironment(suiteName: "ArtistBrowseViewPreview")
-        }
+struct ArtistBrowseView_Previews: PreviewProvider {
+    @MainActor static var previews: some View {
+        ArtistBrowseViewPreview().previewMockEnvironment(suiteName: "ArtistBrowseViewPreview")
     }
+}
 #endif

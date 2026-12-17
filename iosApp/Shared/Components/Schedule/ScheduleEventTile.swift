@@ -32,18 +32,15 @@ struct ScheduleEventTile: View {
     var body: some View {
         let layout = ScheduleEventTileLayout(
             width: width, height: height, contentPadding: horizontalContentPadding,
-            hasRating: data.rating != 0, friendCount: data.friendBadges.count,
-            hasTag: data.tagText != nil)
+            hasRating: data.rating != 0, friendCount: data.friendBadges.count, hasTag: data.tagText != nil)
         let shape = RoundedRectangle(cornerRadius: min(4, max(0, height) / 3), style: .continuous)
         return ZStack(alignment: .topLeading) {
             if detailLevel == .compact {
                 compactContent(layout: layout)
             } else {
-                cardContent(showsTag: layout.showsTag)
-                    .padding(.horizontal, horizontalContentPadding)
+                cardContent(showsTag: layout.showsTag).padding(.horizontal, horizontalContentPadding)
                     .frame(
-                        width: width,
-                        height: max(0, height - (showsFooterIndicators ? 24 : 0)),
+                        width: width, height: max(0, height - (showsFooterIndicators ? 24 : 0)),
                         alignment: .topLeading
                     )
                     .clipped()
@@ -51,10 +48,8 @@ struct ScheduleEventTile: View {
 
             statusIndicators(layout: layout)
         }
-        .frame(width: max(0, width), height: max(0, height))
-        .background(shape.fill(data.backgroundColor))
-        .clipShape(shape)
-        .contentShape(shape)
+        .frame(width: max(0, width), height: max(0, height)).background(shape.fill(data.backgroundColor))
+        .clipShape(shape).contentShape(shape)
     }
 
     private func compactContent(layout: ScheduleEventTileLayout) -> some View {
@@ -62,13 +57,10 @@ struct ScheduleEventTile: View {
             if let text = data.tagText {
                 tagLabel(text)
                     .frame(
-                        width: layout.tagFrame.width,
-                        height: layout.tagFrame.height, alignment: .topLeading)
-                    .clipped()
-                    .transaction { $0.animation = nil }
-                    .opacity(layout.showsTag ? 1 : 0)
-                    .animation(
-                        reduceMotion ? nil : .linear(duration: 0.12), value: layout.showsTag)
+                        width: layout.tagFrame.width, height: layout.tagFrame.height, alignment: .topLeading
+                    )
+                    .clipped().transaction { $0.animation = nil }.opacity(layout.showsTag ? 1 : 0)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.12), value: layout.showsTag)
                     .position(x: layout.tagFrame.midX, y: layout.tagFrame.midY)
                     .transaction { $0.animation = nil }
             }
@@ -78,70 +70,41 @@ struct ScheduleEventTile: View {
 
     private func compactTitle(layout: ScheduleEventTileLayout) -> some View {
         // Only opacity receives an animation; font and geometry always update immediately.
-        Text(data.artistName)
-            .font(.system(size: layout.titleFontSize, weight: .medium))
-            .foregroundStyle(cellForegroundColor)
-            .lineLimit(layout.titleLineLimit)
-            .lineSpacing(1)
-            .truncationMode(.tail)
-            .multilineTextAlignment(.leading)
-            .frame(
-                width: layout.titleFrame.width,
-                height: layout.titleFrame.height, alignment: .topLeading)
-            .clipped()
-            .transaction { $0.animation = nil }
-            .opacity(layout.titleMode == .hidden ? 0 : 1)
-            .animation(
-                reduceMotion ? nil : .linear(duration: 0.12),
-                value: layout.titleMode == .hidden)
-            .position(x: layout.titleFrame.midX, y: layout.titleFrame.midY)
-            .transaction { $0.animation = nil }
+        Text(data.artistName).font(.system(size: layout.titleFontSize, weight: .medium))
+            .foregroundStyle(cellForegroundColor).lineLimit(layout.titleLineLimit).lineSpacing(1)
+            .truncationMode(.tail).multilineTextAlignment(.leading)
+            .frame(width: layout.titleFrame.width, height: layout.titleFrame.height, alignment: .topLeading)
+            .clipped().transaction { $0.animation = nil }.opacity(layout.titleMode == .hidden ? 0 : 1)
+            .animation(reduceMotion ? nil : .linear(duration: 0.12), value: layout.titleMode == .hidden)
+            .position(x: layout.titleFrame.midX, y: layout.titleFrame.midY).transaction { $0.animation = nil }
     }
 
-    @ViewBuilder
-    private func cardContent(showsTag: Bool) -> some View {
+    @ViewBuilder private func cardContent(showsTag: Bool) -> some View {
         VStack(alignment: contentHorizontalAlignment, spacing: 0) {
-            if showsTag, let text = data.tagText {
-                tagLabel(text)
-                    .padding(.top, 2)
-            }
+            if showsTag, let text = data.tagText { tagLabel(text).padding(.top, 2) }
 
             VStack(alignment: contentHorizontalAlignment, spacing: 0) {
-                artistName
-                    .layoutPriority(2)
+                artistName.layoutPriority(2)
 
                 if detailLevel >= .time {
-                    metadataText(data.timeText, weight: .medium)
-                        .monospacedDigit()
-                        .padding(.top, 4)
+                    metadataText(data.timeText, weight: .medium).monospacedDigit().padding(.top, 4)
                         .layoutPriority(1)
                 }
 
                 if detailLevel >= .origin, let originText = data.originText {
-                    metadataText(
-                        originText,
-                        lineLimit: originLineLimit
-                    )
-                    .padding(.top, detailLevel >= .discovery ? 8 : 4)
+                    metadataText(originText, lineLimit: originLineLimit)
+                        .padding(.top, detailLevel >= .discovery ? 8 : 4)
                 }
 
                 if detailLevel >= .discovery, let tagsText = data.tagsText {
-                    metadataText(tagsText, weight: .medium, lineLimit: 2)
-                        .padding(.top, 8)
+                    metadataText(tagsText, weight: .medium, lineLimit: 2).padding(.top, 8)
                 }
 
                 if detailLevel >= .summary, let summaryText = data.summaryText {
-                    Text(summaryText)
-                        .font(.system(size: 10))
-                        .foregroundStyle(tertiaryForegroundColor)
-                        .lineLimit(summaryLineLimit)
-                        .lineSpacing(1.5)
+                    Text(summaryText).font(.system(size: 10)).foregroundStyle(tertiaryForegroundColor)
+                        .lineLimit(summaryLineLimit).lineSpacing(1.5)
                         .multilineTextAlignment(contentTextAlignment)
-                        .frame(
-                            maxWidth: .infinity,
-                            alignment: contentFrameAlignment
-                        )
-                        .padding(.top, 8)
+                        .frame(maxWidth: .infinity, alignment: contentFrameAlignment).padding(.top, 8)
                 }
             }
             .padding(.top, showsTag ? 2 : detailedContentTopPadding)
@@ -151,95 +114,52 @@ struct ScheduleEventTile: View {
     }
 
     private func tagLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 8.5, weight: .semibold))
-            .frame(
-                maxWidth: .infinity,
-                alignment: contentFrameAlignment
-            )
-            .foregroundStyle(tagForegroundColor)
-            .textCase(.uppercase)
-            .lineLimit(1)
-            .multilineTextAlignment(contentTextAlignment)
+        Text(text).font(.system(size: 8.5, weight: .semibold))
+            .frame(maxWidth: .infinity, alignment: contentFrameAlignment).foregroundStyle(tagForegroundColor)
+            .textCase(.uppercase).lineLimit(1).multilineTextAlignment(contentTextAlignment)
     }
 
     private var artistName: some View {
         Text(data.artistName)
             .font(
-                .system(
-                    size: usesLeadingLayout ? 13 : 11.5,
-                    weight: usesLeadingLayout ? .semibold : .medium
-                )
+                .system(size: usesLeadingLayout ? 13 : 11.5, weight: usesLeadingLayout ? .semibold : .medium)
             )
-            .frame(
-                maxWidth: .infinity,
-                alignment: contentFrameAlignment
-            )
-            .foregroundStyle(cellForegroundColor)
-            .lineLimit(2)
-            .lineSpacing(1)
-            .truncationMode(.tail)
-            .multilineTextAlignment(contentTextAlignment)
+            .frame(maxWidth: .infinity, alignment: contentFrameAlignment).foregroundStyle(cellForegroundColor)
+            .lineLimit(2).lineSpacing(1).truncationMode(.tail).multilineTextAlignment(contentTextAlignment)
             .padding(.vertical, 0.5)
     }
 
-    private func metadataText(
-        _ text: String,
-        weight: Font.Weight = .regular,
-        lineLimit: Int = 1
-    ) -> some View {
-        Text(text)
-            .font(.system(size: 10.5, weight: weight))
-            .foregroundStyle(metadataForegroundColor)
-            .lineLimit(lineLimit)
-            .lineSpacing(1)
-            .multilineTextAlignment(contentTextAlignment)
-            .frame(
-                maxWidth: .infinity,
-                alignment: contentFrameAlignment
-            )
+    private func metadataText(_ text: String, weight: Font.Weight = .regular, lineLimit: Int = 1) -> some View
+    {
+        Text(text).font(.system(size: 10.5, weight: weight)).foregroundStyle(metadataForegroundColor)
+            .lineLimit(lineLimit).lineSpacing(1).multilineTextAlignment(contentTextAlignment)
+            .frame(maxWidth: .infinity, alignment: contentFrameAlignment)
     }
 
     private var detailLevel: ScheduleEventTileDetailLevel {
         ScheduleEventTileDetailLevel(width: width, height: height)
     }
 
-    private var usesLeadingLayout: Bool {
-        detailLevel >= .origin
-    }
+    private var usesLeadingLayout: Bool { detailLevel >= .origin }
 
-    private var contentHorizontalAlignment: HorizontalAlignment {
-        .leading
-    }
+    private var contentHorizontalAlignment: HorizontalAlignment { .leading }
 
-    private var contentFrameAlignment: Alignment {
-        .leading
-    }
+    private var contentFrameAlignment: Alignment { .leading }
 
-    private var contentTextAlignment: TextAlignment {
-        .leading
-    }
+    private var contentTextAlignment: TextAlignment { .leading }
 
     private var horizontalContentPadding: CGFloat {
         switch detailLevel {
-        case .compact, .time:
-            return 4
-        case .origin, .discovery, .summary:
-            return 8
+        case .compact, .time: return 4
+        case .origin, .discovery, .summary: return 8
         }
     }
 
-    private var detailedContentTopPadding: CGFloat {
-        detailLevel >= .discovery ? 8 : 6
-    }
+    private var detailedContentTopPadding: CGFloat { detailLevel >= .discovery ? 8 : 6 }
 
-    private var summaryLineLimit: Int {
-        height >= 210 ? 4 : 2
-    }
+    private var summaryLineLimit: Int { height >= 210 ? 4 : 2 }
 
-    private var originLineLimit: Int {
-        detailLevel >= .discovery ? 2 : 1
-    }
+    private var originLineLimit: Int { detailLevel >= .discovery ? 2 : 1 }
 
     private func statusIndicators(layout: ScheduleEventTileLayout) -> some View {
         ZStack(alignment: .topLeading) {
@@ -249,8 +169,7 @@ struct ScheduleEventTile: View {
                         CompactRatingGlyph(
                             rating: data.rating, iconName: likeIconName,
                             color: data.isSaved ? cellForegroundColor : .red,
-                            size: layout.indicatorSize * 0.75,
-                            spread: layout.indicatorSize * 0.125,
+                            size: layout.indicatorSize * 0.75, spread: layout.indicatorSize * 0.125,
                             haloColor: .clear)
                     } else {
                         Image(systemName: data.ratingIconName ?? "hand.thumbsdown.fill")
@@ -258,8 +177,7 @@ struct ScheduleEventTile: View {
                             .foregroundStyle(cellSecondaryForegroundColor)
                     }
                 }
-                .frame(width: layout.indicatorSize, height: layout.indicatorSize)
-                .clipped()
+                .frame(width: layout.indicatorSize, height: layout.indicatorSize).clipped()
                 .position(x: layout.ratingFrame.midX, y: layout.ratingFrame.midY)
             }
 
@@ -268,27 +186,23 @@ struct ScheduleEventTile: View {
                     ForEach(0..<layout.visibleFriendCount, id: \.self) { index in
                         ProfileBadgeAvatar(
                             data: data.friendBadges[index], diameter: layout.friendBadgeSize,
-                            showsInitials: layout.showsBadgeText)
-                            .zIndex(-Double(index))
+                            showsInitials: layout.showsBadgeText
+                        )
+                        .zIndex(-Double(index))
                     }
                 }
                 .position(x: layout.friendFrame.midX, y: layout.friendFrame.midY)
             }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .transaction { $0.animation = nil }
+        .allowsHitTesting(false).accessibilityHidden(true).transaction { $0.animation = nil }
     }
 
-    private var showsFooterIndicators: Bool {
-        data.rating != 0 || !data.friendBadges.isEmpty
-    }
+    private var showsFooterIndicators: Bool { data.rating != 0 || !data.friendBadges.isEmpty }
 
     private var cellForegroundColor: Color { data.foregroundColor }
     private var cellSecondaryForegroundColor: Color { data.secondaryForegroundColor }
     private var metadataForegroundColor: Color { data.metadataColor }
     private var tertiaryForegroundColor: Color { data.tertiaryColor }
     private var tagForegroundColor: Color { data.tertiaryColor }
-
 
 }

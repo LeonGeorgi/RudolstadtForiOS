@@ -9,10 +9,10 @@ func sourceJSONString(_ data: Data) throws -> String {
     return json
 }
 
-func convertFestivalSourceToProgram(
-    apiData: RudolstadtPayload, extraData: ExtraDataCollection
-) throws -> FestivalProgram {
+func convertFestivalSourceToProgram(apiData: RudolstadtPayload, extraData: ExtraDataCollection) throws
+    -> FestivalProgram
+{
     try KotlinCore.bridge.programFromRudolstadtPayload(
-        payload: apiData, extraData: extraData,
-        year: Int32(FestivalConfiguration.year), fold: KotlinCore.foldProgramText)
+        payload: apiData, extraData: extraData, year: Int32(FestivalConfiguration.year),
+        fold: KotlinCore.foldProgramText)
 }

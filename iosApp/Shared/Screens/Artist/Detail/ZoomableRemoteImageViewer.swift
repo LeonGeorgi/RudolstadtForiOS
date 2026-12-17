@@ -15,69 +15,46 @@ struct ZoomableRemoteImageViewer: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            pagerContent
-                .ignoresSafeArea()
+            pagerContent.ignoresSafeArea()
 
-            if controlsVisible {
-                closeButton
-                    .padding(.trailing, 18)
-            }
+            if controlsVisible { closeButton.padding(.trailing, 18) }
         }
-        .background {
-            Color.black.opacity(backgroundOpacity).ignoresSafeArea()
-        }
-#if os(iOS)
+        .background { Color.black.opacity(backgroundOpacity).ignoresSafeArea() }
+        #if os(iOS)
         .background { ClearFullScreenBackground() }
-#endif
+        #endif
     }
 
-    @ViewBuilder
-    private var pagerContent: some View {
-#if os(iOS)
-        LazyPager(data: [url], page: $currentPage) { pageURL in
-            remoteImage(for: pageURL)
-        }
-        .zoomable(min: 1, max: 5)
-        .onDismiss(backgroundOpacity: $backgroundOpacity) {
-            dismiss()
-        }
-        .onTap {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                controlsVisible.toggle()
-            }
-        }
-#else
+    @ViewBuilder private var pagerContent: some View {
+        #if os(iOS)
+        LazyPager(data: [url], page: $currentPage) { pageURL in remoteImage(for: pageURL) }
+            .zoomable(min: 1, max: 5).onDismiss(backgroundOpacity: $backgroundOpacity) { dismiss() }
+            .onTap { withAnimation(.easeInOut(duration: 0.2)) { controlsVisible.toggle() } }
+        #else
         remoteImage(for: url)
-#endif
+        #endif
     }
 
     private var closeButton: some View {
         Button {
             dismiss()
         } label: {
-            Image(systemName: "xmark")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .frame(width: 44, height: 44)
-#if os(iOS)
-                .modifier(LiquidGlassCloseButtonStyle())
-#else
-                .background(.black.opacity(0.55), in: Circle())
-#endif
+            Image(systemName: "xmark").font(.headline.weight(.semibold)).foregroundStyle(.white)
+                .frame(width: 22, height: 22).frame(width: 44, height: 44)
+                #if os(iOS)
+            .modifier(LiquidGlassCloseButtonStyle())
+                #else
+            .background(.black.opacity(0.55), in: Circle())
+                #endif
                 .padding(6)
         }
-        .contentShape(Rectangle())
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Close"))
+        .contentShape(Rectangle()).buttonStyle(.plain).accessibilityLabel(Text("Close"))
     }
 
     private func remoteImage(for imageURL: URL) -> some View {
         LazyImage(request: ImageRequest(url: imageURL, options: [.disableMemoryCacheWrites])) { state in
             if let image = state.image {
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
+                image.resizable().aspectRatio(contentMode: .fit)
             } else if state.error != nil {
                 ContentUnavailableView {
                     Label("artist.image.unavailable", systemImage: "photo")
@@ -86,14 +63,10 @@ struct ZoomableRemoteImageViewer: View {
                 }
                 .foregroundStyle(.white)
             } else {
-                ProgressView()
-                    .tint(.white)
+                ProgressView().tint(.white)
             }
         }
-        .priority(.high)
-        .transaction { transaction in
-            transaction.animation = nil
-        }
+        .priority(.high).transaction { transaction in transaction.animation = nil }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -102,11 +75,9 @@ struct ZoomableRemoteImageViewer: View {
 private struct LiquidGlassCloseButtonStyle: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.clear.interactive(), in: Circle())
+            content.glassEffect(.clear.interactive(), in: Circle())
         } else {
-            content
-                .background(.black.opacity(0.55), in: Circle())
+            content.background(.black.opacity(0.55), in: Circle())
         }
     }
 }

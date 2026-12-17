@@ -2,9 +2,7 @@ import Foundation
 import RudolstadtCore
 
 extension FestivalCoordinate {
-    var isValid: Bool {
-        PlaceLocation(id: "", latitude: latitude, longitude: longitude).hasCoordinates
-    }
+    var isValid: Bool { PlaceLocation(id: "", latitude: latitude, longitude: longitude).hasCoordinates }
 }
 
 enum FestivalPlanCategory: String, Codable, CaseIterable {
@@ -36,10 +34,10 @@ extension PlanLocation {
     }
 
     func matches(_ searchTerm: String, locale: Locale = .current) -> Bool {
-        let text = [localizedName(locale: locale), localizedNote(locale: locale), reference]
-            .compactMap { $0 }.joined(separator: " ")
-        return searchTerm.isEmpty || normalize(string: text, locale: locale)
-                .contains(normalize(string: searchTerm, locale: locale))
+        let text = [localizedName(locale: locale), localizedNote(locale: locale), reference].compactMap { $0 }
+            .joined(separator: " ")
+        return searchTerm.isEmpty
+            || normalize(string: text, locale: locale).contains(normalize(string: searchTerm, locale: locale))
     }
 }
 

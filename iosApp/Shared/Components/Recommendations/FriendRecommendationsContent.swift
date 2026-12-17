@@ -10,15 +10,11 @@ struct FriendRecommendationsContent<Item: Identifiable, Header: View, Tile: View
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header()
-                .padding(.horizontal, 20)
+            header().padding(.horizontal, 20)
 
             if items.isEmpty {
-                emptyMessage
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                emptyMessage.foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
             } else {
                 RecommendationCarousel(items: Array(items.prefix(12)), tile: tile)
             }
@@ -35,34 +31,29 @@ private struct RecommendationCarousel<Item: Identifiable, Tile: View>: View {
     private let tileWidth: CGFloat = 240
     private let horizontalMargin: CGFloat = 20
 
-    @ViewBuilder
-    var body: some View {
+    @ViewBuilder var body: some View {
         if #available(iOS 17.0, macOS 14.0, *) {
             ScrollView(.horizontal) {
-                tiles
-                    .scrollTargetLayout()
+                tiles.scrollTargetLayout()
                     .padding(.trailing, max(0, viewportWidth - tileWidth - horizontalMargin * 2))
                     .padding(.bottom, 12)
             }
-            .scrollClipDisabled()
-            .contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
+            .scrollClipDisabled().contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                viewportWidth = $0
+            }
             .scrollIndicators(.hidden)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                tiles
-                    .padding(.horizontal, horizontalMargin)
-                    .padding(.bottom, 12)
+                tiles.padding(.horizontal, horizontalMargin).padding(.bottom, 12)
             }
         }
     }
 
     private var tiles: some View {
-        LazyHStack(spacing: 12) {
-            ForEach(items) { item in
-                tile(item).frame(width: tileWidth)
-            }
-        }
+        LazyHStack(spacing: 12) { ForEach(items) { item in tile(item).frame(width: tileWidth) } }
     }
 }

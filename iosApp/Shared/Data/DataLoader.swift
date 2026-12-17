@@ -10,9 +10,15 @@ enum FestivalCacheRead: Sendable {
 }
 
 protocol FestivalDataCaching: Sendable {
-    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection) -> FileLoadingResult<FestivalProgramInput>
-    func loadBundledFestivalDataBackup(extraData: ExtraDataCollection) -> FileLoadingResult<FestivalProgramInput>
-    func storeFestivalProgram(_ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection) -> Bool
+    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection) -> FileLoadingResult<
+        FestivalProgramInput
+    >
+    func loadBundledFestivalDataBackup(extraData: ExtraDataCollection) -> FileLoadingResult<
+        FestivalProgramInput
+    >
+    func storeFestivalProgram(
+        _ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
+    ) -> Bool
     func deleteCachedFestivalData() -> Bool
 }
 
@@ -30,12 +36,10 @@ final class DataLoader: FestivalDataCaching {
     // Conversion changes, including local development builds, invalidate derived data.
     private static let convertedCacheBuild: String = {
         let bundle = Bundle.main
-        let binaries = [
-            bundle.executableURL, bundle.executableURL?.appendingPathExtension("debug.dylib"),
-        ]
+        let binaries = [bundle.executableURL, bundle.executableURL?.appendingPathExtension("debug.dylib")]
         let dates = binaries.map { url in
-            (try? url?.resourceValues(forKeys: [.contentModificationDateKey])
-                .contentModificationDate)?.timeIntervalSince1970 ?? 0
+            (try? url?.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
+                .timeIntervalSince1970 ?? 0
         }
         return "2/\(bundle.infoDictionary?["CFBundleVersion"] ?? "")/\(dates)"
     }()
@@ -45,24 +49,21 @@ final class DataLoader: FestivalDataCaching {
 
     static func festivalCache() -> DataLoader {
         do {
-            return DataLoader(cacheURL: try FileManager.default.url(
-                for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            return DataLoader(
+                cacheURL: try FileManager.default.url(
+                    for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
         } catch { preconditionFailure("Cannot resolve festival cache: \(error)") }
     }
 
-    init(
-        cacheURL: URL,
-        calendar: Calendar = .current,
-        now: @escaping @Sendable () -> Date = { .now }
-    ) {
+    init(cacheURL: URL, calendar: Calendar = .current, now: @escaping @Sendable () -> Date = { .now }) {
         self.cacheURL = cacheURL
         self.calendar = calendar
         self.now = now
     }
 
-    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection)
-        -> FileLoadingResult<FestivalProgramInput>
-    {
+    func loadCachedProgram(_ mode: FestivalCacheRead, extraData: ExtraDataCollection) -> FileLoadingResult<
+        FestivalProgramInput
+    > {
         do {
             let source = try Data(contentsOf: cacheFileURL(for: Self.sourceCacheName))
             let program: FestivalProgram
@@ -90,57 +91,51 @@ final class DataLoader: FestivalDataCaching {
         }
     }
 
-    private func convertedProgram(source: Data, extraData: ExtraDataCollection)
-        -> FestivalProgram?
-    {
+    private func convertedProgram(source: Data, extraData: ExtraDataCollection) -> FestivalProgram? {
         guard let bytes = try? Data(contentsOf: cacheFileURL(for: Self.convertedCacheName)),
             let cache = try? PropertyListDecoder().decode(ConvertedFestivalCache.self, from: bytes),
-            cache.build == Self.convertedCacheBuild,
-            cache.sourceHash == Self.hash(source),
+            cache.build == Self.convertedCacheBuild, cache.sourceHash == Self.hash(source),
             cache.extraHash == Self.hash(Data(extraData.sourceJSON.utf8)),
             cache.programHash == Self.hash(cache.programJSON)
         else { return nil }
-        return try? KotlinCore.bridge.decodeProgram(cacheJSON: String(decoding: cache.programJSON, as: UTF8.self))
+        return try? KotlinCore.bridge.decodeProgram(
+            cacheJSON: String(decoding: cache.programJSON, as: UTF8.self))
     }
 
     func storeFestivalProgram(
         _ program: FestivalProgram, source: RudolstadtPayload, extraData: ExtraDataCollection
     ) -> Bool {
         let bytes = Data(source.sourceJSON.utf8)
-        do {
-            try bytes.write(to: cacheFileURL(for: Self.sourceCacheName), options: .atomic)
-        } catch {
-            AppLog.data.error("Failed to cache festival data: \(error.localizedDescription, privacy: .public)")
+        do { try bytes.write(to: cacheFileURL(for: Self.sourceCacheName), options: .atomic) } catch {
+            AppLog.data.error(
+                "Failed to cache festival data: \(error.localizedDescription, privacy: .public)")
             return false
         }
         storeConvertedProgram(program, source: bytes, extraData: extraData)
         return true
     }
 
-    private func storeConvertedProgram(_ value: FestivalProgram, source: Data, extraData: ExtraDataCollection) {
+    private func storeConvertedProgram(_ value: FestivalProgram, source: Data, extraData: ExtraDataCollection)
+    {
         do {
             let program = Data(try KotlinCore.bridge.encodeProgram(program: value).utf8)
             let cache = ConvertedFestivalCache(
-                build: Self.convertedCacheBuild,
-                sourceHash: Self.hash(source),
-                extraHash: Self.hash(Data(extraData.sourceJSON.utf8)),
-                programHash: Self.hash(program), programJSON: program)
+                build: Self.convertedCacheBuild, sourceHash: Self.hash(source),
+                extraHash: Self.hash(Data(extraData.sourceJSON.utf8)), programHash: Self.hash(program),
+                programJSON: program)
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
-            try encoder.encode(cache).write(
-                to: cacheFileURL(for: Self.convertedCacheName), options: .atomic)
-        } catch {
-            AppLog.data.error("Cannot cache converted program: \(error.localizedDescription)")
-        }
+            try encoder.encode(cache).write(to: cacheFileURL(for: Self.convertedCacheName), options: .atomic)
+        } catch { AppLog.data.error("Cannot cache converted program: \(error.localizedDescription)") }
     }
 
     private static func hash(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    func loadBundledFestivalDataBackup(
-        extraData: ExtraDataCollection
-    ) -> FileLoadingResult<FestivalProgramInput> {
+    func loadBundledFestivalDataBackup(extraData: ExtraDataCollection) -> FileLoadingResult<
+        FestivalProgramInput
+    > {
         guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_rudolstadt_data") else {
             return .notFound
         }
@@ -149,7 +144,8 @@ final class DataLoader: FestivalDataCaching {
                 sourceJSON: String(contentsOf: url, encoding: .utf8))
             try KotlinCore.bridge.validateRudolstadtYear(
                 payload: payload, year: Int32(FestivalConfiguration.year))
-            return .loaded(try convertFestivalSourceToProgram(apiData: payload, extraData: extraData).sourceInput())
+            return .loaded(
+                try convertFestivalSourceToProgram(apiData: payload, extraData: extraData).sourceInput())
         } catch {
             AppLog.data.error("Invalid bundled program: \(error.localizedDescription)")
             return .unparsable
@@ -160,9 +156,7 @@ final class DataLoader: FestivalDataCaching {
         readNews(at: cacheFileURL(for: "news.json"), stale: isFileStale(fileName: "news.json"))
     }
     func loadBundledNewsBackup() -> FileLoadingResult<[NewsItem]> {
-        guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_news") else {
-            return .notFound
-        }
+        guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_news") else { return .notFound }
         return readNews(at: url, stale: false)
     }
     private func readNews(at url: URL, stale: Bool) -> FileLoadingResult<[NewsItem]> {
@@ -179,25 +173,20 @@ final class DataLoader: FestivalDataCaching {
             && deleteCachedFile(fileName: "program-v1.plist", logger: AppLog.data)
     }
 
-    func cachedFestivalDataModificationDate() -> Date? {
-        modificationDate(for: Self.sourceCacheName)
-    }
+    func cachedFestivalDataModificationDate() -> Date? { modificationDate(for: Self.sourceCacheName) }
 
     func storeAPINewsToFile(news: [NewsRecord], fileName: String) -> Bool {
         do {
-            try Data(NewsWire.shared.encode(records: news).utf8).write(
-                to: cacheFileURL(for: fileName), options: .atomic)
+            try Data(NewsWire.shared.encode(records: news).utf8)
+                .write(to: cacheFileURL(for: fileName), options: .atomic)
             return true
         } catch {
-            AppLog.news.error(
-                "Failed to cache news: \(error.localizedDescription, privacy: .public)")
+            AppLog.news.error("Failed to cache news: \(error.localizedDescription, privacy: .public)")
             return false
         }
     }
 
-    func isFileStale(fileName: String) -> Bool {
-        isStale(modificationDate(for: fileName))
-    }
+    func isFileStale(fileName: String) -> Bool { isStale(modificationDate(for: fileName)) }
 
     private func isStale(_ date: Date?) -> Bool {
         CachePolicy.shared.isStale(
@@ -206,40 +195,34 @@ final class DataLoader: FestivalDataCaching {
     }
 
     func cacheFileURL(for fileName: String) -> URL {
-        cacheURL.appendingPathComponent(CachePolicy.shared.fileName(year: Int32(DataStore.year), name: fileName))
+        cacheURL.appendingPathComponent(
+            CachePolicy.shared.fileName(year: Int32(DataStore.year), name: fileName))
     }
 
     func isFileOlderThan(fileName: String, date: Date?) -> Bool {
-        guard let modificationDate = modificationDate(for: fileName) else {
-            return true
-        }
+        guard let modificationDate = modificationDate(for: fileName) else { return true }
 
         if let someTimeAgo = date {
-            return CachePolicy.shared.isOlderThan(modifiedAt: KotlinDouble(value: modificationDate.timeIntervalSince1970), cutoff: someTimeAgo.timeIntervalSince1970)
+            return CachePolicy.shared.isOlderThan(
+                modifiedAt: KotlinDouble(value: modificationDate.timeIntervalSince1970),
+                cutoff: someTimeAgo.timeIntervalSince1970)
         }
-        return calendar.compare(
-            modificationDate,
-            to: now(),
-            toGranularity: .day
-        ) == .orderedAscending
+        return calendar.compare(modificationDate, to: now(), toGranularity: .day) == .orderedAscending
     }
 
     private func modificationDate(for fileName: String) -> Date? {
         let dataFile = cacheFileURL(for: fileName)
 
         do {
-            let attr = try FileManager.default.attributesOfItem(
-                atPath: dataFile.path
-            )
+            let attr = try FileManager.default.attributesOfItem(atPath: dataFile.path)
             return attr[FileAttributeKey.modificationDate] as? Date
-        } catch {
-            return nil
-        }
+        } catch { return nil }
     }
 
     private func bundledJSONURL(resourceName: String) -> URL? {
         Bundle.main.url(forResource: resourceName, withExtension: "json")
-            ?? Bundle.main.url(forResource: resourceName, withExtension: "json", subdirectory: "FestivalBackup")
+            ?? Bundle.main.url(
+                forResource: resourceName, withExtension: "json", subdirectory: "FestivalBackup")
     }
 
     func deleteCachedNews() -> Bool { deleteCachedFile(fileName: "news.json", logger: AppLog.news) }
@@ -248,9 +231,7 @@ final class DataLoader: FestivalDataCaching {
         let dataFile = cacheFileURL(for: fileName)
 
         do {
-            guard FileManager.default.fileExists(atPath: dataFile.path) else {
-                return true
-            }
+            guard FileManager.default.fileExists(atPath: dataFile.path) else { return true }
             try FileManager.default.removeItem(at: dataFile)
             return true
         } catch {
@@ -263,7 +244,6 @@ final class DataLoader: FestivalDataCaching {
 
     private func isMissingFile(_ error: Error) -> Bool {
         let nsError = error as NSError
-        return nsError.domain == NSCocoaErrorDomain
-            && nsError.code == NSFileReadNoSuchFileError
+        return nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError
     }
 }

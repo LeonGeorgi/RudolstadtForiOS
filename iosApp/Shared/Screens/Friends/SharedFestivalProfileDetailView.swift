@@ -29,22 +29,15 @@ struct SharedFestivalProfileDetailView: View {
     var body: some View {
         let content = FriendProfileContent(
             profile: profile, festivalData: festivalData, own: currentProfile.state)
-        Group {
-            if let section {
-                fullList(section, content: content)
-            } else {
-                overview(content)
-            }
-        }
-        .navigationTitle(section.map(title(for:)) ?? profile.badge.displayName)
-        .navigationBarTitleDisplayMode(.inline)
+        Group { if let section { fullList(section, content: content) } else { overview(content) } }
+            .navigationTitle(section.map(title(for:)) ?? profile.badge.displayName)
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     private func overview(_ content: FriendProfileContent) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                profileHeader
-                    .padding(.horizontal, 20)
+                profileHeader.padding(.horizontal, 20)
 
                 if content.saved.isEmpty && content.ratings.isEmpty {
                     ContentUnavailableView {
@@ -53,11 +46,7 @@ struct SharedFestivalProfileDetailView: View {
                         Text("friends.ui.no.content.hint")
                     }
                 } else {
-                    if !content.shared.isEmpty {
-                        preview(.shared) {
-                            eventPreview(content.shared)
-                        }
-                    }
+                    if !content.shared.isEmpty { preview(.shared) { eventPreview(content.shared) } }
                     if content.hasDiscoveries {
                         preview(.discoveries) {
                             carousel {
@@ -78,11 +67,7 @@ struct SharedFestivalProfileDetailView: View {
                             }
                         }
                     }
-                    if !content.saved.isEmpty {
-                        preview(.saved) {
-                            eventPreview(content.saved)
-                        }
-                    }
+                    if !content.saved.isEmpty { preview(.saved) { eventPreview(content.saved) } }
                     if !content.ratings.isEmpty {
                         preview(.ratings) {
                             carousel {
@@ -96,49 +81,46 @@ struct SharedFestivalProfileDetailView: View {
             }
             .padding(.vertical, 16)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { overviewWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            overviewWidth = $0
+        }
         .background(Color(uiColor: .systemBackground))
     }
 
     private var profileHeader: some View {
         HStack(spacing: 14) {
-            FestivalProfileBadgeAvatar(badge: profile.badge, diameter: 52)
-                .accessibilityHidden(true)
+            FestivalProfileBadgeAvatar(badge: profile.badge, diameter: 52).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(profile.badge.displayName)
-                    .font(.title.bold())
+                Text(profile.badge.displayName).font(.title.bold())
                 Text(verbatim: "\(festivalEdition.metadata.name.resolved(locale: locale)) \(profile.year)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func preview<Content: View>(
-        _ section: FriendProfileSection, @ViewBuilder content: () -> Content
-    ) -> some View {
+    private func preview<Content: View>(_ section: FriendProfileSection, @ViewBuilder content: () -> Content)
+        -> some View
+    {
         VStack(alignment: .leading, spacing: 8) {
             NavigationLink(value: sectionRoute(section)) {
                 FriendSectionLinkLabel(title: Text(title(for: section)))
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("friend-profile-\(section.rawValue)")
-            .padding(.horizontal, 20)
+            .buttonStyle(.plain).accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("friend-profile-\(section.rawValue)").padding(.horizontal, 20)
 
             content()
         }
     }
 
-    @ViewBuilder
-    private func eventPreview(_ events: [Event]) -> some View {
+    @ViewBuilder private func eventPreview(_ events: [Event]) -> some View {
         let rowsPerPage = 3
         let horizontalInset: CGFloat = 20
 
         if events.count <= rowsPerPage {
-            eventPreviewPage(events[...])
-                .padding(.horizontal, horizontalInset)
+            eventPreviewPage(events[...]).padding(.horizontal, horizontalInset)
         } else {
             let pageStarts = Array(stride(from: 0, to: events.count, by: rowsPerPage))
             let nextPagePeek: CGFloat = dynamicTypeSize.isAccessibilitySize ? 0 : 24
@@ -148,29 +130,25 @@ struct SharedFestivalProfileDetailView: View {
                     ForEach(pageStarts, id: \.self) { start in
                         let end = min(start + rowsPerPage, events.count)
                         eventPreviewPage(events[start..<end])
-                            .containerRelativeFrame(.horizontal) { width, _ in
-                                max(0, width - nextPagePeek)
-                            }
+                            .containerRelativeFrame(.horizontal) { width, _ in max(0, width - nextPagePeek) }
                     }
                 }
-                .scrollTargetLayout()
-                .padding(.trailing, nextPagePeek)
+                .scrollTargetLayout().padding(.trailing, nextPagePeek)
             }
             .contentMargins(.horizontal, horizontalInset, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
-            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne)).scrollIndicators(.hidden)
         }
     }
 
     private func eventPreviewPage(_ events: ArraySlice<Event>) -> some View {
         VStack(spacing: 0) {
             ForEach(events) { event in
-                eventListRow(event, dayLabel: shortDay(for: event))
-                    .padding(.vertical, 4)
+                eventListRow(event, dayLabel: shortDay(for: event)).padding(.vertical, 4)
 
                 if event.id != events.last?.id {
                     Divider()
-                        .padding(.leading, FestivalListRowStyle.imageWidth + FestivalListRowStyle.columnSpacing)
+                        .padding(
+                            .leading, FestivalListRowStyle.imageWidth + FestivalListRowStyle.columnSpacing)
                 }
             }
         }
@@ -180,31 +158,21 @@ struct SharedFestivalProfileDetailView: View {
     private func eventListRow(_ event: Event, dayLabel: String? = nil) -> some View {
         HStack(spacing: 0) {
             eventLink(event) {
-                SharedProfileSavedEventRow(event: event, dayLabel: dayLabel)
-                    .contentShape(Rectangle())
+                SharedProfileSavedEventRow(event: event, dayLabel: dayLabel).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
+            .buttonStyle(.plain).navigationLinkIndicatorVisibility(.hidden)
 
             EventSavedIcon(
-                event: event,
-                isSaved: currentProfile.isEventSaved(event.id),
-                symbolAlignment: .trailing,
-                showsEmptyWhenReadOnly: true
-            )
+                event: event, isSaved: currentProfile.isEventSaved(event.id), symbolAlignment: .trailing,
+                showsEmptyWhenReadOnly: true)
         }
     }
 
     private func carousel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 12) {
-                content()
-                    .buttonStyle(.plain)
-            }
-            .scrollTargetLayout()
+            LazyHStack(alignment: .top, spacing: 12) { content().buttonStyle(.plain) }.scrollTargetLayout()
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned)
+        .contentMargins(.horizontal, 20, for: .scrollContent).scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
     }
 
@@ -213,20 +181,13 @@ struct SharedFestivalProfileDetailView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             ArtistImageView(artist: artist, fullImage: true, loadingStyle: .quiet)
-                .frame(width: artworkSize, height: artworkSize)
-                .clipShape(.rect(cornerRadius: 10))
-                .artistImageTransitionSource(imageTransition)
-                .accessibilityHidden(true)
-            Text(artist.formattedName)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
+                .frame(width: artworkSize, height: artworkSize).clipShape(.rect(cornerRadius: 10))
+                .artistImageTransitionSource(imageTransition).accessibilityHidden(true)
+            Text(artist.formattedName).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                 .lineLimit(1)
-            subtitle()
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            subtitle().font(.footnote).foregroundStyle(.secondary)
         }
-        .frame(width: artworkSize, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: artworkSize, alignment: .leading).fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }
 
@@ -254,17 +215,13 @@ struct SharedFestivalProfileDetailView: View {
                 }
                 ForEach(eventGroups(events)) { group in
                     Section {
-                        ForEach(group.events) { event in
-                            eventListRow(event)
-                                .listRowInsets(fullListRowInsets)
+                        ForEach(group.events) { event in eventListRow(event).listRowInsets(fullListRowInsets)
                         }
                     } header: {
                         if let day = group.day, let event = group.events.first {
-                            Text(formatDay(day, for: event, template: "EEEE d MMMM"))
-                                .textCase(nil)
+                            Text(formatDay(day, for: event, template: "EEEE d MMMM")).textCase(nil)
                         } else {
-                            Text("event.date.unknown")
-                                .textCase(nil)
+                            Text("event.date.unknown").textCase(nil)
                         }
                     }
                 }
@@ -285,8 +242,7 @@ struct SharedFestivalProfileDetailView: View {
             artistLink(rating.artist) {
                 SharedProfileRatedArtistRow(artist: rating.artist, preference: rating.preference.native)
             }
-            .navigationLinkIndicatorVisibility(.hidden)
-            .listRowInsets(fullListRowInsets)
+            .navigationLinkIndicatorVisibility(.hidden).listRowInsets(fullListRowInsets)
         }
     }
 
@@ -309,18 +265,17 @@ struct SharedFestivalProfileDetailView: View {
         NavigationLink(
             value: festivalData.eventDestination(
                 event,
-                fallback: .artist(id: event.artist.id, highlightedEventId: event.id, imageTransition: imageTransition),
-                alwaysShowDetails: settings.alwaysShowEventDetails
-            ),
-            label: label)
+                fallback: .artist(
+                    id: event.artist.id, highlightedEventId: event.id, imageTransition: imageTransition),
+                alwaysShowDetails: settings.alwaysShowEventDetails), label: label)
     }
 
     private func artistLink<Label: View>(
         _ artist: Artist, imageTransition: ArtistImageTransition? = nil, @ViewBuilder label: () -> Label
     ) -> some View {
         NavigationLink(
-            value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil, imageTransition: imageTransition),
-            label: label)
+            value: AppNavigationRoute.artist(
+                id: artist.id, highlightedEventId: nil, imageTransition: imageTransition), label: label)
     }
 
     private func sectionRoute(_ section: FriendProfileSection) -> AppNavigationRoute {
@@ -344,8 +299,7 @@ struct SharedFestivalProfileDetailView: View {
     }
 
     private func eventGroups(_ events: [Event]) -> [SavedEventDayGroup] {
-        Dictionary(grouping: events, by: eventDay)
-            .map { SavedEventDayGroup(day: $0.key, events: $0.value) }
+        Dictionary(grouping: events, by: eventDay).map { SavedEventDayGroup(day: $0.key, events: $0.value) }
             .sorted { ($0.day ?? .distantFuture) < ($1.day ?? .distantFuture) }
     }
 
@@ -370,9 +324,7 @@ private struct SavedEventDayGroup: Identifiable {
     var id: Date? { day }
 }
 
-extension FriendProfileRating: @retroactive Identifiable {
-    public var id: Int { artist.id }
-}
+extension FriendProfileRating: @retroactive Identifiable { public var id: Int { artist.id } }
 
 extension FriendProfileContent {
     convenience init(profile: SharedFestivalProfile, festivalData: FestivalData, own: ProfileState) {
@@ -384,14 +336,22 @@ extension FriendProfileContent {
         let saved = festivalData.events.filter { savedIDs.contains($0.id) }.sorted(by: Event.precedes)
         let preferences = Dictionary(
             profile.preferences.map { ($0.artistID, $0) }, uniquingKeysWith: { _, latest in latest })
-        let ratings = festivalData.artists.compactMap { artist -> FriendProfileRating? in
-            guard let preference = preferences[artist.artistID], preference.rating != 0 else { return nil }
-            return FriendProfileRating(artist: artist, preference: preference)
-        }
-        .sorted { $0.artist.formattedName.localizedCaseInsensitiveCompare($1.artist.formattedName) == .orderedAscending }
-        let recommendations = ratings.isEmpty ? [] : FriendDiscovery(
-            artists: ratings.map(\.artist), events: festivalData.events
-        ).recommendations(friendProfiles: [profile], own: own)
+        let ratings = festivalData.artists
+            .compactMap { artist -> FriendProfileRating? in
+                guard let preference = preferences[artist.artistID], preference.rating != 0 else {
+                    return nil
+                }
+                return FriendProfileRating(artist: artist, preference: preference)
+            }
+            .sorted {
+                $0.artist.formattedName.localizedCaseInsensitiveCompare($1.artist.formattedName)
+                    == .orderedAscending
+            }
+        let recommendations =
+            ratings.isEmpty
+            ? []
+            : FriendDiscovery(artists: ratings.map(\.artist), events: festivalData.events)
+                .recommendations(friendProfiles: [profile], own: own)
         self.init(saved: saved, ratings: ratings, own: own, recommendations: recommendations)
     }
 

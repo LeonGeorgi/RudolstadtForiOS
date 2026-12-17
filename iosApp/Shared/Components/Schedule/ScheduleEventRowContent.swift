@@ -11,11 +11,7 @@ struct ScheduleEventRowContent<Artwork: View, Accessories: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            accessibilityLayout
-        } else {
-            standardLayout
-        }
+        if dynamicTypeSize.isAccessibilitySize { accessibilityLayout } else { standardLayout }
     }
 
     private var standardLayout: some View {
@@ -23,26 +19,17 @@ struct ScheduleEventRowContent<Artwork: View, Accessories: View>: View {
             artwork()
         } content: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(time)
-                    .font(FestivalListRowStyle.timeFont)
-                    .monospacedDigit()
-                    .layoutPriority(1)
+                Text(time).font(FestivalListRowStyle.timeFont).monospacedDigit().layoutPriority(1)
 
                 if let tag {
-                    Text(tag.uppercased())
-                        .font(FestivalListRowStyle.tagFont)
-                        .foregroundStyle(.secondary)
+                    Text(tag.uppercased()).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
 
             FestivalListRowTitle(title, lineLimit: 1)
 
-            Text(stage)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .allowsTightening(true)
+            Text(stage).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).allowsTightening(true)
         } accessories: {
             accessories()
         }
@@ -52,21 +39,15 @@ struct ScheduleEventRowContent<Artwork: View, Accessories: View>: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 if let tag {
-                    Text(tag.uppercased())
-                        .font(FestivalListRowStyle.tagFont)
-                        .foregroundStyle(.secondary)
+                    Text(tag.uppercased()).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
                 }
 
                 FestivalListRowTitle(title)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(time)
-                        .font(FestivalListRowStyle.timeFont)
-                        .monospacedDigit()
+                    Text(time).font(FestivalListRowStyle.timeFont).monospacedDigit()
 
-                    Text(stage)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(stage).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
 

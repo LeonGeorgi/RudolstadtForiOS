@@ -18,9 +18,7 @@ enum PlanTimelineLayout {
 enum PlanConcertAlignment: AlignmentID {
     static let value = VerticalAlignment(Self.self)
 
-    static func defaultValue(in context: ViewDimensions) -> CGFloat {
-        context[VerticalAlignment.center]
-    }
+    static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
 }
 
 enum PlanTimelineMarker {
@@ -56,13 +54,10 @@ struct PlanTimelineRow<Content: View>: View {
         HStack(alignment: rowAlignment, spacing: 0) {
             Group {
                 if let time {
-                    Text(time)
-                        .font(.callout)
-                        .monospacedDigit()
+                    Text(time).font(.callout).monospacedDigit()
                         .foregroundStyle(
                             marker.isConflict
-                                ? .red
-                                : isConcert && !marker.isRecommendation ? .primary : .secondary)
+                                ? .red : isConcert && !marker.isRecommendation ? .primary : .secondary)
                 } else {
                     Color.clear.frame(height: 0)
                 }
@@ -70,10 +65,8 @@ struct PlanTimelineRow<Content: View>: View {
             .frame(width: timeWidth, alignment: .trailing)
             .alignmentGuide(PlanConcertAlignment.value) { $0[VerticalAlignment.center] }
             .overlay(alignment: .trailing) {
-                timelineMarker
-                    .frame(width: PlanTimelineLayout.timelineGutter, height: 20)
-                    .offset(x: PlanTimelineLayout.timelineGutter)
-                    .accessibilityHidden(true)
+                timelineMarker.frame(width: PlanTimelineLayout.timelineGutter, height: 20)
+                    .offset(x: PlanTimelineLayout.timelineGutter).accessibilityHidden(true)
             }
             .accessibilityHidden(isConcert)
             Color.clear.frame(width: PlanTimelineLayout.timelineGutter, height: 0)
@@ -94,10 +87,7 @@ struct PlanTimelineRow<Content: View>: View {
                         path.addLine(to: CGPoint(x: x, y: proxy.size.height))
                     }
                 }
-                .stroke(
-                    Color.gray.opacity(0.5),
-                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
-                )
+                .stroke(Color.gray.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
             }
             .accessibilityHidden(true)
         }
@@ -108,19 +98,13 @@ struct PlanTimelineRow<Content: View>: View {
         return marker.isWalking ? .center : .top
     }
 
-    @ViewBuilder
-    private var timelineMarker: some View {
+    @ViewBuilder private var timelineMarker: some View {
         switch marker {
-        case .none:
-            EmptyView()
+        case .none: EmptyView()
         case .walk:
-            Image(systemName: "figure.walk")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 18, height: 20)
-                .background(backgroundColor, in: Circle())
-        case .concert:
-            Circle().fill(.secondary).frame(width: 6, height: 6)
+            Image(systemName: "figure.walk").font(.caption).foregroundStyle(.secondary)
+                .frame(width: 18, height: 20).background(backgroundColor, in: Circle())
+        case .concert: Circle().fill(.secondary).frame(width: 6, height: 6)
         }
     }
 }

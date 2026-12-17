@@ -33,16 +33,16 @@ struct MapOverview: View {
     }
     private var visiblePlaces: [Stage] {
         guard let map = selectedMap else { return [] }
-        return (data.stages).filter { place in
-            let isPositioned: Bool
-            switch map.content {
-            case .geographic(let coordinates): isPositioned = coordinates[place.id] != nil
-            case .illustrated(_, let positions): isPositioned = positions[place.id] != nil
+        return (data.stages)
+            .filter { place in
+                let isPositioned: Bool
+                switch map.content {
+                case .geographic(let coordinates): isPositioned = coordinates[place.id] != nil
+                case .illustrated(_, let positions): isPositioned = positions[place.id] != nil
+                }
+                let category = provider?.category(for: place.id)
+                return isPositioned && (category == nil || enabledCategories.contains(category?.id ?? ""))
             }
-            let category = provider?.category(for: place.id)
-            return isPositioned
-                && (category == nil || enabledCategories.contains(category?.id ?? ""))
-        }
     }
 
     private var isGeographicMap: Bool {
@@ -52,70 +52,63 @@ struct MapOverview: View {
 
     private var canChangeMapStyle: Bool {
         #if os(iOS)
-            return isGeographicMap
+        return isGeographicMap
         #else
-            if #available(macOS 14, *) { return isGeographicMap }
-            return false
+        if #available(macOS 14, *) { return isGeographicMap }
+        return false
         #endif
     }
 
     private var locationAwareMap: some View {
-        mapScreen
-            .onAppear {
-                sheetNavigation.returnToMap()
-                guard !initialized else { return }
-                initialized = true
-                let maps = provider?.maps ?? []
-                let stored = data.identity.flatMap { settings.selectedMap(for: $0) }
-                selectedMapID = maps.first { $0.id == stored }?.id ?? provider?.defaultMapID
-                let categoryIDs = Set(provider?.categories.map(\.id) ?? [])
-                let saved = data.identity.flatMap { settings.mapVisibility(for: $0) }
-                enabledCategories =
-                    saved.map { $0.categories.intersection(categoryIDs) } ?? categoryIDs
-                recenter()
-                selectedPlaceID = initialPlaceID
-                focusSelectedPlace()
-            }
-            .task(id: isGeographicMap) {
-                guard isGeographicMap else {
-                    showsUserLocation = false
-                    followsUserLocation = false
-                    locationManager.stopLocationTracking()
-                    return
-                }
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                showsUserLocation = true
-                locationManager.startLocationTracking()
-            }
-            .onDisappear {
+        mapScreen.onAppear {
+            sheetNavigation.returnToMap()
+            guard !initialized else { return }
+            initialized = true
+            let maps = provider?.maps ?? []
+            let stored = data.identity.flatMap { settings.selectedMap(for: $0) }
+            selectedMapID = maps.first { $0.id == stored }?.id ?? provider?.defaultMapID
+            let categoryIDs = Set(provider?.categories.map(\.id) ?? [])
+            let saved = data.identity.flatMap { settings.mapVisibility(for: $0) }
+            enabledCategories = saved.map { $0.categories.intersection(categoryIDs) } ?? categoryIDs
+            recenter()
+            selectedPlaceID = initialPlaceID
+            focusSelectedPlace()
+        }
+        .task(id: isGeographicMap) {
+            guard isGeographicMap else {
+                showsUserLocation = false
                 followsUserLocation = false
                 locationManager.stopLocationTracking()
+                return
             }
-            .onChange(of: locationManager.authorizationStatus) { _, _ in
-                if locationManager.isLocationAccessDenied { followsUserLocation = false }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            showsUserLocation = true
+            locationManager.startLocationTracking()
+        }
+        .onDisappear {
+            followsUserLocation = false
+            locationManager.stopLocationTracking()
+        }
+        .onChange(of: locationManager.authorizationStatus) { _, _ in
+            if locationManager.isLocationAccessDenied { followsUserLocation = false }
+        }
+        .alert("map.location.permission.title", isPresented: $showsLocationPermissionAlert) {
+            #if os(iOS)
+            Button("map.location.open_settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            .alert("map.location.permission.title", isPresented: $showsLocationPermissionAlert) {
-                #if os(iOS)
-                    Button("map.location.open_settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            openURL(url)
-                        }
-                    }
-                #endif
-                Button("map.location.cancel", role: .cancel) {}
-            } message: {
-                Text("map.location.permission.message")
-            }
+            #endif
+            Button("map.location.cancel", role: .cancel) {}
+        } message: {
+            Text("map.location.permission.message")
+        }
     }
 
     var body: some View {
-        locationAwareMap
-            .onChange(of: selectedPlaceID) { _, _ in focusSelectedPlace() }
+        locationAwareMap.onChange(of: selectedPlaceID) { _, _ in focusSelectedPlace() }
             .onChange(of: selectedMapID) { _, value in
-                if let identity = data.identity, let value {
-                    settings.setSelectedMap(value, for: identity)
-                }
+                if let identity = data.identity, let value { settings.setSelectedMap(value, for: identity) }
                 let selection = selectedPlaceID
                 recenter()
                 selectedPlaceID = selection
@@ -136,26 +129,23 @@ struct MapOverview: View {
                 }
             ) {
                 placeSheetContent
-                #if os(iOS)
-                    .environment(\.isPresentedInMapSheet, true)
-                #endif
-                .presentationDetents(
-                    sheetNavigation.selection == nil ? [.large] : [.medium, .large],
-                    selection: $sheetDetent)
-                .presentationContentInteraction(.scrolls)
-                .presentationDragIndicator(.visible)
-                .presentationBackgroundInteraction(
-                    sheetNavigation.selection == nil ? .disabled : .enabled(upThrough: .medium))
+                    #if os(iOS)
+                .environment(\.isPresentedInMapSheet, true)
+                    #endif
+                    .presentationDetents(
+                        sheetNavigation.selection == nil ? [.large] : [.medium, .large],
+                        selection: $sheetDetent
+                    )
+                    .presentationContentInteraction(.scrolls).presentationDragIndicator(.visible)
+                    .presentationBackgroundInteraction(
+                        sheetNavigation.selection == nil ? .disabled : .enabled(upThrough: .medium))
             }
     }
 
     private var mapScreen: some View {
-        content
-            .navigationTitle("locations.title")
-            .navigationBarTitleDisplayMode(.inline)
+        content.navigationTitle("locations.title").navigationBarTitleDisplayMode(.inline)
             .toolbar { mapToolbar }
-            .toolbarBackground(
-                isGeographicMap ? .hidden : .visible, for: .navigationBar)
+            .toolbarBackground(isGeographicMap ? .hidden : .visible, for: .navigationBar)
     }
 
     private var placeSheetContent: some View {
@@ -180,15 +170,12 @@ struct MapOverview: View {
                 }
             }
             .navigationDestination(for: FestivalPlaceID.self) { id in
-                if let place = data.stages.first(where: { $0.id == id }) {
-                    placeSheet(place).id(place.id)
-                }
+                if let place = data.stages.first(where: { $0.id == id }) { placeSheet(place).id(place.id) }
             }
         }
     }
 
-    @ToolbarContentBuilder
-    private var mapToolbar: some ToolbarContent {
+    @ToolbarContentBuilder private var mapToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if canChangeMapStyle || (provider?.maps.count ?? 0) > 1 {
                 Menu {
@@ -201,9 +188,7 @@ struct MapOverview: View {
                     }
                     if canChangeMapStyle {
                         Picker("map.type.title", selection: $settings.mapStyle) {
-                            ForEach(FestivalMapStyle.allCases) { style in
-                                Text(style.titleKey).tag(style)
-                            }
+                            ForEach(FestivalMapStyle.allCases) { style in Text(style.titleKey).tag(style) }
                         }
                     }
                 } label: {
@@ -212,27 +197,20 @@ struct MapOverview: View {
                 .accessibilityIdentifier("festival-map-options")
             }
             if initialPlaceID == nil {
-                Button(action: showPlaceList) {
-                    Image(systemName: "list.bullet")
-                }
-                .accessibilityLabel("list.title")
-                .disabled(data.stages.isEmpty)
-                .accessibilityIdentifier("locations-view-mode-toggle")
+                Button(action: showPlaceList) { Image(systemName: "list.bullet") }
+                    .accessibilityLabel("list.title").disabled(data.stages.isEmpty)
+                    .accessibilityIdentifier("locations-view-mode-toggle")
             }
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         Group {
             if let map = selectedMap {
                 VStack(spacing: 0) {
                     ZStack(alignment: .bottomTrailing) {
-                        mapContent(map)
-                            .ignoresSafeArea()
-                        mapCameraControls
-                            .padding(.trailing, 22)
-                            .padding(.bottom, 16)
+                        mapContent(map).ignoresSafeArea()
+                        mapCameraControls.padding(.trailing, 22).padding(.bottom, 16)
                     }
                     .overlay(alignment: .top) { legend }
                     if case .geographic(let values) = map.content,
@@ -253,8 +231,8 @@ struct MapOverview: View {
                         Label("festival.map.unavailable", systemImage: "exclamationmark.triangle")
                             .font(.footnote).foregroundStyle(.secondary).padding()
                     } else if provider == nil {
-                        Text("festival.locations_unavailable")
-                            .font(.footnote).foregroundStyle(.secondary).padding()
+                        Text("festival.locations_unavailable").font(.footnote).foregroundStyle(.secondary)
+                            .padding()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -265,29 +243,21 @@ struct MapOverview: View {
     private var mapCameraControls: some View {
         VStack(spacing: 0) {
             Button(action: recenter) {
-                Image(systemName: "target")
-                    .frame(width: 48, height: 48)
-                    .contentShape(Rectangle())
+                Image(systemName: "target").frame(width: 48, height: 48).contentShape(Rectangle())
             }
-            .foregroundStyle(.primary)
-            .accessibilityLabel("map.festival_area")
+            .foregroundStyle(.primary).accessibilityLabel("map.festival_area")
             .accessibilityIdentifier("festival-map-recenter")
 
             if isGeographicMap {
                 Button(action: locateUser) {
-                    Image(systemName: "location.fill")
-                        .frame(width: 48, height: 48)
-                        .contentShape(Rectangle())
+                    Image(systemName: "location.fill").frame(width: 48, height: 48).contentShape(Rectangle())
                 }
-                .foregroundStyle(.blue)
-                .accessibilityLabel("map.locate_me")
+                .foregroundStyle(.blue).accessibilityLabel("map.locate_me")
                 .accessibilityIdentifier("festival-map-user-location")
                 .accessibilityAddTraits(followsUserLocation ? .isSelected : [])
             }
         }
-        .font(.system(size: 20, weight: .semibold))
-        .buttonStyle(.plain)
-        .modifier(MapCameraControlsStyle())
+        .font(.system(size: 20, weight: .semibold)).buttonStyle(.plain).modifier(MapCameraControlsStyle())
     }
 
     private func locateUser() {
@@ -302,10 +272,7 @@ struct MapOverview: View {
 
     private func placeSheet(_ place: Stage) -> some View {
         StageDetailView(
-            stage: place,
-            highlightedEventId: nil,
-            showsMap: false,
-            showsNearbyStages: false,
+            stage: place, highlightedEventId: nil, showsMap: false, showsNearbyStages: false,
             navigate: { route in
                 if case .stage(let id, _) = route {
                     withAnimation {
@@ -315,23 +282,15 @@ struct MapOverview: View {
                 } else {
                     sheetNavigation.open(route)
                 }
-            },
-            programDaySelection: $selectedProgramDay
-        )
+            }, programDaySelection: $selectedProgramDay)
     }
 
     private var placeSheetPath: Binding<[FestivalPlaceID]> {
         Binding(
-            get: {
-                sheetStartsWithList ? sheetNavigation.selection.map { [$0.id] } ?? [] : []
-            },
+            get: { sheetStartsWithList ? sheetNavigation.selection.map { [$0.id] } ?? [] : [] },
             set: { path in
                 guard sheetStartsWithList else { return }
-                if let id = path.last {
-                    selectPlace(id)
-                } else {
-                    showPlaceList()
-                }
+                if let id = path.last { selectPlace(id) } else { showPlaceList() }
             })
     }
 
@@ -361,12 +320,10 @@ struct MapOverview: View {
                                     Image(systemName: "circle.fill")
                                         .foregroundStyle(isEnabled ? color : .secondary)
                                 }
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.primary).lineLimit(1).padding(3)
+                                .font(.caption.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
+                                .padding(3)
                             }
-                            .modifier(
-                                MapLegendChipButtonStyle(isEnabled: isEnabled, tintColor: color)
-                            )
+                            .modifier(MapLegendChipButtonStyle(isEnabled: isEnabled, tintColor: color))
                             .accessibilityValue(Text(isEnabled ? "On" : "Off"))
                         }
                     }
@@ -378,55 +335,45 @@ struct MapOverview: View {
         .padding(.top, 8).padding(.horizontal, 10)
     }
 
-    @ViewBuilder
-    private func mapContent(_ map: FestivalMap) -> some View {
+    @ViewBuilder private func mapContent(_ map: FestivalMap) -> some View {
         switch map.content {
         case .geographic(let coordinates):
             let located = visiblePlaces.compactMap { place in
-                coordinates[place.id].map {
-                    LocatedFestivalPlace(
-                        place: place,
-                        coordinate: CLLocationCoordinate2D(
-                            latitude: $0.latitude, longitude: $0.longitude))
-                }
+                coordinates[place.id]
+                    .map {
+                        LocatedFestivalPlace(
+                            place: place,
+                            coordinate: CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                        )
+                    }
             }
             #if os(iOS)
-                FestivalMapCanvas(
-                    stages: located.map(\.place),
-                    performancePlaceIDs: Set(data.events.map { $0.stage.id }),
-                    selectedPlaceID: selectedPlaceID, focusTrigger: focusTrigger,
-                    showsUserLocation: showsUserLocation,
-                    mapStyle: settings.mapStyle,
-                    followsUserLocation: $followsUserLocation,
-                    isPlaceSheetPresented: sheetNavigation.selection != nil,
-                    onSelectPlace: selectMapPlace
-                )
+            FestivalMapCanvas(
+                stages: located.map(\.place), performancePlaceIDs: Set(data.events.map { $0.stage.id }),
+                selectedPlaceID: selectedPlaceID, focusTrigger: focusTrigger,
+                showsUserLocation: showsUserLocation, mapStyle: settings.mapStyle,
+                followsUserLocation: $followsUserLocation,
+                isPlaceSheetPresented: sheetNavigation.selection != nil, onSelectPlace: selectMapPlace)
             #else
-                if #available(macOS 14, *) {
-                    FestivalGeographicMap(
-                        places: located, region: region, focusTrigger: focusTrigger,
-                        showsUserLocation: showsUserLocation,
-                        mapStyle: settings.mapStyle,
-                        followsUserLocation: $followsUserLocation
-                    ) {
-                        marker($0)
-                    }
-                } else {
-                    Map(
-                        coordinateRegion: $region, showsUserLocation: showsUserLocation,
-                        userTrackingMode: Binding(
-                            get: { followsUserLocation ? .follow : .none },
-                            set: { followsUserLocation = $0 != .none }),
-                        annotationItems: located
-                    ) { item in
-                        MapAnnotation(coordinate: item.coordinate) { marker(item.place) }
-                    }
-                }
+            if #available(macOS 14, *) {
+                FestivalGeographicMap(
+                    places: located, region: region, focusTrigger: focusTrigger,
+                    showsUserLocation: showsUserLocation, mapStyle: settings.mapStyle,
+                    followsUserLocation: $followsUserLocation
+                ) { marker($0) }
+            } else {
+                Map(
+                    coordinateRegion: $region, showsUserLocation: showsUserLocation,
+                    userTrackingMode: Binding(
+                        get: { followsUserLocation ? .follow : .none },
+                        set: { followsUserLocation = $0 != .none }), annotationItems: located
+                ) { item in MapAnnotation(coordinate: item.coordinate) { marker(item.place) } }
+            }
             #endif
         case .illustrated(let artwork, let positions):
             FestivalIllustratedMap(
-                artwork: artwork, positions: positions,
-                places: visiblePlaces, focusTrigger: focusTrigger, marker: marker
+                artwork: artwork, positions: positions, places: visiblePlaces, focusTrigger: focusTrigger,
+                marker: marker
             )
             .id(map.id)
         }
@@ -438,8 +385,7 @@ struct MapOverview: View {
         } label: {
             StageNumber(stage: place, size: 34)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(place.name.resolved())
+        .buttonStyle(.plain).accessibilityLabel(place.name.resolved())
         .accessibilityIdentifier("festival-place-\(place.id)")
     }
 
@@ -458,8 +404,7 @@ struct MapOverview: View {
     }
     private func categoryColor(_ category: MapCategory) -> Color {
         .festivalCategory(
-            tintHex: category.tintHex, darkTintHex: category.darkTintHex,
-            colorScheme: colorScheme)
+            tintHex: category.tintHex, darkTintHex: category.darkTintHex, colorScheme: colorScheme)
     }
     private func selectMapPlace(_ id: FestivalPlaceID) {
         sheetStartsWithList = false
@@ -488,8 +433,7 @@ struct MapOverview: View {
         followsUserLocation = false
         focusTrigger += 1
         region = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(
-                latitude: coordinate.latitude, longitude: coordinate.longitude),
+            center: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude),
             span: MKCoordinateSpan(latitudeDelta: 0.003, longitudeDelta: 0.003))
     }
     private func recenter() {
@@ -506,8 +450,7 @@ struct MapOverview: View {
         else { return }
         focusTrigger += 1
         region = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(
-                latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
             span: MKCoordinateSpan(
                 latitudeDelta: max(0.002, (maxLat - minLat) * 1.3),
                 longitudeDelta: max(0.002, (maxLon - minLon) * 1.3)))
@@ -532,8 +475,7 @@ private struct FestivalIllustratedMap<Marker: View>: View {
                     FestivalArtworkView(artwork: artwork).frame(width: width, height: height)
                     ForEach(places) { place in
                         if let point = positions[place.id] {
-                            marker(place)
-                                .modifier(FestivalMapMarkerScale(zoom: zoom))
+                            marker(place).modifier(FestivalMapMarkerScale(zoom: zoom))
                                 .position(x: width * point.x, y: height * point.y)
                         }
                     }
@@ -552,7 +494,8 @@ private struct FestivalIllustratedMap<Marker: View>: View {
                     } label: {
                         Label("map.zoom_in", systemImage: "plus.magnifyingglass")
                     }
-                }.buttonStyle(.bordered).labelStyle(.iconOnly).padding().background(.background)
+                }
+                .buttonStyle(.bordered).labelStyle(.iconOnly).padding().background(.background)
             }
         }
         .onChange(of: focusTrigger) { _, _ in zoom.scale = 1 }
@@ -571,7 +514,8 @@ struct FestivalOriginalPlanView: View {
             if let source = document.sourceURL {
                 Link("site_plan.official_source", destination: source).font(.footnote).padding(8)
             }
-        }.navigationTitle(document.title.resolved())
+        }
+        .navigationTitle(document.title.resolved())
     }
 }
 
@@ -585,8 +529,7 @@ private struct FestivalArtworkView: View {
             switch artwork.format {
             case .svg, .rasterImage:
                 FestivalImageWebView(url: artwork.localFileURL)
-                    .id(artwork.sha256 + artwork.localFileURL.absoluteString).allowsHitTesting(
-                        false)
+                    .id(artwork.sha256 + artwork.localFileURL.absoluteString).allowsHitTesting(false)
             case .pdf:
                 if let previewImage {
                     previewImage.resizable().scaledToFit()
@@ -601,9 +544,9 @@ private struct FestivalArtworkView: View {
             isLoading = true
             let data = await Self.thumbnail(artwork)
             #if os(iOS)
-                previewImage = data.flatMap { UIImage(data: $0) }.map { Image(uiImage: $0) }
+            previewImage = data.flatMap { UIImage(data: $0) }.map { Image(uiImage: $0) }
             #else
-                previewImage = data.flatMap { NSImage(data: $0) }.map { Image(nsImage: $0) }
+            previewImage = data.flatMap { NSImage(data: $0) }.map { Image(nsImage: $0) }
             #endif
             isLoading = false
         }
@@ -616,13 +559,12 @@ private struct FestivalArtworkView: View {
         else { return nil }
         let scale = min(4, 4096 / max(artwork.logicalSize.width, artwork.logicalSize.height))
         let image = page.thumbnail(
-            of: CGSize(
-                width: artwork.logicalSize.width * scale,
-                height: artwork.logicalSize.height * scale), for: .mediaBox)
+            of: CGSize(width: artwork.logicalSize.width * scale, height: artwork.logicalSize.height * scale),
+            for: .mediaBox)
         #if os(iOS)
-            return image.pngData()
+        return image.pngData()
         #else
-            return image.tiffRepresentation
+        return image.tiffRepresentation
         #endif
     }
 }
@@ -633,8 +575,7 @@ private struct LocatedFestivalPlace: Identifiable {
     var id: FestivalPlaceID { place.id }
 }
 
-@available(iOS 17, macOS 14, *)
-private struct FestivalGeographicMap<Marker: View>: View {
+@available(iOS 17, macOS 14, *) private struct FestivalGeographicMap<Marker: View>: View {
     let places: [LocatedFestivalPlace]
     let region: MKCoordinateRegion
     let focusTrigger: Int
@@ -647,14 +588,11 @@ private struct FestivalGeographicMap<Marker: View>: View {
     var body: some View {
         Map(position: $position) {
             ForEach(places) { item in
-                Annotation(item.place.name.resolved(), coordinate: item.coordinate) {
-                    marker(item.place)
-                }
+                Annotation(item.place.name.resolved(), coordinate: item.coordinate) { marker(item.place) }
             }
             if showsUserLocation { UserAnnotation() }
         }
-        .mapStyle(mapStyle.swiftUIStyle)
-        .onAppear { updatePosition() }
+        .mapStyle(mapStyle.swiftUIStyle).onAppear { updatePosition() }
         .onChange(of: focusTrigger) { _, _ in position = .region(region) }
         .onChange(of: followsUserLocation) { _, _ in updatePosition() }
         .onChange(of: position.positionedByUser) { _, positionedByUser in
@@ -689,24 +627,24 @@ private func festivalArtworkWebView(url: URL) -> WKWebView {
 }
 
 #if os(iOS)
-    private struct FestivalImageWebView: UIViewRepresentable {
-        let url: URL
-        func makeUIView(context: Context) -> WKWebView {
-            let view = festivalArtworkWebView(url: url)
-            view.scrollView.isScrollEnabled = false
-            return view
-        }
-        func updateUIView(_ view: WKWebView, context: Context) {}
+private struct FestivalImageWebView: UIViewRepresentable {
+    let url: URL
+    func makeUIView(context: Context) -> WKWebView {
+        let view = festivalArtworkWebView(url: url)
+        view.scrollView.isScrollEnabled = false
+        return view
     }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
 #else
-    private struct FestivalImageWebView: NSViewRepresentable {
-        let url: URL
-        func makeNSView(context: Context) -> WKWebView {
-            let view = festivalArtworkWebView(url: url)
-            return view
-        }
-        func updateNSView(_ view: WKWebView, context: Context) {}
+private struct FestivalImageWebView: NSViewRepresentable {
+    let url: URL
+    func makeNSView(context: Context) -> WKWebView {
+        let view = festivalArtworkWebView(url: url)
+        return view
     }
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}
 #endif
 
 private struct MapCameraControlsStyle: ViewModifier {
@@ -725,16 +663,10 @@ private struct MapLegendChipButtonStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {
-            content
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .controlSize(.mini)
+            content.buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.mini)
                 .tint(isEnabled ? tintColor : .gray.opacity(0.55))
         } else {
-            content
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(isEnabled ? tintColor : .gray)
+            content.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(isEnabled ? tintColor : .gray)
         }
     }
 }

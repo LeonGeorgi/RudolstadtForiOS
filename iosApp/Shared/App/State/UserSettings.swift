@@ -35,8 +35,7 @@ enum NotificationPromptState: Int {
     case systemPromptRequested
 }
 
-@propertyWrapper
-struct UserDefault<T> {
+@propertyWrapper struct UserDefault<T> {
     let key: String
     let read: (Any?) -> T
     let storedValue: (T) -> Any
@@ -55,17 +54,12 @@ struct UserDefault<T> {
 
     @available(*, unavailable, message: "Use this property wrapper only on UserPreferencesStore.")
     var wrappedValue: T {
-        get {
-            fatalError("wrappedValue is unavailable")
-        }
-        set {
-            fatalError("wrappedValue is unavailable")
-        }
+        get { fatalError("wrappedValue is unavailable") }
+        set { fatalError("wrappedValue is unavailable") }
     }
 
     @MainActor
-    static subscript<EnclosingSelf: UserPreferencesStore>(
-        _enclosingInstance instance: EnclosingSelf,
+    static subscript<EnclosingSelf: UserPreferencesStore>(_enclosingInstance instance: EnclosingSelf,
         wrapped wrappedKeyPath: ReferenceWritableKeyPath<EnclosingSelf, T>,
         storage storageKeyPath: ReferenceWritableKeyPath<EnclosingSelf, UserDefault<T>>
     ) -> T {
@@ -81,24 +75,24 @@ struct UserDefault<T> {
     }
 }
 
-@MainActor
-final class UserPreferencesStore: ObservableObject {
+@MainActor final class UserPreferencesStore: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
 
     let userDefaults: UserDefaults
 
-    @UserDefault(key: "festival/selectedYear/v1", defaultValue: FestivalConfiguration.year)
-    private var selectedFestivalYear: Int
+    @UserDefault(key: "festival/selectedYear/v1", defaultValue: FestivalConfiguration.year) private
+        var selectedFestivalYear: Int
 
-    @UserDefault(key: "festival/selectedEdition/v1", defaultValue: "")
-    private var selectedFestivalEditionID: String
+    @UserDefault(key: "festival/selectedEdition/v1", defaultValue: "") private var selectedFestivalEditionID:
+        String
 
-    @UserDefault(key: "festival/selectedIdentity/v2", defaultValue: Data())
-    private var selectedFestivalIdentity: Data
+    @UserDefault(key: "festival/selectedIdentity/v2", defaultValue: Data()) private
+        var selectedFestivalIdentity: Data
 
     private lazy var selectedEdition: FestivalEdition = {
         let stored = try? JSONDecoder().decode(FestivalIdentity.self, from: selectedFestivalIdentity)
-        let legacy = selectedFestivalEditionID.isEmpty
+        let legacy =
+            selectedFestivalEditionID.isEmpty
             ? (userDefaults.object(forKey: "festival/selectedYear/v1") == nil
                 ? nil : FestivalEdition(year: selectedFestivalYear)?.identity)
             : FestivalEdition(id: selectedFestivalEditionID)?.identity
@@ -120,15 +114,24 @@ final class UserPreferencesStore: ObservableObject {
     let newsHistory = NewsHistoryViewModel()
     var readNews: [Int] {
         get { newsHistory.current.read.map(\.intValue) }
-        set { newsHistory.setRead(ids: KotlinCore.ids(newValue)); persistNewsHistory() }
+        set {
+            newsHistory.setRead(ids: KotlinCore.ids(newValue));
+            persistNewsHistory()
+        }
     }
     var oldNews: [Int] {
         get { newsHistory.current.known.map(\.intValue) }
-        set { newsHistory.setKnown(ids: KotlinCore.ids(newValue)); persistNewsHistory() }
+        set {
+            newsHistory.setKnown(ids: KotlinCore.ids(newValue));
+            persistNewsHistory()
+        }
     }
     var newsBaselineInitialized: Bool {
         get { newsHistory.current.initialized }
-        set { newsHistory.setInitialized(value: newValue); persistNewsHistory() }
+        set {
+            newsHistory.setInitialized(value: newValue);
+            persistNewsHistory()
+        }
     }
     func persistNewsHistory() {
         objectWillChange.send()
@@ -137,35 +140,31 @@ final class UserPreferencesStore: ObservableObject {
         userDefaults.set(newsBaselineInitialized, forKey: "\(DataStore.year)/newsBaselineInitialized")
     }
 
-    @UserDefault(key: "notifications/newsPrompt/v1", enumDefault: .notPresented)
-    var notificationPromptState: NotificationPromptState
+    @UserDefault(key: "notifications/newsPrompt/v1", enumDefault: .notPresented) var notificationPromptState:
+        NotificationPromptState
 
-    @UserDefault(key: "view/schedule/viewtype", enumDefault: .timeline)
-    var scheduleDisplayMode: ScheduleDisplayMode
+    @UserDefault(key: "view/schedule/viewtype", enumDefault: .timeline) var scheduleDisplayMode:
+        ScheduleDisplayMode
 
-    @UserDefault(key: "view/event/always-show-details/v1", defaultValue: false)
-    var alwaysShowEventDetails: Bool
+    @UserDefault(key: "view/event/always-show-details/v1", defaultValue: false) var alwaysShowEventDetails:
+        Bool
 
     @UserDefault(key: "view/schedule/day-selection/v1", enumDefault: .toolbarMenu)
     var scheduleDaySelectionStyle: ScheduleDaySelectionStyle
 
-    @UserDefault(key: "view/map/style/v1", enumDefault: .standard)
-    var mapStyle: FestivalMapStyle
+    @UserDefault(key: "view/map/style/v1", enumDefault: .standard) var mapStyle: FestivalMapStyle
 
-    @UserDefault(key: "view/artist/viewtype/v2", enumDefault: .grid)
-    var artistPresentationMode: ArtistPresentationMode
+    @UserDefault(key: "view/artist/viewtype/v2", enumDefault: .grid) var artistPresentationMode:
+        ArtistPresentationMode
 
-    @UserDefault(key: "view/artist/grid-columns/v1", enumDefault: .comfortable)
-    var artistGridDensity: ArtistGridDensity
+    @UserDefault(key: "view/artist/grid-columns/v1", enumDefault: .comfortable) var artistGridDensity:
+        ArtistGridDensity
 
-    @UserDefault(key: "view/schedule/filtertype", defaultValue: 0)
-    private var scheduleFilterType: Int
+    @UserDefault(key: "view/schedule/filtertype", defaultValue: 0) private var scheduleFilterType: Int
 
-    @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true)
-    var aiSummaryEnabled: Bool
+    @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true) var aiSummaryEnabled: Bool
 
-    @UserDefault(key: "view/artist/likeIcon", defaultValue: "heart.fill")
-    var likeIcon: String
+    @UserDefault(key: "view/artist/likeIcon", defaultValue: "heart.fill") var likeIcon: String
 
     init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
@@ -179,9 +178,7 @@ final class UserPreferencesStore: ObservableObject {
         scheduleDisplayMode = scheduleDisplayMode == .timeline ? .list : .timeline
     }
 
-    func idFor(newsItem: NewsItem) -> String {
-        return "\(newsItem.id)-\(readNews.contains(newsItem.id))"
-    }
+    func idFor(newsItem: NewsItem) -> String { return "\(newsItem.id)-\(readNews.contains(newsItem.id))" }
 
     func markNewsAsRead(_ newsItem: NewsItem) { markNewsAsRead([newsItem]) }
     func markNewsAsRead(_ newsItems: [NewsItem]) {
@@ -198,10 +195,11 @@ final class UserPreferencesStore: ObservableObject {
 
 typealias UserSettings = UserPreferencesStore
 
-
 extension UserPreferencesStore {
     func scheduleFilter(for identity: FestivalIdentity) -> ScheduleFilter {
-        if identity == FestivalEdition.current.identity { return ScheduleFilter(storedCode: scheduleFilterType) }
+        if identity == FestivalEdition.current.identity {
+            return ScheduleFilter(storedCode: scheduleFilterType)
+        }
         let key = "festival/\(identity.storageKey)/schedule-filter/v1"
         return ScheduleFilter(storedCode: userDefaults.integer(forKey: key))
     }
@@ -225,15 +223,17 @@ extension UserPreferencesStore {
     }
 }
 
-
 extension UserPreferencesStore {
     func mapVisibility(for identity: FestivalIdentity) -> (categories: Set<String>, legend: Bool)? {
         let key = "festival/\(identity.storageKey)/map-visibility/v1"
-        guard let value = userDefaults.dictionary(forKey: key), let categories = value["categories"] as? [String] else { return nil }
+        guard let value = userDefaults.dictionary(forKey: key),
+            let categories = value["categories"] as? [String]
+        else { return nil }
         return (Set(categories), value["legend"] as? Bool ?? true)
     }
     func setMapVisibility(categories: Set<String>, legend: Bool, for identity: FestivalIdentity) {
-        userDefaults.set(["categories": categories.sorted(), "legend": legend],
+        userDefaults.set(
+            ["categories": categories.sorted(), "legend": legend],
             forKey: "festival/\(identity.storageKey)/map-visibility/v1")
     }
 }

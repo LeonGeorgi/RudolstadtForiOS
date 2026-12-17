@@ -9,9 +9,7 @@ struct SyncStatusRow: View {
         HStack {
             Text(title)
             Spacer()
-            Text(value)
-                .foregroundStyle(valueColor)
-                .multilineTextAlignment(.trailing)
+            Text(value).foregroundStyle(valueColor).multilineTextAlignment(.trailing)
         }
     }
 }

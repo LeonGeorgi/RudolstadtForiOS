@@ -15,16 +15,12 @@ struct StageNumberBadge: View {
     var body: some View {
         Group {
             if let code = code {
-                Text(code)
-                    .font(font ?? defaultFont)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+                Text(code).font(font ?? defaultFont).minimumScaleFactor(0.7).lineLimit(1)
             } else {
                 PlaceSymbol(systemName: systemImage, circleDiameter: size)
             }
         }
-        .foregroundStyle(.white)
-        .frame(width: size, height: size)
+        .foregroundStyle(.white).frame(width: size, height: size)
         .background {
             Group {
                 if #available(iOS 16.0, macOS 13.0, *) {
@@ -33,12 +29,14 @@ struct StageNumberBadge: View {
                     Circle().fill(backgroundColor)
                 }
             }
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.65 : 0.35),
-                    radius: max(1.5, size * 0.08), x: 0, y: max(1, size * 0.05))
+            .shadow(
+                color: .black.opacity(colorScheme == .dark ? 0.65 : 0.35), radius: max(1.5, size * 0.08),
+                x: 0, y: max(1, size * 0.05))
         }
         .overlay {
-            Circle().strokeBorder(colorScheme == .dark ? Color.black : Color.white,
-                                  lineWidth: max(1, size * 0.05))
+            Circle()
+                .strokeBorder(
+                    colorScheme == .dark ? Color.black : Color.white, lineWidth: max(1, size * 0.05))
         }
     }
 }
@@ -48,9 +46,7 @@ struct PlaceSymbol: View {
     let circleDiameter: CGFloat
 
     var body: some View {
-        Image(systemName: systemName)
-            .resizable()
-            .scaledToFit()
+        Image(systemName: systemName).resizable().scaledToFit()
             .font(.system(size: circleDiameter, weight: .semibold))
             .frame(width: circleDiameter * 0.54, height: circleDiameter * 0.54)
     }

@@ -1,9 +1,7 @@
 import Foundation
 import RudolstadtCore
 
-enum WatchWidgetKind {
-    static let nextEvent = "RudolstadtNextEvent"
-}
+enum WatchWidgetKind { static let nextEvent = "RudolstadtNextEvent" }
 
 enum WatchNextEventPhase: Equatable, Sendable {
     case upcoming
@@ -36,9 +34,7 @@ struct WatchNextEventTimelineEntry: Equatable, Sendable {
     let snapshotRevision: UInt64?
 
     var event: WatchEventSnapshot? {
-        guard case .event(let event, _) = content else {
-            return nil
-        }
+        guard case .event(let event, _) = content else { return nil }
         return event
     }
 }
@@ -55,30 +51,28 @@ struct WatchNextEventTimelineProjector: Sendable {
         freshnessPolicy: WatchSnapshotFreshnessPolicy = WatchSnapshotFreshnessPolicy(),
         maximumEntryCount: Int = 64
     ) {
-        self.freshnessPolicy = freshnessPolicy; self.maximumEntryCount = maximumEntryCount
+        self.freshnessPolicy = freshnessPolicy;
+        self.maximumEntryCount = maximumEntryCount
     }
     func entry(for state: WatchSnapshotState, at date: Date) -> WatchNextEventTimelineEntry {
         guard let snapshot = state.projectionSnapshot else {
             return WatchNextEventTimelineEntry(
                 date: date,
-                content: state.availability == .loading
-                    ? .loading : .unavailable(state.projectionFailure),
+                content: state.availability == .loading ? .loading : .unavailable(state.projectionFailure),
                 planCompleteness: .unknown, isStale: false, isShowingRetainedSnapshotAfterFailedImport: false,
                 snapshotRevision: nil)
         }
-        return PersonalPlan.shared.next(
-            input: snapshot.corePlan, now: date.timeIntervalSince1970,
-            policy: freshnessPolicy.core
-        ).native(snapshot: snapshot, state: state)
+        return PersonalPlan.shared
+            .next(input: snapshot.corePlan, now: date.timeIntervalSince1970, policy: freshnessPolicy.core)
+            .native(snapshot: snapshot, state: state)
     }
     func project(state: WatchSnapshotState, now: Date) -> WatchNextEventTimelineProjection {
         guard let snapshot = state.projectionSnapshot else {
-            return WatchNextEventTimelineProjection(
-                entries: [entry(for: state, at: now)], reloadAtEnd: false)
+            return WatchNextEventTimelineProjection(entries: [entry(for: state, at: now)], reloadAtEnd: false)
         }
         let result = PersonalPlan.shared.timeline(
-            input: snapshot.corePlan, now: now.timeIntervalSince1970,
-            policy: freshnessPolicy.core, maximumEntries: Int32(clamping: maximumEntryCount))
+            input: snapshot.corePlan, now: now.timeIntervalSince1970, policy: freshnessPolicy.core,
+            maximumEntries: Int32(clamping: maximumEntryCount))
         return WatchNextEventTimelineProjection(
             entries: result.entries.map { $0.native(snapshot: snapshot, state: state) },
             reloadAtEnd: result.reloadAtEnd)
@@ -92,9 +86,7 @@ struct WatchDayPlanEvent: Equatable, Identifiable, Sendable {
     let incomingTransition: WatchPlanTransitionSnapshot?
     let friendSaveCount: Int?
 
-    var id: Int {
-        event.id
-    }
+    var id: Int { event.id }
 }
 
 struct WatchDayPlan: Equatable, Sendable {
@@ -103,9 +95,7 @@ struct WatchDayPlan: Equatable, Sendable {
     let ongoingEvents: [WatchDayPlanEvent]
     let upcomingEvents: [WatchDayPlanEvent]
 
-    var events: [WatchDayPlanEvent] {
-        ongoingEvents + upcomingEvents
-    }
+    var events: [WatchDayPlanEvent] { ongoingEvents + upcomingEvents }
 }
 
 enum WatchDayPlanContent: Equatable, Sendable {
@@ -121,9 +111,7 @@ enum WatchDayPlanContent: Equatable, Sendable {
     case plan(WatchDayPlan)
 
     var plan: WatchDayPlan? {
-        guard case .plan(let plan) = self else {
-            return nil
-        }
+        guard case .plan(let plan) = self else { return nil }
         return plan
     }
 }
@@ -151,37 +139,32 @@ struct WatchDayPlanProjector: Sendable {
     func project(state: WatchSnapshotState, at date: Date) -> WatchDayPlanProjection {
         guard let snapshot = state.projectionSnapshot else {
             return WatchDayPlanProjection(
-                content: state.availability == .loading
-                    ? .loading : .unavailable(state.projectionFailure),
-                planCompleteness: .unknown, isStale: false,
-                isShowingRetainedSnapshotAfterFailedImport: false, snapshotRevision: nil)
+                content: state.availability == .loading ? .loading : .unavailable(state.projectionFailure),
+                planCompleteness: .unknown, isStale: false, isShowingRetainedSnapshotAfterFailedImport: false,
+                snapshotRevision: nil)
         }
         let result = PersonalPlan.shared.day(
-            input: snapshot.corePlan, now: date.timeIntervalSince1970,
-            zone: calendar.timeZone.identifier, policy: freshnessPolicy.core)
+            input: snapshot.corePlan, now: date.timeIntervalSince1970, zone: calendar.timeZone.identifier,
+            policy: freshnessPolicy.core)
         let content: WatchDayPlanContent
         switch result.kind {
         case "plan":
             let rows = result.rows.compactMap { row -> WatchDayPlanEvent? in
-                guard
-                    let event = snapshot.payload.events.first(where: { Int64($0.id) == row.eventID }
-                    )
-                else { return nil }
+                guard let event = snapshot.payload.events.first(where: { Int64($0.id) == row.eventID }) else {
+                    return nil
+                }
                 return WatchDayPlanEvent(
                     event: event, phase: row.ongoing ? .ongoing : .upcoming,
                     conflictMinutes: row.conflictMinutes.map { Int($0.int32Value) },
                     incomingTransition: row.incomingTransitionIndex.map {
                         snapshot.payload.planTransitions[Int($0.int32Value)]
-                    },
-                    friendSaveCount: row.friendSaveCount.map { Int($0.int32Value) })
+                    }, friendSaveCount: row.friendSaveCount.map { Int($0.int32Value) })
             }
             content = .plan(
                 WatchDayPlan(
                     festivalDay: Int(result.day?.int32Value ?? 0),
-                    displayDate: result.displayDate.map {
-                        Date(timeIntervalSince1970: $0.doubleValue)
-                    } ?? date,
-                    ongoingEvents: rows.filter { $0.phase == .ongoing },
+                    displayDate: result.displayDate.map { Date(timeIntervalSince1970: $0.doubleValue) }
+                        ?? date, ongoingEvents: rows.filter { $0.phase == .ongoing },
                     upcomingEvents: rows.filter { $0.phase == .upcoming }))
         case "programUnavailable": content = .programUnavailable
         case "planUnavailable": content = .planUnavailable
@@ -193,25 +176,19 @@ struct WatchDayPlanProjector: Sendable {
         default: content = .programUnavailable
         }
         return WatchDayPlanProjection(
-            content: content, planCompleteness: snapshot.payload.planCompleteness,
-            isStale: result.stale,
-            isShowingRetainedSnapshotAfterFailedImport: state
-                .isShowingRetainedSnapshotAfterFailedImport,
+            content: content, planCompleteness: snapshot.payload.planCompleteness, isStale: result.stale,
+            isShowingRetainedSnapshotAfterFailedImport: state.isShowingRetainedSnapshotAfterFailedImport,
             snapshotRevision: snapshot.revision)
     }
 }
 
 private extension NextPlanEntry {
-    func native(snapshot: WatchSnapshotEnvelope, state: WatchSnapshotState)
-        -> WatchNextEventTimelineEntry
-    {
+    func native(snapshot: WatchSnapshotEnvelope, state: WatchSnapshotState) -> WatchNextEventTimelineEntry {
         let content: WatchNextEventContent
         switch kind {
         case "event":
             if let eventID,
-                let event = snapshot.payload.events.first(where: {
-                    Int64($0.id) == eventID.int64Value
-                })
+                let event = snapshot.payload.events.first(where: { Int64($0.id) == eventID.int64Value })
             {
                 content = .event(event, phase: ongoing ? .ongoing : .upcoming)
             } else {
@@ -227,8 +204,7 @@ private extension NextPlanEntry {
         return WatchNextEventTimelineEntry(
             date: Date(timeIntervalSince1970: timestamp), content: content,
             planCompleteness: snapshot.payload.planCompleteness, isStale: stale,
-            isShowingRetainedSnapshotAfterFailedImport: state
-                .isShowingRetainedSnapshotAfterFailedImport,
+            isShowingRetainedSnapshotAfterFailedImport: state.isShowingRetainedSnapshotAfterFailedImport,
             snapshotRevision: snapshot.revision)
     }
 }
@@ -247,19 +223,14 @@ private extension WatchSnapshotState {
 extension WatchSnapshotEnvelope {
     var coreFreshness: PlanFreshness {
         PlanFreshness(
-            generatedAt: generatedAt.timeIntervalSince1970,
-            source: freshness.festivalDataSource.rawValue,
+            generatedAt: generatedAt.timeIntervalSince1970, source: freshness.festivalDataSource.rawValue,
             dataUpdatedAt: freshness.festivalDataUpdatedAt.map {
                 KotlinDouble(value: $0.timeIntervalSince1970)
-            },
-            recommendationsAvailable: payload.recommendations.state == .available,
+            }, recommendationsAvailable: payload.recommendations.state == .available,
             recommendationsAt: payload.recommendations.generatedAt.map {
                 KotlinDouble(value: $0.timeIntervalSince1970)
-            },
-            friendsAvailable: payload.friends.state == .available,
-            friendsAt: payload.friends.updatedAt.map {
-                KotlinDouble(value: $0.timeIntervalSince1970)
-            })
+            }, friendsAvailable: payload.friends.state == .available,
+            friendsAt: payload.friends.updatedAt.map { KotlinDouble(value: $0.timeIntervalSince1970) })
     }
     var corePlan: PersonalPlanSnapshot {
         PersonalPlanSnapshot(
@@ -267,17 +238,13 @@ extension WatchSnapshotEnvelope {
             events: payload.events.map {
                 PlanEvent(
                     eventID: Int64($0.id), start: $0.startDate.timeIntervalSince1970,
-                    end: $0.endDate.timeIntervalSince1970,
-                    day: Int32($0.festivalDay), saved: $0.isSaved,
+                    end: $0.endDate.timeIntervalSince1970, day: Int32($0.festivalDay), saved: $0.isSaved,
                     friendSaveCount: $0.friendSaveCount.map { KotlinInt(value: Int32($0)) })
-            },
-            missingSavedCount: payload.missingSavedEventCount.map { KotlinInt(value: Int32($0)) },
+            }, missingSavedCount: payload.missingSavedEventCount.map { KotlinInt(value: Int32($0)) },
             hasUnplacedSavedEvents: payload.unplacedSavedEvents?.isEmpty == false,
             incompleteProgram: payload.hasIncompleteProgram == true, freshness: coreFreshness,
             transitions: payload.planTransitions.map {
-                PlanTransition(
-                    from: Int64($0.fromEventID), to: Int64($0.toEventID), status: $0.status.core
-                )
+                PlanTransition(from: Int64($0.fromEventID), to: Int64($0.toEventID), status: $0.status.core)
             },
             conflicts: payload.planOverlaps.map {
                 PlanConflict(
@@ -300,12 +267,9 @@ private extension WatchPlanTransitionStatus {
 
 private extension WatchFestivalSnapshot {
     var planCompleteness: WatchPlanCompleteness {
-        guard let missingSavedEventCount else {
-            return .unknown
-        }
+        guard let missingSavedEventCount else { return .unknown }
         return missingSavedEventCount == 0
-            ? .complete
-            : .incomplete(missingSavedEventCount: missingSavedEventCount)
+            ? .complete : .incomplete(missingSavedEventCount: missingSavedEventCount)
     }
 }
 
@@ -317,10 +281,7 @@ struct WatchEventDeepLink: Equatable, Sendable {
 enum WatchDeepLink {
     static let scheme = "rudolstadt-watch"
 
-    static func eventURL(
-        festivalYear: Int,
-        eventID: Int
-    ) -> URL? {
+    static func eventURL(festivalYear: Int, eventID: Int) -> URL? {
         var components = URLComponents()
         components.scheme = scheme
         components.host = "event"
@@ -330,23 +291,13 @@ enum WatchDeepLink {
 
     static func event(from url: URL) -> WatchEventDeepLink? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              components.scheme?.lowercased() == scheme,
-              components.host?.lowercased() == "event"
-        else {
-            return nil
-        }
-        let pathComponents = components.path
-            .split(separator: "/", omittingEmptySubsequences: true)
-        guard pathComponents.count == 2,
-              let festivalYear = Int(pathComponents[0]),
-              let eventID = Int(pathComponents[1])
-        else {
-            return nil
-        }
-        return WatchEventDeepLink(
-            festivalYear: festivalYear,
-            eventID: eventID
-        )
+            components.scheme?.lowercased() == scheme, components.host?.lowercased() == "event"
+        else { return nil }
+        let pathComponents = components.path.split(separator: "/", omittingEmptySubsequences: true)
+        guard pathComponents.count == 2, let festivalYear = Int(pathComponents[0]),
+            let eventID = Int(pathComponents[1])
+        else { return nil }
+        return WatchEventDeepLink(festivalYear: festivalYear, eventID: eventID)
     }
 }
 

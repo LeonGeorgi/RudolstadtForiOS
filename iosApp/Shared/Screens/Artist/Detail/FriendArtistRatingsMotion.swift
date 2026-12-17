@@ -19,9 +19,7 @@ enum FriendArtistRatingsMotion {
         let from: TimeInterval
         let to: TimeInterval
 
-        var deadline: ContinuousClock.Instant {
-            start.advanced(by: .seconds(abs(to - from)))
-        }
+        var deadline: ContinuousClock.Instant { start.advanced(by: .seconds(abs(to - from))) }
 
         func playhead(at now: ContinuousClock.Instant) -> TimeInterval {
             if now >= deadline { return to }
@@ -52,31 +50,29 @@ enum FriendArtistRatingsMotion {
         )
     }
 
-    private static func flightProgress(at playhead: TimeInterval, delay: TimeInterval, duration: TimeInterval) -> Double {
-        reveal((playhead - delay) / (duration - delay))
-    }
+    private static func flightProgress(at playhead: TimeInterval, delay: TimeInterval, duration: TimeInterval)
+        -> Double
+    { reveal((playhead - delay) / (duration - delay)) }
 
-    static func controlPoint(from start: CGPoint, to referenceTarget: CGPoint, targetHeights: [CGFloat]) -> CGPoint {
+    static func controlPoint(from start: CGPoint, to referenceTarget: CGPoint, targetHeights: [CGFloat])
+        -> CGPoint
+    {
         let top = targetHeights.min() ?? referenceTarget.y
         let bottom = targetHeights.max() ?? referenceTarget.y
-        return CGPoint(
-            x: referenceTarget.x + (start.x - referenceTarget.x) * 0.33,
-            y: (top + bottom) / 2
-        )
+        return CGPoint(x: referenceTarget.x + (start.x - referenceTarget.x) * 0.33, y: (top + bottom) / 2)
     }
 
     static func point(from start: CGPoint, to end: CGPoint, control: CGPoint, progress: Double) -> CGPoint {
         let t = progress
         let u = 1 - t
         return CGPoint(
-            x: u*u*start.x + 2*u*t*control.x + t*t*end.x,
-            y: u*u*start.y + 2*u*t*control.y + t*t*end.y
-        )
+            x: u * u * start.x + 2 * u * t * control.x + t * t * end.x,
+            y: u * u * start.y + 2 * u * t * control.y + t * t * end.y)
     }
 
     static func reveal(_ progress: Double) -> Double {
         let t = min(max(progress, 0), 1)
-        return t*t*(3 - 2*t)
+        return t * t * (3 - 2 * t)
     }
 }
 #endif

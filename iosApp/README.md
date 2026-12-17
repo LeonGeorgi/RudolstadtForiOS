@@ -26,6 +26,16 @@ zusammengesetzt. Die Bühnenansicht reicht ihre Veranstaltungen und nahen Orte a
 Zeilen-Builder weiter; zusätzliche Darstellungsmodelle und Rückübersetzungen per
 ID entfallen. App und Vorschau verwenden dieselbe Seitenkomponente.
 
+## Swift-Formatierung
+
+Für Swift-Dateien der App legt [die Konfiguration](../scripts/ios/swift-format.json)
+vier Leerzeichen und 110 Zeichen pro Zeile fest. Die Formatierung lässt sich
+vom Projektstamm aus für eine einzelne Datei ausführen.
+
+```sh
+xcrun swift-format format --configuration scripts/ios/swift-format.json -i iosApp/Shared/Data/EventModel.swift
+```
+
 ## Weltkarte mit lokalen Vektoroverlays
 
 Die Künstler-Weltkarte nutzt unter iOS MapKit mit lokalen Vektoroverlays.

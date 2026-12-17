@@ -1,9 +1,7 @@
 import Foundation
 import RudolstadtCore
 
-enum WatchSnapshotTransport {
-    static let applicationContextKey = "festivalSnapshot"
-}
+enum WatchSnapshotTransport { static let applicationContextKey = "festivalSnapshot" }
 
 enum WatchSnapshotEnvironment: String, Codable, Equatable, Sendable {
     case production
@@ -109,14 +107,10 @@ struct WatchFestivalSnapshot: Codable, Equatable, Sendable {
     let hasIncompleteProgram: Bool?
 
     init(
-        events: [WatchEventSnapshot],
-        missingSavedEventCount: Int? = nil,
-        recommendations: WatchRecommendationSnapshot,
-        friends: WatchFriendSnapshot,
-        planTransitions: [WatchPlanTransitionSnapshot],
-        planOverlaps: [WatchPlanOverlapSnapshot],
-        unplacedSavedEvents: [WatchUnplacedEventSnapshot]? = nil,
-        hasIncompleteProgram: Bool? = nil
+        events: [WatchEventSnapshot], missingSavedEventCount: Int? = nil,
+        recommendations: WatchRecommendationSnapshot, friends: WatchFriendSnapshot,
+        planTransitions: [WatchPlanTransitionSnapshot], planOverlaps: [WatchPlanOverlapSnapshot],
+        unplacedSavedEvents: [WatchUnplacedEventSnapshot]? = nil, hasIncompleteProgram: Bool? = nil
     ) {
         self.events = events
         self.missingSavedEventCount = missingSavedEventCount

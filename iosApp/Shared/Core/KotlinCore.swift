@@ -39,9 +39,9 @@ extension ProgramLink {
     }
 }
 extension FestivalProgram {
-    func sourceInput(
-        festivalID: String = "rudolstadt", curated: Bool = true, cachedAt: Date? = nil
-    ) throws -> FestivalProgramInput {
+    func sourceInput(festivalID: String = "rudolstadt", curated: Bool = true, cachedAt: Date? = nil) throws
+        -> FestivalProgramInput
+    {
         if let sitePlan {
             guard URL(string: sitePlan.sourceURL) != nil,
                 sitePlan.locations.allSatisfy({ FestivalPlanCategory(rawValue: $0.category) != nil })
@@ -50,13 +50,11 @@ extension FestivalProgram {
         return FestivalProgramInput(
             program: FestivalProgram(
                 artists: artists, areas: areas, places: places.sorted(by: Stage.precedes),
-                events: events.sorted(by: Event.precedes), omittedRecordCount: omittedRecordCount,
-                year: year, sitePlan: sitePlan, eventDetails: eventDetails),
-            artistSimilarities: curated ? .bundled : nil,
+                events: events.sorted(by: Event.precedes), omittedRecordCount: omittedRecordCount, year: year,
+                sitePlan: sitePlan, eventDetails: eventDetails), artistSimilarities: curated ? .bundled : nil,
             walkingDistanceMatrix: curated ? StageWalkingDistanceProvider.bundled : .empty,
             identity: FestivalIdentity(festivalID: festivalID, editionID: String(year)),
-            eventDetails: eventDetails.map { .available($0) } ?? .unsupported,
-            cachedAt: cachedAt)
+            eventDetails: eventDetails.map { .available($0) } ?? .unsupported, cachedAt: cachedAt)
     }
 }
 
@@ -80,14 +78,18 @@ extension FestivalArtistNote {
 
 extension FestivalPlaceID {
     init(coreID: String) {
-        if coreID.hasPrefix("n:"), let value = Int(coreID.dropFirst(2)) { self = .numeric(value) }
-        else { self = .text(String(coreID.dropFirst(2))) }
+        if coreID.hasPrefix("n:"), let value = Int(coreID.dropFirst(2)) {
+            self = .numeric(value)
+        } else {
+            self = .text(String(coreID.dropFirst(2)))
+        }
     }
 }
 
 extension PlanCoordinate {
     var native: FestivalCoordinate {
-        FestivalCoordinate(latitude: latitude, longitude: longitude, isApproximate: isApproximate,
+        FestivalCoordinate(
+            latitude: latitude, longitude: longitude, isApproximate: isApproximate,
             sourceURL: sourceURL.flatMap(URL.init(string:)))
     }
 }
@@ -107,8 +109,7 @@ extension FestivalIdentity {
     }
 }
 
-@MainActor
-class KotlinStateStore<State: AnyObject>: ObservableObject {
+@MainActor class KotlinStateStore<State: AnyObject>: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
     private let source: StateCell<State>
     private var observation: StateSubscription?
@@ -121,31 +122,33 @@ class KotlinStateStore<State: AnyObject>: ObservableObject {
     deinit { observation?.cancel() }
 }
 
-extension KotlinDouble {
-    var date: Date { Date(timeIntervalSince1970: doubleValue) }
-}
+extension KotlinDouble { var date: Date { Date(timeIntervalSince1970: doubleValue) } }
 
 extension MapGeometry {
     convenience init(_ map: FestivalMap) {
-        let placeIDs: [String]; let coordinates: [PlaceLocation]; let positions: [MapPoint]
-        let width: KotlinDouble?; let height: KotlinDouble?
+        let placeIDs: [String];
+        let coordinates: [PlaceLocation];
+        let positions: [MapPoint]
+        let width: KotlinDouble?;
+        let height: KotlinDouble?
         switch map.content {
         case .geographic(let values):
             placeIDs = values.keys.map(\.coreID)
             coordinates = values.map {
-                PlaceLocation(
-                    id: $0.key.coreID, latitude: $0.value.latitude, longitude: $0.value.longitude)
+                PlaceLocation(id: $0.key.coreID, latitude: $0.value.latitude, longitude: $0.value.longitude)
             }
-            positions = []; width = nil; height = nil
+            positions = [];
+            width = nil;
+            height = nil
         case .illustrated(let artwork, let values):
-            placeIDs = values.keys.map(\.coreID); coordinates = []
+            placeIDs = values.keys.map(\.coreID);
+            coordinates = []
             positions = Array(values.values)
             width = KotlinDouble(value: artwork.logicalSize.width);
             height = KotlinDouble(value: artwork.logicalSize.height)
         }
         self.init(
-            id: map.id, placeIDs: placeIDs, coordinates: coordinates, positions: positions,
-            width: width,
+            id: map.id, placeIDs: placeIDs, coordinates: coordinates, positions: positions, width: width,
             height: height)
     }
 }

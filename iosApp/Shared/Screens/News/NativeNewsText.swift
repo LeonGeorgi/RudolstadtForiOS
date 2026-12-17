@@ -39,7 +39,8 @@ final class NewsUIKitTextView: UITextView {
         let imageIDs = images.mapValues(ObjectIdentifier.init)
         guard renderedImages != imageIDs || renderedPreviews != previews else { return }
         var updates: [NSRange] = []
-        textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textStorage.length)) { value, range, _ in
+        textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textStorage.length)) {
+            value, range, _ in
             guard let attachment = value as? NewsInlineAttachment else { return }
             let imageChanged = attachment.imageURL.map { renderedImages[$0] != imageIDs[$0] } ?? false
             let previewChanged = attachment.previewURL.map { renderedPreviews[$0] != previews[$0] } ?? false
@@ -48,8 +49,9 @@ final class NewsUIKitTextView: UITextView {
             if let url = attachment.previewURL {
                 let preview = previews[url]
                 attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
-                attachment.accessibilityLabel = (preview?.title ?? attachment.displayLabel ?? url) + ", " +
-                    (preview?.domain ?? NewsLinkPreviews.shared.domain(url: url))
+                attachment.accessibilityLabel =
+                    (preview?.title ?? attachment.displayLabel ?? url) + ", "
+                    + (preview?.domain ?? NewsLinkPreviews.shared.domain(url: url))
             }
             updates.append(range)
         }
@@ -59,9 +61,7 @@ final class NewsUIKitTextView: UITextView {
         // Replacing attributedText resets TextKit's layout and selection for the whole article.
         // Report only the attachment ranges whose pixels changed; their bounds stay fixed.
         textStorage.beginEditing()
-        for range in updates {
-            textStorage.edited(.editedAttributes, range: range, changeInLength: 0)
-        }
+        for range in updates { textStorage.edited(.editedAttributes, range: range, changeInLength: 0) }
         textStorage.endEditing()
     }
 }
@@ -91,20 +91,23 @@ extension NativeNewsText: UIViewRepresentable {
     }
 
     @MainActor private func updateText(_ view: NewsUIKitTextView, width: CGFloat) {
-        var font = UIFont.preferredFont(forTextStyle: isSubtitle ? .title3 : .body, compatibleWith: view.traitCollection)
+        var font = UIFont.preferredFont(
+            forTextStyle: isSubtitle ? .title3 : .body, compatibleWith: view.traitCollection)
         if isSubtitle, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) {
             font = UIFont(descriptor: descriptor, size: font.pointSize)
         }
-        let input = NewsTextRenderInput(text: text, mentions: mentions, isSubtitle: isSubtitle,
-                                        font: font, accent: view.tintColor, colorScheme: colorScheme, width: width)
+        let input = NewsTextRenderInput(
+            text: text, mentions: mentions, isSubtitle: isSubtitle, font: font, accent: view.tintColor,
+            colorScheme: colorScheme, width: width)
         guard view.renderInput != input else {
             view.updateAttachments(images: images, previews: previews)
             return
         }
         view.renderInput = input
         view.linkTextAttributes = [.foregroundColor: view.tintColor as Any]
-        view.attributedText = newsAttributedText(text, mentions: mentions, images: images, isSubtitle: isSubtitle,
-                                                font: font, accent: view.tintColor, colorScheme: colorScheme, maxWidth: width, previews: previews)
+        view.attributedText = newsAttributedText(
+            text, mentions: mentions, images: images, isSubtitle: isSubtitle, font: font,
+            accent: view.tintColor, colorScheme: colorScheme, maxWidth: width, previews: previews)
         view.accessibilityIdentifier = isSubtitle ? "news-inline-subtitle" : "news-inline-content"
         view.invalidateIntrinsicContentSize()
     }
@@ -122,7 +125,9 @@ extension NativeNewsText: UIViewRepresentable {
         var mentions: [ProgramInlineMention] = []
         init(onOpenURL: @escaping (URL) -> Void) { self.onOpenURL = onOpenURL }
 
-        func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
+        func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction)
+            -> UIAction?
+        {
             let url: URL
             switch textItem.content {
             case .link(let link): url = link
@@ -134,39 +139,65 @@ extension NativeNewsText: UIViewRepresentable {
             return UIAction { [weak self] _ in self?.onOpenURL(url) }
         }
 
-        func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
+        func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu)
+            -> UITextItem.MenuConfiguration?
+        {
             let url: URL
             switch textItem.content {
             case .link(let link): url = link
             case .textAttachment(let attachment):
-                guard let attachment = attachment as? NewsInlineAttachment else { return .init(menu: defaultMenu) }
+                guard let attachment = attachment as? NewsInlineAttachment else {
+                    return .init(menu: defaultMenu)
+                }
                 url = attachment.destination
             default: return .init(menu: defaultMenu)
             }
-            if let artist = mentions.compactMap(\.artist).first(where: { inlineArtistLinkURL(for: $0) == url }) {
-                return .init(preview: nil, menu: UIMenu(title: artist.formattedName, children: [
-                    UIAction(title: NSLocalizedString("news.open_artist", comment: ""), image: UIImage(systemName: "theatermasks.fill")) { [weak self] _ in
-                        self?.onOpenURL(url)
-                    },
-                ]))
+            if let artist = mentions.compactMap(\.artist)
+                .first(where: { inlineArtistLinkURL(for: $0) == url })
+            {
+                return .init(
+                    preview: nil,
+                    menu: UIMenu(
+                        title: artist.formattedName,
+                        children: [
+                            UIAction(
+                                title: NSLocalizedString("news.open_artist", comment: ""),
+                                image: UIImage(systemName: "theatermasks.fill")
+                            ) { [weak self] _ in self?.onOpenURL(url) }
+                        ]))
             }
             if let stage = mentions.compactMap(\.place).first(where: { inlineStageLinkURL(for: $0) == url }) {
-                return .init(preview: nil, menu: UIMenu(title: stage.localizedName, children: [
-                    UIAction(title: NSLocalizedString("news.open_stage", comment: ""), image: UIImage(systemName: "mappin.and.ellipse")) { [weak self] _ in
-                        self?.onOpenURL(url)
-                    },
-                ]))
+                return .init(
+                    preview: nil,
+                    menu: UIMenu(
+                        title: stage.localizedName,
+                        children: [
+                            UIAction(
+                                title: NSLocalizedString("news.open_stage", comment: ""),
+                                image: UIImage(systemName: "mappin.and.ellipse")
+                            ) { [weak self] _ in self?.onOpenURL(url) }
+                        ]))
             }
             let email = NewsMailLinks.shared.address(url: url.absoluteString)
-            guard email != nil || ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .init(menu: defaultMenu) }
-            return .init(preview: nil, menu: UIMenu(title: email ?? url.absoluteString, children: [
-                UIAction(title: NSLocalizedString(email != nil ? "news.write_email" : "news.open_link", comment: ""), image: UIImage(systemName: email != nil ? "envelope" : "arrow.up.right")) { [weak self] _ in
-                    self?.onOpenURL(url)
-                },
-                UIAction(title: NSLocalizedString(email != nil ? "copy.email.title" : "copy.link.title", comment: ""), image: UIImage(systemName: "doc.on.doc")) { _ in
-                    UIPasteboard.general.string = email ?? url.absoluteString
-                },
-            ]))
+            guard email != nil || ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+                return .init(menu: defaultMenu)
+            }
+            return .init(
+                preview: nil,
+                menu: UIMenu(
+                    title: email ?? url.absoluteString,
+                    children: [
+                        UIAction(
+                            title: NSLocalizedString(
+                                email != nil ? "news.write_email" : "news.open_link", comment: ""),
+                            image: UIImage(systemName: email != nil ? "envelope" : "arrow.up.right")
+                        ) { [weak self] _ in self?.onOpenURL(url) },
+                        UIAction(
+                            title: NSLocalizedString(
+                                email != nil ? "copy.email.title" : "copy.link.title", comment: ""),
+                            image: UIImage(systemName: "doc.on.doc")
+                        ) { _ in UIPasteboard.general.string = email ?? url.absoluteString }
+                    ]))
         }
     }
 }
@@ -189,18 +220,22 @@ extension NativeNewsText: NSViewRepresentable {
     func updateNSView(_ view: NewsMacTextView, context: Context) {
         context.coordinator.onOpenURL = onOpenURL
         view.onOpenURL = onOpenURL
-        let font = NSFont.systemFont(ofSize: isSubtitle ? 20 : NSFont.systemFontSize,
-                                     weight: isSubtitle ? .bold : .regular)
+        let font = NSFont.systemFont(
+            ofSize: isSubtitle ? 20 : NSFont.systemFontSize, weight: isSubtitle ? .bold : .regular)
         let accent = NSColor.controlAccentColor
         view.linkTextAttributes = [.foregroundColor: accent]
-        view.textStorage?.setAttributedString(newsAttributedText(text, mentions: mentions, images: images,
-            isSubtitle: isSubtitle, font: font, accent: accent, colorScheme: colorScheme,
-            maxWidth: view.bounds.width > 0 ? view.bounds.width : 260, previews: previews))
+        view.textStorage?
+            .setAttributedString(
+                newsAttributedText(
+                    text, mentions: mentions, images: images, isSubtitle: isSubtitle, font: font,
+                    accent: accent, colorScheme: colorScheme,
+                    maxWidth: view.bounds.width > 0 ? view.bounds.width : 260, previews: previews))
         view.invalidateIntrinsicContentSize()
     }
 
-    @available(macOS 13.0, *)
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NewsMacTextView, context: Context) -> CGSize? {
+    @available(macOS 13.0, *) func sizeThatFits(
+        _ proposal: ProposedViewSize, nsView: NewsMacTextView, context: Context
+    ) -> CGSize? {
         guard let width = proposal.width, width > 0 else { return nil }
         return nsView.contentSize(width: width)
     }
@@ -229,17 +264,28 @@ private final class NewsMacTextView: NSTextView {
         point.y -= textContainerOrigin.y
         let glyph = layoutManager.glyphIndex(for: point, in: textContainer)
         guard glyph < layoutManager.numberOfGlyphs,
-              layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer).contains(point) else { return super.menu(for: event) }
+            layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
+                .contains(point)
+        else { return super.menu(for: event) }
         let index = layoutManager.characterIndexForGlyph(at: glyph)
         guard let url = textStorage?.attribute(.link, at: index, effectiveRange: nil) as? URL,
-              ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") else { return super.menu(for: event) }
+            ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "")
+        else { return super.menu(for: event) }
         let menu = NSMenu()
         let email = NewsMailLinks.shared.address(url: url.absoluteString)
         let address = NSMenuItem(title: email ?? url.absoluteString, action: nil, keyEquivalent: "")
         address.isEnabled = false
         menu.addItem(address)
-        for (title, action) in [(NSLocalizedString(email != nil ? "news.write_email" : "news.open_link", comment: ""), #selector(openWebLink(_:))),
-                                (NSLocalizedString(email != nil ? "copy.email.title" : "copy.link.title", comment: ""), #selector(copyWebLink(_:)))] {
+        for (title, action) in [
+            (
+                NSLocalizedString(email != nil ? "news.write_email" : "news.open_link", comment: ""),
+                #selector(openWebLink(_:))
+            ),
+            (
+                NSLocalizedString(email != nil ? "copy.email.title" : "copy.link.title", comment: ""),
+                #selector(copyWebLink(_:))
+            )
+        ] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self
             item.representedObject = url
@@ -255,7 +301,8 @@ private final class NewsMacTextView: NSTextView {
     @objc private func copyWebLink(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? URL else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(NewsMailLinks.shared.address(url: url.absoluteString) ?? url.absoluteString, forType: .string)
+        NSPasteboard.general.setString(
+            NewsMailLinks.shared.address(url: url.absoluteString) ?? url.absoluteString, forType: .string)
     }
 
     func contentSize(width: CGFloat) -> CGSize {

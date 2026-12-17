@@ -7,8 +7,8 @@ struct FestivalIdentity: Hashable, Codable, Sendable {
 
     var storageKey: String {
         let allowed = CharacterSet.alphanumerics
-        return (festivalID.addingPercentEncoding(withAllowedCharacters: allowed) ?? festivalID)
-            + "/" + (editionID.addingPercentEncoding(withAllowedCharacters: allowed) ?? editionID)
+        return (festivalID.addingPercentEncoding(withAllowedCharacters: allowed) ?? festivalID) + "/"
+            + (editionID.addingPercentEncoding(withAllowedCharacters: allowed) ?? editionID)
     }
 }
 
@@ -23,9 +23,7 @@ struct FestivalCatalog: Sendable {
         guard Set(identities).count == identities.count,
             identities.allSatisfy({ !$0.festivalID.isEmpty && !$0.editionID.isEmpty }),
             let defaultAdapter = adapters.first(where: { $0.metadata.identity == defaultIdentity })
-        else {
-            throw FestivalCatalogError.invalidRegistration
-        }
+        else { throw FestivalCatalogError.invalidRegistration }
         self.adapters = adapters
         self.defaultAdapter = defaultAdapter
     }
@@ -40,11 +38,14 @@ extension OccurrenceDay: @retroactive Identifiable, @unchecked @retroactive Send
     public var id: String { date.id }
 
     var interval: DateInterval {
-        DateInterval(start: Date(timeIntervalSince1970: date.start), end: Date(timeIntervalSince1970: date.end))
+        DateInterval(
+            start: Date(timeIntervalSince1970: date.start), end: Date(timeIntervalSince1970: date.end))
     }
 }
 
-public enum FestivalPlaceID: Hashable, Codable, Sendable, Comparable, ExpressibleByIntegerLiteral, CustomStringConvertible {
+public enum FestivalPlaceID: Hashable, Codable, Sendable, Comparable, ExpressibleByIntegerLiteral,
+    CustomStringConvertible
+{
     case numeric(Int)
     case text(String)
 
@@ -203,13 +204,8 @@ struct FestivalMapArtwork: Sendable {
 }
 
 enum FestivalMapContent: Sendable {
-    case geographic(
-        coordinates: [FestivalPlaceID: FestivalCoordinate]
-    )
-    case illustrated(
-        artwork: FestivalMapArtwork,
-        positions: [FestivalPlaceID: NormalizedMapPoint]
-    )
+    case geographic(coordinates: [FestivalPlaceID: FestivalCoordinate])
+    case illustrated(artwork: FestivalMapArtwork, positions: [FestivalPlaceID: NormalizedMapPoint])
 }
 
 struct FestivalMap: Identifiable, Sendable {
@@ -262,9 +258,7 @@ extension ProgramContent: @unchecked @retroactive Sendable {
     }
 }
 extension ProgramEditorialContent: @unchecked @retroactive Sendable {
-    var articleText: String {
-        article?.displayText.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
+    var articleText: String { article?.displayText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
 
     var nativeLinks: [FestivalLink] { links.compactMap(\.native) }
 }
@@ -276,17 +270,14 @@ extension ProgramInformationField: @retroactive Identifiable, @unchecked @retroa
 extension ProgramArtistDetails: @unchecked @retroactive Sendable {
     convenience init(
         descriptions: FestivalContent, thumbnailURL: URL?, imageURL: URL?, countryCodes: [String],
-        links: [FestivalLink], countryDescription: LocalizedText? = nil,
-        keywords: [String: [String]] = [:], previewKind: MusicPreviewKind = .automatic,
-        previewURL: String? = nil
+        links: [FestivalLink], countryDescription: LocalizedText? = nil, keywords: [String: [String]] = [:],
+        previewKind: MusicPreviewKind = .automatic, previewURL: String? = nil
     ) {
         self.init(
             descriptions: descriptions, thumbnail: thumbnailURL?.absoluteString,
-            image: imageURL?.absoluteString,
-            countryCodes: countryCodes, links: links.map(\.core),
-            countryDescription: countryDescription,
-            keywords: keywords,
-            previewKind: previewKind, previewURL: previewURL)
+            image: imageURL?.absoluteString, countryCodes: countryCodes, links: links.map(\.core),
+            countryDescription: countryDescription, keywords: keywords, previewKind: previewKind,
+            previewURL: previewURL)
     }
 }
 extension ProgramSummary: @unchecked @retroactive Sendable {}
@@ -306,8 +297,7 @@ extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Se
         darkTintHex: String? = nil
     ) {
         self.init(
-            categoryID: id, titles: title, descriptionTexts: nil,
-            systemImageName: systemImageName,
+            categoryID: id, titles: title, descriptionTexts: nil, systemImageName: systemImageName,
             tintHex: tintHex, darkTintHex: darkTintHex)
     }
 }
@@ -340,20 +330,17 @@ extension ProgramMetadata: @unchecked @retroactive Sendable {
     }
     convenience init(
         identity: FestivalIdentity, name: LocalizedText, editionLabel: LocalizedText,
-        editionKind: FestivalEditionKind,
-        dateRange: DateInterval?, timeZone: TimeZone, defaultLanguage: String,
-        officialLinks: [FestivalLink],
-        presentation: FestivalPresentation, notices: [FestivalNotice],
-        userDataPolicy: FestivalUserDataPolicy
+        editionKind: FestivalEditionKind, dateRange: DateInterval?, timeZone: TimeZone,
+        defaultLanguage: String, officialLinks: [FestivalLink], presentation: FestivalPresentation,
+        notices: [FestivalNotice], userDataPolicy: FestivalUserDataPolicy
     ) {
         self.init(
-            festival: identity.core, names: name, editionTitles: editionLabel,
-            editionKind: editionKind,
+            festival: identity.core, names: name, editionTitles: editionLabel, editionKind: editionKind,
             rangeStart: dateRange.map { KotlinDouble(value: $0.start.timeIntervalSince1970) },
             rangeEnd: dateRange.map { KotlinDouble(value: $0.end.timeIntervalSince1970) },
             timeZoneID: timeZone.identifier, defaultLanguage: defaultLanguage,
-            links: officialLinks.map(\.core),
-            presentation: presentation, notices: notices, userDataPolicy: userDataPolicy)
+            links: officialLinks.map(\.core), presentation: presentation, notices: notices,
+            userDataPolicy: userDataPolicy)
     }
 }
 

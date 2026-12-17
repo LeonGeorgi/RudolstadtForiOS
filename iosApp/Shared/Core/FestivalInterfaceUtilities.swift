@@ -15,9 +15,8 @@ extension FeatureAvailability {
 
 extension Dictionary where Key == String, Value == String {
     func resolved(locale: Locale = .current, defaultLanguage: String? = nil) -> String {
-        let values = Dictionary(uniqueKeysWithValues: map {
-            (Locale.canonicalLanguageIdentifier(from: $0.key), $0.value)
-        })
+        let values = Dictionary(
+            uniqueKeysWithValues: map { (Locale.canonicalLanguageIdentifier(from: $0.key), $0.value) })
         return LocalizedContent.shared.resolve(
             values: values, requested: locale.identifier,
             defaultLanguage: defaultLanguage.map(Locale.canonicalLanguageIdentifier(from:)))
@@ -38,21 +37,22 @@ extension FestivalData {
             throw FestivalLoadingError.wrongIdentity
         }
         if self.metadata == metadata { return self }
-        let program = try ProgramPreparation.shared.bindContext(input: coreProgram,
-            days: days, zone: metadata.timeZone.identifier,
+        let program = try ProgramPreparation.shared.bindContext(
+            input: coreProgram, days: days, zone: metadata.timeZone.identifier,
             defaultLanguage: metadata.defaultLanguage)
         return FestivalData(
             program: program, artistSimilarities: artistSimilarities,
-            walkingDistanceMatrix: walkingDistanceMatrix, days: days,
-            provenance: provenance, features: features, metadata: metadata)
+            walkingDistanceMatrix: walkingDistanceMatrix, days: days, provenance: provenance,
+            features: features, metadata: metadata)
     }
 }
 
 extension FestivalFeatures {
     func validatingMaps(for stages: [Stage]) -> FestivalFeatures {
-        guard let catalog = map.value, !MapValidation.shared.valid(
-            maps: catalog.maps.map(MapGeometry.init),
-            defaultID: catalog.defaultMapID, places: Set(stages.map { $0.id.coreID }))
+        guard let catalog = map.value,
+            !MapValidation.shared.valid(
+                maps: catalog.maps.map(MapGeometry.init), defaultID: catalog.defaultMapID,
+                places: Set(stages.map { $0.id.coreID }))
         else { return self }
         var result = self
         result.map = .unavailable(.invalidData)
@@ -74,8 +74,7 @@ extension OccurrenceDay {
 
     func calendarDate(in calendar: Calendar) -> Date? {
         let components = localDate
-        guard let value = calendar.date(from: components),
-            calendar.date(value, matchesComponents: components)
+        guard let value = calendar.date(from: components), calendar.date(value, matchesComponents: components)
         else { return nil }
         return value
     }

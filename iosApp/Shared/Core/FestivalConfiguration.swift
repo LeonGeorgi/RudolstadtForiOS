@@ -13,7 +13,11 @@ struct FestivalEdition: Hashable, Identifiable {
         guard let adapter else { preconditionFailure("Unregistered festival selection") }
         return adapter.metadata
     }
-    var year: Int { Int(identity.editionID) ?? metadata.dateRange.map { metadata.calendar.component(.year, from: $0.start) } ?? 0 }
+    var year: Int {
+        Int(identity.editionID) ?? metadata.dateRange.map {
+            metadata.calendar.component(.year, from: $0.start)
+        } ?? 0
+    }
     var isArchive: Bool { metadata.editionKind == .archive }
     var isExperimental: Bool { metadata.editionKind == .experimental }
     var displayName: String { metadata.name.resolved() + " " + metadata.editionLabel.resolved() }
@@ -36,7 +40,11 @@ struct FestivalEdition: Hashable, Identifiable {
     }
     init?(year: Int) {
         // Legacy selection stored only a year; it always referred to Rudolstadt.
-        guard let value = Self.availableEditions.first(where: { $0.identity.festivalID == Self.current.identity.festivalID && $0.year == year }) else { return nil }
+        guard
+            let value = Self.availableEditions.first(where: {
+                $0.identity.festivalID == Self.current.identity.festivalID && $0.year == year
+            })
+        else { return nil }
         self = value
     }
 }

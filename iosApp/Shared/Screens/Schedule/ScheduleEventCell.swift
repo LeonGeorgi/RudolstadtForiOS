@@ -6,8 +6,8 @@ struct ScheduleEventCell: View {
 
     var body: some View {
         ScheduleEventRowContent(
-            time: event.timeAsString, title: event.artist.formattedName,
-            stage: event.stage.localizedName, tag: event.tag?.localizedName
+            time: event.timeAsString, title: event.artist.formattedName, stage: event.stage.localizedName,
+            tag: event.tag?.localizedName
         ) {
             ArtistListRowImage(artist: event.artist)
         } accessories: {
@@ -22,13 +22,7 @@ struct ScheduleEventCell_Previews: PreviewProvider {
         ScheduleEventCell(
             event: .example,
             contextPreviewState: EventContextPreviewState(
-                isSaved: false,
-                artistRating: 0,
-                artistIconName: nil,
-                friendProfilesWhoSavedEvent: [],
-                artistNote: nil,
-                isArtistSummaryEnabled: true
-            )
-        )
+                isSaved: false, artistRating: 0, artistIconName: nil, friendProfilesWhoSavedEvent: [],
+                artistNote: nil, isArtistSummaryEnabled: true))
     }
 }

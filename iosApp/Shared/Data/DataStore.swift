@@ -3,12 +3,9 @@ import RudolstadtCore
 import OSLog
 import SwiftUI
 
-extension StringProtocol {
-    func nilIfEmpty() -> Self? { isEmpty ? nil : self }
-}
+extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
 
-@MainActor
-final class DataStore: ObservableObject {
+@MainActor final class DataStore: ObservableObject {
     private let generation = RefreshGeneration()
     private enum LaunchState { case initial, restoredCache, loaded }
     private var launchState = LaunchState.initial
@@ -17,18 +14,14 @@ final class DataStore: ObservableObject {
     private var cacheWasDeleted = false
 
     @Published var festivalData: LoadingEntity<FestivalData> = .loading {
-        didSet {
-            onWatchSnapshotInputsChange?()
-        }
+        didSet { onWatchSnapshotInputsChange?() }
     }
     var loadedFestivalData: FestivalData? {
         if case .success(let data) = festivalData { return data }
         return nil
     }
     var festivalDataProvenance: FestivalDataProvenance? { loadedFestivalData?.provenance }
-    var festivalDataLastDownloadDate: Date? {
-        cacheWasDeleted ? nil : festivalDataProvenance?.dataUpdatedAt
-    }
+    var festivalDataLastDownloadDate: Date? { cacheWasDeleted ? nil : festivalDataProvenance?.dataUpdatedAt }
     var isUsingBundledFestivalDataBackup: Bool { festivalDataProvenance?.source == .bundledBackup }
     @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
@@ -51,17 +44,24 @@ final class DataStore: ObservableObject {
 
     init(
         festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
-        newsService: NewsService? = nil, edition: FestivalEdition = .current,
-        loadInitialData: Bool = true
+        newsService: NewsService? = nil, edition: FestivalEdition = .current, loadInitialData: Bool = true
     ) {
         guard let adapter = edition.adapter else { preconditionFailure("Unregistered festival") }
         self.adapter = adapter
-        self.festivalProfileStore = festivalProfileStore ?? FestivalRegistry.makeProfileStore(
-            metadata: adapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
+        self.festivalProfileStore =
+            festivalProfileStore
+            ?? FestivalRegistry.makeProfileStore(
+                metadata: adapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
         let declared = adapter.metadata.userDataPolicy
-        precondition(declared.savedEvents != .readOnly || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
-        precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
-        precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
+        precondition(
+            declared.savedEvents != .readOnly
+                || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
+        precondition(
+            declared.artistRatings != .readOnly
+                || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
+        precondition(
+            declared.artistNotes != .readOnly
+                || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
         self.newsStore = NewsStore(service: newsService ?? adapter.news)
         guard loadInitialData else { return }
         if ScreenshotRuntime.isEnabled {
@@ -74,15 +74,11 @@ final class DataStore: ObservableObject {
                 launchState = .restoredCache
                 lastActive = .now
             }
-        } catch {
-            AppLog.data.error("Cannot restore initial program cache: \(error.localizedDescription)")
-        }
+        } catch { AppLog.data.error("Cannot restore initial program cache: \(error.localizedDescription)") }
         newsStore.loadCachedNewsIfAvailable()
     }
 
-    deinit {
-        downloadTask?.cancel()
-    }
+    deinit { downloadTask?.cancel() }
 
     func loadOrRefreshFestivalData(now: Date = .now) async {
         let token = generation.begin()
@@ -91,17 +87,13 @@ final class DataStore: ObservableObject {
         await refreshRecommendations(now: now)
     }
 
-    private func isCurrent(_ token: Int64) -> Bool {
-        !Task.isCancelled && generation.isCurrent(token: token)
-    }
+    private func isCurrent(_ token: Int64) -> Bool { !Task.isCancelled && generation.isCurrent(token: token) }
 
     private func loadProgram(token: Int64) async {
         downloadTask?.cancel()
         guard adapter.canRefresh else {
             await loadBundle(token: token)
-            if isCurrent(token), loadedFestivalData == nil {
-                festivalData = .failure(.couldNotLoadFromFile)
-            }
+            if isCurrent(token), loadedFestivalData == nil { festivalData = .failure(.couldNotLoadFromFile) }
             return
         }
         do {
@@ -120,8 +112,11 @@ final class DataStore: ObservableObject {
         downloadTask = task
         defer { if generation.isCurrent(token: token) { downloadTask = nil } }
         do {
-            let data = try await withTaskCancellationHandler { try await task.value }
-                onCancel: { task.cancel() }
+            let data = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
             guard isCurrent(token) else { return }
             try install(data)
         } catch {
@@ -144,8 +139,8 @@ final class DataStore: ObservableObject {
         guard let source = data.provenance?.source.fallback else { return }
         festivalDataFallbackStatus = FestivalDataFallbackStatus(
             source: source,
-            failure: providerError?.failure ?? FestivalDataDownloadFailure(
-                owner: error is URLError ? .connection : .unknown),
+            failure: providerError?.failure
+                ?? FestivalDataDownloadFailure(owner: error is URLError ? .connection : .unknown),
             checkedAt: checkedAt)
     }
 
@@ -191,9 +186,14 @@ final class DataStore: ObservableObject {
     func refreshOnAppActive(now: Date = .now) async {
         guard !activeRefresh else { return }
         activeRefresh = true
-        defer { activeRefresh = false; lastActive = now }
-        let needsProgram = loadedFestivalData == nil || (adapter.canRefresh &&
-            (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20))
+        defer {
+            activeRefresh = false;
+            lastActive = now
+        }
+        let needsProgram =
+            loadedFestivalData == nil
+            || (adapter.canRefresh
+                && (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20))
         await refreshSchedule(reloadProgram: needsProgram, now: now)
         guard !Task.isCancelled, !ScreenshotRuntime.isEnabled else { return }
         await newsStore.refreshNewsIfNecessary()
@@ -210,9 +210,13 @@ final class DataStore: ObservableObject {
     }
 
     func loadFestivalContentForAppLaunch(now: Date = .now) async {
-        if launchState == .loaded { await refreshOnAppActive(now: now); return }
+        if launchState == .loaded {
+            await refreshOnAppActive(now: now);
+            return
+        }
         defer { launchState = loadedFestivalData == nil ? .initial : .loaded }
-        await refreshSchedule(reloadProgram: launchState != .restoredCache || isFestivalDataCacheStale, now: now)
+        await refreshSchedule(
+            reloadProgram: launchState != .restoredCache || isFestivalDataCacheStale, now: now)
         guard !Task.isCancelled else { return }
         newsStore.scheduleLaunchRefresh()
     }
@@ -223,9 +227,7 @@ final class DataStore: ObservableObject {
                 throw FestivalLoadingError.unavailable
             }
             try install(data)
-        } catch {
-            festivalData = .failure(.couldNotLoadFromFile)
-        }
+        } catch { festivalData = .failure(.couldNotLoadFromFile) }
         newsStore.loadBundledScreenshotData()
     }
 }

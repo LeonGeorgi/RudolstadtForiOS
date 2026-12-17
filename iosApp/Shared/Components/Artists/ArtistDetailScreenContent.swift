@@ -32,28 +32,33 @@ struct ArtistDetailCountryTags: View {
             DetailTags {
                 ForEach(countries) { country in
                     if let code = country.code, let onCountrySelected {
-                        Button { onCountrySelected(code) } label: {
-                            tag(country.name, showsDisclosure: true)
-                                .frame(minHeight: 44)
+                        Button {
+                            onCountrySelected(code)
+                        } label: {
+                            tag(country.name, showsDisclosure: true).frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                    } else { tag(country.name) }
+                    } else {
+                        tag(country.name)
+                    }
                 }
             }
         }
     }
 
     private func tag(_ name: String, showsDisclosure: Bool = false) -> some View {
-        DetailTag(title: name, systemImage: "globe.europe.africa.fill", appearance: appearance,
-                  showsDisclosure: showsDisclosure)
+        DetailTag(
+            title: name, systemImage: "globe.europe.africa.fill", appearance: appearance,
+            showsDisclosure: showsDisclosure)
     }
 }
 
 /// The one page composition used by app and fixtures. Small slots bind images,
 /// media controllers and native navigation without bringing their stores into the renderer.
-struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
-                                 Events: View, Video: View, SimilarArtists: View>: View {
+struct ArtistDetailScreenContent<
+    Artwork: View, Rating: View, Links: View, Events: View, Video: View, SimilarArtists: View
+>: View {
     let data: ArtistDetailScreenData
     var usesEdgeToEdgeHero = false
     var allowsColumns = false
@@ -79,18 +84,21 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            if #available(iOS 16.0, macOS 13.0, *), allowsColumns,
-                !dynamicTypeSize.isAccessibilitySize,
-                width >= 220 + minimumInformationWidth + 3 * horizontalMargin {
+            if #available(iOS 16.0, macOS 13.0, *), allowsColumns, !dynamicTypeSize.isAccessibilitySize,
+                width >= 220 + minimumInformationWidth + 3 * horizontalMargin
+            {
                 ViewThatFits(in: .vertical) {
                     HStack(alignment: .top, spacing: 0) {
-                        ArtistDetailProfileContent(title: data.title) { artwork(.column) }
-                            tags: { tags(.inline) } rating: { rating(true) }
-                            .accessibilityIdentifier(data.profileAccessibilityIdentifier)
-                            .frame(width: min(320, max(220, width / 3)))
-                            .padding(.leading, horizontalMargin)
-                            .padding(.vertical, 12)
-                            .onAppear { onTitleVisibilityChange(true) }
+                        ArtistDetailProfileContent(title: data.title) {
+                            artwork(.column)
+                        } tags: {
+                            tags(.inline)
+                        } rating: {
+                            rating(true)
+                        }
+                        .accessibilityIdentifier(data.profileAccessibilityIdentifier)
+                        .frame(width: min(320, max(220, width / 3))).padding(.leading, horizontalMargin)
+                        .padding(.vertical, 12).onAppear { onTitleVisibilityChange(true) }
                         detailScrollView(showsProfile: false).frame(idealHeight: 0)
                     }
                     detailScrollView(showsProfile: true)
@@ -103,10 +111,8 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
     }
 
     private func column<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content().frame(maxWidth: 720, alignment: .leading)
-            .padding(.horizontal, horizontalMargin)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(theme.pageBackground)
+        content().frame(maxWidth: 720, alignment: .leading).padding(.horizontal, horizontalMargin)
+            .frame(maxWidth: .infinity, alignment: .center).background(theme.pageBackground)
     }
 
     private func detailScrollView(showsProfile: Bool) -> some View {
@@ -116,20 +122,32 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
             ScrollView {
                 LazyVStack(spacing: 0) {
                     if showsHero {
-                        ArtistDetailHero(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange) {
+                        ArtistDetailHero(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange)
+                        {
                             artwork(.edgeToEdgeParallax)
-                        } tags: { tags(.overImage) } rating: { rating(false) }
+                        } tags: {
+                            tags(.overImage)
+                        } rating: {
+                            rating(false)
+                        }
                     }
                     column {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             if showsInlineIdentity {
-                                ArtistDetailInlineHeader(title: data.title,
-                                    onTitleVisibilityChange: onTitleVisibilityChange) { artwork(.inset) }
-                                    tags: { tags(.inline) } rating: { rating(false) }
+                                ArtistDetailInlineHeader(
+                                    title: data.title, onTitleVisibilityChange: onTitleVisibilityChange
+                                ) {
+                                    artwork(.inset)
+                                } tags: {
+                                    tags(.inline)
+                                } rating: {
+                                    rating(false)
+                                }
                             }
-                            ArtistDetailIntroContent(summary: data.summary,
-                                topPadding: showsInlineIdentity ? sectionSpacing : 12) { note }
-                                .disabled(!data.isMetadataAvailable)
+                            ArtistDetailIntroContent(
+                                summary: data.summary, topPadding: showsInlineIdentity ? sectionSpacing : 12
+                            ) { note }
+                            .disabled(!data.isMetadataAvailable)
                             links(sectionSpacing)
                             if data.hasEvents { events(horizontalMargin).padding(.top, sectionSpacing) }
                             if data.hasVideo { video().padding(.top, sectionSpacing) }
@@ -158,12 +176,14 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
     }
 
     private func tags(_ appearance: DetailTag.Appearance) -> some View {
-        ArtistDetailCountryTags(countries: data.countries, appearance: appearance, onCountrySelected: onCountrySelected)
+        ArtistDetailCountryTags(
+            countries: data.countries, appearance: appearance, onCountrySelected: onCountrySelected)
     }
 
     @ViewBuilder private var note: some View {
         if data.noteAccess == .editable {
-            ArtistNoteBlock(note: data.note,
+            ArtistNoteBlock(
+                note: data.note,
                 showsAddLabel: data.summary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
                 onEdit: onEditNote)
         } else if let note = data.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

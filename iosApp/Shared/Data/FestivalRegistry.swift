@@ -7,19 +7,25 @@ enum FestivalRegistry {
         FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"): "ludwigsburg-2026"
     ]
 
-    @MainActor
-    static func makeProfileStore(metadata: FestivalMetadata, defaults: UserDefaults) -> FestivalProfileStore {
+    @MainActor static func makeProfileStore(metadata: FestivalMetadata, defaults: UserDefaults)
+        -> FestivalProfileStore
+    {
         let isRudolstadt = metadata.identity.festivalID == FestivalEdition.current.identity.festivalID
-        if metadata.identity == FestivalEdition.current.identity || (isRudolstadt && metadata.editionKind == .archive) {
-            return FestivalProfileStore(userDefaults: defaults,
-                archiveFestivalYear: metadata.editionKind == .archive ? Int(metadata.identity.editionID) : nil,
-                userDataPolicy: metadata.userDataPolicy)
+        if metadata.identity == FestivalEdition.current.identity
+            || (isRudolstadt && metadata.editionKind == .archive)
+        {
+            return FestivalProfileStore(
+                userDefaults: defaults,
+                archiveFestivalYear: metadata.editionKind == .archive
+                    ? Int(metadata.identity.editionID) : nil, userDataPolicy: metadata.userDataPolicy)
         }
         let policy = metadata.userDataPolicy
-        return FestivalProfileStore(cloudSyncEnabled: false,
-            persistence: UserDefaultsFestivalProfilePersistence(userDefaults: defaults,
-                festivalYear: Int(metadata.identity.editionID) ?? 0,
-                isReadOnly: policy.savedEvents != .editable && policy.artistRatings != .editable && policy.artistNotes != .editable,
+        return FestivalProfileStore(
+            cloudSyncEnabled: false,
+            persistence: UserDefaultsFestivalProfilePersistence(
+                userDefaults: defaults, festivalYear: Int(metadata.identity.editionID) ?? 0,
+                isReadOnly: policy.savedEvents != .editable && policy.artistRatings != .editable
+                    && policy.artistNotes != .editable,
                 namespace: profileNamespace(for: metadata.identity, defaults: defaults)),
             userDataPolicy: policy)
     }
@@ -29,12 +35,16 @@ enum FestivalRegistry {
         let keys = defaults.dictionaryRepresentation().keys
         if keys.contains(where: { $0.hasPrefix("festival/" + canonical + "/") }) { return canonical }
         if let legacy = FestivalRegistry.legacyProfileNamespaces[identity],
-           keys.contains(where: { $0.hasPrefix("festival/" + legacy + "/") }) { return legacy }
+            keys.contains(where: { $0.hasPrefix("festival/" + legacy + "/") })
+        {
+            return legacy
+        }
         return canonical
     }
 
     static let catalog: FestivalCatalog = {
-        let current = rudolstadt(year: FestivalConfiguration.year,
+        let current = rudolstadt(
+            year: FestivalConfiguration.year,
             source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
         let archiveYears = FestivalDefinitions.shared.archiveYears.map(\.intValue)
         let archives = archiveYears.map {
@@ -42,25 +52,24 @@ enum FestivalRegistry {
         }
         let definition = FestivalDefinitions.shared.ludwigsburg
         let ludwigsburg = FestivalSourceAdapter(
-            metadata: definition.metadata,
-            source: LudwigsburgFestivalDataProvider(),
-            rules: definition.programRules,
-            informationPages: [])
+            metadata: definition.metadata, source: LudwigsburgFestivalDataProvider(),
+            rules: definition.programRules, informationPages: [])
         var adapters: [any FestivalAdapter] = [current] + archives + [ludwigsburg]
         #if DEBUG
         adapters.append(FantasyFestivalDataProvider.makeAdapter())
         #endif
-        do { return try FestivalCatalog(adapters: adapters, defaultIdentity: current.metadata.identity) }
-        catch { preconditionFailure("Invalid festival registration: \(error)") }
+        do {
+            return try FestivalCatalog(adapters: adapters, defaultIdentity: current.metadata.identity)
+        } catch { preconditionFailure("Invalid festival registration: \(error)") }
     }()
 
-    static func rudolstadt(year: Int, source: any FestivalDataProviding, archive: Bool, includesSupplementaryInformation: Bool = true) -> FestivalSourceAdapter {
-        let definition = FestivalDefinitions.shared.rudolstadt(
-            year: Int32(year), archive: archive)
+    static func rudolstadt(
+        year: Int, source: any FestivalDataProviding, archive: Bool,
+        includesSupplementaryInformation: Bool = true
+    ) -> FestivalSourceAdapter {
+        let definition = FestivalDefinitions.shared.rudolstadt(year: Int32(year), archive: archive)
         return FestivalSourceAdapter(
-            metadata: definition.metadata,
-            publicLinks: RudolstadtPublicLinks(year: year),
-            source: source,
+            metadata: definition.metadata, publicLinks: RudolstadtPublicLinks(year: year), source: source,
             rules: definition.programRules,
             informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
             eventTagPresentation: rudolstadtEventTags,
@@ -75,36 +84,36 @@ enum FestivalRegistry {
     }
     private static var parkingPlaces: [FestivalSupplementaryPlace] {
         // SF Symbols are selected here; coordinates, text keys and categories are shared.
-        RudolstadtContent.shared.parking(localize: localized).map { place in
-            let category = place.category.map {
-                ProgramCategory(
-                    categoryID: $0.categoryID, titles: $0.titles,
-                    descriptionTexts: $0.descriptionTexts,
-                    systemImageName: "parkingsign.circle", tintHex: $0.tintHex,
-                    darkTintHex: $0.darkTintHex)
+        RudolstadtContent.shared.parking(localize: localized)
+            .map { place in
+                let category = place.category.map {
+                    ProgramCategory(
+                        categoryID: $0.categoryID, titles: $0.titles, descriptionTexts: $0.descriptionTexts,
+                        systemImageName: "parkingsign.circle", tintHex: $0.tintHex,
+                        darkTintHex: $0.darkTintHex)
+                }
+                return ProgramSupplementaryPlace(
+                    place: place.place, descriptions: place.descriptions, coordinate: place.coordinate,
+                    category: category, links: place.links)
             }
-            return ProgramSupplementaryPlace(
-                place: place.place, descriptions: place.descriptions,
-                coordinate: place.coordinate, category: category, links: place.links)
-        }
     }
     private static var travelPages: [FestivalInformationPage] {
-        RudolstadtContent.shared.information(localize: localized).map { page in
-            let content: FestivalInformationContent
-            if let article = page.article {
-                content = .article(article)
-            } else if let value = page.webURL, let url = URL(string: value) {
-                content = .webPage(url)
-            } else {
-                preconditionFailure("Invalid bundled information page")
+        RudolstadtContent.shared.information(localize: localized)
+            .map { page in
+                let content: FestivalInformationContent
+                if let article = page.article {
+                    content = .article(article)
+                } else if let value = page.webURL, let url = URL(string: value) {
+                    content = .webPage(url)
+                } else {
+                    preconditionFailure("Invalid bundled information page")
+                }
+                return FestivalInformationPage(
+                    id: page.pageID, title: page.titles, content: content, systemImageName: page.iconKind,
+                    links: page.links.compactMap(\.native),
+                    relatedPlaceIDs: page.relatedPlaces.map(FestivalPlaceID.init(coreID:)), sourceURL: nil,
+                    updatedAt: nil)
             }
-            return FestivalInformationPage(
-                id: page.pageID, title: page.titles, content: content,
-                systemImageName: page.iconKind, links: page.links.compactMap(\.native),
-                relatedPlaceIDs: page.relatedPlaces.map(FestivalPlaceID.init(coreID:)),
-                sourceURL: nil,
-                updatedAt: nil)
-        }
     }
 
 }
@@ -126,7 +135,8 @@ struct RudolstadtPublicLinks: FestivalPublicLinksProviding {
 // Compatibility names for saved selection and the existing Rudolstadt sync composition.
 extension FestivalEdition {
     static let current = FestivalRegistry.catalog.defaultAdapter.edition
-    static let ludwigsburg2026 = FestivalEdition(identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
+    static let ludwigsburg2026 = FestivalEdition(
+        identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
     static let archive2026 = archive(2026)
     static let archive2025 = archive(2025)
     static let archive2024 = archive(2024)

@@ -1,8 +1,7 @@
 import SwiftUI
 import RudolstadtCore
 
-@MainActor
-final class ArtistOverviewState: KotlinStateStore<DiscoveryState> {
+@MainActor final class ArtistOverviewState: KotlinStateStore<DiscoveryState> {
     private let viewModel = DiscoveryViewModel()
     var selectedGroups: [String: String] {
         get { state.groups }

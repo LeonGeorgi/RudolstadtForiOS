@@ -25,21 +25,16 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
             content()
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if isPersonalPlan, !days.isEmpty {
-                        dayPicker(shortLabels: true)
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 7)
-                            .background(.bar)
+                        dayPicker(shortLabels: true).pickerStyle(.segmented).labelsHidden()
+                            .padding(.horizontal, 16).padding(.bottom, 7).background(.bar)
                     }
                 }
                 .accessibilityIdentifier(isPersonalPlan ? "schedule-personal-plan-screen" : "schedule-screen")
                 .navigationTitle(title)
                 #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar(availableWidth: geometry.size.width) }
+            .navigationBarTitleDisplayMode(.inline).toolbar { toolbar(availableWidth: geometry.size.width) }
                 #else
-                .toolbar { desktopToolbar }
+            .toolbar { desktopToolbar }
                 #endif
         }
     }
@@ -53,8 +48,7 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
     private func dayPicker(shortLabels: Bool) -> some View {
         Picker("schedule.day.picker", selection: $selectedDay) {
             ForEach(days) { day in
-                Text(shortLabels ? day.shortLabel : day.label)
-                    .accessibilityLabel(day.label)
+                Text(shortLabels ? day.shortLabel : day.label).accessibilityLabel(day.label)
                     .tag(Optional(day.id))
             }
         }
@@ -66,27 +60,19 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
         let tabsWidth = CGFloat(days.count) * dayTabSize
         let fitsTabs = tabsWidth + 2 * dayTabSize + 32 <= availableWidth
         return ViewThatFits(in: .horizontal) {
-            dayPicker(shortLabels: true)
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(minWidth: tabsWidth)
+            dayPicker(shortLabels: true).pickerStyle(.segmented).labelsHidden().frame(minWidth: tabsWidth)
                 .fixedSize(horizontal: true, vertical: false)
 
-            dayPicker(shortLabels: false)
-                .pickerStyle(.menu)
-                .labelsHidden()
+            dayPicker(shortLabels: false).pickerStyle(.menu).labelsHidden()
         }
         // Reserve room for the plan and overflow buttons when the tabs fit.
         .frame(minWidth: fitsTabs ? tabsWidth : nil)
     }
 
-    @ToolbarContentBuilder
-    private func toolbar(availableWidth: CGFloat) -> some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(availableWidth: CGFloat) -> some ToolbarContent {
         if !isPersonalPlan {
             ToolbarItem(placement: .topBarLeading) {
-                planLink()
-                    .labelStyle(.iconOnly)
-                    .accessibilityIdentifier("schedule-personal-plan")
+                planLink().labelStyle(.iconOnly).accessibilityIdentifier("schedule-personal-plan")
             }
         }
 
@@ -96,31 +82,22 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
                     ToolbarItem(placement: .topBarLeading) {
                         toolbarDayPicker(availableWidth: availableWidth)
                     }
-                    .sharedBackgroundVisibility(.hidden)
-                    .visibilityPriority(.high)
+                    .sharedBackgroundVisibility(.hidden).visibilityPriority(.high)
                 } else {
-                    ToolbarItem(placement: .principal) {
-                        toolbarDayPicker(availableWidth: availableWidth)
-                    }
+                    ToolbarItem(placement: .principal) { toolbarDayPicker(availableWidth: availableWidth) }
                 }
             } else {
                 ToolbarTitleMenu { dayPicker(shortLabels: false) }
             }
         }
 
-        if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize {
-            scheduleAction { displayControl() }
-        }
+        if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize { scheduleAction { displayControl() } }
 
-        if showsFilterControl {
-            scheduleAction(prioritizeVisibility: true) { filterControl() }
-        }
+        if showsFilterControl { scheduleAction(prioritizeVisibility: true) { filterControl() } }
     }
 
-    @ToolbarContentBuilder
-    private func scheduleAction<Action: View>(
-        prioritizeVisibility: Bool = false,
-        @ViewBuilder content: () -> Action
+    @ToolbarContentBuilder private func scheduleAction<Action: View>(
+        prioritizeVisibility: Bool = false, @ViewBuilder content: () -> Action
     ) -> some ToolbarContent {
         if #available(iOS 27.0, *), !isPersonalPlan {
             ToolbarItem(placement: .topBarTrailing, content: content)
@@ -133,13 +110,10 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
         }
     }
     #else
-    @ToolbarContentBuilder
-    private var desktopToolbar: some ToolbarContent {
+    @ToolbarContentBuilder private var desktopToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             if !isPersonalPlan {
-                planLink()
-                    .labelStyle(.iconOnly)
-                    .accessibilityIdentifier("schedule-personal-plan")
+                planLink().labelStyle(.iconOnly).accessibilityIdentifier("schedule-personal-plan")
             }
         }
         ToolbarItem(placement: .principal) {
@@ -189,8 +163,7 @@ struct ScheduleFilterControl<Options: View>: View {
                 FilterToolbarIcon(isActive: isActive)
             }
         }
-        .labelStyle(.iconOnly)
-        .accessibilityLabel(Text("filter.button"))
+        .labelStyle(.iconOnly).accessibilityLabel(Text("filter.button"))
     }
 }
 
@@ -209,19 +182,15 @@ struct PersonalPlanRecommendationsButton: View {
             if isOn {
                 ZStack {
                     Circle().fill(accent).frame(width: 26, height: 26)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                 }
             } else {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(.primary)
+                Image(systemName: "sparkles").foregroundStyle(.primary)
             }
         }
-        .accessibilityLabel(Text(labelKey))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier("personal-plan-show-recommendations")
-        .help(Text(labelKey))
+        .accessibilityLabel(Text(labelKey)).accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("personal-plan-show-recommendations").help(Text(labelKey))
     }
 }
 
@@ -237,17 +206,12 @@ struct ScheduleBookmarkUndoBar: View {
             Divider()
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 0) { controls }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal).padding(.top, 8)
             } else {
-                HStack(spacing: 12) { controls }
-                    .padding(.horizontal)
-                    .padding(.vertical, 6)
+                HStack(spacing: 12) { controls }.padding(.horizontal).padding(.vertical, 6)
             }
         }
-        .background(.bar)
-        .onAppear { focused = true }
+        .background(.bar).onAppear { focused = true }
     }
 
     @ViewBuilder private var controls: some View {
@@ -255,14 +219,10 @@ struct ScheduleBookmarkUndoBar: View {
             Text(title).font(.subheadline.weight(.semibold))
             Text("schedule.removed \(time)").font(.footnote).foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
         .accessibilityFocused($focused)
-        Button("schedule.undo", action: undo)
-            .font(.headline)
-            .frame(minHeight: 44)
-            .fixedSize(horizontal: true, vertical: false)
-            .accessibilityIdentifier("schedule-undo-removal")
+        Button("schedule.undo", action: undo).font(.headline).frame(minHeight: 44)
+            .fixedSize(horizontal: true, vertical: false).accessibilityIdentifier("schedule-undo-removal")
     }
 }
 
@@ -282,13 +242,9 @@ struct ScheduleEmptyDay: View {
                 } else {
                     Text("schedule.empty.description").font(.headline)
                 }
-                if hasOtherDays {
-                    Text("schedule.empty.change_day").foregroundStyle(.secondary)
-                }
+                if hasOtherDays { Text("schedule.empty.change_day").foregroundStyle(.secondary) }
             }
         }
-        .multilineTextAlignment(.center)
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .multilineTextAlignment(.center).padding().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

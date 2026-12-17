@@ -40,12 +40,10 @@ private struct FriendArtistRecommendationActivityRow: View {
         AdaptiveProfileActivityRow(
             contributions: contributions.map { contribution in
                 ProfileActivityEntry(
-                    id: contribution.key,
-                    badge: contribution.profile.badge.displayData,
-                    activity: contribution.preference?.native.badgeActivity(fallbackPositiveIcon: settings.likeIcon)
-                        ?? .savedEvent)
-            },
-            backgroundColor: Color(.systemBackground),
+                    id: contribution.key, badge: contribution.profile.badge.displayData,
+                    activity: contribution.preference?.native
+                        .badgeActivity(fallbackPositiveIcon: settings.likeIcon) ?? .savedEvent)
+            }, backgroundColor: Color(.systemBackground),
             accessibilityText: contributions.map(\.reasonText).joined(separator: ", "))
     }
 }
@@ -56,21 +54,14 @@ private extension FriendContribution {
         if let event {
             return String(
                 format: friendsLocalizedString("friends.recommendations.reason.saved_event"),
-                badge.displayName,
-                FestivalDateUtilities.fullWeekDay(day: event.festivalDay),
-                event.timeAsString,
-                event.stage.localizedName
-            )
+                badge.displayName, FestivalDateUtilities.fullWeekDay(day: event.festivalDay),
+                event.timeAsString, event.stage.localizedName)
         }
         if let preference {
-            let key = preference.rating == 1
-                ? "friends.recommendations.reason.rating.one"
-                : "friends.recommendations.reason.rating.other"
-            return String(
-                format: friendsLocalizedString(key),
-                badge.displayName,
-                Int64(preference.rating)
-            )
+            let key =
+                preference.rating == 1
+                ? "friends.recommendations.reason.rating.one" : "friends.recommendations.reason.rating.other"
+            return String(format: friendsLocalizedString(key), badge.displayName, Int64(preference.rating))
         }
         return ""
     }

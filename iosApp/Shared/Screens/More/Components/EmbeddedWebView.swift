@@ -21,22 +21,14 @@ struct EmbeddedWebView: UIViewRepresentable {
         return webview
     }
 
-    func updateUIView(
-        _ webview: WKWebView,
-        context: UIViewRepresentableContext<EmbeddedWebView>
-    ) {
-        let request = URLRequest(
-            url: self.url,
-            cachePolicy: .returnCacheDataElseLoad
-        )
+    func updateUIView(_ webview: WKWebView, context: UIViewRepresentableContext<EmbeddedWebView>) {
+        let request = URLRequest(url: self.url, cachePolicy: .returnCacheDataElseLoad)
         webview.load(request)
     }
 }
 
 struct EmbeddedWebView_Previews: PreviewProvider {
-    static var previews: some View {
-        EmbeddedWebView(url: URL(string: "https://www.google.com/")!)
-    }
+    static var previews: some View { EmbeddedWebView(url: URL(string: "https://www.google.com/")!) }
 }
 
 struct InAppSafariView: UIViewControllerRepresentable {
@@ -48,8 +40,5 @@ struct InAppSafariView: UIViewControllerRepresentable {
         return viewController
     }
 
-    func updateUIViewController(
-        _ uiViewController: SFSafariViewController,
-        context: Context
-    ) {}
+    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
 }

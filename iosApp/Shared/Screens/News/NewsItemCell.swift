@@ -27,9 +27,7 @@ struct NewsItemCell: View {
 
 struct NewsItemCell_Previews: PreviewProvider {
     static var previews: some View {
-        NewsItemCell(newsItem: .example)
-            .environmentObject(UserSettings())
-            .padding()
+        NewsItemCell(newsItem: .example).environmentObject(UserSettings()).padding()
             .background(Color(.systemGroupedBackground))
     }
 }

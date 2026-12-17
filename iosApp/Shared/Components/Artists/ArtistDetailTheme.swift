@@ -17,12 +17,9 @@ struct ArtistDetailTheme {
         let contentSurface = Color(nsColor: .controlBackgroundColor)
         #endif
         return Self(
-            pageBackground: pageBackground,
-            actionSurface: Color.primary.opacity(isDark ? 0.12 : 0.08),
-            contentSurface: contentSurface,
-            separator: Color.primary.opacity(isDark ? 0.22 : 0.12),
-            imageBorder: Color.primary.opacity(isDark ? 0.22 : 0.15)
-        )
+            pageBackground: pageBackground, actionSurface: Color.primary.opacity(isDark ? 0.12 : 0.08),
+            contentSurface: contentSurface, separator: Color.primary.opacity(isDark ? 0.22 : 0.12),
+            imageBorder: Color.primary.opacity(isDark ? 0.22 : 0.15))
     }
 }
 

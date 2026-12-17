@@ -17,9 +17,7 @@ struct RatingGlyphs<Heart: View, Symbol: View>: View {
             } else {
                 ZStack {
                     ForEach(0..<visibleRating, id: \.self) { index in
-                        symbol(visibleRating)
-                            .offset(offset(for: index))
-                            .zIndex(Double(index))
+                        symbol(visibleRating).offset(offset(for: index)).zIndex(Double(index))
                     }
                 }
             }
@@ -45,16 +43,10 @@ struct RatingHeartGlyph: View {
     let rating: Int
     let color: Color
 
-    private var assetName: String {
-        "rating-heart-\(min(max(rating, 1), 3))"
-    }
+    private var assetName: String { "rating-heart-\(min(max(rating, 1), 3))" }
 
     var body: some View {
-        Image(assetName)
-            .resizable()
-            .renderingMode(.template)
-            .scaledToFit()
-            .foregroundStyle(color)
+        Image(assetName).resizable().renderingMode(.template).scaledToFit().foregroundStyle(color)
     }
 }
 
@@ -83,13 +75,10 @@ struct CompactRatingGlyph: View {
         default: glyphSize = size * 0.72
         }
         return ZStack {
-            Image(systemName: iconName)
-                .font(.system(size: glyphSize * 1.22, weight: .bold))
+            Image(systemName: iconName).font(.system(size: glyphSize * 1.22, weight: .bold))
                 .foregroundStyle(haloColor)
 
-            Image(systemName: iconName)
-                .font(.system(size: glyphSize, weight: .bold))
-                .foregroundStyle(color)
+            Image(systemName: iconName).font(.system(size: glyphSize, weight: .bold)).foregroundStyle(color)
         }
     }
 }

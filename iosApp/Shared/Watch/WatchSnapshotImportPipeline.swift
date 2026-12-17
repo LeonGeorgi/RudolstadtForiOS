@@ -1,9 +1,7 @@
 import Foundation
 
 final class WatchSnapshotImportPipeline: @unchecked Sendable {
-    struct DrainLease: Hashable, Sendable {
-        fileprivate let id: UUID
-    }
+    struct DrainLease: Hashable, Sendable { fileprivate let id: UUID }
 
     private let lock = NSLock()
     private var tasks: [UUID: Task<Void, Never>] = [:]
@@ -17,8 +15,7 @@ final class WatchSnapshotImportPipeline: @unchecked Sendable {
         return tasks.isEmpty
     }
 
-    @discardableResult
-    func enqueue(_ operation: @escaping @Sendable () async -> Void) -> Bool {
+    @discardableResult func enqueue(_ operation: @escaping @Sendable () async -> Void) -> Bool {
         let taskID = UUID()
         lock.lock()
         guard acceptsNewTasks else {
@@ -27,12 +24,8 @@ final class WatchSnapshotImportPipeline: @unchecked Sendable {
         }
         let predecessor = tailTask
         let task = Task {
-            if let predecessor {
-                await predecessor.value
-            }
-            guard !Task.isCancelled else {
-                return
-            }
+            if let predecessor { await predecessor.value }
+            guard !Task.isCancelled else { return }
             await operation()
         }
         tasks[taskID] = task
@@ -49,9 +42,7 @@ final class WatchSnapshotImportPipeline: @unchecked Sendable {
     func drain() async {
         while true {
             let currentTasks = taskSnapshot()
-            guard !currentTasks.isEmpty else {
-                return
-            }
+            guard !currentTasks.isEmpty else { return }
             for (taskID, task) in currentTasks {
                 await task.value
                 remove(taskID: taskID)
@@ -109,9 +100,7 @@ final class WatchSnapshotImportPipeline: @unchecked Sendable {
     private func remove(taskID: UUID) {
         lock.lock()
         tasks.removeValue(forKey: taskID)
-        if tasks.isEmpty {
-            tailTask = nil
-        }
+        if tasks.isEmpty { tailTask = nil }
         lock.unlock()
     }
 }

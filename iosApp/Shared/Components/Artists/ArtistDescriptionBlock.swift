@@ -5,9 +5,7 @@ struct ArtistDescriptionBlock: View {
 
     var body: some View {
         if let description, !description.isEmpty {
-            Text(description)
-                .font(.body)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(description).font(.body).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

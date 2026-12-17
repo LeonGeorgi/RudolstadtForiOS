@@ -15,15 +15,14 @@ struct ScheduleTimelineEventPresentation: Identifiable {
     var id: Int { event.id }
 
     init(
-        event: Event, duration: Int, contextPreviewState: EventContextPreviewState,
-        locale: Locale, colorScheme: ColorScheme, countryFormatter: ListFormatter
+        event: Event, duration: Int, contextPreviewState: EventContextPreviewState, locale: Locale,
+        colorScheme: ColorScheme, countryFormatter: ListFormatter
     ) {
         self.event = event
         self.duration = duration
         self.contextPreviewState = contextPreviewState
         let artistName = event.artist.formattedName
-        navigationRoute = .artist(
-            id: event.artist.id, highlightedEventId: event.id)
+        navigationRoute = .artist(id: event.artist.id, highlightedEventId: event.id)
         let timeText = event.timeAsString
         let tagText = event.tag.flatMap { $0.showsOnTimeline ? $0.localizedName(locale: locale) : nil }
         let originText = Self.originText(event: event, locale: locale, formatter: countryFormatter)
@@ -33,34 +32,29 @@ struct ScheduleTimelineEventPresentation: Identifiable {
 
         let isSaved = contextPreviewState.isSaved
         let isDark = colorScheme == .dark
-        let backgroundColor = Color.okhsl(
-            h: event.artist.artistType.okhslHue,
-            s: isDark ? 0.35 : 0.64,
-            l: isSaved ? (isDark ? 0.75 : 0.45) : (isDark ? 0.21 : 0.85)
-        ).opacity(isSaved ? 1 : (isDark ? 0.88 : 0.4))
+        let backgroundColor =
+            Color.okhsl(
+                h: event.artist.artistType.okhslHue, s: isDark ? 0.35 : 0.64,
+                l: isSaved ? (isDark ? 0.75 : 0.45) : (isDark ? 0.21 : 0.85)
+            )
+            .opacity(isSaved ? 1 : (isDark ? 0.88 : 0.4))
         let foregroundColor: Color = isSaved ? (isDark ? .black : .white) : .primary.opacity(isDark ? 0.9 : 1)
         let secondaryForegroundColor: Color = isSaved ? foregroundColor : .secondary
         let metadataColor = foregroundColor.opacity(isSaved ? 0.82 : (isDark ? 0.78 : 0.68))
         let tertiaryColor = metadataColor.opacity(0.9)
         let friends = contextPreviewState.friendProfilesWhoSavedEvent
         tileData = ScheduleEventTileData(
-            artistName: artistName, timeText: timeText, tagText: tagText,
-            originText: originText, tagsText: tagsText, summaryText: summaryText,
-            backgroundColor: backgroundColor, foregroundColor: foregroundColor,
-            secondaryForegroundColor: secondaryForegroundColor, metadataColor: metadataColor,
-            tertiaryColor: tertiaryColor, isSaved: isSaved,
+            artistName: artistName, timeText: timeText, tagText: tagText, originText: originText,
+            tagsText: tagsText, summaryText: summaryText, backgroundColor: backgroundColor,
+            foregroundColor: foregroundColor, secondaryForegroundColor: secondaryForegroundColor,
+            metadataColor: metadataColor, tertiaryColor: tertiaryColor, isSaved: isSaved,
             rating: contextPreviewState.artistRating, ratingIconName: contextPreviewState.artistIconName,
             friendBadges: friends.map(\.badge.displayData))
         var accessibilityParts = [timeText, event.stage.localizedName]
-        if let tagText {
-            accessibilityParts.append(tagText)
-        }
-        if isSaved {
-            accessibilityParts.append(NSLocalizedString("event.saved.value.saved", comment: ""))
-        }
+        if let tagText { accessibilityParts.append(tagText) }
+        if isSaved { accessibilityParts.append(NSLocalizedString("event.saved.value.saved", comment: "")) }
         if contextPreviewState.artistRating < 0 {
-            accessibilityParts.append(
-                NSLocalizedString("schedule.event.rating.negative", comment: ""))
+            accessibilityParts.append(NSLocalizedString("schedule.event.rating.negative", comment: ""))
         } else if contextPreviewState.artistRating > 0 {
             accessibilityParts.append(
                 String.localizedStringWithFormat(
@@ -78,33 +72,23 @@ struct ScheduleTimelineEventPresentation: Identifiable {
         accessibilityValue = accessibilityParts.joined(separator: ", ")
     }
 
-    private static func originText(event: Event, locale: Locale, formatter: ListFormatter)
-        -> String?
-    {
+    private static func originText(event: Event, locale: Locale, formatter: ListFormatter) -> String? {
         let countries = localizedArtistCountries(
-            rawValue: event.artist.countries,
-            countryCodes: event.artist.countryCodes,
-            locale: locale
-        )
+            rawValue: event.artist.countries, countryCodes: event.artist.countryCodes, locale: locale)
         let country = formatter.string(from: countries.map(\.name))
 
         var seenCountryCodes = Set<String>()
-        let flags = countries.compactMap { country -> String? in
-            guard
-                let countryCode = country.countryCode,
-                seenCountryCodes.insert(countryCode).inserted
-            else {
-                return nil
+        let flags =
+            countries.compactMap { country -> String? in
+                guard let countryCode = country.countryCode, seenCountryCodes.insert(countryCode).inserted
+                else { return nil }
+                return emojiFlag(forRegionCode: countryCode)
             }
-            return emojiFlag(forRegionCode: countryCode)
-        }
-        .joined()
+            .joined()
 
         let value = [flags, country]
             .compactMap { value in
-                guard let value, !value.isEmpty else {
-                    return nil
-                }
+                guard let value, !value.isEmpty else { return nil }
                 return value
             }
             .joined(separator: " ")
@@ -115,16 +99,11 @@ struct ScheduleTimelineEventPresentation: Identifiable {
         var seen = Set<String>()
         let tags = event.artist.keywordLabels(locale: locale)?
             .compactMap { tag -> String? in
-                let value = tag.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                )
-                guard !value.isEmpty, seen.insert(value).inserted else {
-                    return nil
-                }
+                let value = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !value.isEmpty, seen.insert(value).inserted else { return nil }
                 return value
             }
-            .prefix(3)
-            .joined(separator: " • ")
+            .prefix(3).joined(separator: " • ")
         return tags?.isEmpty == false ? tags : nil
     }
 
@@ -144,14 +123,11 @@ struct ScheduleTimelineEventCell: View {
                 alwaysShowDetails: settings.alwaysShowEventDetails)
         ) {
             ScheduleEventTile(
-                width: width, height: height, data: presentation.tileData,
-                likeIconName: settings.likeIcon)
+                width: width, height: height, data: presentation.tileData, likeIconName: settings.likeIcon)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
+        .buttonStyle(.plain).accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(presentation.tileData.artistName))
         .accessibilityValue(Text(presentation.accessibilityValue))
-        .eventContextMenu(
-            event: presentation.event, state: presentation.contextPreviewState)
+        .eventContextMenu(event: presentation.event, state: presentation.contextPreviewState)
     }
 }

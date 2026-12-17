@@ -28,10 +28,10 @@ struct CompactArtistRatingSymbol: View {
     @EnvironmentObject private var settings: UserSettings
 
     var body: some View {
-        CompactArtistRatingContent(rating: rating, iconName: iconName, style: style,
-            negativeColor: negativeColor, negativeShadowColor: negativeShadowColor,
-            negativeShadowRadius: negativeShadowRadius, negativeShadowY: negativeShadowY,
-            fallbackPositiveIcon: settings.likeIcon)
+        CompactArtistRatingContent(
+            rating: rating, iconName: iconName, style: style, negativeColor: negativeColor,
+            negativeShadowColor: negativeShadowColor, negativeShadowRadius: negativeShadowRadius,
+            negativeShadowY: negativeShadowY, fallbackPositiveIcon: settings.likeIcon)
     }
 }
 
@@ -44,11 +44,7 @@ private struct ArtistRatingSymbolPreviewShowcase: View {
                     ForEach(-1...4, id: \.self) { rating in
                         RatingSymbolPreviewRow(title: "rating \(rating)", showsCircle: true) {
                             ArtistRatingSymbol(
-                                rating: rating,
-                                iconName: rating < 0
-                                    ? "questionmark.circle.fill"
-                                    : nil
-                            )
+                                rating: rating, iconName: rating < 0 ? "questionmark.circle.fill" : nil)
                         }
                     }
                 }
@@ -70,11 +66,8 @@ private struct ArtistRatingSymbolPreviewShowcase: View {
 }
 
 struct ArtistRatingSymbol_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
-        ArtistRatingSymbolPreviewShowcase()
-            .environmentObject(UserSettings())
-            .previewLayout(.sizeThatFits)
+    @MainActor static var previews: some View {
+        ArtistRatingSymbolPreviewShowcase().environmentObject(UserSettings()).previewLayout(.sizeThatFits)
     }
 }
 #endif

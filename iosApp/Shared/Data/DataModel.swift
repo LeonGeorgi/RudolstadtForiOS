@@ -32,10 +32,9 @@ struct FestivalData: Sendable {
 
     init(
         program: FestivalProgram, artistSimilarities: ArtistSimilarityCatalog? = nil,
-        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty,
-        days: [FestivalDay] = [], identity: FestivalIdentity? = nil,
-        provenance: FestivalDataProvenance? = nil, features: FestivalFeatures = FestivalFeatures(),
-        metadata: FestivalMetadata? = nil
+        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty, days: [FestivalDay] = [],
+        identity: FestivalIdentity? = nil, provenance: FestivalDataProvenance? = nil,
+        features: FestivalFeatures = FestivalFeatures(), metadata: FestivalMetadata? = nil
     ) {
         coreProgram = program
         artists = program.artists
@@ -52,7 +51,8 @@ struct FestivalData: Sendable {
         self.provenance = provenance
         self.metadata = metadata
         if let metadata {
-            festivalYear = days.first.map { Int($0.date.year) } ?? Int(metadata.identity.editionID) ?? Int(program.year)
+            festivalYear =
+                days.first.map { Int($0.date.year) } ?? Int(metadata.identity.editionID) ?? Int(program.year)
             self.features = features.validatingMaps(for: stages)
             detailCatalog = makeDetailCatalog()
         } else {
@@ -62,8 +62,8 @@ struct FestivalData: Sendable {
     }
 
     init(
-        artists: [Artist], areas: [Area], stages: [Stage], events: [Event],
-        omittedRecordCount: Int = 0, artistSimilarities: ArtistSimilarityCatalog? = nil,
+        artists: [Artist], areas: [Area], stages: [Stage], events: [Event], omittedRecordCount: Int = 0,
+        artistSimilarities: ArtistSimilarityCatalog? = nil,
         walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty,
         festivalYear: Int = FestivalConfiguration.year, days: [FestivalDay] = [],
         identity: FestivalIdentity? = nil, features: FestivalFeatures = FestivalFeatures()
@@ -71,22 +71,18 @@ struct FestivalData: Sendable {
         self.init(
             program: FestivalProgram(
                 artists: artists, areas: areas, places: stages, events: events,
-                omittedRecordCount: Int32(omittedRecordCount), year: Int32(festivalYear),
-                sitePlan: nil, eventDetails: features.eventDetails.value),
-            artistSimilarities: artistSimilarities, walkingDistanceMatrix: walkingDistanceMatrix,
-            days: days, identity: identity, features: features)
+                omittedRecordCount: Int32(omittedRecordCount), year: Int32(festivalYear), sitePlan: nil,
+                eventDetails: features.eventDetails.value), artistSimilarities: artistSimilarities,
+            walkingDistanceMatrix: walkingDistanceMatrix, days: days, identity: identity, features: features)
     }
 
     var eventDurations: [Int: Int] {
         Dictionary(
-            uniqueKeysWithValues: events.compactMap { event in
-                event.durationMinutes.map { (event.id, $0) }
-            })
+            uniqueKeysWithValues: events.compactMap { event in event.durationMinutes.map { (event.id, $0) } })
     }
 
     var festivalMonth: Int {
-        events.compactMap(\.knownDate).min().map {
-            FestivalDateUtilities.festivalCalendar.component(.month, from: $0)
-        } ?? 7
+        events.compactMap(\.knownDate).min()
+            .map { FestivalDateUtilities.festivalCalendar.component(.month, from: $0) } ?? 7
     }
 }

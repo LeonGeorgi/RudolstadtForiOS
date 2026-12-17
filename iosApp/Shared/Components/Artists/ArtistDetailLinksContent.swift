@@ -11,19 +11,10 @@ struct ArtistDetailLinkIcon: View {
     let scale: CGFloat
 
     var body: some View {
-        icon
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(
-                width: ArtistDetailLinkLayout.iconSize,
-                height: ArtistDetailLinkLayout.iconSize
-            )
+        icon.renderingMode(.template).resizable().scaledToFit()
+            .frame(width: ArtistDetailLinkLayout.iconSize, height: ArtistDetailLinkLayout.iconSize)
             .scaleEffect(scale)
-            .frame(
-                width: ArtistDetailLinkLayout.buttonSize,
-                height: ArtistDetailLinkLayout.buttonSize
-            )
+            .frame(width: ArtistDetailLinkLayout.buttonSize, height: ArtistDetailLinkLayout.buttonSize)
             .contentShape(Circle())
     }
 }
@@ -39,14 +30,14 @@ struct ArtistDetailLinkButton: View {
     @Environment(\.artistDetailTheme) private var theme
 
     var body: some View {
-        Button(action: action) {
-            ArtistDetailLinkIcon(icon: icon, scale: scale)
-        }
-        #if os(macOS)
+        Button(action: action) { ArtistDetailLinkIcon(icon: icon, scale: scale) }
+            #if os(macOS)
         .buttonStyle(.plain)
-        #endif
-        .accessibilityLabel(label)
-        .modifier(ArtistDetailLinkButtonStyle(backgroundColor: theme.actionSurface, foregroundColor: accentColor))
+            #endif
+            .accessibilityLabel(label)
+            .modifier(
+                ArtistDetailLinkButtonStyle(
+                    backgroundColor: theme.actionSurface, foregroundColor: accentColor))
     }
 }
 
@@ -55,15 +46,14 @@ private struct ArtistDetailLinkButtonStyle: ViewModifier {
     let foregroundColor: Color
 
     func body(content: Content) -> some View {
-        shaped(content.frame(width: ArtistDetailLinkLayout.buttonSize, height: ArtistDetailLinkLayout.buttonSize))
-            .background(backgroundColor, in: Circle())
-            .foregroundStyle(foregroundColor)
+        shaped(
+            content.frame(width: ArtistDetailLinkLayout.buttonSize, height: ArtistDetailLinkLayout.buttonSize)
+        )
+        .background(backgroundColor, in: Circle()).foregroundStyle(foregroundColor)
     }
 
-    @ViewBuilder
-    private func shaped<Label: View>(_ label: Label) -> some View {
-        if #available(iOS 17.0, macOS 14.0, *) { label.buttonBorderShape(.circle) }
-        else { label }
+    @ViewBuilder private func shaped<Label: View>(_ label: Label) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *) { label.buttonBorderShape(.circle) } else { label }
     }
 
 }
@@ -101,15 +91,22 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
     private var stackedButtons: some View {
         VStack(alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) {
             if hasMusicButtons { musicButtons }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: ArtistDetailLinkLayout.buttonSize,
-                maximum: ArtistDetailLinkLayout.buttonSize), spacing: ArtistDetailLinkLayout.spacing)],
-                alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) { linkButtons }
+            LazyVGrid(
+                columns: [
+                    GridItem(
+                        .adaptive(
+                            minimum: ArtistDetailLinkLayout.buttonSize,
+                            maximum: ArtistDetailLinkLayout.buttonSize),
+                        spacing: ArtistDetailLinkLayout.spacing)
+                ], alignment: .leading, spacing: ArtistDetailLinkLayout.spacing
+            ) { linkButtons }
         }
     }
 
     @ViewBuilder private var actionButtons: some View {
-        if dynamicTypeSize.isAccessibilitySize { stackedButtons }
-        else if #available(iOS 16.0, macOS 13.0, *) {
+        if dynamicTypeSize.isAccessibilitySize {
+            stackedButtons
+        } else if #available(iOS 16.0, macOS 13.0, *) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: ArtistDetailLinkLayout.spacing) {
                     if hasMusicButtons { musicButtons }
@@ -117,7 +114,9 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
                 }
                 stackedButtons
             }
-        } else { stackedButtons }
+        } else {
+            stackedButtons
+        }
     }
 
     var body: some View {
@@ -126,9 +125,7 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
                 actionButtons
                 if showsPreview { attribution.font(.caption2).foregroundStyle(.tertiary) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2)
-            .padding(.top, topPadding)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2).padding(.top, topPadding)
         }
     }
 

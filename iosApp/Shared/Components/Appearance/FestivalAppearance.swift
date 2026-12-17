@@ -12,23 +12,15 @@ extension Color {
         let cleanedHex = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
 
-        guard cleanedHex.count == 6, let hexValue = Int(cleanedHex, radix: 16) else {
-            return nil
-        }
+        guard cleanedHex.count == 6, let hexValue = Int(cleanedHex, radix: 16) else { return nil }
 
         self.init(
-            .sRGB,
-            red: Double((hexValue >> 16) & 0xFF) / 255,
-            green: Double((hexValue >> 8) & 0xFF) / 255,
-            blue: Double(hexValue & 0xFF) / 255,
-            opacity: 1
-        )
+            .sRGB, red: Double((hexValue >> 16) & 0xFF) / 255, green: Double((hexValue >> 8) & 0xFF) / 255,
+            blue: Double(hexValue & 0xFF) / 255, opacity: 1)
     }
 }
 
-private struct FestivalAccentColorKey: EnvironmentKey {
-    static let defaultValue = Color.rudolstadt
-}
+private struct FestivalAccentColorKey: EnvironmentKey { static let defaultValue = Color.rudolstadt }
 
 extension EnvironmentValues {
     /// The festival color shared by system controls and custom artwork.

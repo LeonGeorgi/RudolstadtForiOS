@@ -10,9 +10,7 @@ struct StageMapView: UIViewRepresentable {
     let verticalContentOffset: CGFloat
 
     init(
-        stage: Stage,
-        isInteractive: Bool = false,
-        recenterTrigger: Int = 0,
+        stage: Stage, isInteractive: Bool = false, recenterTrigger: Int = 0,
         verticalContentOffset: CGFloat = 0
     ) {
         self.stage = stage
@@ -22,17 +20,14 @@ struct StageMapView: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(
-            highlightedPlaceID: stage.id,
-            performancePlaceIDs: Set(data.events.map { $0.stage.id }))
+        Coordinator(highlightedPlaceID: stage.id, performancePlaceIDs: Set(data.events.map { $0.stage.id }))
     }
 
     func makeUIView(context: Context) -> MKMapView {
         let view = MKMapView()
         view.delegate = context.coordinator
         let annotation = FestivalMapAnnotation(stage: stage)
-        let otherAnnotations = data.stages
-            .filter { $0.hasLocation && $0.id != stage.id }
+        let otherAnnotations = data.stages.filter { $0.hasLocation && $0.id != stage.id }
             .map { FestivalMapAnnotation(stage: $0) }
         view.addAnnotations(otherAnnotations + [annotation])
 
@@ -59,9 +54,7 @@ struct StageMapView: UIViewRepresentable {
 
     func updateUIView(_ uiView: MKMapView, context: Context) {
         if !isInteractive {
-            guard context.coordinator.lastVerticalContentOffset != verticalContentOffset else {
-                return
-            }
+            guard context.coordinator.lastVerticalContentOffset != verticalContentOffset else { return }
 
             context.coordinator.lastVerticalContentOffset = verticalContentOffset
             uiView.setCenter(parallaxCenter(in: uiView), animated: false)
@@ -75,52 +68,32 @@ struct StageMapView: UIViewRepresentable {
     }
 
     private func parallaxCenter(in mapView: MKMapView) -> CLLocationCoordinate2D {
-        guard mapView.bounds.height > 0 else {
-            return initialRegion.center
-        }
+        guard mapView.bounds.height > 0 else { return initialRegion.center }
 
-        let latitudeOffset = initialRegion.span.latitudeDelta
-            * Double(verticalContentOffset / mapView.bounds.height)
+        let latitudeOffset =
+            initialRegion.span.latitudeDelta * Double(verticalContentOffset / mapView.bounds.height)
 
         return CLLocationCoordinate2D(
             latitude: initialRegion.center.latitude + latitudeOffset,
-            longitude: initialRegion.center.longitude
-        )
+            longitude: initialRegion.center.longitude)
     }
 
     private var initialRegion: MKCoordinateRegion {
-        let center = CLLocationCoordinate2D(
-            latitude: stage.latitude,
-            longitude: stage.longitude
-        )
+        let center = CLLocationCoordinate2D(latitude: stage.latitude, longitude: stage.longitude)
 
         if isInteractive {
-            return MKCoordinateRegion(
-                center: center,
-                latitudinalMeters: 700,
-                longitudinalMeters: 700
-            )
+            return MKCoordinateRegion(center: center, latitudinalMeters: 700, longitudinalMeters: 700)
         }
 
         // Keep local context while clearly pinpointing the selected stage.
-        return MKCoordinateRegion(
-            center: center,
-            latitudinalMeters: 900,
-            longitudinalMeters: 900
-        )
+        return MKCoordinateRegion(center: center, latitudinalMeters: 900, longitudinalMeters: 900)
     }
 
     static func openInMaps(stage: Stage) {
         guard stage.hasLocation else { return }
 
-        let coordinates = CLLocationCoordinate2DMake(
-            stage.latitude,
-            stage.longitude
-        )
-        let placemark = MKPlacemark(
-            coordinate: coordinates,
-            addressDictionary: nil
-        )
+        let coordinates = CLLocationCoordinate2DMake(stage.latitude, stage.longitude)
+        let placemark = MKPlacemark(coordinate: coordinates, addressDictionary: nil)
         let mapItem = MKMapItem(placemark: placemark)
         mapItem.name = stage.localizedName
         mapItem.openInMaps(launchOptions: nil)
@@ -157,34 +130,25 @@ extension StageMapView {
 }
 
 #if DEBUG
-@MainActor
-private struct StageMapViewPreviewShowcase: View {
-    private var stages: [Stage] {
-        Array(PreviewMockData.festivalData.stages.prefix(2))
-    }
+@MainActor private struct StageMapViewPreviewShowcase: View {
+    private var stages: [Stage] { Array(PreviewMockData.festivalData.stages.prefix(2)) }
 
     var body: some View {
         VStack(spacing: 16) {
             ForEach(stages) { stage in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(stage.localizedName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(stage.localizedName).font(.caption).foregroundStyle(.secondary)
 
-                    StageMapView(stage: stage)
-                        .frame(height: 180)
+                    StageMapView(stage: stage).frame(height: 180)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
 
             if let interactiveStage = stages.first {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Interactive")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text("Interactive").font(.caption).foregroundStyle(.secondary)
 
-                    StageMapView(stage: interactiveStage, isInteractive: true)
-                        .frame(height: 220)
+                    StageMapView(stage: interactiveStage, isInteractive: true).frame(height: 220)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
@@ -194,10 +158,8 @@ private struct StageMapViewPreviewShowcase: View {
 }
 
 struct StageMapView_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
-        StageMapViewPreviewShowcase()
-            .previewMockEnvironment(suiteName: "StageMapViewPreview")
+    @MainActor static var previews: some View {
+        StageMapViewPreviewShowcase().previewMockEnvironment(suiteName: "StageMapViewPreview")
             .previewLayout(.sizeThatFits)
     }
 }

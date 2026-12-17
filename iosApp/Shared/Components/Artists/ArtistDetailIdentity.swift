@@ -15,36 +15,17 @@ struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: V
                 image()
 
                 HStack(alignment: .bottom, spacing: 12) {
-                    VStack(
-                        alignment: dynamicTypeSize.isAccessibilitySize
-                            ? .leading
-                            : .center,
-                        spacing: 8
-                    ) {
+                    VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center, spacing: 8) {
                         tags()
 
-                        Text(title)
-                            .font(
-                                dynamicTypeSize.isAccessibilitySize
-                                    ? .title2.bold()
-                                    : .title.bold()
-                            )
-                            .multilineTextAlignment(
-                                dynamicTypeSize.isAccessibilitySize
-                                    ? .leading
-                                    : .center
-                            )
-                            .lineLimit(
-                                dynamicTypeSize.isAccessibilitySize ? nil : 3
-                            )
-                            .accessibilityHeading(.h1)
-                            .onDetailTitleVisibilityChange(onTitleVisibilityChange)
+                        Text(title).font(dynamicTypeSize.isAccessibilitySize ? .title2.bold() : .title.bold())
+                            .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                            .accessibilityHeading(.h1).onDetailTitleVisibilityChange(onTitleVisibilityChange)
                     }
                     .frame(
                         maxWidth: .infinity,
-                        alignment: dynamicTypeSize.isAccessibilitySize
-                            ? .leading
-                            : .center
+                        alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center
                     )
                     .layoutPriority(1)
 
@@ -64,29 +45,23 @@ struct ArtistDetailProfileContent<ImageContent: View, Tags: View, Rating: View>:
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            image()
-                .frame(minHeight: 96, idealHeight: 96, maxHeight: 240)
-                .frame(maxWidth: .infinity)
+            image().frame(minHeight: 96, idealHeight: 96, maxHeight: 240).frame(maxWidth: .infinity)
                 .layoutPriority(-1)
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(title)
-                        .font(.title3.bold())
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
                         .accessibilityHeading(.h1)
 
                     tags()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
+                .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
 
                 rating()
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .accessibilityElement(children: .contain)
+        .frame(maxHeight: .infinity, alignment: .top).accessibilityElement(children: .contain)
     }
 }
 
@@ -100,8 +75,7 @@ struct ArtistDetailHero<ImageContent: View, Tags: View, Rating: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let scrollOffset = max(-proxy.detailScrollMinY, 0)
-            image()
-                .overlay { DetailHeroScrim() }
+            image().overlay { DetailHeroScrim() }
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom, spacing: 12) {
                         DetailHeroHeader(title: title, onTitleVisibilityChange: onTitleVisibilityChange) {
@@ -110,8 +84,7 @@ struct ArtistDetailHero<ImageContent: View, Tags: View, Rating: View>: View {
                         .layoutPriority(1)
                         rating()
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 20)
+                    .padding(.horizontal, 16).padding(.bottom, 20)
                     .modifier(
                         DetailHeroIdentityFade(scrollOffset: scrollOffset, heroHeight: proxy.size.height))
                 }

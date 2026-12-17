@@ -21,8 +21,7 @@ struct FirebaseAccountKeyManagementView: View {
 
     var body: some View {
         FirebaseAuthenticationGate(store: store) {
-            if keys.state.isKeyAccount { keyManagementContent }
-            else { Text("account.key.standalone_only") }
+            if keys.state.isKeyAccount { keyManagementContent } else { Text("account.key.standalone_only") }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { store.hideKey() } }
     }
@@ -31,31 +30,38 @@ struct FirebaseAccountKeyManagementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("account.key.management_footer").foregroundStyle(.secondary)
-                FirebaseAccountButton(title: LocalizedStringKey(keys.state.hasKey ? "account.key.replace" : "account.key.add")) { replacingKey = true }
+                FirebaseAccountButton(
+                    title: LocalizedStringKey(keys.state.hasKey ? "account.key.replace" : "account.key.add")
+                ) { replacingKey = true }
                 .disabled(busy || keys.state.loading)
                 Text("account.key.recovery_hint").foregroundStyle(.secondary)
                 if keys.state.error != nil {
                     Button("account.key.retry") { store.refreshKey() }.disabled(busy || keys.state.loading)
                 }
                 if keys.state.loading { ProgressView() }
-                if let error = keys.state.error { Text(LocalizedStringKey(error.localizationKey)).foregroundStyle(.red) }
+                if let error = keys.state.error {
+                    Text(LocalizedStringKey(error.localizationKey)).foregroundStyle(.red)
+                }
             }
             .padding(24)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("account.key.title")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: keys.state.uid) { store.refreshKey() }
-        .sheet(isPresented: Binding(get: { keys.state.displayedKey != nil }, set: { if !$0 { store.hideKey() } })) {
+        .background(Color(uiColor: .systemGroupedBackground)).navigationTitle("account.key.title")
+        .navigationBarTitleDisplayMode(.inline).task(id: keys.state.uid) { store.refreshKey() }
+        .sheet(
+            isPresented: Binding(get: { keys.state.displayedKey != nil }, set: { if !$0 { store.hideKey() } })
+        ) {
             NavigationStack {
-                FirebaseAccountKeyContent(store: store)
-                    .navigationTitle("account.key.your_key")
+                FirebaseAccountKeyContent(store: store).navigationTitle("account.key.your_key")
             }
         }
         .alert("account.key.replace_title", isPresented: $replacingKey) {
-            Button(LocalizedStringKey(keys.state.hasKey ? "account.key.replace" : "account.key.add")) { store.replaceKey() }
+            Button(LocalizedStringKey(keys.state.hasKey ? "account.key.replace" : "account.key.add")) {
+                store.replaceKey()
+            }
             Button("account.cancel", role: .cancel) {}
-        } message: { Text("account.key.replace_warning") }
+        } message: {
+            Text("account.key.replace_warning")
+        }
         .onDisappear { store.hideKey() }
     }
 }

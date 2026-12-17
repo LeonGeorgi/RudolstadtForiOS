@@ -34,8 +34,8 @@ struct StageDetailHeader<Badge: View, Tags: View, Info: View>: View {
                 tags()
                 HStack(alignment: .center, spacing: 12) {
                     badge()
-                    Text(title).font(.system(size: 32, weight: .bold, design: .rounded))
-                        .lineLimit(3).minimumScaleFactor(0.78)
+                    Text(title).font(.system(size: 32, weight: .bold, design: .rounded)).lineLimit(3)
+                        .minimumScaleFactor(0.78)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .onDetailTitleVisibilityChange(onTitleVisibilityChange)
@@ -66,8 +66,7 @@ struct StageDetailSheetHeader<Badge: View, Info: View>: View {
                     badge()
                     Text(title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+                .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 .onDetailTitleVisibilityChange(onTitleVisibilityChange)
                 if let metadata {
                     Text(metadata).font(.subheadline).foregroundStyle(.secondary)
@@ -81,9 +80,10 @@ struct StageDetailSheetHeader<Badge: View, Info: View>: View {
                 if hasEvents {
                     DisclosureGroup(isExpanded: $showsLocationInfo) {
                         info().padding(.top, 4)
-                    } label: { locationInfoLabel }
-                    .font(.subheadline)
-                    .accessibilityIdentifier("stage-location-info")
+                    } label: {
+                        locationInfoLabel
+                    }
+                    .font(.subheadline).accessibilityIdentifier("stage-location-info")
                 } else {
                     info()
                 }
@@ -104,13 +104,12 @@ struct StageDetailCompactTitle<Badge: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.headline).lineLimit(metadata == nil ? 2 : 1)
                 if let metadata {
-                    Text(metadata).font(.caption).foregroundStyle(.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.85)
+                    Text(metadata).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
 }

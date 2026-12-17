@@ -20,8 +20,7 @@ struct StageDetailMap<Preview: View, Tags: View>: View {
     @ViewBuilder let tags: () -> Tags
     @Environment(\.colorScheme) private var colorScheme
 
-    @ViewBuilder
-    var body: some View {
+    @ViewBuilder var body: some View {
         if usesEdgeToEdgeHero {
             GeometryReader { proxy in
                 let scrollOffset = max(-proxy.detailScrollMinY, 0)
@@ -29,34 +28,38 @@ struct StageDetailMap<Preview: View, Tags: View>: View {
                     .frame(width: proxy.size.width, height: proxy.size.width)
                     .overlay {
                         if attributionInset > 0 {
-                            LinearGradient(colors: [.clear, .black.opacity(0.68), .clear],
-                                           startPoint: .center, endPoint: .bottom)
-                                .padding(.bottom, attributionInset)
-                                .accessibilityHidden(true).allowsHitTesting(false)
+                            LinearGradient(
+                                colors: [.clear, .black.opacity(0.68), .clear], startPoint: .center,
+                                endPoint: .bottom
+                            )
+                            .padding(.bottom, attributionInset).accessibilityHidden(true)
+                            .allowsHitTesting(false)
                         } else {
                             DetailHeroScrim()
                         }
                     }
                     .overlay(alignment: .bottomLeading) {
-                        DetailHeroHeader(title: title, onTitleVisibilityChange: onTitleVisibilityChange, tags: tags)
-                            .allowsHitTesting(false)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, max(20, attributionInset + 8))
-                            .modifier(DetailHeroIdentityFade(scrollOffset: scrollOffset, heroHeight: proxy.size.height))
+                        DetailHeroHeader(
+                            title: title, onTitleVisibilityChange: onTitleVisibilityChange, tags: tags
+                        )
+                        .allowsHitTesting(false).padding(.horizontal, 16)
+                        .padding(.bottom, max(20, attributionInset + 8))
+                        .modifier(
+                            DetailHeroIdentityFade(scrollOffset: scrollOffset, heroHeight: proxy.size.height))
                     }
             }
             .aspectRatio(1, contentMode: .fit).contentShape(Rectangle())
         } else {
-            preview(0).allowsHitTesting(false)
-                .aspectRatio(4.0 / 3.0, contentMode: .fit).frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            preview(0).allowsHitTesting(false).aspectRatio(4.0 / 3.0, contentMode: .fit)
+                .frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(colorScheme == .dark ? .white.opacity(0.22) : .black.opacity(0.15), lineWidth: 0.5)
+                        .stroke(
+                            colorScheme == .dark ? .white.opacity(0.22) : .black.opacity(0.15), lineWidth: 0.5
+                        )
                 }
                 .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 5)
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .padding(.horizontal, 56)
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(.horizontal, 56)
         }
     }
 }

@@ -4,7 +4,10 @@ struct ArtistOverviewFilterGroup: Identifiable {
     let id: String
     let title: String
     let options: [Option]
-    struct Option: Identifiable { let id: String; let title: String }
+    struct Option: Identifiable {
+        let id: String;
+        let title: String
+    }
 }
 
 struct ArtistOverviewPresentationMenu: View {
@@ -15,8 +18,11 @@ struct ArtistOverviewPresentationMenu: View {
                 ForEach(ArtistOverviewLayout.allCases, id: \.self) { option in
                     Label(option.title, systemImage: option.systemImageName).tag(option)
                 }
-            }.pickerStyle(.inline)
-        } label: { Image(systemName: selection.systemImageName) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: selection.systemImageName)
+        }
         .accessibilityLabel(Text("artists.view.layout"))
     }
 }
@@ -25,7 +31,9 @@ struct ArtistOverviewFavoritesButton: View {
     @Binding var favoritesOnly: Bool
     @Environment(\.festivalAccentColor) private var accent
     var body: some View {
-        Button { favoritesOnly.toggle() } label: {
+        Button {
+            favoritesOnly.toggle()
+        } label: {
             Image(systemName: favoritesOnly ? "heart.fill" : "heart")
         }
         .foregroundStyle(favoritesOnly ? accent : Color.primary)
@@ -49,21 +57,31 @@ struct ArtistOverviewFilterMenu: View {
                 Menu {
                     Button("artisttypes.all") { selectedGroups.removeValue(forKey: grouping.id) }
                     ForEach(grouping.options) { option in
-                        Button { selectedGroups[grouping.id] = option.id } label: {
+                        Button {
+                            selectedGroups[grouping.id] = option.id
+                        } label: {
                             if selectedGroups[grouping.id] == option.id {
                                 Label(option.title, systemImage: "checkmark")
-                            } else { Text(option.title) }
+                            } else {
+                                Text(option.title)
+                            }
                         }
                     }
-                } label: { Text(grouping.title) }
+                } label: {
+                    Text(grouping.title)
+                }
             }
-        } label: { FilterToolbarIcon(isActive: hasActiveFilters) }
+        } label: {
+            FilterToolbarIcon(isActive: hasActiveFilters)
+        }
         .accessibilityLabel(Text("filter.button"))
     }
 }
 
 /// The app may add tips to these controls or provide a native discovery link.
-struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: View, Filters: View>: ToolbarContent {
+struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: View, Filters: View>:
+    ToolbarContent
+{
     let showsDiscovery: Bool
     let onShowWorldMap: () -> Void
     @ViewBuilder let discovery: () -> Discovery
@@ -88,13 +106,18 @@ struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: Vie
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: leadingPlacement) {
-            Button(action: onShowWorldMap) { Label("artists.view.world_map", systemImage: "globe.europe.africa") }
-                .labelStyle(.iconOnly)
+            Button(action: onShowWorldMap) {
+                Label("artists.view.world_map", systemImage: "globe.europe.africa")
+            }
+            .labelStyle(.iconOnly)
             if showsDiscovery { discovery().labelStyle(.iconOnly) }
         }
         ToolbarItem(placement: trailingPlacement) { presentation() }
         if #available(iOS 26.0, macOS 26.0, *) { ToolbarSpacer(.fixed, placement: trailingPlacement) }
-        ToolbarItemGroup(placement: trailingPlacement) { favorites(); filters() }
+        ToolbarItemGroup(placement: trailingPlacement) {
+            favorites();
+            filters()
+        }
     }
 }
 
@@ -106,8 +129,8 @@ struct FilterToolbarIcon: View {
         if isActive {
             ZStack {
                 Circle().fill(festivalAccentColor).frame(width: 26, height: 26)
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
             }
         } else {
             Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.primary)

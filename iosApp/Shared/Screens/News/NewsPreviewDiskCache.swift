@@ -16,14 +16,18 @@ actor NewsPreviewDiskCache {
             .appendingPathComponent(NewsLinkPreviews.shared.cacheKey(url: url) + ".json")
     }
     func read(_ url: String) -> NewsLinkPreview? {
-        guard let file = file(for: url), let value = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        guard let file = file(for: url), let value = try? String(contentsOf: file, encoding: .utf8) else {
+            return nil
+        }
         return NewsLinkPreviews.shared.decode(value: value)
     }
     func write(_ preview: NewsLinkPreview) {
         guard let file = file(for: preview.url) else { return }
         do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try NewsLinkPreviews.shared.encode(preview: preview).write(to: file, atomically: true, encoding: .utf8)
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try NewsLinkPreviews.shared.encode(preview: preview)
+                .write(to: file, atomically: true, encoding: .utf8)
         } catch {
             // The system may evict or deny writes to this optional cache.
         }

@@ -21,9 +21,7 @@ struct ScheduleTimelineDayLayout {
         if localY <= oldProgram { return headerHeight + localY * newHeight / oldHeight }
         // Empty padding below a short program is not additional concert time.
         return headerHeight
-            + min(
-                hours * newHeight + localY - oldProgram,
-                bodyHeight(heightPerHour: newHeight))
+            + min(hours * newHeight + localY - oldProgram, bodyHeight(heightPerHour: newHeight))
     }
 }
 
@@ -39,9 +37,7 @@ struct ScheduleTimelineDayPull {
         let opacity: CGFloat
         var isReady: Bool { progress >= 1 }
 
-        var accessibilityHint: LocalizedStringKey {
-            isReady ? "schedule.day.release" : "schedule.day.pull"
-        }
+        var accessibilityHint: LocalizedStringKey { isReady ? "schedule.day.release" : "schedule.day.pull" }
     }
 
     private(set) var hint: Hint?
@@ -57,15 +53,10 @@ struct ScheduleTimelineDayPull {
         edgeDirection = nil
     }
 
-    mutating func update(
-        offset: CGFloat, maximumOffset: CGFloat,
-        hasPreviousDay: Bool, hasNextDay: Bool
-    ) {
+    mutating func update(offset: CGFloat, maximumOffset: CGFloat, hasPreviousDay: Bool, hasNextDay: Bool) {
         guard isDragging else { return }
         let direction: Direction? =
-            offset < 0 && hasPreviousDay
-            ? .previous
-            : offset > maximumOffset && hasNextDay ? .next : nil
+            offset < 0 && hasPreviousDay ? .previous : offset > maximumOffset && hasNextDay ? .next : nil
         if direction != edgeDirection {
             edgeDirection = direction
             edgeTouchY = direction == nil ? nil : touchY
@@ -86,15 +77,11 @@ struct ScheduleTimelineDayPull {
         }
         let distance = direction == .previous ? touchY - edgeTouchY : edgeTouchY - touchY
         let opacity = min(
-            max(
-                (distance - Self.startDistance) / (Self.progressStartDistance - Self.startDistance),
-                0),
-            1)
+            max((distance - Self.startDistance) / (Self.progressStartDistance - Self.startDistance), 0), 1)
         let progress = min(
             max(
                 (distance - Self.progressStartDistance)
-                    / (Self.activationDistance - Self.progressStartDistance), 0),
-            1)
+                    / (Self.activationDistance - Self.progressStartDistance), 0), 1)
         hint =
             distance > Self.startDistance
             ? Hint(direction: direction, progress: progress, opacity: opacity) : nil
@@ -128,28 +115,18 @@ struct ScheduleTimelineDayPullHint: View {
                     .stroke(.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
-            .frame(width: 28, height: 28)
-            .accessibilityHidden(true)
+            .frame(width: 28, height: 28).accessibilityHidden(true)
             if hint.direction == .next { dateLabel }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(.background)
-        .opacity(Double(hint.opacity))
+        .padding(.vertical, 8).padding(.horizontal, 16).frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true).background(.background).opacity(Double(hint.opacity))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(
-            Text(Double(hint.progress), format: .percent.precision(.fractionLength(0)))
-        )
-        .accessibilityHint(Text(hint.accessibilityHint))
-        .allowsHitTesting(false)
+        .accessibilityValue(Text(Double(hint.progress), format: .percent.precision(.fractionLength(0))))
+        .accessibilityHint(Text(hint.accessibilityHint)).allowsHitTesting(false)
     }
 
     private var dateLabel: some View {
-        Text(dayLabel)
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(.secondary)
+        Text(dayLabel).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
     }
 }

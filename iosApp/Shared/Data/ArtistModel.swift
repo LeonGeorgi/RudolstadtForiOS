@@ -8,13 +8,10 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     var groupIDs: [String: Set<String>] { groups.mapValues(Set.init) }
 
     var artistType: ArtistType {
-        groups["artist-kind"]?.compactMap(Int.init).first.flatMap(ArtistType.init(rawValue:))
-            ?? .other
+        groups["artist-kind"]?.compactMap(Int.init).first.flatMap(ArtistType.init(rawValue:)) ?? .other
     }
     var countries: String {
-        content.countryDescription.map {
-            $0.resolved(defaultLanguage: defaultLanguage)
-        } ?? ""
+        content.countryDescription.map { $0.resolved(defaultLanguage: defaultLanguage) } ?? ""
     }
     var countryCodes: [String] { content.countryCodes }
     var additionalLinks: [FestivalLink] { content.links.compactMap(\.native) }
@@ -25,12 +22,11 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         let details =
             details
             ?? ArtistDetails(
-                descriptions: FestivalContent(texts: bilingual(nil, nil), html: false),
-                thumbnailURL: nil, imageURL: nil, countryCodes: [], links: [])
+                descriptions: FestivalContent(texts: bilingual(nil, nil), html: false), thumbnailURL: nil,
+                imageURL: nil, countryCodes: [], links: [])
         self.init(
-            artistID: Int64(id), name: name, hiddenFromArtistList: !isListed,
-            content: details, groups: groupIDs.mapValues { $0.sorted() },
-            summaries: summaries, defaultLanguage: nil,
+            artistID: Int64(id), name: name, hiddenFromArtistList: !isListed, content: details,
+            groups: groupIDs.mapValues { $0.sorted() }, summaries: summaries, defaultLanguage: nil,
             isMetadataAvailable: !name.isEmpty, fallbackCountryFlags: [])
     }
 
@@ -43,34 +39,22 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
 
     func displayName(locale: Locale = .current) -> String {
         isMetadataAvailable
-            ? name
-            : (locale.appLanguageCodeIdentifier == "de"
-                ? "Künstler unbekannt" : "Artist unknown")
+            ? name : (locale.appLanguageCodeIdentifier == "de" ? "Künstler unbekannt" : "Artist unknown")
     }
 
-    static func missing(id: Int) -> Artist {
-        Artist(id: id, name: "", isListed: false)
-    }
+    static func missing(id: Int) -> Artist { Artist(id: id, name: "", isListed: false) }
 
-    var formattedName: String {
-        formatString(displayName())
-    }
+    var formattedName: String { formatString(displayName()) }
 
-    var formattedDescription: String? {
-        formattedDescription(locale: .current)
-    }
+    var formattedDescription: String? { formattedDescription(locale: .current) }
 
     func formattedDescription(locale: Locale) -> String? {
         formatString(content.descriptions.texts.resolved(locale: locale, defaultLanguage: defaultLanguage))
     }
 
-    var thumbImageUrl: URL? {
-        Self.usableImageURL(from: content.thumbnail ?? "")
-    }
+    var thumbImageUrl: URL? { Self.usableImageURL(from: content.thumbnail ?? "") }
 
-    var fullImageUrl: URL? {
-        Self.usableImageURL(from: content.image ?? "")
-    }
+    var fullImageUrl: URL? { Self.usableImageURL(from: content.image ?? "") }
 
     var videoUrl: URL? { linkURL("youtube") }
 
@@ -87,35 +71,28 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
         let links = [
             ("website", "http://www.michaeljackson.de/"),
             ("facebook", "https://www.facebook.com/michaeljackson"),
-            ("youtube", "https://www.youtube.com/watch?v=QNJL6nfu__Q"),
-        ].map { id, url in
-            ProgramLink(linkID: id, titles: ["en": id], destination: url, inAppBrowser: false)
-        }
+            ("youtube", "https://www.youtube.com/watch?v=QNJL6nfu__Q")
+        ]
+        .map { id, url in ProgramLink(linkID: id, titles: ["en": id], destination: url, inAppBrowser: false) }
         let tags = ["Pop", "Rock", "Soul"]
         let details = ArtistDetails(
-            descriptions: FestivalContent(texts: descriptions, html: true),
-            thumbnail: image, image: image, countryCodes: ["USA"], links: links,
-            countryDescription: bilingual("USA", "USA"), keywords: ["de": tags, "en": tags],
-            previewKind: .automatic, previewURL: nil)
+            descriptions: FestivalContent(texts: descriptions, html: true), thumbnail: image, image: image,
+            countryCodes: ["USA"], links: links, countryDescription: bilingual("USA", "USA"),
+            keywords: ["de": tags, "en": tags], previewKind: .automatic, previewURL: nil)
         return Artist(
             artistID: 0, name: "Michael Jackson", hiddenFromArtistList: false, content: details,
             groups: ["artist-kind": [String(ArtistType.stage.rawValue)], "genre": ["pop", "rock"]],
             summaries: summaries.map { language, text in
                 ArtistSummary(text: text, language: language, aiGenerated: true, sourceURL: nil)
-            },
-            defaultLanguage: nil, isMetadataAvailable: true, fallbackCountryFlags: ["🇺🇸"])
+            }, defaultLanguage: nil, isMetadataAvailable: true, fallbackCountryFlags: ["🇺🇸"])
     }()
 
     static func usableImageURL(from urlString: String) -> URL? {
         let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let url = URL(string: trimmed) else {
-            return nil
-        }
+        guard !trimmed.isEmpty, let url = URL(string: trimmed) else { return nil }
 
         let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        guard !path.isEmpty else {
-            return nil
-        }
+        guard !path.isEmpty else { return nil }
 
         return url
     }

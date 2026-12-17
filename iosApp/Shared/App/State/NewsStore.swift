@@ -14,18 +14,16 @@ enum NewsDestination {
     case unavailable
 }
 
-@MainActor
-final class NewsStore: ObservableObject {
-    @Published private(set) var state = NewsState(phase: .loading, items: [], source: nil, notice: nil, failure: nil)
+@MainActor final class NewsStore: ObservableObject {
+    @Published private(set) var state = NewsState(
+        phase: .loading, items: [], source: nil, notice: nil, failure: nil)
     private let service: NewsService?
     private var launchRefresh: Task<Void, Never>?
     var isSupported: Bool { service != nil }
     var source: NewsSource? { state.source }
     var notice: NewsNotice? { state.notice }
 
-    init(service: NewsService? = nil) {
-        self.service = service
-    }
+    init(service: NewsService? = nil) { self.service = service }
 
     deinit { launchRefresh?.cancel() }
 
@@ -51,7 +49,8 @@ final class NewsStore: ObservableObject {
         state = service.viewModel.current
     }
 
-    func destination(for target: NewsTarget, hasRefreshed: Bool, locale: Locale = .current) -> NewsDestination {
+    func destination(for target: NewsTarget, hasRefreshed: Bool, locale: Locale = .current) -> NewsDestination
+    {
         let id: Int
         let fallback: NewsDestination
         switch target {

@@ -1,8 +1,6 @@
 import SwiftUI
 
-enum FriendProfileSection: String, Hashable {
-    case shared, discoveries, saved, ratings
-}
+enum FriendProfileSection: String, Hashable { case shared, discoveries, saved, ratings }
 
 enum AppNavigationRoute: Hashable {
     case festival(FestivalDestination)
@@ -55,46 +53,29 @@ struct AppNavigationDestination: View {
 
     var body: some View {
         switch route {
-        case .festival(let destination):
-            festivalDestination(destination)
-        case .personalPlan(let selectedDay):
-            ScheduleScreen(isPersonalPlan: true, selectedDay: selectedDay)
-        case .programDiscovery(let tagID):
-            ProgramDiscoveryView(tagID: tagID)
-        case .artistWorldMap:
-            artistWorldMapDestination()
-        case .artistCountry(let code):
-            ArtistCountryListRouteView(countryCode: code)
+        case .festival(let destination): festivalDestination(destination)
+        case .personalPlan(let selectedDay): ScheduleScreen(isPersonalPlan: true, selectedDay: selectedDay)
+        case .programDiscovery(let tagID): ProgramDiscoveryView(tagID: tagID)
+        case .artistWorldMap: artistWorldMapDestination()
+        case .artistCountry(let code): ArtistCountryListRouteView(countryCode: code)
         case .artist(let id, let highlightedEventId, let imageTransition):
             artistDestination(
-                id: id,
-                highlightedEventId: highlightedEventId,
-                imageTransition: imageTransition
-            )
+                id: id, highlightedEventId: highlightedEventId, imageTransition: imageTransition)
         case .stage(let id, let highlightedEventId):
             stageDestination(id: id, highlightedEventId: highlightedEventId)
         case .sharedFestivalProfile(let profile, let section):
             SharedFestivalProfileDetailView(profile: profile, section: section)
-        case .newsList:
-            NewsListView().task { await newsStore.refreshNewsIfNecessary() }
-        case .news(let id):
-            NewsNavigationDestination(target: .listItem(id), navigate: navigate)
-        case .about:
-            AboutView()
-        case .donation:
-            DonationView()
-        case .settings:
-            SettingsView()
-        case .syncStatus:
-            SyncStatusView()
-        case .friends:
-            FriendsView()
+        case .newsList: NewsListView().task { await newsStore.refreshNewsIfNecessary() }
+        case .news(let id): NewsNavigationDestination(target: .listItem(id), navigate: navigate)
+        case .about: AboutView()
+        case .donation: DonationView()
+        case .settings: SettingsView()
+        case .syncStatus: SyncStatusView()
+        case .friends: FriendsView()
         #if os(iOS)
         case .firebaseAllFriends:
             if let store = accountProfile?.firebaseFriends {
-                FirebaseAuthenticationGate(store: store) {
-                    FirebaseAllFriendsList(store: store)
-                }
+                FirebaseAuthenticationGate(store: store) { FirebaseAllFriendsList(store: store) }
             }
         case .firebaseFriend(let uid, let section):
             if let store = accountProfile?.firebaseFriends {
@@ -102,14 +83,12 @@ struct AppNavigationDestination: View {
                     LiveFirebaseFriendDetail(uid: uid, section: section)
                 }
             }
-        case .friendRecommendations:
-            FriendsTogetherListView()
+        case .friendRecommendations: FriendsTogetherListView()
         #endif
         }
     }
 
-    @ViewBuilder
-    private func festivalDestination(_ destination: FestivalDestination) -> some View {
+    @ViewBuilder private func festivalDestination(_ destination: FestivalDestination) -> some View {
         switch destination {
         case .overview: Text("schedule.title")
         case .artist(let id, let eventID):
@@ -126,40 +105,34 @@ struct AppNavigationDestination: View {
                 } else {
                     artistDestination(id: event.artist.id, highlightedEventId: id)
                 }
-            } else { Text("events.loading") }
-        case .place(let id):
-            stageDestination(id: id, highlightedEventId: nil)
+            } else {
+                Text("events.loading")
+            }
+        case .place(let id): stageDestination(id: id, highlightedEventId: nil)
         case .information(let id):
-            if let page = festivalData.features.information.first(where: { $0.id == id }) { FestivalInformationView(page: page) }
-            else { Text("site_plan.unavailable") }
+            if let page = festivalData.features.information.first(where: { $0.id == id }) {
+                FestivalInformationView(page: page)
+            } else {
+                Text("site_plan.unavailable")
+            }
         case .news(let id): NewsNavigationDestination(target: .festivalLink(id), navigate: navigate)
         }
     }
 
-    @ViewBuilder
-    private func artistWorldMapDestination() -> some View {
+    @ViewBuilder private func artistWorldMapDestination() -> some View {
         ArtistMapScreenView(
-            artists: festivalData.artists.filter { artist in
-                !artist.hiddenFromArtistList
-            },
-            navigationTitleKey: "artists.title",
-            navigate: navigate
-        )
+            artists: festivalData.artists.filter { artist in !artist.hiddenFromArtistList },
+            navigationTitleKey: "artists.title", navigate: navigate)
     }
 
-    @ViewBuilder
-    private func artistDestination(
-        id: Int,
-        highlightedEventId: Int?,
-        imageTransition: ArtistImageTransition? = nil,
+    @ViewBuilder private func artistDestination(
+        id: Int, highlightedEventId: Int?, imageTransition: ArtistImageTransition? = nil,
         scrollToHighlightedEvent: Bool = false
     ) -> some View {
         if let artist = festivalData.artists.first(where: { $0.id == id }) {
             ArtistDetailView(
-                artist: artist,
-                highlightedEventId: highlightedEventId,
-                scrollToHighlightedEvent: scrollToHighlightedEvent,
-                navigate: navigate
+                artist: artist, highlightedEventId: highlightedEventId,
+                scrollToHighlightedEvent: scrollToHighlightedEvent, navigate: navigate
             )
             .artistImageNavigationTransition(imageTransition)
         } else {
@@ -167,8 +140,7 @@ struct AppNavigationDestination: View {
         }
     }
 
-    @ViewBuilder
-    private func stageDestination(id: FestivalPlaceID, highlightedEventId: Int?) -> some View {
+    @ViewBuilder private func stageDestination(id: FestivalPlaceID, highlightedEventId: Int?) -> some View {
         if let stage = festivalData.stages.first(where: { $0.id == id }) {
             StageDetailView(stage: stage, highlightedEventId: highlightedEventId, navigate: navigate)
         } else {
@@ -192,17 +164,12 @@ private struct NewsNavigationDestination: View {
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         switch newsStore.destination(for: target, hasRefreshed: hasRefreshed) {
-        case .item(let item):
-            NewsItemDetailView(newsItem: item, navigate: navigate)
-        case .loading:
-            ProgressView()
-        case .list:
-            NewsListView(openingNotice: "news.notification.unavailable")
-        case .unavailable:
-            Text("news.notification.unavailable")
+        case .item(let item): NewsItemDetailView(newsItem: item, navigate: navigate)
+        case .loading: ProgressView()
+        case .list: NewsListView(openingNotice: "news.notification.unavailable")
+        case .unavailable: Text("news.notification.unavailable")
         }
     }
 }

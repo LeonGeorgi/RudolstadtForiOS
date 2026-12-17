@@ -21,7 +21,5 @@ struct ContextCopyButton: View {
 }
 
 struct ContextCopyButton_Previews: PreviewProvider {
-    static var previews: some View {
-        ContextCopyButton(textToCopy: "test_text", label: "Copy")
-    }
+    static var previews: some View { ContextCopyButton(textToCopy: "test_text", label: "Copy") }
 }

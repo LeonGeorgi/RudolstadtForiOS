@@ -22,8 +22,7 @@ struct SaveEventButton: View {
                     Text(LocalizedStringKey(isSaved ? "event.remove" : "event.save"))
                 } icon: {
                     Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                        .contentTransition(.symbolEffect(.replace))
-                        .animation(.default, value: isSaved)
+                        .contentTransition(.symbolEffect(.replace)).animation(.default, value: isSaved)
                 }
             }
         }

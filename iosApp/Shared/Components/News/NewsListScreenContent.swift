@@ -23,14 +23,10 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
 
     var body: some View {
         if showsNavigation {
-            screen
-                .toolbar {
-                    ToolbarItem(placement: actionsPlacement) { actionsMenu }
-                }
+            screen.toolbar { ToolbarItem(placement: actionsPlacement) { actionsMenu } }
                 .navigationTitle("news.long")
                 .confirmationDialog(
-                    "news.mark_all_read.title",
-                    isPresented: $isShowingMarkAllReadConfirmation,
+                    "news.mark_all_read.title", isPresented: $isShowingMarkAllReadConfirmation,
                     titleVisibility: .visible
                 ) {
                     Button("news.mark_all_read.action", action: onMarkAllRead)
@@ -46,11 +42,8 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
     private var screen: some View {
         VStack(spacing: 0) {
             ForEach(notices.indices, id: \.self) { index in
-                Text(notices[index])
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                Text(notices[index]).font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding()
             }
             content
         }
@@ -76,24 +69,19 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
 
     private var actionsMenu: some View {
         Menu {
-            Button(action: refresh) {
-                Label("news.refresh.title", systemImage: "arrow.clockwise")
-            }
-            .disabled(isRefreshing)
-            .accessibilityIdentifier("news-refresh")
+            Button(action: refresh) { Label("news.refresh.title", systemImage: "arrow.clockwise") }
+                .disabled(isRefreshing).accessibilityIdentifier("news-refresh")
 
             Button {
                 isShowingMarkAllReadConfirmation = true
             } label: {
                 Label("news.mark_all_read.action", systemImage: "checkmark.circle")
             }
-            .disabled(!hasUnreadItems)
-            .accessibilityIdentifier("news-mark-all-read")
+            .disabled(!hasUnreadItems).accessibilityIdentifier("news-mark-all-read")
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel("news.actions.title")
-        .accessibilityIdentifier("news-actions-menu")
+        .accessibilityLabel("news.actions.title").accessibilityIdentifier("news-actions-menu")
     }
 
     private var hasUnreadItems: Bool {
@@ -104,19 +92,11 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
     @ViewBuilder private var content: some View {
         switch state {
         case .ready(let items) where items.isEmpty:
-            Text("news.empty")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.gray)
-                .padding(.bottom)
+            Text("news.empty").multilineTextAlignment(.center).foregroundStyle(.gray).padding(.bottom)
                 .padding()
         case .ready(let items):
-            if allowsPullToRefresh {
-                list(items).refreshable { await onRefresh() }
-            } else {
-                list(items)
-            }
-        case .loading:
-            ProgressView()
+            if allowsPullToRefresh { list(items).refreshable { await onRefresh() } } else { list(items) }
+        case .loading: ProgressView()
         case .failed:
             VStack(spacing: 12) {
                 Text("news.error").multilineTextAlignment(.center)
@@ -126,13 +106,11 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
                     Button(action: refresh) {
                         Label("data.unavailable.retry", systemImage: "arrow.clockwise")
                     }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("news-retry")
+                    .frame(minHeight: 44).accessibilityIdentifier("news-retry")
                 }
             }
             .padding()
-        case .unavailable:
-            Text("news.error").foregroundStyle(.red)
+        case .unavailable: Text("news.error").foregroundStyle(.red)
         }
     }
 
@@ -160,10 +138,7 @@ struct NewsListItemLink<Link: View>: View {
     @ViewBuilder let link: () -> Link
 
     var body: some View {
-        link()
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("news-\(id)")
-            .listRowInsets(.init(top: 2, leading: 16, bottom: 2, trailing: 16))
-            .listRowBackground(Color.clear)
+        link().buttonStyle(.plain).accessibilityIdentifier("news-\(id)")
+            .listRowInsets(.init(top: 2, leading: 16, bottom: 2, trailing: 16)).listRowBackground(Color.clear)
     }
 }

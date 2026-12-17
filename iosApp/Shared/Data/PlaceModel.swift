@@ -6,9 +6,7 @@ extension ProgramArea: @retroactive Identifiable, @unchecked @retroactive Sendab
     public var id: Int { Int(areaID) }
     var name: LocalizedText { names }
 
-    convenience init(id: Int, name: LocalizedText) {
-        self.init(areaID: Int64(id), names: name)
-    }
+    convenience init(id: Int, name: LocalizedText) { self.init(areaID: Int64(id), names: name) }
     convenience init(id: Int, germanName: String, englishName: String) {
         self.init(id: id, name: bilingual(germanName, englishName))
     }
@@ -34,9 +32,7 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     var name: LocalizedText { names }
     var reference: String? { displayCode }
 
-    var displayCode: String? {
-        stageCode
-    }
+    var displayCode: String? { stageCode }
 
     static func precedes(_ lhs: Stage, _ rhs: Stage) -> Bool {
         switch (lhs.displayCode, rhs.displayCode) {
@@ -49,30 +45,23 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
         }
     }
 
-    var hasLocation: Bool {
-        hasUsableLocation
-    }
+    var hasLocation: Bool { hasUsableLocation }
 
     static func missing(id: Int) -> Stage {
         Stage(
             id: .numeric(id), germanName: "Bühne unbekannt", englishName: "Stage unknown",
-            germanDescription: nil, englishDescription: nil, stageNumber: nil,
-            latitude: .nan, longitude: .nan,
-            area: Area(id: 0, germanName: "Bereich unbekannt", englishName: "Area unknown"),
+            germanDescription: nil, englishDescription: nil, stageNumber: nil, latitude: .nan,
+            longitude: .nan, area: Area(id: 0, germanName: "Bereich unbekannt", englishName: "Area unknown"),
             stageType: .unknown, isMetadataAvailable: false)
     }
 
-    var localizedName: String {
-        localizedName(locale: .current)
-    }
+    var localizedName: String { localizedName(locale: .current) }
 
     func localizedName(locale: Locale) -> String {
         name.resolved(locale: locale, defaultLanguage: defaultLanguage)
     }
 
-    var localizedDescription: String? {
-        localizedDescription(locale: .current)
-    }
+    var localizedDescription: String? { localizedDescription(locale: .current) }
 
     func localizedDescription(locale: Locale) -> String? {
         descriptions?.texts.resolved(locale: locale, defaultLanguage: defaultLanguage)
@@ -81,23 +70,16 @@ extension ProgramPlace: @retroactive Identifiable, @unchecked @retroactive Senda
     func matches(searchTerm: String, locale: Locale) -> Bool {
         let fields = [
             localizedName(locale: locale), area?.localizedName(locale: locale) ?? "",
-            localizedDescription(locale: locale) ?? "", displayCode ?? "",
-        ].map { normalize(string: $0, locale: locale) }
+            localizedDescription(locale: locale) ?? "", displayCode ?? ""
+        ]
+        .map { normalize(string: $0, locale: locale) }
         return TextSearch.shared.any(fields: fields, search: searchTerm)
     }
 
     static let example = Stage(
-        id: 24,
-        germanName: "Große Bühne Heinepark",
-        englishName: "Große Bühne Heinepark",
-        germanDescription: "Große Bühne Heinepark",
-        englishDescription: "Große Bühne Heinepark",
-        stageNumber: 6,
-        latitude: 50.717028,
-        longitude: 11.341074,
-        area: .example,
-        stageType: .festivalTicket
-    )
+        id: 24, germanName: "Große Bühne Heinepark", englishName: "Große Bühne Heinepark",
+        germanDescription: "Große Bühne Heinepark", englishDescription: "Große Bühne Heinepark",
+        stageNumber: 6, latitude: 50.717028, longitude: 11.341074, area: .example, stageType: .festivalTicket)
 
 }
 
@@ -110,29 +92,23 @@ enum StageType: Int {
 
 extension Stage {
     convenience init(
-        id: FestivalPlaceID, germanName: String, englishName: String,
-        germanDescription: String?, englishDescription: String?, stageNumber: Int?,
-        latitude: Double, longitude: Double, area: Area?, stageType: StageType,
-        isMetadataAvailable: Bool = true, locationIsApproximate: Bool = false
+        id: FestivalPlaceID, germanName: String, englishName: String, germanDescription: String?,
+        englishDescription: String?, stageNumber: Int?, latitude: Double, longitude: Double, area: Area?,
+        stageType: StageType, isMetadataAvailable: Bool = true, locationIsApproximate: Bool = false
     ) {
         self.init(
             placeKey: id.coreID, names: bilingual(germanName, englishName),
             descriptions: FestivalContent(
-                texts: bilingual(germanDescription, englishDescription), html: false
-            ),
-            latitude: latitude, longitude: longitude, area: area,
-            typeCode: Int32(stageType.rawValue),
-            defaultLanguage: nil, isMetadataAvailable: isMetadataAvailable,
-            locationIsApproximate: locationIsApproximate,
-            stageCode: stageNumber.map(String.init),
-            admission: nil, mapGrouping: nil)
+                texts: bilingual(germanDescription, englishDescription), html: false), latitude: latitude,
+            longitude: longitude, area: area, typeCode: Int32(stageType.rawValue), defaultLanguage: nil,
+            isMetadataAvailable: isMetadataAvailable, locationIsApproximate: locationIsApproximate,
+            stageCode: stageNumber.map(String.init), admission: nil, mapGrouping: nil)
     }
 
     convenience init(id: FestivalPlaceID, name: LocalizedText, reference: String?) {
         self.init(
-            placeKey: id.coreID, names: name, descriptions: nil,
-            latitude: .nan, longitude: .nan, area: nil, typeCode: Int32(StageType.unknown.rawValue),
-            defaultLanguage: nil, isMetadataAvailable: true, locationIsApproximate: false,
-            stageCode: reference, admission: nil, mapGrouping: nil)
+            placeKey: id.coreID, names: name, descriptions: nil, latitude: .nan, longitude: .nan, area: nil,
+            typeCode: Int32(StageType.unknown.rawValue), defaultLanguage: nil, isMetadataAvailable: true,
+            locationIsApproximate: false, stageCode: reference, admission: nil, mapGrouping: nil)
     }
 }

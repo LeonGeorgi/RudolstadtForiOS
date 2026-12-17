@@ -29,8 +29,7 @@ extension GeometryProxy {
 }
 
 extension View {
-    @ViewBuilder
-    func onDetailTitleVisibilityChange(_ action: @escaping (Bool) -> Void) -> some View {
+    @ViewBuilder func onDetailTitleVisibilityChange(_ action: @escaping (Bool) -> Void) -> some View {
         if #available(iOS 18.0, macOS 15.0, *) {
             onScrollVisibilityChange(threshold: 0.1, action)
         } else {
@@ -41,11 +40,8 @@ extension View {
 
 struct DetailHeroScrim: View {
     var body: some View {
-        LinearGradient(
-            colors: [.clear, .black.opacity(0.68)], startPoint: .center, endPoint: .bottom
-        )
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .center, endPoint: .bottom)
+            .accessibilityHidden(true).allowsHitTesting(false)
     }
 }
 
@@ -63,10 +59,7 @@ struct DetailHeroIdentityFade: ViewModifier {
 
     func body(content: Content) -> some View {
         let opacity = self.opacity
-        return content
-            .opacity(opacity)
-            .allowsHitTesting(opacity > 0.01)
-            .accessibilityHidden(opacity <= 0.01)
+        return content.opacity(opacity).allowsHitTesting(opacity > 0.01).accessibilityHidden(opacity <= 0.01)
     }
 }
 
@@ -83,11 +76,7 @@ struct DetailHeroHeader<Tags: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     private var titleLabel: some View {
-        Text(title)
-            .font(.largeTitle.bold())
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.leading)
-            .lineLimit(3)
-            .accessibilityHeading(.h1)
+        Text(title).font(.largeTitle.bold()).foregroundStyle(.white).multilineTextAlignment(.leading)
+            .lineLimit(3).accessibilityHeading(.h1)
     }
 }

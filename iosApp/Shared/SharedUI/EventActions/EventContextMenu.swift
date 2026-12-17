@@ -10,9 +10,7 @@ struct FestivalShareButton: View {
 
     var body: some View {
         if #available(macOS 13.0, *) {
-            ShareLink(item: url, subject: Text(subject)) {
-                Label(title, systemImage: "square.and.arrow.up")
-            }
+            ShareLink(item: url, subject: Text(subject)) { Label(title, systemImage: "square.and.arrow.up") }
         } else {
             #if os(macOS)
             Menu {
@@ -37,8 +35,9 @@ private struct EventContextMenu<AdditionalActions: View>: ViewModifier {
         content.contextMenu {
             additionalActions()
             SaveEventButton(event: event, isSaved: state.isSaved)
-            if let url = edition.adapter?.publicLinks?.url(
-                for: .artist(event.artist.id, highlightedEventID: event.id)) {
+            if let url = edition.adapter?.publicLinks?
+                .url(for: .artist(event.artist.id, highlightedEventID: event.id))
+            {
                 FestivalShareButton(url: url, subject: event.artist.formattedName, title: "event.share")
             }
         } preview: {

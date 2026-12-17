@@ -17,11 +17,17 @@ struct MoreView: View {
                 }
             }
             NavigationLink(value: AppNavigationRoute.about) { Label("about.title", systemImage: "info") }
-            NavigationLink(value: AppNavigationRoute.donation) { Label("donations.title", systemImage: "heart") }
-            NavigationLink(value: AppNavigationRoute.settings) { Label("settings.title", systemImage: "gearshape") }
+            NavigationLink(value: AppNavigationRoute.donation) {
+                Label("donations.title", systemImage: "heart")
+            }
+            NavigationLink(value: AppNavigationRoute.settings) {
+                Label("settings.title", systemImage: "gearshape")
+            }
             #if os(iOS)
             if dataStore.edition.usesLiveServices {
-                NavigationLink(value: AppNavigationRoute.syncStatus) { Label("more.sync.title", systemImage: "icloud") }
+                NavigationLink(value: AppNavigationRoute.syncStatus) {
+                    Label("more.sync.title", systemImage: "icloud")
+                }
             }
             #endif
         }
@@ -41,16 +47,21 @@ struct FestivalInformationView: View {
                     Text(content.displayText)
                     ForEach(page.relatedPlaceIDs, id: \.self) { id in
                         if let place = data.stages.first(where: { $0.id == id }) {
-                            NavigationLink(value: AppNavigationRoute.stage(id: place.id, highlightedEventId: nil)) { Text(place.name.resolved()) }
+                            NavigationLink(
+                                value: AppNavigationRoute.stage(id: place.id, highlightedEventId: nil)
+                            ) { Text(place.name.resolved()) }
                         }
                     }
                     ForEach(page.links) { link in
                         if link.openingMode == .inAppBrowser {
                             NavigationLink(link.title.resolved()) { EmbeddedWebView(url: link.destination) }
-                        } else { Link(link.title.resolved(), destination: link.destination) }
+                        } else {
+                            Link(link.title.resolved(), destination: link.destination)
+                        }
                     }
                 }
             }
-        }.navigationTitle(page.title.resolved())
+        }
+        .navigationTitle(page.title.resolved())
     }
 }

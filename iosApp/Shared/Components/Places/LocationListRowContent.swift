@@ -9,9 +9,7 @@ struct LocationListRowContent<Icon: View>: View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                if let note = note {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
-                }
+                if let note = note { Text(note).font(.footnote).foregroundStyle(.secondary) }
             }
         } icon: {
             icon()
