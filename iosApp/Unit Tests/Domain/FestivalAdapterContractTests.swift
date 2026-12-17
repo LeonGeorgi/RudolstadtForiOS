@@ -18,7 +18,7 @@ struct FestivalAdapterContractTests {
         #expect(data.provenance?.source == .bundledArchive)
         #expect(data.stages.count == 35)
         #expect(data.walkingDistanceMatrix == .empty)
-        #expect(!data.features.automaticPlanning.isSupported)
+        #expect(data.features.planning == nil)
         let ids = data.tags.filter(\.isDiscoverable).map(\.id)
         #expect(ids == ["7", "15", "22", "10", "16", "20", "8", "17", "4"])
         let event = try #require(data.events.first)
@@ -34,7 +34,7 @@ struct FestivalAdapterContractTests {
         #expect(snapshot.events.count == 219)
         #expect(snapshot.stages.count == 49)
         #expect(snapshot.areas.isEmpty)
-        #expect(!snapshot.features.automaticPlanning.isSupported)
+        #expect(snapshot.features.planning == nil)
         let maps = try #require(snapshot.features.map.value)
         #expect(maps.maps.map(\.id) == ["geographic", "site-plan"])
         let illustratedMap = try #require(maps.maps.first { $0.id == "site-plan" })
@@ -105,7 +105,7 @@ struct FestivalAdapterContractTests {
         #expect(data.events.first?.knownDate == fixture.snapshot.events.first?.knownDate)
         #expect(data.stages.first?.area == nil)
         #expect(!snapshot.features.map.isSupported)
-        #expect(!snapshot.features.automaticPlanning.isSupported)
+        #expect(snapshot.features.planning == nil)
     }
 
     @Test

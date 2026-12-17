@@ -33,19 +33,20 @@ internal class RecommendationStore(private val scope: CoroutineScope) {
             try {
                 val result =
                     withContext(Dispatchers.Default) {
+                        val planning = content.prepared.planning ?: return@withContext emptyList()
                         ProgramRecommendations.build(
                             content.program,
                             profile.profile.savedEventIDs,
                             profile.ratings,
                             now(),
-                            true,
-                            content.prepared.planning?.eligibleIDs,
-                            content.transfer,
+                            planning.eligibleIDs,
+                            planning,
                         ) {
                             !context.isActive
                         }
                     }
-                model.complete(token, result, now())
+                // Android reflects unsaved concerts immediately during recalculation.
+                model.complete(token, result, now(), savedEventIDs = emptyList())
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

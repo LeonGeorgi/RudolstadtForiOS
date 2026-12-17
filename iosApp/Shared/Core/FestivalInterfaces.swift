@@ -151,9 +151,7 @@ struct FestivalFeatures: Sendable {
 
     var groupings: [ArtistGrouping] { prepared?.groupings ?? [] }
     var hasSummaries: Bool { prepared?.hasSummaries == true }
-    var automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> {
-        prepared?.planning.map { .available($0) } ?? .unsupported
-    }
+    var planning: ProgramDistanceCatalog? { prepared?.planning }
 
     func links(for place: Stage) -> [FestivalLink] {
         (prepared?.locations.links[place.placeKey] ?? []).compactMap(\.native)

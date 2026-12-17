@@ -311,22 +311,6 @@ final class NewsNotifierStub: NewsNotifying {
     }
 }
 
-final class RecommendationServiceStub: RecommendationProviding {
-    let snapshot: RecommendationSnapshot
-
-    init(snapshot: RecommendationSnapshot) {
-        self.snapshot = snapshot
-    }
-
-    func buildSnapshot(
-        data: FestivalData,
-        profile: ProfileState,
-        now: Date
-    ) -> RecommendationSnapshot {
-        snapshot
-    }
-}
-
 struct HTTPResponse: Sendable {
     let data: Data
     let statusCode: Int?

@@ -2,7 +2,6 @@ package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.news.*
-import de.leongeorgi.rudolstadt.planning.EventMinutes
 import de.leongeorgi.rudolstadt.presentation.*
 import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
@@ -13,15 +12,15 @@ class PresentationTests {
         val vm = RecommendationViewModel()
         val old = vm.beginRefresh()
         vm.inputsChanged()
-        vm.update(old, listOf(1), emptyList(), 100.0)
+        vm.complete(old, listOf(1), 100.0, emptyList())
         assertEquals(LoadPhase.LOADING, vm.current.phase)
         val current = vm.beginRefresh()
-        vm.update(current, listOf(2), listOf(EventMinutes(2, 45)), 101.0)
+        vm.complete(current, listOf(2), 101.0, emptyList())
         assertEquals(listOf(2L), vm.current.eventIDs)
         vm.beginRefresh()
-        assertEquals(listOf(EventMinutes(2, 45)), vm.current.durations)
+        assertEquals(101.0, vm.current.generatedAt)
         vm.disable()
-        vm.update(current, listOf(1), emptyList(), 102.0)
+        vm.complete(current, listOf(1), 102.0, emptyList())
         assertTrue(vm.current.eventIDs.isEmpty())
     }
 
@@ -29,32 +28,30 @@ class PresentationTests {
     fun recommendationRefreshKeepsTheLastCompletePlanUntilItsReplacementIsReady() {
         val vm = RecommendationViewModel()
         val first = vm.beginRefresh()
-        val durations = listOf(EventMinutes(42, 60))
-        vm.update(first, listOf(42), durations, 100.0, savedEventIDs = listOf(7))
+        vm.complete(first, listOf(42), 100.0, savedEventIDs = listOf(7))
         val observed = mutableListOf<RecommendationState>()
         val observation = vm.observe { observed.add(it) }
 
         val refresh = vm.beginRefresh()
         assertEquals(LoadPhase.READY, vm.current.phase)
         assertEquals(listOf(42L), vm.current.eventIDs)
-        assertEquals(durations, vm.current.durations)
         assertEquals(100.0, vm.current.generatedAt)
         assertEquals(listOf(7L), vm.current.savedEventIDs)
 
         vm.inputsChanged()
-        vm.update(refresh, listOf(99), emptyList(), 101.0)
+        vm.complete(refresh, listOf(99), 101.0, emptyList())
         assertEquals(listOf(42L), vm.current.eventIDs)
         assertEquals(listOf(7L), vm.current.savedEventIDs)
         val replacement = vm.beginRefresh()
-        vm.update(replacement, listOf(43), emptyList(), 102.0)
+        vm.complete(replacement, listOf(43), 102.0, emptyList())
         assertEquals(listOf(43L), vm.current.eventIDs)
         assertTrue(observed.all { it.phase == LoadPhase.READY })
 
         vm.reset()
-        vm.update(replacement, listOf(42), durations, 103.0)
+        vm.complete(replacement, listOf(42), 103.0, emptyList())
         assertEquals(LoadPhase.LOADING, vm.current.phase)
         assertTrue(vm.current.eventIDs.isEmpty())
-        assertNull(vm.current.durations)
+        assertNull(vm.current.generatedAt)
         assertTrue(vm.current.savedEventIDs.isEmpty())
         observation.cancel()
     }
@@ -62,7 +59,7 @@ class PresentationTests {
     @Test
     fun anEmptyCompletedRecommendationStaysReadyDuringRefresh() {
         val vm = RecommendationViewModel()
-        vm.update(vm.beginRefresh(), emptyList(), emptyList(), 100.0)
+        vm.complete(vm.beginRefresh(), emptyList(), 100.0, emptyList())
         vm.beginRefresh()
         assertEquals(LoadPhase.READY, vm.current.phase)
         assertTrue(vm.current.eventIDs.isEmpty())
@@ -75,7 +72,7 @@ class PresentationTests {
         val phases = mutableListOf<LoadPhase>()
         val observation = vm.observe { phases.add(it.phase) }
         val request = vm.beginRefresh()
-        vm.update(request, listOf(42), listOf(EventMinutes(42, 60)), 100.0)
+        vm.complete(request, listOf(42), 100.0, emptyList())
         assertEquals(listOf(LoadPhase.LOADING, LoadPhase.READY), phases)
         assertEquals(listOf(42L), vm.current.eventIDs)
         observation.cancel()

@@ -72,7 +72,7 @@ Keiner der drei Fälle lässt sich anhand der geprüften Belege als „bereits d
 
 ## Empfehlung für unsere App
 
-Diese Priorisierung ist eine Produktbewertung aus dokumentierter Angebotslücke, Programmstruktur und bisheriger Datenverfügbarkeit; sie ist keine Prognose von Downloads oder Zahlungsbereitschaft. Die Programmstruktur ist in [festival-candidates.md](festival-candidates.md) dokumentiert. Die eigenen Planungsfunktionen sind im Repository unter `README.md` und `iosApp/Shared/Screens/Schedule/ScheduleRecommendationGenerator.swift` nachvollziehbar.
+Diese Priorisierung ist eine Produktbewertung aus dokumentierter Angebotslücke, Programmstruktur und bisheriger Datenverfügbarkeit; sie ist keine Prognose von Downloads oder Zahlungsbereitschaft. Die Programmstruktur ist in [festival-candidates.md](festival-candidates.md) dokumentiert. Die eigenen Planungsfunktionen sind im Repository unter `README.md` und `shared/src/commonMain/kotlin/de/leongeorgi/rudolstadt/planning/ProgramPlanning.kt` nachvollziehbar.
 
 1. **Ludwigsburg zuerst:** klarste erkennbare Lücke und besonders viele wiederholte Auftritte; brauchbare Daten sind bereits gesichert.
 2. **Bardentreffen als weiterer naheliegender Kandidat:** persönliche Festival-Timeline und Offline-Programm könnten über die regionale Event-App hinausgehen. Die automatische Alternativterminwahl spielt hier eine kleinere Rolle.

@@ -562,17 +562,12 @@ struct RecommendationTransferResilienceTests {
             artistID: 2
         )
         let data = TestFixtures.festivalData(events: [saved, candidate])
-        let service = RecommendationService(
-            walkingDistanceMatrix: .empty
-        )
-
-        let snapshot = service.buildSnapshot(
-            data: data,
-            profile: TestFixtures.profileState(saved: [saved.id], ratings: [2: 3]),
+        let snapshot = data.recommendedEventIDs(
+            for: TestFixtures.profileState(saved: [saved.id], ratings: [2: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
 
-        #expect(snapshot.recommendedEventIds == [candidate.id])
+        #expect(snapshot.map(\.intValue) == [candidate.id])
     }
 }
 

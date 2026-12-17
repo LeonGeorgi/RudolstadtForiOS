@@ -6,11 +6,9 @@ extension ProfileState: @unchecked @retroactive Sendable {}
 @MainActor
 final class RecommendationStore: KotlinStateStore<RecommendationState> {
     let viewModel: RecommendationViewModel
-    private let service: any RecommendationProviding
     private var pendingRefresh: Task<Void, Never>?
 
-    init(service: any RecommendationProviding = RecommendationService()) {
-        self.service = service
+    init() {
         let model = RecommendationViewModel()
         viewModel = model
         super.init(current: { model.current }, observe: model.observe)
@@ -28,7 +26,7 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
 
     func schedule(data: FestivalData?, profile: FestivalProfileStore, now: Date) {
         invalidate()
-        guard data?.metadata == nil || data?.features.automaticPlanning.value != nil else { return }
+        guard data?.canCalculateRecommendations != false else { return }
         pendingRefresh = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
             await self?.refresh(data: data, profile: profile, now: now)
@@ -36,30 +34,34 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
     }
 
     func refresh(data: FestivalData?, profile: FestivalProfileStore, now: Date) async {
-        let planning = data?.features.automaticPlanning ?? .unsupported
-        let token = viewModel.beginCalculation(
-            hasProgram: data != nil,
-            planning: planning.isSupported ? (planning.value == nil ? .unavailable : .available)
-                : (data?.metadata == nil ? .available : .unsupported))
-        guard let current = token?.int64Value, let data else { return }
-        let service = self.service
+        guard let data else { return viewModel.reset() }
+        guard data.canCalculateRecommendations else { return viewModel.disable() }
+
+        let token = viewModel.beginRefresh()
         let input = profile.state
-        let result = await withTaskGroup(of: RecommendationSnapshot.self) { group in
+        let ids = await withTaskGroup(of: [KotlinLong].self) { group in
             group.addTask(priority: .userInitiated) {
-                service.buildSnapshot(data: data, profile: input, now: now)
+                data.recommendedEventIDs(for: input, now: now)
             }
             return await group.next()
         }
-        guard !Task.isCancelled, let result else { return }
-        update(result, generatedAt: now, token: current, savedEventIDs: input.profile.savedEventIDs)
-    }
-
-    func update(
-        _ snapshot: RecommendationSnapshot, generatedAt: Date, token: Int64? = nil,
-        savedEventIDs: [KotlinLong]
-    ) {
+        guard !Task.isCancelled, let ids else { return }
         viewModel.complete(
-            token: token ?? viewModel.beginRefresh(), result: snapshot,
-            now: generatedAt.timeIntervalSince1970, savedEventIDs: savedEventIDs)
+            token: token, ids: ids, now: now.timeIntervalSince1970,
+            savedEventIDs: input.profile.savedEventIDs)
+    }
+}
+
+extension FestivalData {
+    fileprivate var canCalculateRecommendations: Bool { metadata == nil || features.planning != nil }
+
+    func recommendedEventIDs(for profile: ProfileState, now: Date) -> [KotlinLong] {
+        guard canCalculateRecommendations else { return [] }
+        let planning = features.planning
+        let transfers: any TransferSource = planning ?? TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
+        return ProgramRecommendations.shared.build(
+            program: coreProgram, saved: profile.profile.savedEventIDs, ratings: profile.ratings,
+            now: now.timeIntervalSince1970, eligibleIDs: planning?.eligibleIDs,
+            transfer: transfers, cancelled: { KotlinBoolean(bool: Task.isCancelled) })
     }
 }

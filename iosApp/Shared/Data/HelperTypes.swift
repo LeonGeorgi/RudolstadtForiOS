@@ -154,14 +154,11 @@ enum PreviewMockData {
         )
         do { try dataStore.install(festivalData) }
         catch { preconditionFailure("Invalid preview program: \(error)") }
-        dataStore.recommendationStore.update(
-            RecommendationSnapshot(
-                recommendedEventIds: [],
-                estimatedEventDurations: estimatedEventDurations
-            ),
-            generatedAt: ScreenshotRuntime.referenceDate,
-            savedEventIDs: profile.state.profile.savedEventIDs
-        )
+        let recommendations = dataStore.recommendationStore.viewModel
+        recommendations.complete(
+            token: recommendations.beginRefresh(), ids: [],
+            now: ScreenshotRuntime.referenceDate.timeIntervalSince1970,
+            savedEventIDs: profile.state.profile.savedEventIDs)
 
         return PreviewAppEnvironment(
             settings: settings,
@@ -169,27 +166,6 @@ enum PreviewMockData {
             dataStore: dataStore,
             festivalData: festivalData
         )
-    }
-
-    private static var estimatedEventDurations: [Int: Int] {
-        Dictionary(
-            uniqueKeysWithValues: festivalData.events.map { event in
-                (event.id, defaultDuration(for: event))
-            }
-        )
-    }
-
-    private static func defaultDuration(for event: Event) -> Int {
-        switch event.artist.artistType {
-        case .dance:
-            return 75
-        case .street:
-            return 35
-        case .stage:
-            return 70
-        case .other:
-            return 50
-        }
     }
 
     private static func makeProfile(suiteName: String) -> FestivalProfileStore {

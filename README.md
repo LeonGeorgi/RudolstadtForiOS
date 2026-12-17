@@ -178,13 +178,12 @@ direkt den Künstlern und Orten zu. `RudolstadtContent` liefert Tag-Regeln,
 Zusatzorte und Informationsdefinitionen. Apple ergänzt native
 Lokalisierung, Symbole, URL- und PDF-Darstellung.
 
-`ProgramRecommendations` bereitet Eingaben, Dauern und Transfers auf und liefert
-`RecommendationResult` direkt an den gemeinsamen State. `TransferSource` lässt
-die eingebauten Kataloge vollständig in Kotlin rechnen; nur injizierte native
-Provider brauchen eine Anbindung. `SchedulePresentation` besitzt die Filter- und
-Ladezustände des Zeitplans, `PlanFactsCalculator` dessen Überschneidungen und
-Übergänge für den nativen Watch-Transport. Der nicht mehr produktiv verwendete
-Swift-Projektor und die alte Generator-Aufrufkette sind entfernt.
+`ProgramRecommendations` ermittelt die empfohlenen Event-IDs aus dem Programm,
+den Merkern, Bewertungen und Wegzeiten. `SchedulePresentation` bestimmt Filter-
+und Ladezustände des Zeitplans. `PlanFactsCalculator` berechnet Überschneidungen
+und Übergänge für den Watch-Transport. Die
+[Architekturentscheidung zum gemeinsamen Kern](docs/adr/0001-kmp-boundaries.md)
+beschreibt die Zuständigkeiten der Plattformen.
 
 `news` besitzt Wire-Parsing, Quellzeitzonen, Cache-Serialisierung und kanonische
 Nachrichtenzustände. Der native Store übernimmt den unveränderlichen

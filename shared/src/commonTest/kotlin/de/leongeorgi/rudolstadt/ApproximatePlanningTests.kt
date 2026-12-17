@@ -77,13 +77,12 @@ class ApproximatePlanningTests {
                 emptyList(),
                 events.associate { it.artist.artistID to 2 },
                 0.0,
-                true,
                 catalog.eligibleIDs,
                 catalog,
             ) {
                 false
             }
-        assertEquals(listOf(1L, 3L, 4L), result.eventIDs)
+        assertEquals(listOf(1L, 3L, 4L), result)
     }
 
     @Test

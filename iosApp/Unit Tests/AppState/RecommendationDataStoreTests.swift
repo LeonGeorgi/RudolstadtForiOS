@@ -23,30 +23,28 @@ struct RecommendationDataStoreTests {
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let recommendations = store.recommendationStore
         await store.refreshRecommendations(now: now)
-        #expect(recommendations.state.durations?.map(\.minutes) == [45])
+        #expect(store.loadedFestivalData?.eventDurations[42] == 45)
         let oldToken = recommendations.viewModel.beginRefresh()
 
         await store.loadOrRefreshFestivalData(now: now)
-        recommendations.update(RecommendationSnapshot(
-            recommendedEventIds: [42], estimatedEventDurations: [42: 45]),
-            generatedAt: now, token: oldToken, savedEventIDs: [])
+        let refreshed = recommendations.state
+        recommendations.viewModel.complete(
+            token: oldToken, ids: KotlinCore.ids([42]), now: now.timeIntervalSince1970 - 1,
+            savedEventIDs: [])
 
         #expect(store.loadedFestivalData?.events.first?.timeAsString == "18:00")
-        #expect(recommendations.state.durations?.map(\.minutes) == [90])
+        #expect(store.loadedFestivalData?.eventDurations[42] == 90)
+        #expect(recommendations.state === refreshed)
+        #expect(refreshed.phase == .ready)
     }
 
     @Test
     func recommendationRefreshPublishesCoherentResultsWithoutFestivalChanges() async {
-        let snapshot = RecommendationSnapshot(
-            recommendedEventIds: [Event.example.id],
-            estimatedEventDurations: [Event.example.id: 90]
-        )
         let profile = TestFixtures.festivalProfileStore()
         profile.toggleSavedEvent(Event.example)
         let store = DataStore(
             festivalProfileStore: profile,
             userSettings: TestFixtures.userSettings(),
-            recommendationService: RecommendationServiceStub(snapshot: snapshot),
             loadInitialData: false
         )
         store.festivalData = .success(TestFixtures.festivalData(events: [.example]))
@@ -73,9 +71,8 @@ struct RecommendationDataStoreTests {
             Issue.record("Expected a complete recommendation result")
             return
         }
-        #expect(result.eventIDs.map(\.intValue) == snapshot.recommendedEventIds)
+        #expect(result.eventIDs.isEmpty)
         #expect(result.savedEventIDs.map(\.intValue) == [Event.example.id])
-        #expect(result.durations?.map { Int($0.minutes) } == [90])
         #expect(result.generatedAt?.date == generatedAt)
         #expect(result === store.recommendationStore.viewModel.current)
     }
@@ -102,12 +99,6 @@ struct RecommendationDataStoreTests {
         let store = DataStore(
             festivalProfileStore: TestFixtures.festivalProfileStore(),
             userSettings: TestFixtures.userSettings(),
-            recommendationService: RecommendationServiceStub(
-                snapshot: RecommendationSnapshot(
-                    recommendedEventIds: [901],
-                    estimatedEventDurations: [901: 60]
-                )
-            ),
             loadInitialData: false
         )
         store.festivalData = .loading
@@ -117,19 +108,19 @@ struct RecommendationDataStoreTests {
         )
 
         #expect(store.recommendationStore.state.phase == .loading)
-        #expect(store.recommendationStore.state.durations == nil)
+        #expect(store.recommendationStore.state.eventIDs.isEmpty)
     }
 
     @Test
-    func refreshRecommendationsPublishesServiceSnapshot() async {
-        let snapshot = RecommendationSnapshot(
-            recommendedEventIds: [902, 903],
-            estimatedEventDurations: [902: 60, 903: 90]
-        )
+    func refreshRecommendationsPublishesTheRatedArtistsInProgramOrder() async {
+        let profile = TestFixtures.festivalProfileStore()
+        let first = TestFixtures.artist(id: 41)
+        let second = TestFixtures.artist(id: 42)
+        profile.setArtistRating(for: first, rating: 3)
+        profile.setArtistRating(for: second, rating: 2)
         let store = DataStore(
-            festivalProfileStore: TestFixtures.festivalProfileStore(),
+            festivalProfileStore: profile,
             userSettings: TestFixtures.userSettings(),
-            recommendationService: RecommendationServiceStub(snapshot: snapshot),
             loadInitialData: false
         )
         store.festivalData = .success(
@@ -139,14 +130,14 @@ struct RecommendationDataStoreTests {
                     dayInJuly: 3,
                     timeAsString: "18:00",
                     stage: TestFixtures.stage(id: 18),
-                    artist: TestFixtures.artist(id: 41)
+                    artist: first
                 ),
                 TestFixtures.event(
                     id: 903,
                     dayInJuly: 3,
                     timeAsString: "20:00",
                     stage: TestFixtures.stage(id: 19),
-                    artist: TestFixtures.artist(id: 42)
+                    artist: second
                 ),
             ])
         )
@@ -157,11 +148,6 @@ struct RecommendationDataStoreTests {
 
         let state = store.recommendationStore.state
         #expect(state.phase == .ready)
-        #expect(state.eventIDs.map(\.intValue) == snapshot.recommendedEventIds)
-        #expect(
-            Dictionary(
-                uniqueKeysWithValues: (state.durations ?? []).map {
-                    (Int($0.eventID), Int($0.minutes))
-                }) == snapshot.estimatedEventDurations)
+        #expect(state.eventIDs.map(\.intValue) == [902, 903])
     }
 }

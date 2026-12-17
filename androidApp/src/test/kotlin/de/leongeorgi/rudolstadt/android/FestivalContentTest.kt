@@ -128,13 +128,12 @@ class FestivalContentTest {
                 emptyList(),
                 mapOf(artist.artistID to 3),
                 after,
-                true,
                 content.prepared.planning!!.eligibleIDs,
                 content.transfer,
             ) {
                 false
             }
-        assertTrue(result.eventIDs.isEmpty())
+        assertTrue(result.isEmpty())
     }
 
     @Test

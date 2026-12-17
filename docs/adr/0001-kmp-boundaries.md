@@ -113,11 +113,12 @@ Cache einmalig über den bestehenden Ladepfad.
 `presentation` besitzt den veränderlichen Anwendungszustand als unveränderliche
 Snapshots in `StateFlow`:
 
-- `RecommendationViewModel`: kohärentes Ergebnis aus Event-IDs, Dauern und
-  Berechnungszeitpunkt; neue Eingaben entwerten alte Berechnungen schon während
-  des Debounce. Ein installiertes Programm entwertet vorherige Berechnungen.
-  Auch die manuelle Aktualisierung berechnet den Plan neu. Beide Plattformen
-  vergleichen für Änderungen am Profil nur Merker und Bewertungen.
+- `RecommendationViewModel` hält empfohlene Event-IDs und den Berechnungszeitpunkt.
+  Neue Eingaben entwerten laufende Berechnungen schon während des Debounce.
+  Auch eine manuelle Programmaktualisierung löst eine Neuberechnung aus.
+  Bis der nächste Plan vorliegt, behält iOS die Merker des letzten Plans im
+  optimalen Zeitplan. Android zeigt Änderungen an den Merkern sofort an.
+  Beide Plattformen vergleichen dafür nur Merker und Bewertungen.
 - `ProfileViewModel` und `FriendsViewModel` halten lokale Werte und Freundesprofile.
   Für synchronisierte Profile liefert der `OwnProfileController` die Werte und den
   Status zusammen. Apple zeigt Fehler auch vor erfolgreichem Lesen des Journals an,
@@ -152,10 +153,10 @@ Originalbackup. JSON-Preview-Seeds verwenden dieselben DTOs am Decoder-Eingang u
 erzeugen daraus gemeinsame Modelle. Native Dienste erhalten bei Bedarf Swift-IDs,
 Dictionaries oder `Date`; diese Werte werden nicht als zweiter UI-State aufbewahrt.
 
-Die Migration ersetzt auch die bisherigen Swift-Aufrufketten. `ProgramRecommendations`
-übernimmt Vorbereitung, Dauern, Transfermatrix und Optimierung und liefert den
-unveränderten gemeinsamen Ergebnistyp an `RecommendationViewModel`. Eingebaute
-`TransferSource`-Implementierungen rechnen ohne Rückweg über Swift. `SchedulePresentation`
+`ProgramRecommendations` verwendet die Konzertdauern aus dem aufbereiteten
+Programm und liefert die empfohlenen Event-IDs direkt an `RecommendationViewModel`.
+Für Programme ohne Aufbereitung ermittelt `DurationResolver` die fehlenden Dauern.
+Die eingebauten `TransferSource`-Implementierungen rechnen in Kotlin. `SchedulePresentation`
 leitet den vollständigen Zeitplan-Zustand ab; die Swift-Anbindung passt nur die
 nativen Lade-/Fehlerdarstellungen an. `PlanFactsCalculator` berechnet die Fakten,
 die Apple in sein bestehendes Watch-Transportformat schreibt. Der alte,

@@ -4,68 +4,53 @@ import de.leongeorgi.rudolstadt.festival.*
 
 data class EventMinutes(val eventID: Long, val minutes: Int)
 
-/** Complete calculation result. Native clients retain it instead of rebuilding an output model. */
-data class RecommendationResult(val eventIDs: List<Long>, val durations: List<EventMinutes>)
-
 object ProgramRecommendations {
     fun build(
         program: FestivalProgram,
         saved: List<Long>,
         ratings: Map<Long, Int>,
         now: Double,
-        capabilityBacked: Boolean,
         eligibleIDs: Set<Long>?,
         transfer: TransferSource,
         cancelled: () -> Boolean,
-    ): RecommendationResult {
-        val durations =
-            if (capabilityBacked)
-                program.events.mapNotNull { event ->
-                    event.eventDuration?.let { EventMinutes(event.eventID, it.minutes) }
-                }
-            else
+    ): List<Long> {
+        // Unprepared programs still need duration estimates and their own eligibility checks.
+        val estimates =
+            if (eligibleIDs == null)
                 DurationResolver.resolve(
-                        program.events.map {
-                            it.planningEvent(
-                                it.eventDuration?.minutes,
-                                it.eligibleForPlanning,
-                                false,
-                            )
-                        }
-                    )
-                    .map { EventMinutes(it.key, it.value.minutes) }
-        if (capabilityBacked && eligibleIDs == null)
-            return RecommendationResult(emptyList(), durations)
-        val minutes = durations.associate { it.eventID to it.minutes }
+                    program.events.map {
+                        it.planningEvent(it.eventDuration?.minutes, it.eligibleForPlanning, false)
+                    }
+                )
+            else emptyMap()
         val events =
             program.events
-                .filter {
-                    eligibleIDs?.contains(it.eventID) ?: it.eligibleForPlanning
+                .filter { eligibleIDs?.contains(it.eventID) ?: it.eligibleForPlanning }
+                .map {
+                    val minutes = it.eventDuration?.minutes ?: estimates[it.eventID]?.minutes ?: 60
+                    it.planningEvent(minutes, true, true)
                 }
-                .map { it.planningEvent(minutes[it.eventID] ?: 60, true, true) }
         val places = events.mapNotNull { it.placeID }.distinct()
         val transfers = places.associateWith { from ->
             places
                 .mapNotNull { to ->
-                    if (cancelled()) return RecommendationResult(emptyList(), durations)
+                    if (cancelled()) return emptyList()
                     transfer.transfer(from, to)?.let { to to it }
                 }
                 .toMap()
         }
-        val ids =
-            RecommendationPlanner(
-                    PlanningRequest(
-                        events,
-                        saved,
-                        ratings,
-                        now,
-                        transfers,
-                        capabilityBacked,
-                    ),
-                    cancelled,
-                )
-                .generate()
-        return RecommendationResult(ids, durations.sortedBy { it.eventID })
+        return RecommendationPlanner(
+                PlanningRequest(
+                    events,
+                    saved,
+                    ratings,
+                    now,
+                    transfers,
+                    requiresKnownTransfers = eligibleIDs != null,
+                ),
+                cancelled,
+            )
+            .generate()
     }
 }
 

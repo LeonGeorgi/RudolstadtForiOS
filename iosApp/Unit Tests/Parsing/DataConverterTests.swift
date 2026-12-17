@@ -571,10 +571,10 @@ struct FestivalDataContractTests {
             id: 102, startDate: nil, knownDate: nil, stage: complete.stage, artist: complete.artist,
             tag: nil)
         let data = TestFixtures.festivalData(events: [missing, unplaced])
-        let recommendations = RecommendationService().buildSnapshot(
-            data: data, profile: TestFixtures.profileState(ratings: [11: 3]), now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
-        #expect(recommendations.recommendedEventIds.isEmpty)
-        #expect(recommendations.estimatedEventDurations[unplaced.id] == nil)
+        let recommendations = data.recommendedEventIDs(
+            for: TestFixtures.profileState(ratings: [11: 3]), now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
+        #expect(recommendations.isEmpty)
+        #expect(DurationResolver.shared.withDurations(events: [unplaced]).first?.duration == nil)
         let evaluator = TransferEstimator(stages: data.stages, matrix: .empty)
         let assessment = evaluator.assess(
             first: unplaced, firstDurationMinutes: 60,
@@ -635,18 +635,18 @@ extension FestivalDataContractTests {
             id: 103, startDate: nil, knownDate: nil,
             stage: scheduled.stage, artist: scheduled.artist, tag: nil)
         let events = [scheduled, unknownTime, unknownDate]
-        let today = ScheduleEventSections(events: events, selectedDay: 4)
+        let today = ProgramSchedule.shared.sections(events: events, dayNumber: KotlinInt(value: 4), dayID: nil)
         #expect(today.scheduled.isEmpty)
         #expect(today.unknownTime.map(\.id) == [102])
         #expect(today.unknownDate.map(\.id) == [103])
-        let otherDay = ScheduleEventSections(events: events, selectedDay: 5)
+        let otherDay = ProgramSchedule.shared.sections(events: events, dayNumber: KotlinInt(value: 5), dayID: nil)
         #expect(otherDay.unknownTime.isEmpty)
         #expect(otherDay.unknownDate.map(\.id) == [103])
         let presenter = SchedulePresenter(
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState([]), scheduleFilterType: .saved,
             profileState: TestFixtures.profileState(saved: [102, 103]))
-        #expect(presenter.availableEventDays == [3, 4])
+        #expect(ProgramSchedule.shared.days(events: events).map(\.intValue) == [3, 4])
         guard case .success(let saved) = presenter.shownEvents else {
             Issue.record("Saved events must remain available"); return
         }

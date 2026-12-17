@@ -6,7 +6,7 @@ enum TestFixtures {
     static func recommendationState(_ ids: [Int]? = nil) -> RecommendationState {
         RecommendationState(
             phase: ids == nil ? .loading : .ready, eventIDs: KotlinCore.ids(ids ?? []),
-            durations: nil, generatedAt: nil, requestGeneration: 0, savedEventIDs: [])
+            generatedAt: nil, requestGeneration: 0, savedEventIDs: [])
     }
 
     static func profileState(saved: [Int] = [], ratings: [Int: Int] = [:]) -> ProfileState {

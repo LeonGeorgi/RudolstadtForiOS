@@ -23,8 +23,8 @@ struct ScheduleContentView: View {
     let filter: ScheduleFilter
     let emptyState: ScheduleEmptyDay
 
-    private var sections: ScheduleEventSections {
-        ScheduleEventSections(events: events, selectedProgramDay: selectedDay)
+    private var sections: ProgramSections {
+        ProgramSchedule.shared.sections(events: events, dayNumber: nil, dayID: selectedDay)
     }
 
     private var effectiveDisplayMode: ScheduleDisplayMode {

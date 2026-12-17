@@ -32,7 +32,7 @@ final class DataStore: ObservableObject {
     var isUsingBundledFestivalDataBackup: Bool { festivalDataProvenance?.source == .bundledBackup }
     @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
-    let recommendationStore: RecommendationStore
+    let recommendationStore = RecommendationStore()
     let edition: FestivalEdition
     let adapter: any FestivalAdapter
     let festivalProfileStore: FestivalProfileStore
@@ -43,14 +43,14 @@ final class DataStore: ObservableObject {
     var metadata: FestivalMetadata { adapter.metadata }
     var features: FestivalFeatures { loadedFestivalData?.features ?? FestivalFeatures() }
     var hasNews: Bool { newsStore.isSupported }
-    var automaticPlanning: FeatureAvailability<ProgramDistanceCatalog> { features.automaticPlanning }
+    var supportsAutomaticPlanning: Bool { features.planning != nil }
     var isFestivalDataCacheStale: Bool {
         guard let source = festivalDataProvenance?.source else { return true }
         return source == .staleCache || source == .bundledBackup
     }
 
     init(festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
-        newsService: NewsService? = nil, recommendationService: RecommendationProviding? = nil,
+        newsService: NewsService? = nil,
         edition: FestivalEdition = .current, festivalAdapter: (any FestivalAdapter)? = nil,
          loadInitialData: Bool = true) {
         let resolvedAdapter: any FestivalAdapter
@@ -70,7 +70,6 @@ final class DataStore: ObservableObject {
         precondition(declared.artistRatings != .readOnly || self.festivalProfileStore.userDataPolicy.artistRatings != .editable)
         precondition(declared.artistNotes != .readOnly || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
         self.newsStore = NewsStore(service: newsService ?? resolvedAdapter.services.news)
-        recommendationStore = RecommendationStore(service: recommendationService ?? RecommendationService())
         if loadInitialData {
             if ScreenshotRuntime.isEnabled { loadBundledScreenshotData() }
             else {

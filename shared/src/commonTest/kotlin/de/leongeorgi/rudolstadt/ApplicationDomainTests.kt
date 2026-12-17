@@ -131,13 +131,7 @@ class ApplicationDomainTests {
         for (remainsRecommended in listOf(true, false)) {
             val events = listOf(event(1, 0), event(2, 60), event(3, 120))
             val model = RecommendationViewModel()
-            model.update(
-                model.beginRefresh(),
-                listOf(2),
-                emptyList(),
-                100.0,
-                savedEventIDs = listOf(1),
-            )
+            model.complete(model.beginRefresh(), listOf(2), 100.0, savedEventIDs = listOf(1))
             val removed = ProfileState(PersonalProfile())
             model.inputsChanged()
 
@@ -156,10 +150,30 @@ class ApplicationDomainTests {
             assertEquals(listOf(1L, 2L), shown())
 
             val replacement = if (remainsRecommended) listOf(1L, 2L) else listOf(2L)
-            model.update(request, replacement, emptyList(), 101.0)
+            model.complete(request, replacement, 101.0, emptyList())
             assertEquals(replacement, shown())
             assertTrue(model.current.savedEventIDs.isEmpty())
         }
+    }
+
+    @Test
+    fun aPlanWithoutRetainedBookmarksUsesTheLatestSavesDuringRecalculation() {
+        val events = listOf(event(1, 0), event(2, 60))
+        val model = RecommendationViewModel()
+        model.complete(model.beginRefresh(), listOf(2), 100.0, savedEventIDs = emptyList())
+        model.inputsChanged()
+        fun shown(profile: ProfileState) =
+            SchedulePresentation.shown(events, "optimal", profile, model.current).events.map {
+                it.eventID
+            }
+
+        assertEquals(
+            listOf(1L, 2L),
+            shown(ProfileState(PersonalProfile(savedEventIDs = listOf(1)))),
+        )
+        assertEquals(listOf(2L), shown(ProfileState()))
+        model.beginRefresh()
+        assertEquals(listOf(2L), shown(ProfileState()))
     }
 
     private val place =
@@ -205,24 +219,23 @@ class ApplicationDomainTests {
                 listOf(first.eventID),
                 mapOf(second.artist.artistID to 3),
                 0.0,
-                false,
                 null,
                 transfers,
             ) {
                 false
             }
-        assertEquals(listOf(second.eventID), result.eventIDs)
+        assertEquals(listOf(second.eventID), result)
         val model = RecommendationViewModel()
-        val token = model.beginCalculation(true, PlanningAvailability.AVAILABLE)!!
+        val token = model.beginRefresh()
         model.inputsChanged()
-        model.complete(token, result, 0.0)
+        model.complete(token, result, 0.0, emptyList())
         assertEquals(LoadPhase.LOADING, model.current.phase)
-        assertNull(model.beginCalculation(true, PlanningAvailability.UNSUPPORTED))
+        model.disable()
         assertEquals(LoadPhase.READY, model.current.phase)
         assertTrue(model.current.eventIDs.isEmpty())
-        assertNull(model.beginCalculation(true, PlanningAvailability.UNAVAILABLE))
+        model.unavailable()
         assertEquals(LoadPhase.FAILED, model.current.phase)
-        assertNull(model.beginCalculation(false, PlanningAvailability.AVAILABLE))
+        model.reset()
         assertEquals(LoadPhase.LOADING, model.current.phase)
     }
 

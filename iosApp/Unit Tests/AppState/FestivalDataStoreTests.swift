@@ -105,8 +105,7 @@ struct FestivalDataStoreTests {
         #expect(firstArtist.fullImageUrl?.host == "strassenmusikfestival.de")
         #expect(firstArtist.descriptionGerman?.contains("ukrainische") == true)
         let openingSet = try #require(data.events.first { $0.artist.id == 1 && $0.timeAsString == "14:20" })
-        let durations = RecommendationService().estimateEventDurations(events: [openingSet])
-        #expect(durations[openingSet.id] == 20)
+        #expect(openingSet.durationMinutes == 20)
         #expect(openingSet.shortWeekDay( locale: Locale(identifier: "en")) == "Sat")
         #expect(FestivalDateUtilities.shortWeekDay(day: 20, year: 2026, month: data.festivalMonth,
                 locale: Locale(identifier: "en")) == "Sat")
@@ -1119,7 +1118,7 @@ struct FestivalArchiveTests {
             return
         }
         #expect(shownEvents.count == 304)
-        #expect(presenter.availableEventDays == [4, 5, 6, 7])
+        #expect(ProgramSchedule.shared.days(events: data.events).map(\.intValue) == [4, 5, 6, 7])
         settings.festivalEdition = .current
         #expect(services.dataStore(for: settings.festivalEdition) === services.dataStore)
         #expect(services.dataStore.festivalProfileStore === profile)

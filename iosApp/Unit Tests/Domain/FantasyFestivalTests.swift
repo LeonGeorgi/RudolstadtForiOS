@@ -27,13 +27,13 @@ struct FantasyFestivalTests {
         let favorites = program.artists.prefix(favoriteCount)
         let ratings = Dictionary(uniqueKeysWithValues: favorites.map { ($0.id, 2) })
         let firstStart = try #require(program.events.compactMap(\.startDate).min())
-        let snapshot = RecommendationService().buildSnapshot(
-            data: program, profile: TestFixtures.profileState(ratings: ratings),
+        let snapshot = program.recommendedEventIDs(
+            for: TestFixtures.profileState(ratings: ratings),
             now: firstStart.addingTimeInterval(-3600))
-        let ids = Set(snapshot.recommendedEventIds)
+        let ids = Set(snapshot.map(\.intValue))
         let selected = program.events.filter { ids.contains($0.id) }
         #expect(Set(selected.map(\.artistID)).count == selected.count)
-        let planning = try #require(program.features.automaticPlanning.value)
+        let planning = try #require(program.features.planning)
         for day in program.days {
             let concerts = selected.filter { $0.festivalDayID == day.id }.sorted(by: Event.precedes)
             #expect(concerts.count >= 2, "Expected several concerts on \(day.id), with \(favoriteCount) favorite artists")
@@ -68,7 +68,7 @@ struct FantasyFestivalTests {
         #expect(program.events.contains { $0.festivalHour >= 24 })
         #expect(Dictionary(grouping: program.events, by: \.festivalDayID).values.allSatisfy { $0.count == 125 })
         #expect(program.features.eventDetails.isSupported)
-        #expect(program.features.automaticPlanning.isSupported)
+        #expect(program.features.planning != nil)
         #expect(program.features.map.value?.maps.count == 1)
         #expect(program.features.groupings.contains { $0.id == "genre" })
         let credits = try #require(program.features.information.first { $0.id == "fantasy-photo-credits" })

@@ -1,3 +1,4 @@
+import RudolstadtCore
 import SwiftUI
 
 struct ScheduleScreen: View {
@@ -21,11 +22,11 @@ struct ScheduleScreen: View {
 
     private var selectedFilter: ScheduleFilter {
         if isPersonalPlan {
-            return personalPlanFilter == .optimal && !dataStore.automaticPlanning.isSupported
+            return personalPlanFilter == .optimal && !dataStore.supportsAutomaticPlanning
                 ? .saved : personalPlanFilter
         }
         let filter = settings.scheduleFilter(for: dataStore.metadata.identity)
-        return filter == .optimal && !dataStore.automaticPlanning.isSupported ? .all : filter
+        return filter == .optimal && !dataStore.supportsAutomaticPlanning ? .all : filter
     }
 
     private var days: [FestivalDay] { festivalData.days }
@@ -54,7 +55,7 @@ struct ScheduleScreen: View {
         ScheduleScreenContent(
             days: displayedDays, selectedDay: $selectedDay, isPersonalPlan: isPersonalPlan,
             showsDayTabs: settings.scheduleDaySelectionStyle == .tabs,
-            showsFilterControl: !isPersonalPlan || dataStore.automaticPlanning.isSupported
+            showsFilterControl: !isPersonalPlan || dataStore.supportsAutomaticPlanning
         ) {
             switch presenter.shownEvents {
             case .loading:
@@ -126,7 +127,7 @@ struct ScheduleScreen: View {
             ) {
                 Text("schedule.type.saved")
                     .tag(ScheduleFilter.saved)
-                if dataStore.automaticPlanning.isSupported {
+                if dataStore.supportsAutomaticPlanning {
                     Text("schedule.type.optimal")
                         .tag(ScheduleFilter.optimal)
                 }
@@ -173,6 +174,25 @@ enum ScheduleFilter: String, Equatable {
         case 2: self = .optimal
         case 3: self = .saved
         default: self = .all
+        }
+    }
+}
+
+struct SchedulePresenter {
+    let festivalData: FestivalData
+    let recommendationState: RecommendationState
+    let scheduleFilterType: ScheduleFilter
+    let profileState: ProfileState
+
+    var shownEvents: LoadingEntity<[Event]> {
+        let state = SchedulePresentation.shared.shown(
+            events: festivalData.events, filter: scheduleFilterType.rawValue,
+            profile: profileState, recommendation: recommendationState)
+        switch state.phase {
+        case .ready: return .success(state.events)
+        case .failed:
+            return .failure(FailureReason(rawValue: state.failure ?? "") ?? .couldNotLoadFromFile)
+        default: return .loading
         }
     }
 }

@@ -12,7 +12,7 @@ struct RecommendationServiceTests {
             concert(102, at: "11:00", stage: stage, artist: TestFixtures.artist(id: 2)),
         ]
 
-        let durations = makeService().estimateEventDurations(events: events)
+        let durations = estimatedDurations(events)
 
         #expect(durations[101] == 60)
         #expect(durations[102] == 60)
@@ -26,7 +26,7 @@ struct RecommendationServiceTests {
             concert(104, at: "10:45", stage: stage, artist: TestFixtures.artist(id: 4)),
         ]
 
-        let durations = makeService().estimateEventDurations(events: events)
+        let durations = estimatedDurations(events)
 
         #expect(durations[103] == 45)
         #expect(durations[104] == 60)
@@ -39,7 +39,7 @@ struct RecommendationServiceTests {
                 stage: TestFixtures.stage(id: 2), artist: TestFixtures.artist(id: 21))
         ])
 
-        #expect(snapshot.recommendedEventIds.isEmpty)
+        #expect(snapshot.isEmpty)
     }
 
     @Test
@@ -51,7 +51,7 @@ struct RecommendationServiceTests {
             concert(302, at: "20:00", stage: stage, artist: artist),
         ], saved: [301], ratings: [22: 3])
 
-        #expect(snapshot.recommendedEventIds.isEmpty)
+        #expect(snapshot.isEmpty)
     }
 
     @Test
@@ -63,7 +63,7 @@ struct RecommendationServiceTests {
             concert(402, at: "20:00", stage: stage, artist: artist),
         ], ratings: [23: 2])
 
-        #expect(snapshot.recommendedEventIds == [401])
+        #expect(snapshot.map(\.intValue) == [401])
     }
 
     @Test
@@ -74,7 +74,7 @@ struct RecommendationServiceTests {
             concert(502, at: "18:00", stage: stage, artist: TestFixtures.artist(id: 25)),
         ], ratings: [24: 3, 25: 1])
 
-        #expect(snapshot.recommendedEventIds == [501])
+        #expect(snapshot.map(\.intValue) == [501])
     }
 
     @Test
@@ -85,7 +85,7 @@ struct RecommendationServiceTests {
             concert(602, at: "18:00", stage: stage, artist: TestFixtures.artist(id: 27)),
         ], ratings: [26: 3, 27: 3])
 
-        #expect(snapshot.recommendedEventIds == [602])
+        #expect(snapshot.map(\.intValue) == [602])
     }
 
     @Test
@@ -94,17 +94,14 @@ struct RecommendationServiceTests {
             concert(701, at: "18:00",
                 stage: TestFixtures.stage(id: 7), artist: TestFixtures.artist(id: 28))
         ])
-        let service = makeService()
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
 
-        let first = service.buildSnapshot(
-            data: festivalData,
-            profile: TestFixtures.profileState(ratings: [28: 2]),
+        let first = festivalData.recommendedEventIDs(
+            for: TestFixtures.profileState(ratings: [28: 2]),
             now: now
         )
-        let second = service.buildSnapshot(
-            data: festivalData,
-            profile: TestFixtures.profileState(ratings: [28: 2]),
+        let second = festivalData.recommendedEventIDs(
+            for: TestFixtures.profileState(ratings: [28: 2]),
             now: now
         )
 
@@ -124,7 +121,7 @@ struct RecommendationServiceTests {
         let reversed = snapshotAtNoon(events: events.reversed(), ratings: ratings)
 
         #expect(forward == reversed)
-        #expect(forward.recommendedEventIds == [712, 711])
+        #expect(forward.map(\.intValue) == [712, 711])
     }
 
     @Test
@@ -134,7 +131,7 @@ struct RecommendationServiceTests {
         let savedConflictingEvent = concert(802, at: "10:15",
             stage: stage, artist: TestFixtures.artist(id: 32))
         let snapshot = snapshotAtNoon(events: [savedPastEvent, savedConflictingEvent], saved: [801, 802])
-        #expect(snapshot.recommendedEventIds.isEmpty)
+        #expect(snapshot.isEmpty)
     }
 
     @Test
@@ -148,7 +145,7 @@ struct RecommendationServiceTests {
 
         #expect(beforeMidnight.festivalDay == 3)
         #expect(afterMidnight.festivalDay == 3)
-        #expect(snapshot.recommendedEventIds.isEmpty)
+        #expect(snapshot.isEmpty)
     }
 
     @Test
@@ -163,43 +160,43 @@ struct RecommendationServiceTests {
         let walkingDistanceMatrix = StageWalkingDistanceMatrix(
             distancesByStageID: [10: [11: 160]]
         )
-        let service = makeService(walkingDistanceMatrix: walkingDistanceMatrix)
-        let sameStageSnapshot = service.buildSnapshot(
-            data: TestFixtures.festivalData(events: [savedEvent, sameStageCandidate]),
-            profile: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
+        let sameStageSnapshot = TestFixtures.festivalData(
+            events: [savedEvent, sameStageCandidate], walkingDistanceMatrix: walkingDistanceMatrix
+        ).recommendedEventIDs(
+            for: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
-        let otherStageSnapshot = service.buildSnapshot(
-            data: TestFixtures.festivalData(events: [savedEvent, otherStageCandidate]),
-            profile: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
+        let otherStageSnapshot = TestFixtures.festivalData(
+            events: [savedEvent, otherStageCandidate], walkingDistanceMatrix: walkingDistanceMatrix
+        ).recommendedEventIDs(
+            for: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
 
-        #expect(sameStageSnapshot.recommendedEventIds == [sameStageCandidate.id])
-        #expect(otherStageSnapshot.recommendedEventIds.isEmpty)
+        #expect(sameStageSnapshot.map(\.intValue) == [sameStageCandidate.id])
+        #expect(otherStageSnapshot.isEmpty)
     }
 
     @Test
-    func defaultServiceUsesWalkingDistancesFromTheProvidedFestival() {
+    func recommendationsUseWalkingDistancesFromTheProvidedFestival() {
         let saved = concert(3001, at: "18:00",
             stage: TestFixtures.stage(id: 10), artist: TestFixtures.artist(id: 301))
         let candidate = concert(3002, at: "19:15",
             stage: TestFixtures.stage(id: 11), artist: TestFixtures.artist(id: 302))
         let data = TestFixtures.festivalData(events: [saved, candidate])
-        let service = RecommendationService()
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
-        let coordinateEstimate = service.buildSnapshot(
-            data: data, profile: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
+        let coordinateEstimate = data.recommendedEventIDs(
+            for: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
         )
         let withMatrix = TestFixtures.festivalData(events: [saved, candidate],
             walkingDistanceMatrix: StageWalkingDistanceMatrix(distancesByStageID: [10: [11: 1600]]))
 
-        let knownRoute = service.buildSnapshot(
-            data: withMatrix, profile: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
+        let knownRoute = withMatrix.recommendedEventIDs(
+            for: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
         )
 
-        #expect(coordinateEstimate.recommendedEventIds == [candidate.id])
-        #expect(knownRoute.recommendedEventIds.isEmpty)
+        #expect(coordinateEstimate.map(\.intValue) == [candidate.id])
+        #expect(knownRoute.isEmpty)
     }
 
     @Test
@@ -226,7 +223,7 @@ struct RecommendationServiceTests {
             let next = concert(start.id + 1, at: nextTime,
                 stage: stage, artist: TestFixtures.artist(id: 101 + index * 2))
 
-            let durations = makeService().estimateEventDurations(events: [next, start])
+            let durations = estimatedDurations([next, start])
 
             #expect(
                 durations[start.id] == testCase.expectedDuration,
@@ -255,20 +252,19 @@ struct RecommendationServiceTests {
             let ratings = Dictionary(uniqueKeysWithValues: (1...30).map { artistID in
                     (artistID, generator.nextInt(upperBound: 3) + 1)
                 })
-            let service = makeService()
             let now = TestFixtures.date(dayInJuly: 3, hour: 9, minute: 0)
             let data = TestFixtures.festivalData(events: events)
-            let snapshot = service.buildSnapshot(
-                data: data,
-                profile: TestFixtures.profileState(ratings: ratings),
+            let snapshot = data.recommendedEventIDs(
+                for: TestFixtures.profileState(ratings: ratings),
                 now: now
             )
-            let recommendedEvents = snapshot.recommendedEventIds.compactMap { id in
+            let durations = estimatedDurations(events)
+            let recommendedEvents = snapshot.map(\.intValue).compactMap { id in
                 events.first(where: { $0.id == id })
             }
             let transitionEvaluator = TransferEstimator(stages: data.stages, matrix: .empty)
 
-            #expect(recommendedEvents.count == snapshot.recommendedEventIds.count)
+            #expect(recommendedEvents.count == snapshot.count)
             #expect(Set(recommendedEvents.map(\.artist.id)).count == recommendedEvents.count)
             #expect(recommendedEvents.allSatisfy { event in
                     event.startDate.map { $0 >= now } ?? false
@@ -279,11 +275,9 @@ struct RecommendationServiceTests {
                     let second = recommendedEvents[secondIndex]
                     #expect(!transitionEvaluator.assess(
                             first: first,
-                            firstDurationMinutes:
-                                snapshot.estimatedEventDurations[first.id] ?? 60,
+                            firstDurationMinutes: durations[first.id] ?? 60,
                             second: second,
-                            secondDurationMinutes:
-                                snapshot.estimatedEventDurations[second.id] ?? 60,
+                            secondDurationMinutes: durations[second.id] ?? 60,
                             policy: .companion.recommendation
                         ).isConflict)
                 }
@@ -299,16 +293,16 @@ struct RecommendationServiceTests {
 
     private func snapshotAtNoon(
         events: [Event], saved: [Int] = [], ratings: [Int: Int] = [:]
-    ) -> RecommendationSnapshot {
-        makeService().buildSnapshot(
-            data: TestFixtures.festivalData(events: events), profile: TestFixtures.profileState(saved: saved, ratings: ratings),
+    ) -> [KotlinLong] {
+        TestFixtures.festivalData(events: events).recommendedEventIDs(
+            for: TestFixtures.profileState(saved: saved, ratings: ratings),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
     }
 
-    private func makeService(
-        walkingDistanceMatrix: StageWalkingDistanceMatrix = .empty
-    ) -> RecommendationService {
-        RecommendationService(walkingDistanceMatrix: walkingDistanceMatrix)
+    private func estimatedDurations(_ events: [Event]) -> [Int: Int] {
+        Dictionary(uniqueKeysWithValues: DurationResolver.shared.withDurations(events: events).compactMap { event in
+            event.durationMinutes.map { (event.id, $0) }
+        })
     }
 }
 

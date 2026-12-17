@@ -34,7 +34,6 @@
 		32A116961BFEAF82D52B6574 /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11EABD81D0BA97B963376 /* MoreView.swift */; };
 		32A116A1195BBB5DB20404C1 /* RatingSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11C3491E3EF12BFE1CC75 /* RatingSymbol.swift */; };
 		32A116A708F55334C83246C6 /* ArtistDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11CB9E490D35A061D5106 /* ArtistDetailView.swift */; };
-		32A116BE192EE63EA4089774 /* ScheduleRecommendationGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11D4B68D9C986BBCB747A /* ScheduleRecommendationGenerator.swift */; };
 		32A116DBBEBAB380329768B0 /* ArtistListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A118FFA2F41B67DECD8B61 /* ArtistListView.swift */; };
 		32A1176978B8CDBD08C500CF /* StageMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11B0EB895F91CC56EB642 /* StageMapView.swift */; };
 		32A118717C7FB0F1F9082736 /* NewsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A117348D2BF00F51BF852E /* NewsListView.swift */; };
@@ -42,7 +41,6 @@
 		32A118F15EE900F7D1D916E5 /* ArtistRatingSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A111877F55C961A8ED2F89 /* ArtistRatingSymbol.swift */; };
 		32A1190D2BC1583EA5BCD4F4 /* SaveEventButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A1136EDC420F6A3EAE3479 /* SaveEventButton.swift */; };
 		32A1199EB080E7865A284792 /* StageMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11B0EB895F91CC56EB642 /* StageMapView.swift */; };
-		32A119B72F0FE2BE1FCF50FB /* ScheduleRecommendationGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11D4B68D9C986BBCB747A /* ScheduleRecommendationGenerator.swift */; };
 		32A11A5EB7B117FBF994E013 /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11CEB953B4C22997546BF /* ScheduleScreen.swift */; };
 		32A11ACDDD0BA72386A7E319 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 32A112FBB6E762F9793E8E60 /* Localizable.strings */; };
 		32A11BA62FC30F92BA9668FA /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11FCEFCBC49CBBBDC6968 /* UserSettings.swift */; };
@@ -490,7 +488,6 @@
 		32A11C3491E3EF12BFE1CC75 /* RatingSymbol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RatingSymbol.swift; sourceTree = "<group>"; };
 		32A11CB9E490D35A061D5106 /* ArtistDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ArtistDetailView.swift; sourceTree = "<group>"; };
 		32A11CEB953B4C22997546BF /* ScheduleScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScheduleScreen.swift; sourceTree = "<group>"; };
-		32A11D4B68D9C986BBCB747A /* ScheduleRecommendationGenerator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScheduleRecommendationGenerator.swift; sourceTree = "<group>"; };
 		32A11D8DFB14F08269BDAB8F /* NewsItemDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsItemDetailView.swift; sourceTree = "<group>"; };
 		6AC94ADB2AA10B34CCD70DFC /* NewsPreviewDiskCache.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsPreviewDiskCache.swift; sourceTree = "<group>"; };
 		7D73248AF30F32495B9AAEFB /* NewsInlineLinks.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsInlineLinks.swift; sourceTree = "<group>"; };
@@ -948,7 +945,6 @@
 			children = (
 				FC52000130030001004F9471 /* PersonalPlanTimelineView.swift */,
 				32A11314CA54C51CF1BFDF9D /* ScheduleListView.swift */,
-				32A11D4B68D9C986BBCB747A /* ScheduleRecommendationGenerator.swift */,
 				32A115F47BCFC96F1A0F8673 /* ScheduleEventCell.swift */,
 				32A11CEB953B4C22997546BF /* ScheduleScreen.swift */,
 				3568C7AC29F968DE00A7AA7D /* ScheduleContentView.swift */,
@@ -1956,7 +1952,6 @@
 				32A11561A68DE3A255681965 /* LocationListView.swift in Sources */,
 				32A1167A2316AC01B157FD8E /* ScheduleListView.swift in Sources */,
 				FC52000330030001004F9471 /* PersonalPlanTimelineView.swift in Sources */,
-				32A116BE192EE63EA4089774 /* ScheduleRecommendationGenerator.swift in Sources */,
 				3568726629C0239300520EC5 /* ScheduleTimelineView.swift in Sources */,
 				350573472857F312008932A9 /* MapView.swift in Sources */,
 				32A114D5C53D71E50A745B7C /* ScheduleEventCell.swift in Sources */,
@@ -2086,7 +2081,6 @@
 				35143AB62F8E2510006DA6B7 /* ArtistImageNavigationTransition.swift in Sources */,
 				32A112A1CF3EDC6BC9BECDE4 /* ScheduleListView.swift in Sources */,
 				FC52000230030001004F9471 /* PersonalPlanTimelineView.swift in Sources */,
-				32A119B72F0FE2BE1FCF50FB /* ScheduleRecommendationGenerator.swift in Sources */,
 				3568C7AB29F93B6700A7AA7D /* ScheduleTimelineContentView.swift in Sources */,
 				32A110C0A5FA7EA77076DEA5 /* ScheduleEventCell.swift in Sources */,
 				3568C7B129FB59AC00A7AA7D /* ScheduleTimelineEventCell.swift in Sources */,
