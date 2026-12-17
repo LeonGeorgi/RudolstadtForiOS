@@ -3,14 +3,12 @@ package de.leongeorgi.rudolstadt.presentation
 import de.leongeorgi.rudolstadt.state.StateCell
 
 data class DiscoveryState(
-    val artistType: String? = null,
-    val browseGenre: String? = null,
     val groups: Map<String, String> = emptyMap(),
     val search: String = "",
     val favoritesOnly: Boolean = false,
 ) {
     val hasActiveFilters
-        get() = artistType != null || browseGenre != null || groups.isNotEmpty()
+        get() = groups.isNotEmpty()
 }
 
 class DiscoveryViewModel {
@@ -22,14 +20,6 @@ class DiscoveryViewModel {
         get() = cell.current
 
     fun observe(observer: (DiscoveryState) -> Unit) = cell.observe(observer)
-
-    fun selectType(value: String?) {
-        cell.set(current.copy(artistType = value))
-    }
-
-    fun selectGenre(value: String?) {
-        cell.set(current.copy(browseGenre = value))
-    }
 
     fun selectGroups(value: Map<String, String>) {
         cell.set(current.copy(groups = value.toMap()))
@@ -44,10 +34,6 @@ class DiscoveryViewModel {
     }
 
     fun clearFilters() {
-        cell.set(current.copy(artistType = null, browseGenre = null, groups = emptyMap()))
-    }
-
-    fun availableGenres(ids: Set<String>) {
-        if (current.browseGenre != null && current.browseGenre !in ids) selectGenre(null)
+        cell.set(current.copy(groups = emptyMap()))
     }
 }

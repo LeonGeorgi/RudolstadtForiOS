@@ -5,14 +5,6 @@ import RudolstadtCore
 final class ArtistOverviewState: ObservableObject {
     private let viewModel = DiscoveryViewModel()
     private var observation: StateSubscription?
-    var selectedArtistType: ShownArtistTypes? {
-        get { ShownArtistTypes.allCases.first { String(describing: $0) == viewModel.current.artistType } }
-        set { viewModel.selectType(value: newValue.map { String(describing: $0) }) }
-    }
-    var selectedBrowseGenreID: String? {
-        get { viewModel.current.browseGenre }
-        set { viewModel.selectGenre(value: newValue) }
-    }
     var selectedGroups: [String: String] {
         get { viewModel.current.groups }
         set { viewModel.selectGroups(value: newValue) }
@@ -29,7 +21,4 @@ final class ArtistOverviewState: ObservableObject {
     deinit { observation?.cancel() }
     var hasActiveFilters: Bool { viewModel.current.hasActiveFilters }
     func clearFilters() { viewModel.clearFilters() }
-    func syncBrowseGenreSelection(with browseGenreOptions: [BrowseTaxonomyEntry]) {
-        viewModel.availableGenres(ids: Set(browseGenreOptions.map(\.id)))
-    }
 }

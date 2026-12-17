@@ -754,8 +754,9 @@ extension FestivalDataStoreTests {
         #expect(loaded.artistSimilarities?.similarArtistIDsByArtistID == [901: [902]])
         #expect(store.features.prepared?.distances != nil)
         #expect(loaded.artists[0].thumbImageUrlString == data.artists[0].thumbImageUrlString)
-        #expect(store.browseTaxonomy == taxonomy)
-        #expect(store.localizedBrowseGenreLabel(for: "custom") == taxonomy[0].localizedLabel)
+        let genres = store.features.groupings.first { $0.id == "genre" }
+        #expect(genres?.groups.map(\.id) == taxonomy.map(\.id))
+        #expect(genres?.groups.first?.title.resolved() == taxonomy[0].localizedLabel)
         #expect(loaded.artists[0].content.links.contains {
             $0.linkID == "spotify" && $0.destination == links.spotifyURL
         })
@@ -776,7 +777,7 @@ extension FestivalDataStoreTests {
 
         #expect(successfulArtistIDs(in: store) == [902])
         #expect(successfulEventIDs(in: store) == [902])
-        #expect(store.browseTaxonomy.isEmpty)
+        #expect(!store.features.groupings.contains { $0.id == "genre" && !$0.groups.isEmpty })
         if case .success(let loaded) = store.festivalData {
             #expect(loaded.artistSimilarities == nil)
             #expect(loaded.walkingDistanceMatrix == .empty)
@@ -875,7 +876,7 @@ struct FestivalArchiveTests {
         await store.loadOrRefreshFestivalData()
         let data = try #require(store.loadedFestivalData)
         #expect(data.provenance?.source == .bundledArchive)
-        #expect(store.browseTaxonomy.isEmpty)
+        #expect(!store.features.groupings.contains { $0.id == "genre" && !$0.groups.isEmpty })
         #expect(data.festivalYear == year)
         #expect(data.artists.count == counts.0)
         #expect(data.events.count == counts.1)

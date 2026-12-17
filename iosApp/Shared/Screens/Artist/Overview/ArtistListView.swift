@@ -13,20 +13,14 @@ struct ArtistListView: View {
     }
 
     var body: some View {
-        let genres = dataStore.browseTaxonomy.map {
-            ($0, dataStore.localizedBrowseGenreLabel(for: $0.id))
-        }
-        .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }.map(\.0)
         ArtistFilteredListView(
             index: dataStore.artistOverviewIndex(for: festivalData.artists, locale: locale),
-            browseGenreOptions: genres,
             navigate: navigate)
     }
 }
 
 private struct ArtistFilteredListView: View {
     let index: ArtistOverviewIndex
-    let browseGenreOptions: [BrowseTaxonomyEntry]
     let navigate: (AppNavigationRoute) -> Void
     @Environment(\.locale) private var locale
     @EnvironmentObject private var profile: FestivalProfileStore
@@ -62,11 +56,6 @@ private struct ArtistFilteredListView: View {
         )
         .task {
             ArtistWorldMapView.preloadResources()
-        }
-        .onChange(of: browseGenreOptions, initial: false) { _, _ in
-            overviewState.syncBrowseGenreSelection(
-                with: browseGenreOptions
-            )
         }
     }
 }

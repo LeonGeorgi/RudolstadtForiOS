@@ -60,15 +60,6 @@ final class DataStore: ObservableObject {
         guard let source = festivalDataProvenance?.source else { return true }
         return source == .staleCache || source == .bundledBackup
     }
-    var browseTaxonomy: [BrowseTaxonomyEntry] {
-        (features.groupings.first { $0.id == "genre" }?.groups ?? []).map {
-            BrowseTaxonomyEntry(id: $0.id, labelDE: $0.title.resolved(locale: Locale(identifier: "de")),
-                labelEN: $0.title.resolved(locale: Locale(identifier: "en")))
-        }
-    }
-    func localizedBrowseGenreLabel(for id: String) -> String {
-        features.groupings.flatMap(\.groups).first { $0.id == id }?.title.resolved() ?? id
-    }
 
     init(festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
         newsService: NewsService? = nil, recommendationService: RecommendationProviding? = nil,
