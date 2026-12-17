@@ -38,7 +38,20 @@ enum NotificationPromptState: Int {
 @propertyWrapper
 struct UserDefault<T> {
     let key: String
-    let defaultValue: T
+    let read: (Any?) -> T
+    let storedValue: (T) -> Any
+
+    init(key: String, defaultValue: T) {
+        self.key = key
+        read = { $0 as? T ?? defaultValue }
+        storedValue = { $0 }
+    }
+
+    init(key: String, enumDefault: T) where T: RawRepresentable {
+        self.key = key
+        read = { ($0 as? T.RawValue).flatMap(T.init(rawValue:)) ?? enumDefault }
+        storedValue = { $0.rawValue }
+    }
 
     @available(*, unavailable, message: "Use this property wrapper only on UserPreferencesStore.")
     var wrappedValue: T {
@@ -58,13 +71,12 @@ struct UserDefault<T> {
     ) -> T {
         get {
             let wrapper = instance[keyPath: storageKeyPath]
-            return instance.userDefaults.object(forKey: wrapper.key) as? T
-                ?? wrapper.defaultValue
+            return wrapper.read(instance.userDefaults.object(forKey: wrapper.key))
         }
         set {
             let wrapper = instance[keyPath: storageKeyPath]
             instance.objectWillChange.send()
-            instance.userDefaults.set(newValue, forKey: wrapper.key)
+            instance.userDefaults.set(wrapper.storedValue(newValue), forKey: wrapper.key)
         }
     }
 }
@@ -125,86 +137,29 @@ final class UserPreferencesStore: ObservableObject {
         userDefaults.set(newsBaselineInitialized, forKey: "\(DataStore.year)/newsBaselineInitialized")
     }
 
-    @UserDefault(key: "notifications/newsPrompt/v1", defaultValue: 0)
-    private var notificationPromptStateRawValue: Int
+    @UserDefault(key: "notifications/newsPrompt/v1", enumDefault: .notPresented)
+    var notificationPromptState: NotificationPromptState
 
-    var notificationPromptState: NotificationPromptState {
-        get {
-            NotificationPromptState(rawValue: notificationPromptStateRawValue)
-                ?? .notPresented
-        }
-        set {
-            notificationPromptStateRawValue = newValue.rawValue
-        }
-    }
-
-    // 0 - Timeline
-    // 1 - List
-    @UserDefault(key: "view/schedule/viewtype", defaultValue: 0)
-    var scheduleViewType: Int
+    @UserDefault(key: "view/schedule/viewtype", enumDefault: .timeline)
+    var scheduleDisplayMode: ScheduleDisplayMode
 
     @UserDefault(key: "view/event/always-show-details/v1", defaultValue: false)
     var alwaysShowEventDetails: Bool
 
-    var scheduleDisplayMode: ScheduleDisplayMode {
-        get {
-            ScheduleDisplayMode(rawValue: scheduleViewType) ?? .timeline
-        }
-        set {
-            scheduleViewType = newValue.rawValue
-        }
-    }
+    @UserDefault(key: "view/schedule/day-selection/v1", enumDefault: .toolbarMenu)
+    var scheduleDaySelectionStyle: ScheduleDaySelectionStyle
 
-    @UserDefault(key: "view/schedule/day-selection/v1", defaultValue: 0)
-    private var scheduleDaySelectionStyleRawValue: Int
+    @UserDefault(key: "view/map/style/v1", enumDefault: .standard)
+    var mapStyle: FestivalMapStyle
 
-    var scheduleDaySelectionStyle: ScheduleDaySelectionStyle {
-        get {
-            ScheduleDaySelectionStyle(rawValue: scheduleDaySelectionStyleRawValue) ?? .toolbarMenu
-        }
-        set {
-            scheduleDaySelectionStyleRawValue = newValue.rawValue
-        }
-    }
+    @UserDefault(key: "view/artist/viewtype/v2", enumDefault: .grid)
+    var artistPresentationMode: ArtistPresentationMode
 
-    @UserDefault(key: "view/map/style/v1", defaultValue: "standard")
-    private var mapStyleRawValue: String
-
-    var mapStyle: FestivalMapStyle {
-        get { FestivalMapStyle(rawValue: mapStyleRawValue) ?? .standard }
-        set { mapStyleRawValue = newValue.rawValue }
-    }
-
-    // 0 - List
-    // 1 - Grid
-    @UserDefault(key: "view/artist/viewtype/v2", defaultValue: 1)
-    var artistViewType: Int
-
-    var artistPresentationMode: ArtistPresentationMode {
-        get {
-            ArtistPresentationMode(rawValue: artistViewType) ?? .grid
-        }
-        set {
-            artistViewType = newValue.rawValue
-        }
-    }
-
-    // 2 - Comfortable grid
-    // 3 - Compact grid
-    @UserDefault(key: "view/artist/grid-columns/v1", defaultValue: 2)
-    var artistGridColumnCount: Int
-
-    var artistGridDensity: ArtistGridDensity {
-        get {
-            ArtistGridDensity(rawValue: artistGridColumnCount) ?? .comfortable
-        }
-        set {
-            artistGridColumnCount = newValue.rawValue
-        }
-    }
+    @UserDefault(key: "view/artist/grid-columns/v1", enumDefault: .comfortable)
+    var artistGridDensity: ArtistGridDensity
 
     @UserDefault(key: "view/schedule/filtertype", defaultValue: 0)
-    var scheduleFilterType: Int
+    private var scheduleFilterType: Int
 
     @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true)
     var aiSummaryEnabled: Bool
@@ -221,19 +176,7 @@ final class UserPreferencesStore: ObservableObject {
     }
 
     func toggleScheduleDisplayMode() {
-        switch scheduleDisplayMode {
-        case .timeline:
-            scheduleDisplayMode = .list
-        case .list:
-            scheduleDisplayMode = .timeline
-        }
-    }
-
-    func setScheduleFilterType(type: ScheduleFilter) {
-        scheduleFilterType = type.storedCode
-    }
-    func getScheduleFilterType(_ type: Int) -> ScheduleFilter {
-        ScheduleFilter(storedCode: type)
+        scheduleDisplayMode = scheduleDisplayMode == .timeline ? .list : .timeline
     }
 
     func idFor(newsItem: NewsItem) -> String {
@@ -258,13 +201,16 @@ typealias UserSettings = UserPreferencesStore
 
 extension UserPreferencesStore {
     func scheduleFilter(for identity: FestivalIdentity) -> ScheduleFilter {
-        if identity == FestivalEdition.current.identity { return getScheduleFilterType(scheduleFilterType) }
+        if identity == FestivalEdition.current.identity { return ScheduleFilter(storedCode: scheduleFilterType) }
         let key = "festival/\(identity.storageKey)/schedule-filter/v1"
         return ScheduleFilter(storedCode: userDefaults.integer(forKey: key))
     }
 
     func setScheduleFilter(_ filter: ScheduleFilter, for identity: FestivalIdentity) {
-        if identity == FestivalEdition.current.identity { setScheduleFilterType(type: filter); return }
+        if identity == FestivalEdition.current.identity {
+            scheduleFilterType = filter.storedCode
+            return
+        }
         userDefaults.set(filter.storedCode, forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
         objectWillChange.send()
     }

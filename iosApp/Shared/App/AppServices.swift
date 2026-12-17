@@ -159,9 +159,9 @@ enum ScreenshotRuntime {
         userSettings.scheduleDisplayMode = .timeline
         userSettings.scheduleDaySelectionStyle = .toolbarMenu
         userSettings.mapStyle = .standard
-        userSettings.artistViewType = 1
-        userSettings.artistGridColumnCount = ArtistGridDensity.comfortable.rawValue
-        userSettings.scheduleFilterType = 0
+        userSettings.artistPresentationMode = .grid
+        userSettings.artistGridDensity = .comfortable
+        userSettings.setScheduleFilter(.all, for: FestivalEdition.current.identity)
         userSettings.readNews = []
         userSettings.oldNews = []
     }

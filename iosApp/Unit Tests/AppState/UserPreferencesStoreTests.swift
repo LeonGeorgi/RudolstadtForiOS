@@ -122,11 +122,11 @@ struct UserPreferencesStoreTests {
         let standardValue = UserDefaults.standard.object(forKey: key) as? Int
         let userDefaults = TestFixtures.isolatedUserDefaults()
         let settings = UserSettings(userDefaults: userDefaults)
-        let newValue = standardValue == 1 ? 0 : 1
+        let newValue: ScheduleDisplayMode = standardValue == 1 ? .timeline : .list
 
-        settings.scheduleViewType = newValue
+        settings.scheduleDisplayMode = newValue
 
-        #expect(userDefaults.integer(forKey: key) == newValue)
+        #expect(userDefaults.integer(forKey: key) == newValue.rawValue)
         #expect(UserDefaults.standard.object(forKey: key) as? Int == standardValue)
     }
 
@@ -157,12 +157,13 @@ struct UserPreferencesStoreTests {
         let userDefaults = TestFixtures.isolatedUserDefaults()
         let first = UserSettings(userDefaults: userDefaults)
 
-        #expect(first.artistGridColumnCount == 2)
+        #expect(first.artistGridDensity == .comfortable)
 
-        first.artistGridColumnCount = 3
+        first.artistGridDensity = .compact
 
         let second = UserSettings(userDefaults: userDefaults)
-        #expect(second.artistGridColumnCount == 3)
+        #expect(second.artistGridDensity == .compact)
+        #expect(userDefaults.integer(forKey: "view/artist/grid-columns/v1") == 3)
     }
 
     @Test
