@@ -21,7 +21,7 @@
         var body: some View {
             let recommendations = context.recommendations(
                 friendProfiles: sortedFriendProfiles(friends.state.profiles),
-                savedEventIDs: profile.savedEvents, ratings: profile.ratings)
+                own: profile.state)
             FriendRecommendationListContent(items: recommendations) { recommendation in
                 let imageTransition = ArtistImageTransition(
                     id: recommendation.id, namespace: imageTransitionNamespace)

@@ -415,7 +415,7 @@ private fun ArtistCountryTags(artist: ProgramArtist, overPhoto: Boolean) {
 @Composable
 private fun ArtistDetailRating(artist: ProgramArtist, rate: () -> Unit) {
     val app = LocalApp.current
-    val rating = (app.state.profile.ratings[artist.artistID.toString()] ?: 0).coerceIn(-1, 3)
+    val rating = (app.state.profile.ratings[artist.artistID] ?: 0).coerceIn(-1, 3)
     val editable = app.state.edition.editable && artist.isMetadataAvailable
     if (!editable && rating == 0) return
     val description =

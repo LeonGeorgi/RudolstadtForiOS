@@ -28,8 +28,7 @@ struct SharedFestivalProfileDetailView: View {
 
     var body: some View {
         let content = FriendProfileContent(
-            profile: profile, festivalData: festivalData, ownSavedEventIDs: currentProfile.savedEvents,
-            ownRatings: currentProfile.ratings)
+            profile: profile, festivalData: festivalData, own: currentProfile.state)
         Group {
             if let section {
                 fullList(section, content: content)
@@ -386,11 +385,8 @@ struct FriendProfileContent {
 
     var hasDiscoveries: Bool { !discoveries.isEmpty || !discoveryRatings.isEmpty }
 
-    init(
-        profile: SharedFestivalProfile, festivalData: FestivalData, ownSavedEventIDs: [Int],
-        ownRatings: [String: Int] = [:]
-    ) {
-        let ownSaved = Set(ownSavedEventIDs)
+    init(profile: SharedFestivalProfile, festivalData: FestivalData, own: ProfileState) {
+        let ownSaved = Set(own.saved.map(\.intValue))
         let matchesEdition = Int(profile.year) == festivalData.festivalYear
         let savedIDs = matchesEdition ? Set(profile.saved.map(\.intValue)) : []
         let preferences = matchesEdition ? Dictionary(
@@ -416,7 +412,7 @@ struct FriendProfileContent {
             discoveryRatings = FriendRecommendationContext(
                 artists: candidates, events: festivalData.events
             )
-            .recommendations(friendProfiles: [profile], savedEventIDs: ownSavedEventIDs, ratings: ownRatings)
+            .recommendations(friendProfiles: [profile], own: own)
             .compactMap { recommendation in
                 guard case .rating(let preference)? = recommendation.contributions.first?.kind else { return nil }
                 return RatedArtist(artist: recommendation.artist, preference: preference)

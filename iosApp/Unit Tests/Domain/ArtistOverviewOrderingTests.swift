@@ -33,7 +33,7 @@ struct ArtistOverviewOrderingTests {
         let index = ArtistOverviewIndex(artists, locale: locale)
         let result = index.matching(
             favoritesOnly: true,
-            ratings: ["1": 3, "2": 1, "3": 1],
+            ratings: TestFixtures.profileState(ratings: [1: 3, 2: 1, 3: 1]).ratings,
             searchTerm: "  ＢETA  ",
             locale: locale
         )
@@ -54,7 +54,7 @@ struct ArtistOverviewOrderingTests {
         let index = ArtistOverviewIndex(artists, locale: locale)
         let result = index.matching(
             favoritesOnly: true,
-            ratings: ["1": 3, "2": 1, "3": 0, "4": -1],
+            ratings: TestFixtures.profileState(ratings: [1: 3, 2: 1, 3: 0, 4: -1]).ratings,
             locale: locale
         )
 
@@ -68,7 +68,7 @@ struct ArtistOverviewOrderingTests {
             TestFixtures.artist(id: 2, name: "Álpha"),
             TestFixtures.artist(id: 3, name: "ALPHA"),
         ]
-        let ratings = ["1": 1, "2": 3, "3": 3]
+        let ratings = TestFixtures.profileState(ratings: [1: 1, 2: 3, 3: 3]).ratings
 
         let index = ArtistOverviewIndex(artists, locale: locale)
         let favorites = index.matching(
@@ -92,10 +92,10 @@ struct ArtistOverviewOrderingTests {
                 locale: locale
             ).map(\.id) == [2])
         #expect(
-            index.matching(favoritesOnly: true, ratings: ["1": 2], searchTerm: "", locale: locale)
+            index.matching(favoritesOnly: true, ratings: TestFixtures.profileState(ratings: [1: 2]).ratings, searchTerm: "", locale: locale)
                 .map(\.id) == [1])
         #expect(
-            index.matching(favoritesOnly: true, ratings: ["2": 3], searchTerm: "", locale: locale)
+            index.matching(favoritesOnly: true, ratings: TestFixtures.profileState(ratings: [2: 3]).ratings, searchTerm: "", locale: locale)
                 .map(\.id) == [2])
         #expect(
             index.matching(favoritesOnly: false, ratings: [:], searchTerm: "ALPHA", locale: locale)

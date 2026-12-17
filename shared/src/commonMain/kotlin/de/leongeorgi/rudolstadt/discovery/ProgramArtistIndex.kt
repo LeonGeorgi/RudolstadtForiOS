@@ -11,13 +11,12 @@ class ProgramArtistIndex(artists: List<ProgramArtist>, fold: (String) -> String)
 
     fun matching(
         favoritesOnly: Boolean,
-        ratings: Map<String, Int>,
+        ratings: Map<Long, Int>,
         search: String,
         groups: Map<String, String>,
         collation: TextCollation? = null,
     ): List<ProgramArtist> {
-        val byID = ratings.mapNotNull { (id, value) -> id.toLongOrNull()?.let { it to value } }.toMap()
-        fun Entry.rating() = byID[artist.artistID] ?: 0
+        fun Entry.rating() = ratings[artist.artistID] ?: 0
         return entries
             .filter { entry ->
                 (!favoritesOnly || entry.rating() > 0) &&

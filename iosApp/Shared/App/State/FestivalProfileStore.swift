@@ -44,7 +44,6 @@ final class FestivalProfileStore: ObservableObject {
     var activeOwnerID: String? { ownProfileController?.current.uid }
     // Foundation values are produced only for persistence and native service boundaries.
     var savedEvents: [Int] { state.profile.savedEventIDs.map(\.intValue) }
-    var ratings: [String: Int] { state.ratings.mapValues(\.intValue) }
     var artistNotes: [String: String] { state.notes }
     var badgeName: String { FestivalProfileBadge.normalizedName(state.profile.badgeName) ?? "" }
     var badgeHue: Double { FestivalProfileBadge.resolvedHue(state.profile.badgeHue) }
@@ -133,7 +132,7 @@ final class FestivalProfileStore: ObservableObject {
         syncStore.lastSuccessfulRefreshDate = cache.lastSuccessfulRefreshDate
 
         AppLog.sync.info(
-            "Loaded festival profile cache with \(self.savedEvents.count) saved events, \(self.ratings.count) ratings, and \(self.acceptedFriendProfiles.count) shared profiles"
+            "Loaded festival profile cache with \(self.savedEvents.count) saved events, \(self.state.ratings.count) ratings, and \(self.acceptedFriendProfiles.count) shared profiles"
         )
     }
 
@@ -177,7 +176,7 @@ final class FestivalProfileStore: ObservableObject {
     }
 
     func rating(for artistID: Int) -> Int {
-        state.ratings[String(artistID)]?.intValue ?? 0
+        state.ratings[KotlinLong(value: Int64(artistID))]?.intValue ?? 0
     }
 
     func iconName(forArtistID artistID: Int) -> String? {

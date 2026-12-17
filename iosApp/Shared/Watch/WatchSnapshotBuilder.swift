@@ -9,7 +9,7 @@ struct WatchSnapshotBuildInput {
     let freshness: WatchSnapshotFreshness
     let events: [Event]
     let savedEventIDs: Set<Int>
-    let ratingsByArtistID: [String: Int]
+    let positiveArtistIDs: Set<Int>
     let estimatedDurationsByEventID: [Int: Int]
     let recommendations: WatchRecommendationSnapshot
     let friends: WatchFriendSnapshot
@@ -145,7 +145,7 @@ struct WatchSnapshotBuilder {
                     Double(durationsByEventID[event.id] ?? defaultDurationMinutes) * 60
                 ),
                 isSaved: input.savedEventIDs.contains(event.id),
-                hasPositiveRating: (input.ratingsByArtistID[String(event.artist.id)] ?? 0) > 0,
+                hasPositiveRating: input.positiveArtistIDs.contains(event.artist.id),
                 recommendationRank: recommendationRanks[event.id],
                 friendSaveCount: input.friends.state == .available
                     ? friendSaveCounts[event.id, default: 0]

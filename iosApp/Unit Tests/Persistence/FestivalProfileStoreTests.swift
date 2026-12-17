@@ -120,8 +120,8 @@ struct FestivalProfileStoreTests {
         )
 
         #expect(profileStore.savedEvents == [17, 19])
-        #expect(profileStore.ratings["42"] == 3)
-        #expect(profileStore.ratings["43"] == -1)
+        #expect(profileStore.rating(for: 42) == 3)
+        #expect(profileStore.rating(for: 43) == -1)
         #expect(
             profileStore.getArtistIcon(for: TestFixtures.artist(id: 43))
                 == "questionmark.circle.fill"

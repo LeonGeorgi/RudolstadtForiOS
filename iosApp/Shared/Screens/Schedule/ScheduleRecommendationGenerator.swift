@@ -17,7 +17,7 @@ extension RecommendationResult: @unchecked @retroactive Sendable {
 }
 
 protocol RecommendationProviding: Sendable {
-    func buildSnapshot(data: FestivalData, savedEventIds: [Int], ratings: [String: Int], now: Date)
+    func buildSnapshot(data: FestivalData, profile: ProfileState, now: Date)
         -> RecommendationSnapshot
 }
 
@@ -28,14 +28,14 @@ final class RecommendationService: RecommendationProviding {
         self.walkingDistanceMatrix = walkingDistanceMatrix
     }
     func buildSnapshot(
-        data: FestivalData, savedEventIds: [Int], ratings: [String: Int], now: Date = .now
+        data: FestivalData, profile: ProfileState, now: Date = .now
     ) -> RecommendationSnapshot {
         let provider = data.features.automaticPlanning.value
         let transfers: any TransferSource = provider ?? TransferEstimator(
             stages: data.stages, matrix: walkingDistanceMatrix ?? data.walkingDistanceMatrix)
         return ProgramRecommendations.shared.build(
-            program: data.coreProgram, saved: KotlinCore.ids(savedEventIds),
-            ratings: ratings.mapValues { KotlinInt(value: Int32($0)) },
+            program: data.coreProgram, saved: profile.profile.savedEventIDs,
+            ratings: profile.ratings,
             now: now.timeIntervalSince1970,
             capabilityBacked: data.metadata != nil,
             eligibleIDs: provider?.eligibleIDs,

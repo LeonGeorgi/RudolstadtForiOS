@@ -9,13 +9,13 @@ enum TestFixtures {
             durations: nil, generatedAt: nil, requestGeneration: 0, savedEventIDs: [])
     }
 
-    static func profileState(saved: [Int] = [], positive: [Int] = []) -> ProfileState {
+    static func profileState(saved: [Int] = [], ratings: [Int: Int] = [:]) -> ProfileState {
         ProfileState(
             profile: PersonalProfile(
                 badgeName: nil, badgeHue: FestivalProfileBadge.defaultHue,
                 savedEventIDs: KotlinCore.ids(saved),
-                artistPreferences: positive.map {
-                    ArtistPreference(artistID: Int64($0), rating: 1, iconName: nil)
+                artistPreferences: ratings.map { id, rating in
+                    ArtistPreference(artistID: Int64(id), rating: Int32(rating), iconName: nil)
                 }, artistNotes: []), changes: [], pending: [])
     }
 

@@ -7,26 +7,11 @@ enum KotlinCore {
     static func foldProgramText(_ value: String) -> String {
         normalize(string: value, locale: Locale(identifier: "en_US_POSIX"))
     }
-    private static let unicodeCollation = CoreTextCollation(localized: false)
+    static let unicodeCollation: any TextCollation = CoreTextCollation(localized: false)
     static let localizedCollation: any TextCollation = CoreTextCollation(localized: true)
-    static func matchingArtists(
-        _ index: ProgramArtistIndex, favoritesOnly: Bool, ratings: [String: Int],
-        search: String, groups: [String: String]
-    ) -> [Artist] {
-        index.matching(
-            favoritesOnly: favoritesOnly, ratings: ratings.mapValues { KotlinInt(value: Int32($0)) },
-            search: search, groups: groups, collation: unicodeCollation)
-    }
     static func ids<S: Sequence>(_ values: S) -> [KotlinLong] where S.Element == Int {
         values.map { KotlinLong(value: Int64($0)) }
     }
-    static func ratings(_ values: [Int: Int]) -> [KotlinLong: KotlinInt] {
-        Dictionary(
-            uniqueKeysWithValues: values.map {
-                (KotlinLong(value: Int64($0.key)), KotlinInt(value: Int32($0.value)))
-            })
-    }
-
 }
 
 extension FestivalPlaceID {

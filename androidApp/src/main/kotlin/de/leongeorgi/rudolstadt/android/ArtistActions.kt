@@ -40,7 +40,7 @@ internal val alternativeRatings =
 @Composable
 internal fun RatingSheet(artist: ProgramArtist, dismiss: () -> Unit) {
     val app = LocalApp.current
-    val rating = app.state.profile.ratings[artist.artistID.toString()] ?: 0
+    val rating = app.state.profile.ratings[artist.artistID] ?: 0
     val icon = app.state.profile.icons[artist.artistID.toString()] ?: "hand.thumbsdown.fill"
     ModalBottomSheet(onDismissRequest = dismiss) {
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {

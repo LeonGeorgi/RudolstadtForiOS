@@ -38,7 +38,7 @@ class ProgramArtistIndexTests {
         assertEquals(
             listOf(1L),
             index
-                .matching(true, mapOf("1" to 2, "2" to -1, "invalid" to 3), "alpha", emptyMap())
+                .matching(true, mapOf(1L to 2, 2L to -1, 999L to 3), "alpha", emptyMap())
                 .map { it.artistID },
         )
         assertEquals(
@@ -63,7 +63,7 @@ class ProgramArtistIndexTests {
         val reverse = object : TextCollation {
             override fun compare(a: String, b: String) = b.compareTo(a)
         }
-        val ratings = mapOf("1" to 2, "2" to 1, "3" to 1)
+        val ratings = mapOf(1L to 2, 2L to 1, 3L to 1)
         fun ids(favorites: Boolean) =
             index.matching(favorites, ratings, "", emptyMap(), reverse).map { it.artistID }
         assertEquals(listOf(3L, 2L, 1L), ids(false))

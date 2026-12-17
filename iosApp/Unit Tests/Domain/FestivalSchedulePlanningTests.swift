@@ -568,8 +568,7 @@ struct RecommendationTransferResilienceTests {
 
         let snapshot = service.buildSnapshot(
             data: data,
-            savedEventIds: [saved.id],
-            ratings: ["2": 3],
+            profile: TestFixtures.profileState(saved: [saved.id], ratings: [2: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
 

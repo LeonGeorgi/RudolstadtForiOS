@@ -28,7 +28,7 @@ class ProfileViewModel(
 
     fun isSaved(id: Long) = id in current.saved
 
-    fun rating(id: Long) = current.ratings[id.toString()] ?: 0
+    fun rating(id: Long) = current.ratings[id] ?: 0
 
     fun icon(id: Long) = current.icons[id.toString()]
 

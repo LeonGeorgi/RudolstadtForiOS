@@ -49,7 +49,7 @@ struct RecommendationServiceTests {
         let snapshot = snapshotAtNoon(events: [
             concert(301, at: "18:00", stage: stage, artist: artist),
             concert(302, at: "20:00", stage: stage, artist: artist),
-        ], saved: [301], ratings: ["22": 3])
+        ], saved: [301], ratings: [22: 3])
 
         #expect(snapshot.recommendedEventIds.isEmpty)
     }
@@ -61,7 +61,7 @@ struct RecommendationServiceTests {
         let snapshot = snapshotAtNoon(events: [
             concert(401, at: "18:00", stage: stage, artist: artist),
             concert(402, at: "20:00", stage: stage, artist: artist),
-        ], ratings: ["23": 2])
+        ], ratings: [23: 2])
 
         #expect(snapshot.recommendedEventIds == [401])
     }
@@ -72,7 +72,7 @@ struct RecommendationServiceTests {
         let snapshot = snapshotAtNoon(events: [
             concert(501, at: "18:00", stage: stage, artist: TestFixtures.artist(id: 24)),
             concert(502, at: "18:00", stage: stage, artist: TestFixtures.artist(id: 25)),
-        ], ratings: ["24": 3, "25": 1])
+        ], ratings: [24: 3, 25: 1])
 
         #expect(snapshot.recommendedEventIds == [501])
     }
@@ -83,7 +83,7 @@ struct RecommendationServiceTests {
         let snapshot = snapshotAtNoon(events: [
             concert(601, at: "10:00", stage: stage, artist: TestFixtures.artist(id: 26)),
             concert(602, at: "18:00", stage: stage, artist: TestFixtures.artist(id: 27)),
-        ], ratings: ["26": 3, "27": 3])
+        ], ratings: [26: 3, 27: 3])
 
         #expect(snapshot.recommendedEventIds == [602])
     }
@@ -99,14 +99,12 @@ struct RecommendationServiceTests {
 
         let first = service.buildSnapshot(
             data: festivalData,
-            savedEventIds: [],
-            ratings: ["28": 2],
+            profile: TestFixtures.profileState(ratings: [28: 2]),
             now: now
         )
         let second = service.buildSnapshot(
             data: festivalData,
-            savedEventIds: [],
-            ratings: ["28": 2],
+            profile: TestFixtures.profileState(ratings: [28: 2]),
             now: now
         )
 
@@ -121,7 +119,7 @@ struct RecommendationServiceTests {
             concert(712, at: "18:00",
                 stage: TestFixtures.stage(id: 72), artist: TestFixtures.artist(id: 71)),
         ]
-        let ratings = ["71": 2, "72": 2]
+        let ratings = [71: 2, 72: 2]
         let forward = snapshotAtNoon(events: events, ratings: ratings)
         let reversed = snapshotAtNoon(events: events.reversed(), ratings: ratings)
 
@@ -146,7 +144,7 @@ struct RecommendationServiceTests {
         let afterMidnight = concert(902, at: "00:30",
             stage: stage, artist: TestFixtures.artist(id: 34), dayInJuly: 4)
         let snapshot = snapshotAtNoon(
-            events: [afterMidnight, beforeMidnight], saved: [901], ratings: ["34": 3])
+            events: [afterMidnight, beforeMidnight], saved: [901], ratings: [34: 3])
 
         #expect(beforeMidnight.festivalDay == 3)
         #expect(afterMidnight.festivalDay == 3)
@@ -168,14 +166,12 @@ struct RecommendationServiceTests {
         let service = makeService(walkingDistanceMatrix: walkingDistanceMatrix)
         let sameStageSnapshot = service.buildSnapshot(
             data: TestFixtures.festivalData(events: [savedEvent, sameStageCandidate]),
-            savedEventIds: [savedEvent.id],
-            ratings: ["35": 3],
+            profile: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
         let otherStageSnapshot = service.buildSnapshot(
             data: TestFixtures.festivalData(events: [savedEvent, otherStageCandidate]),
-            savedEventIds: [savedEvent.id],
-            ratings: ["35": 3],
+            profile: TestFixtures.profileState(saved: [savedEvent.id], ratings: [35: 3]),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         )
 
@@ -193,13 +189,13 @@ struct RecommendationServiceTests {
         let service = RecommendationService()
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let coordinateEstimate = service.buildSnapshot(
-            data: data, savedEventIds: [saved.id], ratings: ["302": 3], now: now
+            data: data, profile: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
         )
         let withMatrix = TestFixtures.festivalData(events: [saved, candidate],
             walkingDistanceMatrix: StageWalkingDistanceMatrix(distancesByStageID: [10: [11: 1600]]))
 
         let knownRoute = service.buildSnapshot(
-            data: withMatrix, savedEventIds: [saved.id], ratings: ["302": 3], now: now
+            data: withMatrix, profile: TestFixtures.profileState(saved: [saved.id], ratings: [302: 3]), now: now
         )
 
         #expect(coordinateEstimate.recommendedEventIds == [candidate.id])
@@ -257,15 +253,14 @@ struct RecommendationServiceTests {
                 )
             }
             let ratings = Dictionary(uniqueKeysWithValues: (1...30).map { artistID in
-                    (String(artistID), generator.nextInt(upperBound: 3) + 1)
+                    (artistID, generator.nextInt(upperBound: 3) + 1)
                 })
             let service = makeService()
             let now = TestFixtures.date(dayInJuly: 3, hour: 9, minute: 0)
             let data = TestFixtures.festivalData(events: events)
             let snapshot = service.buildSnapshot(
                 data: data,
-                savedEventIds: [],
-                ratings: ratings,
+                profile: TestFixtures.profileState(ratings: ratings),
                 now: now
             )
             let recommendedEvents = snapshot.recommendedEventIds.compactMap { id in
@@ -303,10 +298,10 @@ struct RecommendationServiceTests {
     }
 
     private func snapshotAtNoon(
-        events: [Event], saved: [Int] = [], ratings: [String: Int] = [:]
+        events: [Event], saved: [Int] = [], ratings: [Int: Int] = [:]
     ) -> RecommendationSnapshot {
         makeService().buildSnapshot(
-            data: TestFixtures.festivalData(events: events), savedEventIds: saved, ratings: ratings,
+            data: TestFixtures.festivalData(events: events), profile: TestFixtures.profileState(saved: saved, ratings: ratings),
             now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
     }
 

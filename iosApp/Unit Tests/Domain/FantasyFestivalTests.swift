@@ -25,10 +25,10 @@ struct FantasyFestivalTests {
     func manyFavoriteArtistsProduceSeveralRecommendationsPerDay(favoriteCount: Int) async throws {
         let program = try #require(try await FantasyFestivalDataProvider.makeAdapter().loadBundledProgram())
         let favorites = program.artists.prefix(favoriteCount)
-        let ratings = Dictionary(uniqueKeysWithValues: favorites.map { (String($0.id), 2) })
+        let ratings = Dictionary(uniqueKeysWithValues: favorites.map { ($0.id, 2) })
         let firstStart = try #require(program.events.compactMap(\.startDate).min())
         let snapshot = RecommendationService().buildSnapshot(
-            data: program, savedEventIds: [], ratings: ratings,
+            data: program, profile: TestFixtures.profileState(ratings: ratings),
             now: firstStart.addingTimeInterval(-3600))
         let ids = Set(snapshot.recommendedEventIds)
         let selected = program.events.filter { ids.contains($0.id) }

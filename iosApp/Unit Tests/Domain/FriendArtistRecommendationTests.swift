@@ -17,7 +17,7 @@
             let friend = TestFixtures.sharedFestivalProfile(savedEventIDs: [third.id, second.id, first.id, 9999])
 
             let content = FriendProfileContent(
-                profile: friend, festivalData: program, ownSavedEventIDs: [second.id])
+                profile: friend, festivalData: program, own: TestFixtures.profileState(saved: [second.id]))
 
             #expect(content.shared.map(\.id) == [second.id])
             #expect(content.discoveries.map(\.id) == [first.id, third.id])
@@ -47,7 +47,7 @@
 
             let content = FriendProfileContent(
                 profile: friend, festivalData: TestFixtures.festivalData(events: events),
-                ownSavedEventIDs: [ownSavedEvent.id], ownRatings: [String(previouslyRated.id): -1])
+                own: TestFixtures.profileState(saved: [ownSavedEvent.id], ratings: [previouslyRated.id: -1]))
 
             #expect(content.discoveryRatings.map(\.id) == [discoverable.id])
             #expect(content.discoveries.map(\.id) == [friendSavedEvent.id])
@@ -64,7 +64,7 @@
                 festivalYear: program.festivalYear - 1)
 
             let content = FriendProfileContent(
-                profile: friend, festivalData: program, ownSavedEventIDs: [event.id])
+                profile: friend, festivalData: program, own: TestFixtures.profileState(saved: [event.id]))
 
             #expect(content.saved.isEmpty)
             #expect(content.ratings.isEmpty)
@@ -112,8 +112,7 @@
             let context = FriendRecommendationContext(
                 artists: [ratedArtist, unratedArtist], events: events)
             let recommendations = context.recommendations(
-                friendProfiles: [friendProfile], savedEventIDs: [],
-                ratings: [String(ratedArtist.id): -1])
+                friendProfiles: [friendProfile], own: TestFixtures.profileState(ratings: [ratedArtist.id: -1]))
 
             #expect(recommendations.map(\.artist.id) == [unratedArtist.id])
         }
@@ -153,7 +152,7 @@
             let context = FriendRecommendationContext(
                 artists: [savedArtist, unsavedArtist], events: events)
             let recommendations = context.recommendations(
-                friendProfiles: [friendProfile], savedEventIDs: [1301], ratings: [:])
+                friendProfiles: [friendProfile], own: TestFixtures.profileState(saved: [1301]))
 
             #expect(recommendations.map(\.artist.id) == [unsavedArtist.id])
         }
@@ -166,17 +165,17 @@
             let context = FriendRecommendationContext(artists: [artist], events: [event])
             let friend = TestFixtures.sharedFestivalProfile(savedEventIDs: [event.id])
             #expect(
-                context.recommendations(friendProfiles: [friend], savedEventIDs: [], ratings: [:])
+                context.recommendations(friendProfiles: [friend], own: TestFixtures.profileState())
                     .map(\.id) == [artist.id])
             #expect(
                 context.recommendations(
-                    friendProfiles: [friend], savedEventIDs: [event.id], ratings: [:]
+                    friendProfiles: [friend], own: TestFixtures.profileState(saved: [event.id])
                 ).isEmpty)
             #expect(
-                context.recommendations(friendProfiles: [], savedEventIDs: [], ratings: [:]).isEmpty
+                context.recommendations(friendProfiles: [], own: TestFixtures.profileState()).isEmpty
             )
             #expect(
-                context.recommendations(friendProfiles: [friend], savedEventIDs: [], ratings: [:])
+                context.recommendations(friendProfiles: [friend], own: TestFixtures.profileState())
                     .first?.artist === artist)
         }
 

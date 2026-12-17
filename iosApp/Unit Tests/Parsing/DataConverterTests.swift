@@ -572,8 +572,7 @@ struct FestivalDataContractTests {
             tag: nil)
         let data = TestFixtures.festivalData(events: [missing, unplaced])
         let recommendations = RecommendationService().buildSnapshot(
-            data: data, savedEventIds: [],
-            ratings: ["11": 3], now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
+            data: data, profile: TestFixtures.profileState(ratings: [11: 3]), now: TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0))
         #expect(recommendations.recommendedEventIds.isEmpty)
         #expect(recommendations.estimatedEventDurations[unplaced.id] == nil)
         let evaluator = TransferEstimator(stages: data.stages, matrix: .empty)
@@ -646,7 +645,7 @@ extension FestivalDataContractTests {
         let presenter = SchedulePresenter(
             festivalData: TestFixtures.festivalData(events: events),
             recommendationState: TestFixtures.recommendationState([]), scheduleFilterType: .saved,
-            profileState: TestFixtures.profileState(saved: [102, 103], positive: []))
+            profileState: TestFixtures.profileState(saved: [102, 103]))
         #expect(presenter.availableEventDays == [3, 4])
         guard case .success(let saved) = presenter.shownEvents else {
             Issue.record("Saved events must remain available"); return
@@ -677,7 +676,7 @@ extension FestivalDataContractTests {
                     refreshCheckedAt: now, profileCloudRefreshedAt: now,
                     recommendationsGeneratedAt: nil),
                 events: [precise, unplaced], savedEventIDs: [precise.id, unplaced.id],
-                ratingsByArtistID: [:],
+                positiveArtistIDs: [],
                 estimatedDurationsByEventID: [:],
                 recommendations: WatchRecommendationSnapshot(
                     state: .unavailable, generatedAt: nil, orderedEventIDs: []),

@@ -13,7 +13,7 @@ struct FriendsRecommendationsSection: View {
             artists: festivalData.artists, events: festivalData.events
         ).recommendations(
             friendProfiles: friendProfiles.state.profiles,
-            savedEventIDs: profile.savedEvents, ratings: profile.ratings)
+            own: profile.state)
 
         Section {
             FriendRecommendationsContent(items: recommendations,

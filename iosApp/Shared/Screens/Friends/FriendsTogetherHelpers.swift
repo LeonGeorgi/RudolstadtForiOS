@@ -23,14 +23,11 @@
         }
 
         func recommendations(
-            friendProfiles: [SharedFestivalProfile], savedEventIDs: [Int], ratings: [String: Int]
+            friendProfiles: [SharedFestivalProfile], own: ProfileState
         ) -> [FriendArtistRecommendation] {
-            let values = Dictionary(
-                ratings.compactMap { key, value in Int(key).map { ($0, value) } },
-                uniquingKeysWith: { _, last in last })
             let recommendations = discovery.recommendations(
                 profiles: friendProfiles.map(FriendProfile.init),
-                savedEventIDs: Set(KotlinCore.ids(savedEventIDs)), ratings: KotlinCore.ratings(values),
+                savedEventIDs: own.saved, ratings: own.ratings,
                 collation: KotlinCore.localizedCollation)
             let byProfile = Dictionary(
                 friendProfiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

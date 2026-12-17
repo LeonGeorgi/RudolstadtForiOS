@@ -75,7 +75,7 @@ class ApproximatePlanningTests {
             ProgramRecommendations.build(
                 program,
                 emptyList(),
-                events.associate { it.artist.artistID.toString() to 2 },
+                events.associate { it.artist.artistID to 2 },
                 0.0,
                 true,
                 catalog.eligibleIDs,

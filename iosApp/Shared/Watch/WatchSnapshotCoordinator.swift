@@ -120,7 +120,7 @@ final class WatchSnapshotCoordinator {
             ),
             events: festivalData.events,
             savedEventIDs: Set(profileStore.savedEvents),
-            ratingsByArtistID: profileStore.ratings,
+            positiveArtistIDs: Set(profileStore.state.positiveArtistIDs.map(\.intValue)),
             estimatedDurationsByEventID:
                 festivalData.eventDurations,
             recommendations: recommendations,

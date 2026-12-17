@@ -203,7 +203,7 @@ class ApplicationDomainTests {
             ProgramRecommendations.build(
                 program,
                 listOf(first.eventID),
-                mapOf(second.artist.artistID.toString() to 3),
+                mapOf(second.artist.artistID to 3),
                 0.0,
                 false,
                 null,

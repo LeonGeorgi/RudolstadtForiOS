@@ -11,7 +11,7 @@ object ProgramRecommendations {
     fun build(
         program: FestivalProgram,
         saved: List<Long>,
-        ratings: Map<String, Int>,
+        ratings: Map<Long, Int>,
         now: Double,
         capabilityBacked: Boolean,
         eligibleIDs: Set<Long>?,
@@ -57,9 +57,7 @@ object ProgramRecommendations {
                     PlanningRequest(
                         events,
                         saved,
-                        ratings
-                            .mapNotNull { (id, value) -> id.toLongOrNull()?.let { it to value } }
-                            .toMap(),
+                        ratings,
                         now,
                         transfers,
                         capabilityBacked,

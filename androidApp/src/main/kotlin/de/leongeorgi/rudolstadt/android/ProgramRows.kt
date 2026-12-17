@@ -78,7 +78,7 @@ internal fun Modifier.detailListSegment(index: Int, count: Int, verticalPadding:
 @Composable
 internal fun ArtistRating(id: Long, showEmpty: Boolean = false) {
     val app = LocalApp.current
-    val rating = (app.state.profile.ratings[id.toString()] ?: 0).coerceIn(-1, 3)
+    val rating = (app.state.profile.ratings[id] ?: 0).coerceIn(-1, 3)
     val description =
         when {
             rating > 0 -> stringResource(R.string.rating_value, rating)
@@ -178,7 +178,7 @@ internal fun EventRow(
     val isStageProgram = showArtist && !showStage
     val hasArtistRating =
         showArtist &&
-            (app.state.profile.ratings[event.artist.artistID.toString()] ?: 0).coerceIn(-1, 3) != 0
+            (app.state.profile.ratings[event.artist.artistID] ?: 0).coerceIn(-1, 3) != 0
     val showsSelectionLabel = highlighted && !isStageProgram
     val hasSupportingContent =
         hasArtistRating ||

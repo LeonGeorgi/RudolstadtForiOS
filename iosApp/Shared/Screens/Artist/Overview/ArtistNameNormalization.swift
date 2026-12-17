@@ -18,15 +18,14 @@ struct ArtistOverviewIndex {
     }
 
     func matching(
-        favoritesOnly: Bool, ratings: [String: Int], searchTerm: String = "",
+        favoritesOnly: Bool, ratings: [KotlinLong: KotlinInt], searchTerm: String = "",
         selectedGroups: [String: String] = [:], locale: Locale = .current
     ) -> [Artist] {
-        KotlinCore.matchingArtists(
-            index,
+        index.matching(
             favoritesOnly: favoritesOnly,
             ratings: ratings,
             search: normalize(string: searchTerm, locale: locale),
-            groups: selectedGroups)
+            groups: selectedGroups, collation: KotlinCore.unicodeCollation)
     }
 }
 

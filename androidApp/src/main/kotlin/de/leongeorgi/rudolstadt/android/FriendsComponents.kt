@@ -54,14 +54,14 @@ internal fun rememberFriendRecommendations(
         val program = app.content.program
         FriendDiscovery(program.artists, program.events) { it.name }
     }
-    val own = app.state.profile.profile
-    return remember(friends, own.savedEventIDs, own.artistPreferences, discovery) {
+    val own = app.state.profile
+    return remember(friends, own.saved, own.ratings, discovery) {
         discovery.recommendations(
             friends.map {
                 FriendProfile(it.profileID, it.badgeName ?: it.title, it.saved, it.preferences)
             },
-            own.savedEventIDs.toSet(),
-            own.artistPreferences.associate { it.artistID to it.rating },
+            own.saved,
+            own.ratings,
         )
     }
 }

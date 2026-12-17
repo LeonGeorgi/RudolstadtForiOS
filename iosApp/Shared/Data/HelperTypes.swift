@@ -160,7 +160,7 @@ enum PreviewMockData {
                 estimatedEventDurations: estimatedEventDurations
             ),
             generatedAt: ScreenshotRuntime.referenceDate,
-            savedEventIDs: profile.savedEvents
+            savedEventIDs: profile.state.profile.savedEventIDs
         )
 
         return PreviewAppEnvironment(

@@ -126,7 +126,7 @@ class FestivalContentTest {
             ProgramRecommendations.build(
                 content.program,
                 emptyList(),
-                mapOf(artist.artistID.toString() to 3),
+                mapOf(artist.artistID to 3),
                 after,
                 true,
                 content.prepared.planning!!.eligibleIDs,

@@ -168,7 +168,7 @@ struct FestivalDataStoreTests {
         #expect(before == defaults.persistentDomain(forName: suiteName) as NSDictionary?)
         let profile = testStore.festivalProfileStore
         #expect(!profile.isReadOnly)
-        #expect(profile.ratings.isEmpty)
+        #expect(profile.state.ratings.isEmpty)
         #expect(profile.savedEvents.isEmpty)
         #expect(profile.artistNotes.isEmpty)
         #expect(profile.friendProfilesStore.state.profiles.isEmpty)
@@ -995,7 +995,7 @@ struct FestivalArchiveTests {
         }
         #expect(services.dataStore(for: .current).festivalProfileStore === profile)
         #expect(profile.savedEvents.isEmpty)
-        #expect(profile.ratings.isEmpty)
+        #expect(profile.state.ratings.isEmpty)
     }
 
     @Test(arguments: ["yearCache", "legacyCache", "bothCaches", "wrongYear", "corruptCache"])
@@ -1103,7 +1103,7 @@ struct FestivalArchiveTests {
         #expect(data.festivalYear == 2024)
         #expect(archive.festivalProfileStore.userDataPolicy.savedEvents == .editable)
         #expect(archive.festivalProfileStore.savedEvents.isEmpty)
-        #expect(archive.festivalProfileStore.ratings.isEmpty)
+        #expect(archive.festivalProfileStore.state.ratings.isEmpty)
         #expect(archive.festivalProfileStore.artistNotes.isEmpty)
         #expect(archive.festivalProfileStore.friendProfilesStore.state.profiles.isEmpty)
         #expect(archive.festivalDataProvenance?.source == .bundledArchive)
@@ -1112,7 +1112,7 @@ struct FestivalArchiveTests {
         #expect(watchInputChanges == 0)
         let presenter = SchedulePresenter(
             festivalData: data, recommendationState: TestFixtures.recommendationState([]),
-            scheduleFilterType: .all, profileState: TestFixtures.profileState(saved: [], positive: [])
+            scheduleFilterType: .all, profileState: TestFixtures.profileState(saved: [])
         )
         guard case .success(let shownEvents) = presenter.shownEvents else {
             Issue.record("Expected the regular program presenter to accept the archive")
@@ -1188,7 +1188,7 @@ struct FestivalArchiveTests {
         await archive.flushPendingPersistence()
 
         #expect(archive.savedEvents == [888])
-        #expect(archive.ratings.isEmpty)
+        #expect(archive.state.ratings.isEmpty)
         #expect(archive.artistNotes.isEmpty)
         #expect(archive.badgeName.isEmpty)
         #expect(archive.pendingProfileRecords.isEmpty)

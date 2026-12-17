@@ -33,7 +33,7 @@ private struct ArtistFilteredListView: View {
 
     var body: some View {
         let artists = index.matching(
-            favoritesOnly: overviewState.favoriteArtistsOnly, ratings: profile.ratings,
+            favoritesOnly: overviewState.favoriteArtistsOnly, ratings: profile.state.ratings,
             searchTerm: overviewState.searchText, selectedGroups: overviewState.selectedGroups,
             locale: locale)
 

@@ -320,8 +320,7 @@ final class RecommendationServiceStub: RecommendationProviding {
 
     func buildSnapshot(
         data: FestivalData,
-        savedEventIds: [Int],
-        ratings: [String: Int],
+        profile: ProfileState,
         now: Date
     ) -> RecommendationSnapshot {
         snapshot

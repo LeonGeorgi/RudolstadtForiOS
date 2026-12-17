@@ -1,6 +1,8 @@
 import Foundation
 import RudolstadtCore
 
+extension ProfileState: @unchecked @retroactive Sendable {}
+
 @MainActor
 final class RecommendationStore: KotlinStateStore<RecommendationState> {
     let viewModel: RecommendationViewModel
@@ -41,24 +43,23 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
                 : (data?.metadata == nil ? .available : .unsupported))
         guard let current = token?.int64Value, let data else { return }
         let service = self.service
-        let saved = profile.savedEvents
-        let ratings = profile.ratings
+        let input = profile.state
         let result = await withTaskGroup(of: RecommendationSnapshot.self) { group in
             group.addTask(priority: .userInitiated) {
-                service.buildSnapshot(data: data, savedEventIds: saved, ratings: ratings, now: now)
+                service.buildSnapshot(data: data, profile: input, now: now)
             }
-            return await group.next() ?? RecommendationSnapshot(recommendedEventIds: [], estimatedEventDurations: [:])
+            return await group.next()
         }
-        guard !Task.isCancelled else { return }
-        update(result, generatedAt: now, token: current, savedEventIDs: saved)
+        guard !Task.isCancelled, let result else { return }
+        update(result, generatedAt: now, token: current, savedEventIDs: input.profile.savedEventIDs)
     }
 
     func update(
         _ snapshot: RecommendationSnapshot, generatedAt: Date, token: Int64? = nil,
-        savedEventIDs: [Int] = []
+        savedEventIDs: [KotlinLong]
     ) {
         viewModel.complete(
             token: token ?? viewModel.beginRefresh(), result: snapshot,
-            now: generatedAt.timeIntervalSince1970, savedEventIDs: KotlinCore.ids(savedEventIDs))
+            now: generatedAt.timeIntervalSince1970, savedEventIDs: savedEventIDs)
     }
 }

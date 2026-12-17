@@ -367,7 +367,7 @@ struct WatchSnapshotTests {
             ),
             events: [validEvent, invalidEvent, validEvent],
             savedEventIDs: [validEvent.id, invalidEvent.id, 404],
-            ratingsByArtistID: [:],
+            positiveArtistIDs: [],
             estimatedDurationsByEventID: [validEvent.id: -5],
             recommendations: WatchRecommendationSnapshot(
                 state: .available,
@@ -435,7 +435,7 @@ struct WatchSnapshotTests {
             ),
             events: [secondEvent, firstEvent],
             savedEventIDs: [firstEvent.id, secondEvent.id],
-            ratingsByArtistID: [:],
+            positiveArtistIDs: [],
             estimatedDurationsByEventID: [firstEvent.id: 60, secondEvent.id: 60],
             recommendations: WatchRecommendationSnapshot(
                 state: .unavailable,
@@ -506,7 +506,7 @@ struct WatchSnapshotTests {
                 secondAlternative.id,
                 nextEvent.id
             ],
-            ratingsByArtistID: [:],
+            positiveArtistIDs: [],
             estimatedDurationsByEventID: [
                 firstAlternative.id: 60,
                 secondAlternative.id: 60,
@@ -635,7 +635,7 @@ struct WatchSnapshotTests {
             ),
             events: festivalData.events,
             savedEventIDs: [],
-            ratingsByArtistID: [:],
+            positiveArtistIDs: [],
             estimatedDurationsByEventID: [:],
             recommendations: WatchRecommendationSnapshot(
                 state: .unavailable,
