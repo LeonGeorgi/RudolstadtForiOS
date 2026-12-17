@@ -1,6 +1,11 @@
 package de.leongeorgi.rudolstadt.android
 
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -10,15 +15,28 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
 
-internal val appSections = listOf("map", "program", "artists", "news", "more")
+internal enum class AppSection(
+    val route: String,
+    @StringRes val label: Int,
+    val icon: ImageVector,
+    val home: @Composable () -> Unit,
+) {
+    MAP("map", R.string.locations_title, Icons.Default.Map, { MapScreen() }),
+    PROGRAM("program", R.string.schedule_title, Icons.AutoMirrored.Filled.EventNote, { ScheduleScreen() }),
+    ARTISTS("artists", R.string.artists_title, Icons.Default.Groups, { ArtistsScreen() }),
+    NEWS("news", R.string.news_title, Icons.Default.Newspaper, { NewsScreen() }),
+    MORE("more", R.string.more_title, Icons.Default.MoreHoriz, { MoreScreen() }),
+}
 
-internal fun NavHostController.currentSection(): String =
-    currentDestination?.hierarchy?.firstOrNull { it.route in appSections }?.route ?: "program"
+internal fun NavHostController.currentSection(): AppSection =
+    currentDestination?.hierarchy?.firstNotNullOfOrNull { destination ->
+        AppSection.entries.firstOrNull { it.route == destination.route }
+    } ?: AppSection.PROGRAM
 
 /** Nested graphs give each primary destination its own restorable back stack. */
-internal fun NavHostController.selectSection(section: String) {
+internal fun NavHostController.selectSection(section: AppSection) {
     if (currentSection() == section) return
-    navigate(section) {
+    navigate(section.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
@@ -27,18 +45,11 @@ internal fun NavHostController.selectSection(section: String) {
 
 @Composable
 internal fun FestivalNavHost(nav: NavHostController) {
-    NavHost(nav, "program") {
-        appSections.forEach { section ->
+    NavHost(nav, AppSection.PROGRAM.route) {
+        AppSection.entries.forEach { item ->
+            val section = item.route
             navigation(startDestination = "$section/home", route = section) {
-                composable("$section/home") {
-                    when (section) {
-                        "program" -> ScheduleScreen()
-                        "artists" -> ArtistsScreen()
-                        "map" -> MapScreen()
-                        "news" -> NewsScreen()
-                        "more" -> MoreScreen()
-                    }
-                }
+                composable("$section/home") { item.home() }
                 composable("$section/stage-map/{id}") {
                     MapScreen(it.arguments?.getString("id").orEmpty(), back = true)
                 }

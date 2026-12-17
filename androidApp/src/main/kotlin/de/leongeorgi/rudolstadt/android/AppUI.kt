@@ -9,9 +9,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.*
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.*
@@ -21,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -38,7 +34,7 @@ internal data class AppUI(
     val language: String,
     val onAccountLoginVisibilityChanged: (Boolean) -> Unit,
 ) {
-    fun navigate(destination: String) = nav.navigate("${nav.currentSection()}/$destination")
+    fun navigate(destination: String) = nav.navigate("${nav.currentSection().route}/$destination")
 
     fun artist(id: Long, event: Long? = null, scrollToHighlightedEvent: Boolean = false) {
         val query =
@@ -106,8 +102,8 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                                 if (!state.edition.supportsFirebaseFriends)
                                     model.selectEdition(Edition.current.key)
                                 else {
-                                    nav.selectSection("more")
-                                    nav.navigate("more/friends") { launchSingleTop = true }
+                                    nav.selectSection(AppSection.MORE)
+                                    nav.navigate("${AppSection.MORE.route}/friends") { launchSingleTop = true }
                                     handled()
                                 }
                                 return@LaunchedEffect
@@ -144,33 +140,16 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                             } else if (incoming.hasExtra("newsID")) {
                                 if (!state.edition.live) model.selectEdition(Edition.current.key)
                                 else {
-                                    nav.selectSection("news")
+                                    nav.selectSection(AppSection.NEWS)
                                     ui.navigate("news/${incoming.getLongExtra("newsID", 0)}")
                                     handled()
                                 }
                             } else handled()
                         }
                         val entry by nav.currentBackStackEntryAsState()
-                        val route = entry?.destination?.route ?: "program"
+                        val route = entry?.destination?.route ?: AppSection.PROGRAM.route
                         if (!route.contains("/artist/")) AppStatusBar(overPhoto = false)
-                        val destinations = appSections
                         val selectedSection = nav.currentSection()
-                        val labels =
-                            listOf(
-                                R.string.locations_title,
-                                R.string.schedule_title,
-                                R.string.artists_title,
-                                R.string.news_title,
-                                R.string.more_title,
-                            )
-                        val icons =
-                            listOf(
-                                Icons.Default.Map,
-                                Icons.AutoMirrored.Filled.EventNote,
-                                Icons.Default.Groups,
-                                Icons.Default.Newspaper,
-                                Icons.Default.MoreHoriz,
-                            )
                         val news by model.news.state.collectAsStateWithLifecycle()
                         val unread =
                             news.items.count {
@@ -191,7 +170,8 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                         NavigationSuiteScaffold(
                             navigationSuiteType = navigationType,
                             navigationItems = {
-                                destinations.forEachIndexed { i, item ->
+                                AppSection.entries.forEach { item ->
+                                    val label = stringResource(item.label)
                                     NavigationSuiteItem(
                                         navigationSuiteType = navigationType,
                                         selected = selectedSection == item,
@@ -202,19 +182,19 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                                             BadgedBox(
                                                 badge = {
                                                     if (
-                                                        item == "news" &&
+                                                        item == AppSection.NEWS &&
                                                             unread > 0 &&
                                                             state.edition.live
                                                     )
                                                         Badge { Text(unread.toString()) }
                                                 }
                                             ) {
-                                                Icon(icons[i], stringResource(labels[i]))
+                                                Icon(item.icon, label)
                                             }
                                         },
                                         label = {
                                             Text(
-                                                stringResource(labels[i]),
+                                                label,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
