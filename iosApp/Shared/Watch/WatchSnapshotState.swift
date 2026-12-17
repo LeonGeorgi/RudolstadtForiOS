@@ -45,6 +45,17 @@ enum WatchSnapshotUnavailableReason: Equatable, Sendable {
     case disallowedStoredEnvironment
     case readFailure
     case persistenceFailure
+
+    var isIncompatible: Bool {
+        switch self {
+        case .incompatibleStoredSchema, .wrongStoredFestivalYear, .disallowedStoredEnvironment: true
+        case .noSnapshot, .corruptStoredSnapshot, .invalidIncomingSnapshot, .readFailure, .persistenceFailure: false
+        }
+    }
+
+    var systemImage: String {
+        isIncompatible ? "exclamationmark.triangle" : "iphone.and.arrow.forward"
+    }
 }
 
 enum WatchSnapshotAvailability: Equatable, Sendable {

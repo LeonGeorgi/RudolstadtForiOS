@@ -41,35 +41,14 @@ struct WatchRootView: View {
 
     @ViewBuilder
     private func eventDestination(eventID: Int) -> some View {
-        if let event = receiver.state.snapshot?.payload.events.first(
-            where: { $0.id == eventID }
-        ) {
-            WatchEventDetailView(
-                event: event,
-                planEvent: currentPlanEvent(eventID: eventID),
-                isStale: isCurrentSnapshotStale
-            )
+        if let event = receiver.state.snapshot?.payload.events.first(where: { $0.id == eventID }) {
+            let projection = WatchDayPlanProjector().project(state: receiver.state, at: .now)
+            WatchEventDetailView(event: event,
+                planEvent: projection.content.plan?.events.first { $0.id == eventID },
+                isStale: projection.isStale)
         } else {
             WatchEventUnavailableView()
         }
-    }
-
-    private var isCurrentSnapshotStale: Bool {
-        currentPlanProjection.isStale
-    }
-
-    private var currentPlanProjection: WatchDayPlanProjection {
-        WatchDayPlanProjector().project(
-            state: receiver.state,
-            at: .now
-        )
-    }
-
-    private func currentPlanEvent(eventID: Int) -> WatchDayPlanEvent? {
-        guard case .plan(let plan) = currentPlanProjection.content else {
-            return nil
-        }
-        return plan.events.first { $0.id == eventID }
     }
 
     private func receiveDeepLink(_ url: URL) {
@@ -119,9 +98,7 @@ private struct WatchPlanView: View {
                 dataWarnings
 
                 switch projection.content {
-                case .loading:
-                    WatchSnapshotStatusView(state: state)
-                case .unavailable:
+                case .loading, .unavailable:
                     WatchSnapshotStatusView(state: state)
                 case .programUnavailable:
                     WatchEmptyStateView(
@@ -130,11 +107,13 @@ private struct WatchPlanView: View {
                         systemImage: "calendar.badge.exclamationmark"
                     )
                 case .planUnavailable:
-                    WatchEmptyStateView(
-                        title: planUnavailableTitle,
-                        detail: planUnavailableDetail,
-                        systemImage: "calendar.badge.exclamationmark"
-                    )
+                    if projection.planCompleteness == .unknown {
+                        WatchEmptyStateView(title: "watch.plan.completeness.unknown",
+                            detail: "watch.plan.completeness.unknown.detail", systemImage: "calendar.badge.exclamationmark")
+                    } else {
+                        WatchEmptyStateView(title: "watch.plan.incomplete",
+                            detail: "watch.plan.incomplete.detail", systemImage: "calendar.badge.exclamationmark")
+                    }
                 case .noSavedEvents:
                     WatchEmptyStateView(
                         title: "watch.plan.empty",
@@ -226,7 +205,7 @@ private struct WatchPlanView: View {
         switch projection.planCompleteness {
         case .complete:
             EmptyView()
-        case .incomplete where !isShowingPlanUnavailable:
+        case .incomplete where projection.content != .planUnavailable:
             WatchDataWarning(
                 title: "watch.plan.incomplete",
                 systemImage: "calendar.badge.exclamationmark"
@@ -299,31 +278,6 @@ private struct WatchPlanView: View {
                     Divider()
                 }
             }
-        }
-    }
-
-    private var isShowingPlanUnavailable: Bool {
-        if case .planUnavailable = projection.content {
-            return true
-        }
-        return false
-    }
-
-    private var planUnavailableTitle: LocalizedStringKey {
-        switch projection.planCompleteness {
-        case .unknown:
-            return "watch.plan.completeness.unknown"
-        case .complete, .incomplete:
-            return "watch.plan.incomplete"
-        }
-    }
-
-    private var planUnavailableDetail: LocalizedStringKey {
-        switch projection.planCompleteness {
-        case .unknown:
-            return "watch.plan.completeness.unknown.detail"
-        case .complete, .incomplete:
-            return "watch.plan.incomplete.detail"
         }
     }
 
@@ -739,8 +693,8 @@ struct WatchSnapshotStatusView: View {
                 .foregroundStyle(.yellow)
             case .unavailable(let reason):
                 Label(
-                    unavailableTitle(for: reason),
-                    systemImage: unavailableSymbol(for: reason)
+                    reason.isIncompatible ? "watch.incompatible" : "watch.unavailable",
+                    systemImage: reason.systemImage
                 )
                 .foregroundStyle(.secondary)
                 Text(unavailableDetail(for: reason))
@@ -750,19 +704,6 @@ struct WatchSnapshotStatusView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-
-    private func unavailableTitle(
-        for reason: WatchSnapshotUnavailableReason
-    ) -> LocalizedStringKey {
-        switch reason {
-        case .incompatibleStoredSchema, .wrongStoredFestivalYear,
-             .disallowedStoredEnvironment:
-            return "watch.incompatible"
-        case .noSnapshot, .corruptStoredSnapshot, .invalidIncomingSnapshot,
-             .readFailure, .persistenceFailure:
-            return "watch.unavailable"
-        }
     }
 
     private func unavailableDetail(
@@ -781,18 +722,6 @@ struct WatchSnapshotStatusView: View {
         }
     }
 
-    private func unavailableSymbol(
-        for reason: WatchSnapshotUnavailableReason
-    ) -> String {
-        switch reason {
-        case .incompatibleStoredSchema, .wrongStoredFestivalYear,
-             .disallowedStoredEnvironment:
-            return "exclamationmark.triangle"
-        case .noSnapshot, .corruptStoredSnapshot, .invalidIncomingSnapshot,
-             .readFailure, .persistenceFailure:
-            return "iphone.and.arrow.forward"
-        }
-    }
 }
 
 #Preview {

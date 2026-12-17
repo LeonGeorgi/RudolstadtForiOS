@@ -1,57 +1,36 @@
 import SwiftUI
 import WidgetKit
 
-private struct NextEventWidgetEntry: TimelineEntry {
-    let date: Date
-    let projection: WatchNextEventTimelineEntry
-}
+extension WatchNextEventTimelineEntry: TimelineEntry {}
 
 private struct NextEventProvider: TimelineProvider {
-    func placeholder(in context: Context) -> NextEventWidgetEntry {
-        NextEventWidgetEntry(
-            date: .now,
-            projection: WatchNextEventTimelineEntry(
-                date: .now,
-                content: .loading,
-                isStale: false,
-                isShowingRetainedSnapshotAfterFailedImport: false,
-                snapshotRevision: nil
-            )
-        )
+    typealias Entry = WatchNextEventTimelineEntry
+
+    func placeholder(in context: Context) -> Entry {
+        Entry(date: .now, content: .loading, planCompleteness: .unknown, isStale: false,
+              isShowingRetainedSnapshotAfterFailedImport: false, snapshotRevision: nil)
     }
 
-    func getSnapshot(
-        in context: Context,
-        completion: @escaping (NextEventWidgetEntry) -> Void
-    ) {
-        guard !context.isPreview else {
+    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+        if context.isPreview {
             completion(Self.previewEntry(date: .now))
-            return
-        }
-        loadProjection { projection in
-            completion(Self.firstEntry(in: projection))
+        } else {
+            loadProjection { projection in
+                completion(projection.entries.first ?? placeholder(in: context))
+            }
         }
     }
 
-    func getTimeline(
-        in context: Context,
-        completion: @escaping (Timeline<NextEventWidgetEntry>) -> Void
-    ) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         loadProjection { projection in
-            let entries = projection.entries.map { entry in
-                NextEventWidgetEntry(date: entry.date, projection: entry)
-            }
-            completion(Timeline(
-                entries: entries,
-                policy: projection.reloadAtEnd ? .atEnd : .never
-            ))
+            completion(Timeline(entries: projection.entries, policy: projection.reloadAtEnd ? .atEnd : .never))
         }
     }
 
     private func loadProjection(
         completion: @escaping (WatchNextEventTimelineProjection) -> Void
     ) {
-        let completion = UncheckedTimelineCompletion(completion)
+        let completion = UncheckedTimelineCompletion(call: completion)
         Task {
             let now = Date.now
             let repository = WatchSnapshotRepository.live(
@@ -66,26 +45,7 @@ private struct NextEventProvider: TimelineProvider {
         }
     }
 
-    private static func firstEntry(
-        in projection: WatchNextEventTimelineProjection
-    ) -> NextEventWidgetEntry {
-        guard let entry = projection.entries.first else {
-            let date = Date.now
-            return NextEventWidgetEntry(
-                date: date,
-                projection: WatchNextEventTimelineEntry(
-                    date: date,
-                    content: .loading,
-                    isStale: false,
-                    isShowingRetainedSnapshotAfterFailedImport: false,
-                    snapshotRevision: nil
-                )
-            )
-        }
-        return NextEventWidgetEntry(date: entry.date, projection: entry)
-    }
-
-    private static func previewEntry(date: Date) -> NextEventWidgetEntry {
+    private static func previewEntry(date: Date) -> Entry {
         let startDate = date.addingTimeInterval(45 * 60)
         let event = WatchEventSnapshot(
             id: 1,
@@ -103,17 +63,8 @@ private struct NextEventProvider: TimelineProvider {
             recommendationRank: nil,
             friendSaveCount: nil
         )
-        return NextEventWidgetEntry(
-            date: date,
-            projection: WatchNextEventTimelineEntry(
-                date: date,
-                content: .event(event, phase: .upcoming),
-                planCompleteness: .complete,
-                isStale: false,
-                isShowingRetainedSnapshotAfterFailedImport: false,
-                snapshotRevision: nil
-            )
-        )
+        return Entry(date: date, content: .event(event, phase: .upcoming), planCompleteness: .complete,
+                     isStale: false, isShowingRetainedSnapshotAfterFailedImport: false, snapshotRevision: nil)
     }
 }
 
@@ -123,11 +74,11 @@ private struct NextEventWidgetView: View {
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.widgetFamily) private var family
 
-    let entry: NextEventWidgetEntry
+    let entry: WatchNextEventTimelineEntry
 
     var body: some View {
         Group {
-            if entry.projection.event != nil
+            if entry.event != nil
                 && redactionReasons.contains(.privacy)
             {
                 privateEventContent
@@ -145,7 +96,7 @@ private struct NextEventWidgetView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch entry.projection.content {
+        switch entry.content {
         case .loading:
             statusContent(
                 title: "widget.loading",
@@ -153,8 +104,8 @@ private struct NextEventWidgetView: View {
             )
         case .unavailable(let reason):
             statusContent(
-                title: unavailableTitle(for: reason),
-                systemImage: unavailableSymbol(for: reason)
+                title: reason.isIncompatible ? "widget.incompatible" : "widget.unavailable",
+                systemImage: reason.systemImage
             )
         case .programUnavailable:
             statusContent(
@@ -370,14 +321,14 @@ private struct NextEventWidgetView: View {
     }
 
     private var needsAttention: Bool {
-        entry.projection.isStale || planCompletenessStatus != nil
+        entry.isStale || planCompletenessStatus != nil
     }
 
     private var attentionSymbol: String {
-        if entry.projection.isStale {
+        if entry.isStale {
             return "clock.badge.exclamationmark"
         }
-        switch entry.projection.planCompleteness {
+        switch entry.planCompleteness {
         case .incomplete:
             return "calendar.badge.exclamationmark"
         case .unknown:
@@ -388,7 +339,7 @@ private struct NextEventWidgetView: View {
     }
 
     private var accessibilityStatus: Text {
-        if entry.projection.isStale {
+        if entry.isStale {
             if let planCompletenessStatus {
                 return Text("widget.stale")
                     + Text(verbatim: ", ")
@@ -403,10 +354,10 @@ private struct NextEventWidgetView: View {
     }
 
     private var planCompletenessStatus: LocalizedStringKey? {
-        guard entry.projection.event != nil else {
+        guard entry.event != nil else {
             return nil
         }
-        switch entry.projection.planCompleteness {
+        switch entry.planCompleteness {
         case .complete:
             return nil
         case .incomplete:
@@ -417,13 +368,13 @@ private struct NextEventWidgetView: View {
     }
 
     private func statusSymbol(default defaultSymbol: String) -> String {
-        entry.projection.isStale
+        entry.isStale
             ? "clock.badge.exclamationmark"
             : defaultSymbol
     }
 
     private var deepLinkURL: URL? {
-        guard let event = entry.projection.event else {
+        guard let event = entry.event else {
             return nil
         }
         return WatchDeepLink.eventURL(
@@ -432,39 +383,10 @@ private struct NextEventWidgetView: View {
         )
     }
 
-    private func unavailableTitle(
-        for reason: WatchSnapshotUnavailableReason
-    ) -> LocalizedStringKey {
-        switch reason {
-        case .incompatibleStoredSchema, .wrongStoredFestivalYear,
-             .disallowedStoredEnvironment:
-            return "widget.incompatible"
-        case .noSnapshot, .corruptStoredSnapshot, .readFailure,
-             .invalidIncomingSnapshot, .persistenceFailure:
-            return "widget.unavailable"
-        }
-    }
-
-    private func unavailableSymbol(
-        for reason: WatchSnapshotUnavailableReason
-    ) -> String {
-        switch reason {
-        case .incompatibleStoredSchema, .wrongStoredFestivalYear,
-             .disallowedStoredEnvironment:
-            return "exclamationmark.triangle"
-        case .noSnapshot, .corruptStoredSnapshot, .readFailure,
-             .invalidIncomingSnapshot, .persistenceFailure:
-            return "iphone.and.arrow.forward"
-        }
-    }
 }
 
 private struct UncheckedTimelineCompletion<Value>: @unchecked Sendable {
     let call: (Value) -> Void
-
-    init(_ call: @escaping (Value) -> Void) {
-        self.call = call
-    }
 }
 
 struct RudolstadtNextEventWidget: Widget {

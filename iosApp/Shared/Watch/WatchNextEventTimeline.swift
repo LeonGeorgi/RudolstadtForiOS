@@ -35,23 +35,6 @@ struct WatchNextEventTimelineEntry: Equatable, Sendable {
     let isShowingRetainedSnapshotAfterFailedImport: Bool
     let snapshotRevision: UInt64?
 
-    init(
-        date: Date,
-        content: WatchNextEventContent,
-        planCompleteness: WatchPlanCompleteness = .unknown,
-        isStale: Bool,
-        isShowingRetainedSnapshotAfterFailedImport: Bool,
-        snapshotRevision: UInt64?
-    ) {
-        self.date = date
-        self.content = content
-        self.planCompleteness = planCompleteness
-        self.isStale = isStale
-        self.isShowingRetainedSnapshotAfterFailedImport =
-            isShowingRetainedSnapshotAfterFailedImport
-        self.snapshotRevision = snapshotRevision
-    }
-
     var event: WatchEventSnapshot? {
         guard case .event(let event, _) = content else {
             return nil
@@ -80,7 +63,7 @@ struct WatchNextEventTimelineProjector: Sendable {
                 date: date,
                 content: state.availability == .loading
                     ? .loading : .unavailable(state.projectionFailure),
-                isStale: false, isShowingRetainedSnapshotAfterFailedImport: false,
+                planCompleteness: .unknown, isStale: false, isShowingRetainedSnapshotAfterFailedImport: false,
                 snapshotRevision: nil)
         }
         return PersonalPlan.shared.next(
