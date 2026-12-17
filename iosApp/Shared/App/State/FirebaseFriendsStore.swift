@@ -25,13 +25,11 @@ enum FirebaseFriendsRuntime {
 
 @MainActor final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
     let controller: FriendsController
-    let keys: KotlinStateStore<AccountKeyState>
-    let deletion: KotlinStateStore<AccountDeletionState>
-    private let deletionController: AccountDeletionController
-    private let keyController: AccountKeyController
+    let keys: AccountKeyController
+    let deletion: AccountDeletionController
     private let transport: FirebaseFriendsTransport
-    private var ownerObservation: StateSubscription?
-    private var friendObservation: StateSubscription?
+
+    var isBusy: Bool { state.busy || keys.current.busy || deletion.current.pending || deletion.current.busy }
     private weak var archiveProfile: FestivalProfileStore?
     var invitationURL: URL? { state.ownInvite.flatMap(URL.init(string:)) }
     var requiresAppleDeletionAuthorization: Bool { transport.requiresAppleDeletionAuthorization }
@@ -45,23 +43,21 @@ enum FirebaseFriendsRuntime {
             accountActions: accountActions)
         self.transport = transport
         self.controller = controller
-        let keyController = AccountKeyController(transport: transport, accountActions: accountActions)
-        self.keyController = keyController
-        self.keys = KotlinStateStore(keyController)
-        let deletionController = AccountDeletionController(
+        keys = AccountKeyController(transport: transport, accountActions: accountActions)
+        deletion = AccountDeletionController(
             transport: transport, profile: profile.firebaseOwnProfile.controller,
             accountActions: accountActions)
-        self.deletionController = deletionController
-        self.deletion = KotlinStateStore(deletionController)
         super.init(controller)
-        friendObservation = controller.observe { [weak self, weak profile] state in
+        forwardChanges(from: keys)
+        forwardChanges(from: deletion)
+        observe(controller) { [weak self, weak profile] state in
             profile?.friendProfilesStore.viewModel.restore(profiles: state.friends)
             self?.archiveProfile?.friendProfilesStore.viewModel.restore(profiles: state.archiveFriends)
         }
         let source = profile.firebaseOwnProfile.controller
         let value = source.current
         controller.syncProfile(profile: value.profile, owner: value.uid, ready: value.phase == .ready)
-        ownerObservation = source.observe { [weak controller] value in
+        observe(source) { [weak controller] value in
             controller?.syncProfile(profile: value.profile, owner: value.uid, ready: value.phase == .ready)
         }
     }
@@ -76,12 +72,10 @@ enum FirebaseFriendsRuntime {
     }
 
     deinit {
-        friendObservation?.cancel()
-        ownerObservation?.cancel()
-        Task { @MainActor [controller, keyController, deletionController] in
-            controller.close();
-            keyController.close();
-            deletionController.close()
+        Task { @MainActor [controller, keys, deletion] in
+            controller.close()
+            keys.close()
+            deletion.close()
         }
     }
 
@@ -105,18 +99,12 @@ enum FirebaseFriendsRuntime {
         controller.authenticate { [transport] completed in transport.signInWithGoogle { _ = completed($0) } }
     }
 
-    func createKeyAccount() { keyController.createAccount() }
-    func signInWithKey(_ key: String) { keyController.signIn(value: key) }
-    func replaceKey() { keyController.replaceKey() }
-    func hideKey() { keyController.hideKey() }
-    func refreshKey() { keyController.refresh() }
     func deleteAccount() {
-        keyController.hideKey()
-        deletionController.deleteAccount { [transport] owner, completed in
+        keys.hideKey()
+        deletion.deleteAccount { [transport] owner, completed in
             transport.prepareAccountDeletion(owner: owner) { _ = completed($0) }
         }
     }
-    func retryDeletion() { deletionController.retry() }
 
     func appleSignInFailed(_ error: Error) {
         controller.authenticate { completed in

@@ -1,15 +1,21 @@
 package de.leongeorgi.rudolstadt.profile
 
-/** Shared by the account controllers on their owning UI scope. */
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+
+internal fun accountScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+/** A second account action is ignored even while the first is starting synchronously. */
 class AccountActionGate {
-    private var owner: Any? = null
+    private val gate = Mutex()
 
-    internal fun acquire(): Any? {
-        if (owner != null) return null
-        return Any().also { owner = it }
-    }
-
-    internal fun release(lease: Any) {
-        if (owner === lease) owner = null
+    internal fun start(action: () -> Job) {
+        if (!gate.tryLock()) return
+        try {
+            action().invokeOnCompletion { gate.unlock() }
+        } catch (failure: Throwable) {
+            gate.unlock()
+            throw failure
+        }
     }
 }

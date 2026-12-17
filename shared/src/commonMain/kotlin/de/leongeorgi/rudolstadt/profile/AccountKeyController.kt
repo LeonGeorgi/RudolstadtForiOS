@@ -48,15 +48,11 @@ internal constructor(
     private val accountActions: AccountActionGate = AccountActionGate(),
 ) : StateCell<AccountKeyState>(AccountKeyState()) {
     constructor(
-        transport: AccountKeyTransport
-    ) : this(transport, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
-
-    constructor(
         transport: AccountKeyTransport,
         accountActions: AccountActionGate,
     ) : this(
         transport,
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        accountScope(),
         accountActions,
     )
 
@@ -68,11 +64,8 @@ internal constructor(
     private var pendingKey: String? = null
     private var targetUID: String? = null
     private var targetDisplayGeneration = 0
-    private var account: FriendsSubscription? = null
 
-    init {
-        account = transport.observeAccount { uid -> scope.launch { accountChanged(uid) } }
-    }
+    private val account = transport.observeAccount { uid -> scope.launch { accountChanged(uid) } }
 
     private fun accountChanged(uid: String?) {
         val standalone =
@@ -209,12 +202,11 @@ internal constructor(
 
     private fun action(block: suspend (Int, Int) -> Unit) {
         if (closed || current.busy || current.loading) return
-        val lease = accountActions.acquire() ?: return
-        val expected = generation
-        val display = ++displayGeneration
-        setState(current.copy(busy = true, error = null, displayedKey = null))
-        scope
-            .launch {
+        accountActions.start {
+            val expected = generation
+            val display = ++displayGeneration
+            setState(current.copy(busy = true, error = null, displayedKey = null))
+            scope.launch {
                 try {
                     block(expected, display)
                 } catch (_: CancellationException) {} catch (error: Exception) {
@@ -230,7 +222,7 @@ internal constructor(
                     if (generation == expected && !closed) setState(current.copy(busy = false))
                 }
             }
-            .invokeOnCompletion { accountActions.release(lease) }
+        }
     }
 
     private fun problem(error: Exception) =
@@ -256,7 +248,7 @@ internal constructor(
         closed = true
         generation++
         clearPending()
-        account?.cancel()
+        account.cancel()
         scope.cancel()
         setState(AccountKeyState())
     }

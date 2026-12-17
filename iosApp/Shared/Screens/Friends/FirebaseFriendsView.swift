@@ -17,8 +17,6 @@ struct FirebaseFriendsView: View {
     @ObservedObject private var accountProfile: FestivalProfileStore
     @ObservedObject private var accountSync: FirebaseOwnProfileStore
     @ObservedObject private var sync: FirebaseOwnProfileStore
-    @ObservedObject private var keys: KotlinStateStore<AccountKeyState>
-    @ObservedObject private var deletion: KotlinStateStore<AccountDeletionState>
     @State private var destination: Destination?
     @State private var invitationOwner: String?
     @State private var scanning = false
@@ -33,19 +31,14 @@ struct FirebaseFriendsView: View {
         accountProfile: FestivalProfileStore, sync: FirebaseOwnProfileStore,
         onAccountChange: @escaping () -> Void
     ) {
-        let store = accountProfile.firebaseFriends
-        self.store = store
+        self.store = accountProfile.firebaseFriends
         self.accountProfile = accountProfile
         self.accountSync = accountProfile.firebaseOwnProfile
         self.sync = sync
-        self.keys = store.keys
-        self.deletion = store.deletion
         self.onAccountChange = onAccountChange
     }
 
-    private var busy: Bool {
-        store.state.busy || keys.state.busy || deletion.state.pending || deletion.state.busy
-    }
+    private var busy: Bool { store.isBusy }
     private var canSaveProfile: Bool {
         !busy && store.state.uid != nil && accountSync.state.uid == store.state.uid
     }
@@ -58,7 +51,7 @@ struct FirebaseFriendsView: View {
     var body: some View {
         FirebaseAuthenticationGate(store: store, isFriendsTab: true) {
             Group {
-                if deletion.state.pending {
+                if store.deletion.current.pending {
                     List { deletionFeedback }
                 } else if store.state.active {
                     if store.state.connections.isEmpty { emptyFriends } else { friendsOverview }
@@ -134,7 +127,7 @@ struct FirebaseFriendsView: View {
     }
 
     private var navigationTitle: LocalizedStringKey {
-        if store.state.active || deletion.state.pending || !store.state.identityLoaded {
+        if store.state.active || store.deletion.current.pending || !store.state.identityLoaded {
             return "firebase.friends.title"
         }
         return choosingBadgeColor ? "friends.ui.color" : "friends.ui.setup"
@@ -197,7 +190,7 @@ struct FirebaseFriendsView: View {
     }
 
     @ToolbarContentBuilder private var friendsToolbar: some ToolbarContent {
-        if store.state.uid != nil && store.state.active && !deletion.state.pending {
+        if store.state.uid != nil && store.state.active && !store.deletion.current.pending {
             ToolbarItem(placement: .topBarTrailing) { addMenu }
             if #available(iOS 26.0, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
@@ -238,7 +231,7 @@ struct FirebaseFriendsView: View {
             if store.state.active {
                 Button("friends.badge.edit.title", systemImage: "pencil", action: editProfile)
             }
-            if keys.state.isKeyAccount {
+            if store.keys.current.isKeyAccount {
                 Button("account.key.title", systemImage: "key") { destination = .accountKey }
             }
             Section {
@@ -293,7 +286,7 @@ struct FirebaseFriendsView: View {
     }
 
     @ViewBuilder private var deletionFeedback: some View {
-        if let problem = deletion.state.problem {
+        if let problem = store.deletion.current.problem {
             let key =
                 switch problem {
                 case .localStorage: "account.delete.error.local"
@@ -302,13 +295,13 @@ struct FirebaseFriendsView: View {
                 }
             Section { Text(LocalizedStringKey(key)).foregroundStyle(.red) }
         }
-        if deletion.state.pending {
+        if store.deletion.current.pending {
             Section {
                 Text("account.delete.pending")
-                Button("account.delete.retry") { store.retryDeletion() }.disabled(deletion.state.busy)
+                Button("account.delete.retry") { store.deletion.retry() }.disabled(store.deletion.current.busy)
             }
         }
-        if deletion.state.busy { Section { ProgressView() } }
+        if store.deletion.current.busy { Section { ProgressView() } }
     }
 
     @ViewBuilder private var friendsFeedback: some View {

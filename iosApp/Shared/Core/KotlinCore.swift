@@ -104,14 +104,23 @@ extension FestivalIdentity {
 @MainActor class KotlinStateStore<State: AnyObject>: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
     private let source: StateCell<State>
-    private var observation: StateSubscription?
+    private var observations: [StateSubscription] = []
     var state: State { source.current }
 
     init(_ source: StateCell<State>) {
         self.source = source
-        observation = source.observe { [weak self] _ in self?.objectWillChange.send() }
+        forwardChanges(from: source)
     }
-    deinit { observation?.cancel() }
+
+    func forwardChanges<Value: AnyObject>(from cell: StateCell<Value>) {
+        observe(cell) { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    func observe<Value: AnyObject>(_ cell: StateCell<Value>, change: @escaping (Value) -> Void) {
+        observations.append(cell.observe(observer: change))
+    }
+
+    deinit { observations.forEach { $0.cancel() } }
 }
 
 extension KotlinDouble { var date: Date { Date(timeIntervalSince1970: doubleValue) } }

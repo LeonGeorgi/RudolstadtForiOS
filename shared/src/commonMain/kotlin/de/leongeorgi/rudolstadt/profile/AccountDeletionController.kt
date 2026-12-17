@@ -40,7 +40,7 @@ internal constructor(
         transport,
         profile,
         accountActions,
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        accountScope(),
     )
 
     private var closed = false
@@ -140,10 +140,9 @@ internal constructor(
 
     private fun action(block: suspend () -> Unit) {
         if (closed || current.busy || !profile.current.initialized) return
-        val lease = accountActions.acquire() ?: return
-        setState(current.copy(busy = true, problem = null, deleted = false))
-        scope
-            .launch {
+        accountActions.start {
+            setState(current.copy(busy = true, problem = null, deleted = false))
+            scope.launch {
                 try {
                     block()
                 } catch (_: CancellationException) {} catch (_: Exception) {
@@ -156,7 +155,7 @@ internal constructor(
                         )
                 }
             }
-            .invokeOnCompletion { accountActions.release(lease) }
+        }
     }
 
     fun close() {

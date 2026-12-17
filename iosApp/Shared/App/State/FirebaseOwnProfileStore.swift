@@ -6,7 +6,6 @@ import RudolstadtCore
 @MainActor final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
     let controller: OwnProfileController
     private let transport: FirebaseOwnProfileTransport
-    private var projection: StateSubscription?
 
     init(profile: FestivalProfileStore, defaults: UserDefaults) {
         FirebaseFriendsRuntime.configure()
@@ -26,14 +25,13 @@ import RudolstadtCore
             profile.profileChanged(from: previous, to: value.selections)
             previous = value.selections
         }
-        projection = controller.observe(observer: project)
+        observe(controller, change: project)
         project(controller.current)
     }
 
     nonisolated static func journalKey(year: Int) -> String { "firebase-own-profile-\(year)-v1" }
 
     deinit {
-        projection?.cancel()
         Task { @MainActor [controller] in controller.close() }
     }
 }

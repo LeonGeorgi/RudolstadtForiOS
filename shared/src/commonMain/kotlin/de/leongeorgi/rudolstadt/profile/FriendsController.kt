@@ -53,22 +53,16 @@ internal constructor(
     constructor(
         edition: String,
         transport: FriendsTransport,
-    ) : this(edition, transport, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
-
-    constructor(
-        edition: String,
-        transport: FriendsTransport,
         accountActions: AccountActionGate,
     ) : this(
         edition,
         transport,
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        accountScope(),
         accountActions = accountActions,
     )
 
     private var closed = false
     private var generation = 0
-    private var account: FriendsSubscription? = null
     private var memberships: FriendsSubscription? = null
     private var membershipToken: Any? = null
 
@@ -109,17 +103,15 @@ internal constructor(
     private var publishJob: Job? = null
     private var dirty = false
 
-    init {
-        account = transport.observeAccount { uid ->
-            scope.launch { if (!closed) accountChanged(uid) }
-        }
+    private val account = transport.observeAccount { uid ->
+        scope.launch { if (!closed) accountChanged(uid) }
     }
 
     fun close() {
         if (closed) return
         closed = true
         generation++
-        account?.cancel()
+        account.cancel()
         stopFriends()
         ownIdentity?.cancel()
         scope.cancel()
@@ -179,11 +171,10 @@ internal constructor(
 
     private fun action(block: suspend (Int) -> Unit) {
         if (closed || current.busy) return
-        val lease = accountActions.acquire() ?: return
-        val expected = generation
-        update { it.copy(busy = true, error = null) }
-        scope
-            .launch {
+        accountActions.start {
+            val expected = generation
+            update { it.copy(busy = true, error = null) }
+            scope.launch {
                 try {
                     block(expected)
                 } catch (_: CancellationException) {} catch (error: Exception) {
@@ -197,7 +188,7 @@ internal constructor(
                     if (generation == expected) update { it.copy(busy = false) }
                 }
             }
-            .invokeOnCompletion { accountActions.release(lease) }
+        }
     }
 
     /**

@@ -84,6 +84,12 @@ struct RecommendationDataStoreTests {
         owner = store
         let model = store!.viewModel
         let initial = store!.state
+        let other = RecommendationViewModel()
+        var changes = 0
+        let subscription = store!.objectWillChange.sink { changes += 1 }
+        store!.forwardChanges(from: other)
+        other.disable()
+        #expect(changes == 1)
         #expect(initial === model.current)
         model.disable()
         #expect(store!.state === model.current)
@@ -91,7 +97,10 @@ struct RecommendationDataStoreTests {
         #expect(initial.phase == .loading)
         store = nil
         #expect(owner == nil)
+        other.reset()
         model.reset()
+        #expect(changes == 2)
+        subscription.cancel()
     }
 
     @Test

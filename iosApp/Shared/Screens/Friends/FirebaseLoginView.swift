@@ -8,8 +8,6 @@ import UIKit
 
 struct FirebaseLoginView: View {
     @ObservedObject var store: FirebaseFriendsStore
-    @ObservedObject private var keys: KotlinStateStore<AccountKeyState>
-    @ObservedObject private var deletion: KotlinStateStore<AccountDeletionState>
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var emailFocused: Bool
@@ -27,15 +25,10 @@ struct FirebaseLoginView: View {
 
     init(store: FirebaseFriendsStore, isFriendsTab: Bool) {
         self.store = store
-        self.keys = store.keys
-        self.deletion = store.deletion
         self.isFriendsTab = isFriendsTab
     }
 
-    private var busy: Bool {
-        store.state.busy || keys.state.busy || keys.state.loading || deletion.state.busy
-            || deletion.state.pending
-    }
+    private var busy: Bool { store.isBusy || store.keys.current.loading }
     private var emailAddress: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var manualLink: String { link.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var emailConfirmation: EmailLinkDelivery? {
@@ -58,7 +51,7 @@ struct FirebaseLoginView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {
-                    store.hideKey();
+                    store.keys.hideKey();
                     accountKey = "";
                     link = ""
                 }
@@ -68,11 +61,11 @@ struct FirebaseLoginView: View {
                 link = ""
                 showsManualLink = false
             }
-            .onDisappear { if keys.state.displayedKey != nil { store.hideKey() } }
+            .onDisappear { if store.keys.current.displayedKey != nil { store.keys.hideKey() } }
     }
 
     @ViewBuilder private var loginContent: some View {
-        if keys.state.displayedKey != nil {
+        if store.keys.current.displayedKey != nil {
             FirebaseAccountKeyContent(store: store).navigationTitle("account.key.your_key")
                 .navigationBarTitleDisplayMode(.inline)
         } else {
@@ -115,7 +108,7 @@ struct FirebaseLoginView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("account.login.without_email").font(.subheadline).foregroundStyle(.secondary)
                     VStack(spacing: 0) {
-                        accountOption("account.login.anonymous") { store.createKeyAccount() }
+                        accountOption("account.login.anonymous") { store.keys.createAccount() }
                         Divider().padding(.leading, 16)
                         accountOption("account.key.sign_in") { method = .key }
                     }
@@ -282,7 +275,7 @@ struct FirebaseLoginView: View {
                 SecureField("account.key.input", text: $accountKey).textContentType(.password)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .modifier(FirebaseAccountInputStyle()).privacySensitive()
-                FirebaseAccountButton(title: "account.key.sign_in") { store.signInWithKey(accountKey) }
+                FirebaseAccountButton(title: "account.key.sign_in") { store.keys.signIn(value: accountKey) }
                     .disabled(accountKey.isEmpty || busy)
                 FirebaseAccountButton(title: "account.key.scan") { scanning = true }.disabled(busy)
                 Text("account.key.management_footer").foregroundStyle(.secondary)
@@ -305,7 +298,7 @@ struct FirebaseLoginView: View {
     }
 
     @ViewBuilder private var feedback: some View {
-        if deletion.state.deleted { Text("account.delete.success") }
+        if store.deletion.current.deleted { Text("account.delete.success") }
         if !FirebaseFriendsRuntime.isEnabled {
             Text("firebase.friends.unavailable").foregroundStyle(.secondary)
         }
@@ -313,7 +306,7 @@ struct FirebaseLoginView: View {
         if let error = store.state.error {
             Text(LocalizedStringKey(error.localizationKey)).foregroundStyle(.red)
         }
-        if let error = keys.state.error {
+        if let error = store.keys.current.error {
             Text(LocalizedStringKey(error.localizationKey)).foregroundStyle(.red)
         }
     }
@@ -382,8 +375,6 @@ private struct FirebaseEmailInputStyle: ViewModifier {
 
 struct FirebaseAuthenticationGate<Content: View>: View {
     @ObservedObject var store: FirebaseFriendsStore
-    @ObservedObject private var deletion: KotlinStateStore<AccountDeletionState>
-    @ObservedObject private var keys: KotlinStateStore<AccountKeyState>
     @State private var showingLogin = false
     private let isFriendsTab: Bool
     let content: () -> Content
@@ -392,16 +383,14 @@ struct FirebaseAuthenticationGate<Content: View>: View {
         store: FirebaseFriendsStore, isFriendsTab: Bool = false, @ViewBuilder content: @escaping () -> Content
     ) {
         self.store = store
-        self.deletion = store.deletion
-        self.keys = store.keys
         self.isFriendsTab = isFriendsTab
         self.content = content
     }
 
     var body: some View {
-        if !deletion.state.pending
-            && (store.state.uid == nil || keys.state.uid != store.state.uid
-                || (showingLogin && keys.state.displayedKey != nil))
+        if !store.deletion.current.pending
+            && (store.state.uid == nil || store.keys.current.uid != store.state.uid
+                || (showingLogin && store.keys.current.displayedKey != nil))
         {
             FirebaseLoginView(store: store, isFriendsTab: isFriendsTab).onAppear { showingLogin = true }
         } else {
@@ -412,17 +401,11 @@ struct FirebaseAuthenticationGate<Content: View>: View {
 
 struct FirebaseAccountKeyContent: View {
     @ObservedObject var store: FirebaseFriendsStore
-    @ObservedObject private var keys: KotlinStateStore<AccountKeyState>
     @Environment(\.scenePhase) private var scenePhase
-
-    init(store: FirebaseFriendsStore) {
-        self.store = store;
-        self.keys = store.keys
-    }
 
     var body: some View {
         ScrollView {
-            if scenePhase == .active, let key = keys.state.displayedKey {
+            if scenePhase == .active, let key = store.keys.current.displayedKey {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(key).font(.body.monospaced()).textSelection(.enabled)
                     QRCodeImageCard(value: key).frame(width: 240).frame(maxWidth: .infinity)
@@ -432,7 +415,7 @@ struct FirebaseAccountKeyContent: View {
                             options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                     }
                     Text("account.key.backup_warning").font(.footnote).foregroundStyle(.secondary)
-                    FirebaseAccountButton(title: "account.key.done") { store.hideKey() }
+                    FirebaseAccountButton(title: "account.key.done") { store.keys.hideKey() }
                 }
                 .padding(24).frame(maxWidth: 540, alignment: .leading).frame(maxWidth: .infinity)
             }

@@ -64,7 +64,7 @@ internal constructor(
     ) : this(
         edition,
         transport,
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        accountScope(),
         { Clock.System.now().toEpochMilliseconds() / 1000.0 },
         { Uuid.random().toString() },
         archiveSharing = archiveSharing,
