@@ -21,19 +21,13 @@ enum ArtistOverviewLayout: CaseIterable, Hashable {
     }
 }
 
-struct ArtistOverviewItemData: Identifiable {
-    let id: Int
-    let title: String
-    var subtitle: String? = nil
-}
-
 /// Complete collection layout. Entries are already searched, filtered and ordered.
-struct ArtistOverviewItemsContent<Row: View, Link: View>: View {
-    let entries: [ArtistOverviewItemData]
+struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: View {
+    let entries: [Entry]
     let layout: ArtistOverviewLayout
     let emptyMessageKey: LocalizedStringKey
-    @ViewBuilder let row: (ArtistOverviewItemData, Bool) -> Row
-    @ViewBuilder let link: (Int, Bool, Row) -> Link
+    @ViewBuilder let row: (Entry, Bool) -> Row
+    @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -80,14 +74,14 @@ struct ArtistOverviewItemsContent<Row: View, Link: View>: View {
     }
 }
 
-struct ArtistOverviewScreenContent<Row: View, Link: View, Toolbar: ToolbarContent>: View {
-    let entries: [ArtistOverviewItemData]
+struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, Toolbar: ToolbarContent>: View {
+    let entries: [Entry]
     let layout: ArtistOverviewLayout
     let emptyMessageKey: LocalizedStringKey
     let titleKey: LocalizedStringKey
     @Binding var searchText: String
-    @ViewBuilder let row: (ArtistOverviewItemData, Bool) -> Row
-    @ViewBuilder let link: (Int, Bool, Row) -> Link
+    @ViewBuilder let row: (Entry, Bool) -> Row
+    @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
     @ToolbarContentBuilder let toolbar: () -> Toolbar
 
     var body: some View {

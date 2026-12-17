@@ -8,22 +8,24 @@ struct ArtistBrowseView: View {
     let navigationTitleKey: LocalizedStringKey
     let navigate: (AppNavigationRoute) -> Void
 
-    @Environment(\.locale) private var locale
     @Namespace private var imageTransitionNamespace
 
     var body: some View {
-        let rows = ArtistOverviewRows(artists: artists, locale: locale, imageTransitionNamespace: imageTransitionNamespace)
-        let byID = rows.byID
-        ArtistOverviewScreenContent(entries: rows.entries, layout: settings.artistOverviewLayout,
-            emptyMessageKey: emptyMessageKey, titleKey: navigationTitleKey, searchText: $state.searchText) { item, grid in
-            if let artist = byID[item.id] {
-                ArtistOverviewCell(artist: artist, imageTransition: rows.transition(id: item.id, grid: grid))
-            }
-        } link: { id, grid, label in rows.link(id: id, grid: grid, label: label) }
+        ArtistOverviewScreenContent(entries: artists, layout: settings.artistOverviewLayout,
+            emptyMessageKey: emptyMessageKey, titleKey: navigationTitleKey, searchText: $state.searchText) { artist, grid in
+            ArtistOverviewCell(artist: artist, imageTransition: transition(id: artist.id, grid: grid))
+        } link: { id, grid, label in
+            NavigationLink(value: AppNavigationRoute.artist(id: id, highlightedEventId: nil,
+                imageTransition: transition(id: id, grid: grid))) { label }
+        }
             toolbar: {
                 ArtistListToolbar(state: state,
                     showWorldMap: showWorldMap)
             }
+    }
+
+    private func transition(id: Int, grid: Bool) -> ArtistImageTransition? {
+        grid ? ArtistImageTransition(id: id, namespace: imageTransitionNamespace) : nil
     }
 
     private func showWorldMap() {

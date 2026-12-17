@@ -6,9 +6,15 @@ import UIKit
 
 @MainActor
 struct ArtistOverviewContentTests {
+    private struct Entry: Identifiable {
+        let id: Int
+        let title: String
+        let subtitle: String?
+    }
+
     @Test(arguments: ArtistOverviewLayout.allCases)
     func completeScreenBuildsWithoutFestivalStores(layout: ArtistOverviewLayout) {
-        let entries = [ArtistOverviewItemData(id: 1, title: "Prepared artist", subtitle: "Germany")]
+        let entries = [Entry(id: 1, title: "Prepared artist", subtitle: "Germany")]
         let page = NavigationStack {
             ArtistOverviewScreenContent(entries: entries, layout: layout, emptyMessageKey: "artists.none-found",
                 titleKey: "artists.title", searchText: .constant("")) { item, grid in
@@ -33,7 +39,7 @@ struct ArtistOverviewContentTests {
 
     @Test(arguments: ArtistOverviewLayout.allCases)
     func emptyCollectionBuildsWithoutRowsOrStores(layout: ArtistOverviewLayout) {
-        let view = ArtistOverviewItemsContent(entries: [], layout: layout, emptyMessageKey: "artists.saved.empty") { _, _ in
+        let view = ArtistOverviewItemsContent(entries: [Entry](), layout: layout, emptyMessageKey: "artists.saved.empty") { _, _ in
             Text("Unexpected row")
         } link: { _, _, label in label }
         let size = UIHostingController(rootView: view.frame(width: 320, height: 600))
@@ -79,7 +85,7 @@ struct ArtistOverviewContentTests {
         #expect(settings.artistGridDensity == .compact)
     }
 
-    @ViewBuilder private func itemView(_ item: ArtistOverviewItemData, grid: Bool) -> some View {
+    @ViewBuilder private func itemView(_ item: Entry, grid: Bool) -> some View {
         if grid {
             ArtistOverviewGridItem(title: item.title, subtitle: item.subtitle) { Color.blue }
                 rating: { CompactArtistRatingContent(rating: 3, iconName: nil, style: .imageOverlay) }

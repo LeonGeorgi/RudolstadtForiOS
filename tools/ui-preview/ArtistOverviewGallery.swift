@@ -107,14 +107,13 @@ private struct ArtistOverviewGalleryScreen: View {
             .init(id: "stage", title: "Stage"), .init(id: "dance", title: "Dance"), .init(id: "workshop", title: "Workshop")])]
 
     var body: some View {
-        let byID = Dictionary(uniqueKeysWithValues: examples.map { ($0.id, $0) })
         Group {
             if showsNavigation {
-                NavigationStack { screen(byID: byID) }
+                NavigationStack { screen }
             } else {
-                ArtistOverviewItemsContent(entries: matches.map { .init(id: $0.id, title: $0.title, subtitle: $0.country) },
+                ArtistOverviewItemsContent(entries: matches,
                     layout: layout, emptyMessageKey: emptyKey) { item, grid in
-                    if let example = byID[item.id] { row(example, grid: grid) }
+                    row(item, grid: grid)
                 } link: { id, _, label in
                     NavigationLink(value: id) { label }.allowsHitTesting(false)
                 }
@@ -122,11 +121,11 @@ private struct ArtistOverviewGalleryScreen: View {
         }.tint(Color.rudolstadt)
     }
 
-    private func screen(byID: [Int: Example]) -> some View {
-            ArtistOverviewScreenContent(entries: matches.map { .init(id: $0.id, title: $0.title, subtitle: $0.country) },
+    private var screen: some View {
+            ArtistOverviewScreenContent(entries: matches,
                 layout: layout, emptyMessageKey: emptyKey,
                 titleKey: favorites ? "rated_artists.title" : "artists.title", searchText: $query) { item, grid in
-                if let example = byID[item.id] { row(example, grid: grid) }
+                row(item, grid: grid)
             } link: { id, _, label in NavigationLink(value: id) { label } }
                 toolbar: {
                     ArtistOverviewToolbar(showsDiscovery: true, onShowWorldMap: {}) {
@@ -140,7 +139,7 @@ private struct ArtistOverviewGalleryScreen: View {
                 }
                 .navigationDestination(for: Int.self) { id in
                     Text("Local navigation example").foregroundStyle(.secondary)
-                        .navigationTitle(byID[id]?.title ?? "Artist")
+                        .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
                 }
     }
 
