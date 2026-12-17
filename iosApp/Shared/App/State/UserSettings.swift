@@ -3,12 +3,6 @@ import Foundation
 import RudolstadtCore
 import SwiftUI
 
-enum UserSettingsChange: Hashable {
-    case recommendationInputs
-    case newsReadState
-    case oldNewsState
-}
-
 enum ScheduleDisplayMode: Int {
     case timeline = 0
     case list = 1
@@ -71,7 +65,6 @@ struct UserDefault<T> {
             let wrapper = instance[keyPath: storageKeyPath]
             instance.objectWillChange.send()
             instance.userDefaults.set(newValue, forKey: wrapper.key)
-            instance.notifySettingsDidChange(forKey: wrapper.key)
         }
     }
 }
@@ -81,7 +74,6 @@ final class UserPreferencesStore: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
 
     let userDefaults: UserDefaults
-    private var listeners: [UserSettingsChange: [() -> Void]] = [:]
 
     @UserDefault(key: "festival/selectedYear/v1", defaultValue: FestivalConfiguration.year)
     private var selectedFestivalYear: Int
@@ -116,22 +108,21 @@ final class UserPreferencesStore: ObservableObject {
     let newsHistory = NewsHistoryViewModel()
     var readNews: [Int] {
         get { newsHistory.current.read.map(\.intValue) }
-        set { newsHistory.setRead(ids: KotlinCore.ids(newValue)); persistNewsHistory(change: .newsReadState) }
+        set { newsHistory.setRead(ids: KotlinCore.ids(newValue)); persistNewsHistory() }
     }
     var oldNews: [Int] {
         get { newsHistory.current.known.map(\.intValue) }
-        set { newsHistory.setKnown(ids: KotlinCore.ids(newValue)); persistNewsHistory(change: .oldNewsState) }
+        set { newsHistory.setKnown(ids: KotlinCore.ids(newValue)); persistNewsHistory() }
     }
     var newsBaselineInitialized: Bool {
         get { newsHistory.current.initialized }
-        set { newsHistory.setInitialized(value: newValue); persistNewsHistory(change: nil) }
+        set { newsHistory.setInitialized(value: newValue); persistNewsHistory() }
     }
-    func persistNewsHistory(change: UserSettingsChange?) {
+    func persistNewsHistory() {
         objectWillChange.send()
         userDefaults.set(readNews, forKey: "\(DataStore.year)/readNews")
         userDefaults.set(oldNews, forKey: "\(DataStore.year)/oldNews")
         userDefaults.set(newsBaselineInitialized, forKey: "\(DataStore.year)/newsBaselineInitialized")
-        if let change { listeners[change]?.forEach { $0() } }
     }
 
     @UserDefault(key: "notifications/newsPrompt/v1", defaultValue: 0)
@@ -229,27 +220,6 @@ final class UserPreferencesStore: ObservableObject {
             initialized: userDefaults.bool(forKey: "\(DataStore.year)/newsBaselineInitialized"))
     }
 
-
-    fileprivate func notifySettingsDidChange(forKey key: String) {
-        guard let change = changeType(forKey: key) else {
-            return
-        }
-        listeners[change]?.forEach { listener in
-            listener()
-        }
-    }
-
-    private func changeType(forKey key: String) -> UserSettingsChange? {
-        switch key {
-        case "\(DataStore.year)/readNews":
-            return .newsReadState
-        case "\(DataStore.year)/oldNews":
-            return .oldNewsState
-        default:
-            return nil
-        }
-    }
-
     func toggleScheduleDisplayMode() {
         switch scheduleDisplayMode {
         case .timeline:
@@ -274,10 +244,6 @@ final class UserPreferencesStore: ObservableObject {
         ScheduleFilter(storedCode: type)
     }
 
-    func onChange(of change: UserSettingsChange, perform listener: @escaping () -> Void) {
-        listeners[change, default: []].append(listener)
-    }
-
     func idFor(newsItem: NewsItem) -> String {
         return "\(newsItem.id)-\(readNews.contains(newsItem.id))"
     }
@@ -286,11 +252,11 @@ final class UserPreferencesStore: ObservableObject {
     func markNewsAsRead(_ newsItems: [NewsItem]) {
         let old = newsHistory.current.read
         newsHistory.markRead(ids: KotlinCore.ids(newsItems.map(\.id)))
-        if old != newsHistory.current.read { persistNewsHistory(change: .newsReadState) }
+        if old != newsHistory.current.read { persistNewsHistory() }
     }
     func toggleReadState(for newsItem: NewsItem) {
         newsHistory.toggleRead(id: newsItem.newsID)
-        persistNewsHistory(change: .newsReadState)
+        persistNewsHistory()
     }
 
 }

@@ -276,7 +276,7 @@ final class NewsService {
                 records: apiNews, stored: stored, history: userSettings.newsHistory,
                 language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en")
             if history !== userSettings.newsHistory.current {
-                userSettings.persistNewsHistory(change: .oldNewsState)
+                userSettings.persistNewsHistory()
             }
             await notifyAboutNewItems(delivery.notifications)
             let items = delivery.items
@@ -312,14 +312,14 @@ final class NewsService {
     private func initializeBaseline(with items: [NewsItem]) -> Bool {
         let old = userSettings.newsHistory.current
         let result = userSettings.newsHistory.initialize(items: items)
-        if old !== userSettings.newsHistory.current { userSettings.persistNewsHistory(change: .oldNewsState) }
+        if old !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
         return result
     }
     private func remember(_ ids: [Int]) {
         let old = userSettings.newsHistory.current.known
         userSettings.newsHistory.remember(ids: KotlinCore.ids(ids))
         if old != userSettings.newsHistory.current.known {
-            userSettings.persistNewsHistory(change: .oldNewsState)
+            userSettings.persistNewsHistory()
         }
     }
     private func uniqueNews(_ items: [NewsItem]) -> [NewsItem] { viewModel.unique(items: items) }
