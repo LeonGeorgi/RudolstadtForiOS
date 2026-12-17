@@ -54,11 +54,21 @@
 		32A11C422B2F012460218204 /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11CEB953B4C22997546BF /* ScheduleScreen.swift */; };
 		32A11C4891712FA79641C202 /* StageDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A118737B48B6BA52141F0D /* StageDetailView.swift */; };
 		32A11D09A42D86B69106B718 /* NewsItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11D8DFB14F08269BDAB8F /* NewsItemDetailView.swift */; };
+		AE32F7F1CD8C5FB2809D51B0 /* NewsPreviewDiskCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC94ADB2AA10B34CCD70DFC /* NewsPreviewDiskCache.swift */; };
+		9FD049AB5DDB9F8E69CBC546 /* NewsInlineLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D73248AF30F32495B9AAEFB /* NewsInlineLinks.swift */; };
+		708C3AF5E65DF4D6E2A6356D /* NewsTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9B02DC5C23FFC4AFF02CCB /* NewsTextView.swift */; };
+		E0B67695F474CB59BD8ED199 /* NewsAttributedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ABD7D5FFB4E7FA918C70722 /* NewsAttributedText.swift */; };
+		295C0ABF2EC33E059A830AC0 /* NativeNewsText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853F18F6FB7758748F2817FB /* NativeNewsText.swift */; };
 		32A11D471C05E7D81DC6B78D /* ArtistImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A1157496D310116DCD5206 /* ArtistImageView.swift */; };
 		32A11DF1A47E2B6156D38E77 /* NewsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A117348D2BF00F51BF852E /* NewsListView.swift */; };
 		32A11E6DA66C383089064DD4 /* ArtistEventCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11EB2094A0029C6472DB7 /* ArtistEventCell.swift */; };
 		32A11E9B874719DD76F77CD0 /* StageDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A118737B48B6BA52141F0D /* StageDetailView.swift */; };
 		32A11EB5EC53FC5A4C48B3D8 /* NewsItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11D8DFB14F08269BDAB8F /* NewsItemDetailView.swift */; };
+		C47932D4F016A6D80B1D6E55 /* NewsPreviewDiskCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC94ADB2AA10B34CCD70DFC /* NewsPreviewDiskCache.swift */; };
+		C7DF0F801DF865D3B3B40994 /* NewsInlineLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D73248AF30F32495B9AAEFB /* NewsInlineLinks.swift */; };
+		5C53AFDDBE81907A75A206C4 /* NewsTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9B02DC5C23FFC4AFF02CCB /* NewsTextView.swift */; };
+		003B55C9AF2A50D2EF762271 /* NewsAttributedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ABD7D5FFB4E7FA918C70722 /* NewsAttributedText.swift */; };
+		25D26D71B0D9B7938FC1E12E /* NativeNewsText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853F18F6FB7758748F2817FB /* NativeNewsText.swift */; };
 		32A11EF0FC00667B09CA5D0A /* StageEventCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11E3751FD81FE837E074B /* StageEventCell.swift */; };
 		32A11F1703B29A8DBE6E672B /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11EABD81D0BA97B963376 /* MoreView.swift */; };
 		32A11F2390384051C89FAB56 /* NewsItemCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A11FA9E53D32EB6D58A19E /* NewsItemCell.swift */; };
@@ -115,6 +125,10 @@
 		3551CC6D28043624004F9471 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3551CC4328043624004F9471 /* Assets.xcassets */; };
 		3551CC6E28043624004F9471 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3551CC4328043624004F9471 /* Assets.xcassets */; };
 		3551CC8128043DA2004F9471 /* DataModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3551CC8028043DA2004F9471 /* DataModel.swift */; };
+		4D0CADEE715F95E215188D77 /* ArtistModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F7D017CFFB81304702BA4 /* ArtistModel.swift */; };
+		F1EE8DD6D3527818FC93FDF8 /* EventModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3BD9059D0AF63064FABFFC /* EventModel.swift */; };
+		B0EE9998720D6857E0E529CD /* PlaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC66BF4E9907F1E90B8963B6 /* PlaceModel.swift */; };
+		EDEA324B763113DC75F5B7FA /* NewsItemModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91CE55FD41126DC486BE160B /* NewsItemModel.swift */; };
 		3551CC8428043E8D004F9471 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3551CC8328043E8D004F9471 /* DataStore.swift */; };
 		3568726629C0239300520EC5 /* ScheduleTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3568726529C0239300520EC5 /* ScheduleTimelineView.swift */; };
 		3568726729C0239300520EC5 /* ScheduleTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3568726529C0239300520EC5 /* ScheduleTimelineView.swift */; };
@@ -199,8 +213,20 @@
 		B14300112FE60001004F9471 /* WatchNextEventTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14300012FE60001004F9471 /* WatchNextEventTimeline.swift */; };
 		B14300122FE60001004F9471 /* WatchNextEventTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14300012FE60001004F9471 /* WatchNextEventTimeline.swift */; };
 		B14400202FE50001004F9471 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400012FE50001004F9471 /* WatchSnapshot.swift */; };
+		3769E7DD4877329CB7D6C84D /* WatchSnapshotCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210AC3252C2391F617B784D6 /* WatchSnapshotCodec.swift */; };
+		84BCDE29107F3B7B17EC6120 /* WatchSnapshotValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEED336E7825B333B1383917 /* WatchSnapshotValidator.swift */; };
+		0D9EC30A5DCFB3E02A440458 /* WatchSnapshotState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58BB2C46F2054D4757B73EDA /* WatchSnapshotState.swift */; };
+		1754924D57ED22E9A549D9E8 /* WatchSnapshotRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC3FC56F4BCA9E5BB9F3593 /* WatchSnapshotRepository.swift */; };
 		B14400212FE50001004F9471 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400012FE50001004F9471 /* WatchSnapshot.swift */; };
+		033344141624BDDDB6DDE4C8 /* WatchSnapshotCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210AC3252C2391F617B784D6 /* WatchSnapshotCodec.swift */; };
+		5F5FAAB346F906E7F2546103 /* WatchSnapshotValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEED336E7825B333B1383917 /* WatchSnapshotValidator.swift */; };
+		04A82942770377F6CAB44E51 /* WatchSnapshotState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58BB2C46F2054D4757B73EDA /* WatchSnapshotState.swift */; };
+		B0CA3DE963C7D58DD414B854 /* WatchSnapshotRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC3FC56F4BCA9E5BB9F3593 /* WatchSnapshotRepository.swift */; };
 		B14400222FE50001004F9471 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400012FE50001004F9471 /* WatchSnapshot.swift */; };
+		686BF4DBC28CA01CAFCBD11C /* WatchSnapshotCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210AC3252C2391F617B784D6 /* WatchSnapshotCodec.swift */; };
+		D67BD31904CCE4C9EF7BE0CE /* WatchSnapshotValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEED336E7825B333B1383917 /* WatchSnapshotValidator.swift */; };
+		F8071A81DCE6A2BC40977A1A /* WatchSnapshotState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58BB2C46F2054D4757B73EDA /* WatchSnapshotState.swift */; };
+		E7CBAB532A976D4CE3056BCF /* WatchSnapshotRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC3FC56F4BCA9E5BB9F3593 /* WatchSnapshotRepository.swift */; };
 		B14400232FE50001004F9471 /* FestivalConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400042FE50001004F9471 /* FestivalConfiguration.swift */; };
 		B14400242FE50001004F9471 /* FestivalConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400042FE50001004F9471 /* FestivalConfiguration.swift */; };
 		B14400252FE50001004F9471 /* FestivalConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400042FE50001004F9471 /* FestivalConfiguration.swift */; };
@@ -485,6 +511,11 @@
 		32A11CEB953B4C22997546BF /* ScheduleScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScheduleScreen.swift; sourceTree = "<group>"; };
 		32A11D4B68D9C986BBCB747A /* ScheduleRecommendationGenerator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScheduleRecommendationGenerator.swift; sourceTree = "<group>"; };
 		32A11D8DFB14F08269BDAB8F /* NewsItemDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsItemDetailView.swift; sourceTree = "<group>"; };
+		6AC94ADB2AA10B34CCD70DFC /* NewsPreviewDiskCache.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsPreviewDiskCache.swift; sourceTree = "<group>"; };
+		7D73248AF30F32495B9AAEFB /* NewsInlineLinks.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsInlineLinks.swift; sourceTree = "<group>"; };
+		DE9B02DC5C23FFC4AFF02CCB /* NewsTextView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsTextView.swift; sourceTree = "<group>"; };
+		2ABD7D5FFB4E7FA918C70722 /* NewsAttributedText.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsAttributedText.swift; sourceTree = "<group>"; };
+		853F18F6FB7758748F2817FB /* NativeNewsText.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NativeNewsText.swift; sourceTree = "<group>"; };
 		32A11E3751FD81FE837E074B /* StageEventCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StageEventCell.swift; sourceTree = "<group>"; };
 		32A11EABBF8225BA956E300E /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = Localizable.strings; sourceTree = "<group>"; };
 		32A11EABD81D0BA97B963376 /* MoreView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MoreView.swift; sourceTree = "<group>"; };
@@ -532,6 +563,10 @@
 		3551CC6528043624004F9471 /* Tests_macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests_macOS.swift; sourceTree = "<group>"; };
 		3551CC6728043624004F9471 /* Tests_macOSLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests_macOSLaunchTests.swift; sourceTree = "<group>"; };
 		3551CC8028043DA2004F9471 /* DataModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataModel.swift; sourceTree = "<group>"; };
+		EC7F7D017CFFB81304702BA4 /* ArtistModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistModel.swift; sourceTree = "<group>"; };
+		5A3BD9059D0AF63064FABFFC /* EventModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventModel.swift; sourceTree = "<group>"; };
+		BC66BF4E9907F1E90B8963B6 /* PlaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceModel.swift; sourceTree = "<group>"; };
+		91CE55FD41126DC486BE160B /* NewsItemModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsItemModel.swift; sourceTree = "<group>"; };
 		3551CC8328043E8D004F9471 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		3568726529C0239300520EC5 /* ScheduleTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTimelineView.swift; sourceTree = "<group>"; };
 		3568C7A929F93B6700A7AA7D /* ScheduleTimelineContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTimelineContentView.swift; sourceTree = "<group>"; };
@@ -579,6 +614,10 @@
 		B14300012FE60001004F9471 /* WatchNextEventTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNextEventTimeline.swift; sourceTree = "<group>"; };
 		B14300022FE60001004F9471 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B14400012FE50001004F9471 /* WatchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshot.swift; sourceTree = "<group>"; };
+		210AC3252C2391F617B784D6 /* WatchSnapshotCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotCodec.swift; sourceTree = "<group>"; };
+		BEED336E7825B333B1383917 /* WatchSnapshotValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotValidator.swift; sourceTree = "<group>"; };
+		58BB2C46F2054D4757B73EDA /* WatchSnapshotState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotState.swift; sourceTree = "<group>"; };
+		FEC3FC56F4BCA9E5BB9F3593 /* WatchSnapshotRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotRepository.swift; sourceTree = "<group>"; };
 		B14400022FE50001004F9471 /* WatchSnapshotBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotBuilder.swift; sourceTree = "<group>"; };
 		B14400032FE50001004F9471 /* WatchSnapshotCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotCoordinator.swift; sourceTree = "<group>"; };
 		B14400042FE50001004F9471 /* FestivalConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalConfiguration.swift; sourceTree = "<group>"; };
@@ -829,6 +868,11 @@
 			isa = PBXGroup;
 			children = (
 				32A11D8DFB14F08269BDAB8F /* NewsItemDetailView.swift */,
+				6AC94ADB2AA10B34CCD70DFC /* NewsPreviewDiskCache.swift */,
+				7D73248AF30F32495B9AAEFB /* NewsInlineLinks.swift */,
+				DE9B02DC5C23FFC4AFF02CCB /* NewsTextView.swift */,
+				2ABD7D5FFB4E7FA918C70722 /* NewsAttributedText.swift */,
+				853F18F6FB7758748F2817FB /* NativeNewsText.swift */,
 				32A11FA9E53D32EB6D58A19E /* NewsItemCell.swift */,
 				32A117348D2BF00F51BF852E /* NewsListView.swift */,
 			);
@@ -955,6 +999,10 @@
 			children = (
 				356F08942E0A93B8004F27E6 /* ExtraData.swift */,
 				3551CC8028043DA2004F9471 /* DataModel.swift */,
+				EC7F7D017CFFB81304702BA4 /* ArtistModel.swift */,
+				5A3BD9059D0AF63064FABFFC /* EventModel.swift */,
+				BC66BF4E9907F1E90B8963B6 /* PlaceModel.swift */,
+				91CE55FD41126DC486BE160B /* NewsItemModel.swift */,
 				3551CC8328043E8D004F9471 /* DataStore.swift */,
 				7741C627008D880FD3664853 /* Shared/Data/FestivalRegistry.swift */,
 				FCFA00010000000000000003 /* Shared/Data/FantasyFestivalDataProvider.swift */,
@@ -1260,6 +1308,10 @@
 			isa = PBXGroup;
 			children = (
 				B14400012FE50001004F9471 /* WatchSnapshot.swift */,
+				210AC3252C2391F617B784D6 /* WatchSnapshotCodec.swift */,
+				BEED336E7825B333B1383917 /* WatchSnapshotValidator.swift */,
+				58BB2C46F2054D4757B73EDA /* WatchSnapshotState.swift */,
+				FEC3FC56F4BCA9E5BB9F3593 /* WatchSnapshotRepository.swift */,
 				B14300012FE60001004F9471 /* WatchNextEventTimeline.swift */,
 				B14400022FE50001004F9471 /* WatchSnapshotBuilder.swift */,
 				B14400032FE50001004F9471 /* WatchSnapshotCoordinator.swift */,
@@ -1855,6 +1907,10 @@
 				D7C4102E4F7AA73E8A661BDE /* Shared/Core/FestivalInterfaceUtilities.swift in Sources */,
 				58BADFACD019D7FA0E3BD68E /* Shared/Core/FestivalInterfaces.swift in Sources */,
 				B14400202FE50001004F9471 /* WatchSnapshot.swift in Sources */,
+				3769E7DD4877329CB7D6C84D /* WatchSnapshotCodec.swift in Sources */,
+				84BCDE29107F3B7B17EC6120 /* WatchSnapshotValidator.swift in Sources */,
+				0D9EC30A5DCFB3E02A440458 /* WatchSnapshotState.swift in Sources */,
+				1754924D57ED22E9A549D9E8 /* WatchSnapshotRepository.swift in Sources */,
 				B14300102FE60001004F9471 /* WatchNextEventTimeline.swift in Sources */,
 				B14400272FE50001004F9471 /* WatchSnapshotBuilder.swift in Sources */,
 				B14400282FE50001004F9471 /* WatchSnapshotCoordinator.swift in Sources */,
@@ -1867,6 +1923,10 @@
 				356A65C42BE805B70006761D /* IAPManager.swift in Sources */,
 				3551CC6B28043624004F9471 /* RootTabView.swift in Sources */,
 				3551CC8128043DA2004F9471 /* DataModel.swift in Sources */,
+				4D0CADEE715F95E215188D77 /* ArtistModel.swift in Sources */,
+				F1EE8DD6D3527818FC93FDF8 /* EventModel.swift in Sources */,
+				B0EE9998720D6857E0E529CD /* PlaceModel.swift in Sources */,
+				EDEA324B763113DC75F5B7FA /* NewsItemModel.swift in Sources */,
 				35DC40512DFEF3960077079B /* NewsRefresher.swift in Sources */,
 				C20000042FE00001004F9471 /* AppServices.swift in Sources */,
 				3551CC8428043E8D004F9471 /* DataStore.swift in Sources */,
@@ -1885,6 +1945,11 @@
 				3551CC6928043624004F9471 /* RudolstadtForiOSApp.swift in Sources */,
 				C20000072FE00001004F9471 /* FestivalDataGate.swift in Sources */,
 				32A11D09A42D86B69106B718 /* NewsItemDetailView.swift in Sources */,
+				AE32F7F1CD8C5FB2809D51B0 /* NewsPreviewDiskCache.swift in Sources */,
+				9FD049AB5DDB9F8E69CBC546 /* NewsInlineLinks.swift in Sources */,
+				708C3AF5E65DF4D6E2A6356D /* NewsTextView.swift in Sources */,
+				E0B67695F474CB59BD8ED199 /* NewsAttributedText.swift in Sources */,
+				295C0ABF2EC33E059A830AC0 /* NativeNewsText.swift in Sources */,
 				35514C452DD0E2A20004137D /* DataConverter.swift in Sources */,
 				A10000092F9A1001004F9471 /* ArtistCountryParser.swift in Sources */,
 				3505732828549B81008932A9 /* EmbeddedWebView.swift in Sources */,
@@ -2017,6 +2082,11 @@
 				A70000032FF20001004F9471 /* ArtistSimilarityCatalog.swift in Sources */,
 				C20000082FE00001004F9471 /* FestivalDataGate.swift in Sources */,
 				32A11EB5EC53FC5A4C48B3D8 /* NewsItemDetailView.swift in Sources */,
+				C47932D4F016A6D80B1D6E55 /* NewsPreviewDiskCache.swift in Sources */,
+				C7DF0F801DF865D3B3B40994 /* NewsInlineLinks.swift in Sources */,
+				5C53AFDDBE81907A75A206C4 /* NewsTextView.swift in Sources */,
+				003B55C9AF2A50D2EF762271 /* NewsAttributedText.swift in Sources */,
+				25D26D71B0D9B7938FC1E12E /* NativeNewsText.swift in Sources */,
 				E20000012FE10001004F9471 /* ArtistEventsBlock.swift in Sources */,
 				E20000042FE10001004F9471 /* ArtistDetailIntroView.swift in Sources */,
 				E20000082FE10001004F9471 /* ArtistDescriptionBlockPreviews.swift in Sources */,
@@ -2189,6 +2259,10 @@
 				B144002A2FE50001004F9471 /* WatchSnapshotReceiver.swift in Sources */,
 				B144002B2FE50001004F9471 /* WatchRootView.swift in Sources */,
 				B14400212FE50001004F9471 /* WatchSnapshot.swift in Sources */,
+				033344141624BDDDB6DDE4C8 /* WatchSnapshotCodec.swift in Sources */,
+				5F5FAAB346F906E7F2546103 /* WatchSnapshotValidator.swift in Sources */,
+				04A82942770377F6CAB44E51 /* WatchSnapshotState.swift in Sources */,
+				B0CA3DE963C7D58DD414B854 /* WatchSnapshotRepository.swift in Sources */,
 				B14300112FE60001004F9471 /* WatchNextEventTimeline.swift in Sources */,
 				B14400822FE50001004F9471 /* WatchSnapshotImportPipeline.swift in Sources */,
 				B14400252FE50001004F9471 /* FestivalConfiguration.swift in Sources */,
@@ -2202,6 +2276,10 @@
 			files = (
 				B144002F2FE50001004F9471 /* RudolstadtWatchWidget.swift in Sources */,
 				B14400222FE50001004F9471 /* WatchSnapshot.swift in Sources */,
+				686BF4DBC28CA01CAFCBD11C /* WatchSnapshotCodec.swift in Sources */,
+				D67BD31904CCE4C9EF7BE0CE /* WatchSnapshotValidator.swift in Sources */,
+				F8071A81DCE6A2BC40977A1A /* WatchSnapshotState.swift in Sources */,
+				E7CBAB532A976D4CE3056BCF /* WatchSnapshotRepository.swift in Sources */,
 				B14300122FE60001004F9471 /* WatchNextEventTimeline.swift in Sources */,
 				B14400262FE50001004F9471 /* FestivalConfiguration.swift in Sources */,
 				B14400302FE50001004F9471 /* AppLog.swift in Sources */,
