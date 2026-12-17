@@ -1,8 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
 import de.leongeorgi.rudolstadt.state.StateCell
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.math.round
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -51,7 +49,7 @@ internal constructor(
     private val sendDelayMillis: Long = 600,
     private val archiveSharing: Boolean = false,
     private val journalEdition: String = edition,
-) {
+) : StateCell<OwnProfileSyncState>(OwnProfileSyncState()) {
     constructor(
         edition: String,
         transport: OwnProfileTransport,
@@ -72,15 +70,6 @@ internal constructor(
         archiveSharing = archiveSharing,
         journalEdition = journalEdition,
     )
-
-    private val cell = StateCell(OwnProfileSyncState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (OwnProfileSyncState) -> Unit) = cell.observe(observer)
 
     private val storage = Mutex()
     private var journal: OwnProfileJournal? = null
@@ -401,7 +390,10 @@ internal constructor(
         }
     }
 
-    private suspend fun syncRecords(owner: String, batch: List<OwnProfileRecord>): List<OwnProfileRecord> {
+    private suspend fun syncRecords(
+        owner: String,
+        batch: List<OwnProfileRecord>,
+    ): List<OwnProfileRecord> {
         val payload = buildJsonObject {
             put("edition", edition)
             put("owner", owner)
@@ -420,9 +412,13 @@ internal constructor(
         if (current.problem != null || loadedDeletion()) return
         val value = journal ?: return
         val owner = value.activeOwner ?: return
-        if (!isCurrent(owner, generation) || !durable || !serverSeen ||
-            (archiveSharing && !archiveSeedSeen)
-        ) return
+        if (
+            !isCurrent(owner, generation) ||
+                !durable ||
+                !serverSeen ||
+                (archiveSharing && !archiveSeedSeen)
+        )
+            return
         if (value.replica(owner).initialUploadComplete && delayedSend?.isActive == true) return
         if (value.replica(owner).queued.isEmpty()) {
             if (value.replica(owner).initialUploadComplete) {
@@ -467,7 +463,7 @@ internal constructor(
                             )
                         )
                     }
-                    cell.set(current.copy(lastSyncedAt = now()))
+                    setState(current.copy(lastSyncedAt = now()))
                 }
                 if (isCurrent(owner, expected) && durable) {
                     settle(owner, expected)
@@ -534,7 +530,7 @@ internal constructor(
         if (closed) return
         val value = journal
         val replica = value?.replica()
-        cell.set(
+        setState(
             current.copy(
                 initialized = value != null,
                 uid = value?.activeOwner,
@@ -597,20 +593,5 @@ internal constructor(
         account?.cancel()
         stopNetwork()
         scope.cancel()
-    }
-
-    private suspend fun <T : Any> awaitResult(
-        start: ((T?, FriendsTransportError?) -> Unit) -> Unit
-    ): T = suspendCancellableCoroutine { continuation ->
-        start { value, error ->
-            if (continuation.isActive) {
-                if (error == FriendsTransportError.CANCELLED) continuation.cancel()
-                else if (error != null || value == null)
-                    continuation.resumeWithException(
-                        IllegalStateException("Profile sync transport failed")
-                    )
-                else continuation.resume(value)
-            }
-        }
     }
 }

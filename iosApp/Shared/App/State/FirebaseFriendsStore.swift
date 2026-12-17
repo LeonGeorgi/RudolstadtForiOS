@@ -49,11 +49,11 @@ final class FirebaseFriendsStore: KotlinStateStore<FriendsState> {
         self.controller = controller
         let keyController = AccountKeyController(transport: transport, accountActions: accountActions)
         self.keyController = keyController
-        self.keys = KotlinStateStore(current: { keyController.current }, observe: keyController.observe)
+        self.keys = KotlinStateStore(keyController)
         let deletionController = AccountDeletionController(transport: transport, profile: profile.firebaseOwnProfile.controller, accountActions: accountActions)
         self.deletionController = deletionController
-        self.deletion = KotlinStateStore(current: { deletionController.current }, observe: deletionController.observe)
-        super.init(current: { controller.current }, observe: controller.observe)
+        self.deletion = KotlinStateStore(deletionController)
+        super.init(controller)
         friendObservation = controller.observe { [weak self, weak profile] state in
             profile?.friendProfilesStore.viewModel.restore(profiles: state.friends)
             self?.archiveProfile?.friendProfilesStore.viewModel.restore(profiles: state.archiveFriends)

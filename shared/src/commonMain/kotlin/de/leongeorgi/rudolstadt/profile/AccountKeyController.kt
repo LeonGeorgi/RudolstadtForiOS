@@ -1,7 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
 import de.leongeorgi.rudolstadt.state.StateCell
-import kotlin.coroutines.resume
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
@@ -51,7 +50,7 @@ internal constructor(
     private val transport: AccountKeyTransport,
     private val scope: CoroutineScope,
     private val accountActions: AccountActionGate = AccountActionGate(),
-) {
+) : StateCell<AccountKeyState>(AccountKeyState()) {
     constructor(
         transport: AccountKeyTransport
     ) : this(transport, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
@@ -64,15 +63,6 @@ internal constructor(
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         accountActions,
     )
-
-    private val cell = StateCell(AccountKeyState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (AccountKeyState) -> Unit) = cell.observe(observer)
 
     private var generation = 0
     private var displayGeneration = 0
@@ -97,7 +87,7 @@ internal constructor(
         val createdKey = pendingKey.takeIf {
             created && displayGeneration == targetDisplayGeneration
         }
-        cell.set(
+        setState(
             AccountKeyState(
                 uid = uid,
                 displayedKey = createdKey,
@@ -113,12 +103,12 @@ internal constructor(
         val owner = current.uid ?: return
         if (closed || current.loading || current.busy || !current.isKeyAccount) return
         val expected = generation
-        cell.set(current.copy(loading = true, error = null))
+        setState(current.copy(loading = true, error = null))
         scope.launch {
             try {
                 val result = call("accountKeyStatus", buildJsonObject { put("owner", owner) })
                 if (generation == expected && !closed)
-                    cell.set(
+                    setState(
                         current.copy(
                             loading = false,
                             hasKey = result.getValue("hasKey").jsonPrimitive.boolean,
@@ -128,7 +118,7 @@ internal constructor(
                     )
             } catch (_: CancellationException) {} catch (error: Exception) {
                 if (generation == expected && !closed)
-                    cell.set(current.copy(loading = false, error = problem(error)))
+                    setState(current.copy(loading = false, error = problem(error)))
             }
         }
     }
@@ -143,7 +133,7 @@ internal constructor(
             targetDisplayGeneration = display
             exchangeToken(result.getValue("token").jsonPrimitive.content)
             if (current.uid == targetUID && displayGeneration == display)
-                cell.set(current.copy(displayedKey = key))
+                setState(current.copy(displayedKey = key))
         }
     }
 
@@ -152,7 +142,7 @@ internal constructor(
         val key = AccountKeys.normalize(value)
         if (key == null) {
             if (!closed && !current.busy)
-                cell.set(current.copy(error = AccountKeyError.INVALID_KEY))
+                setState(current.copy(error = AccountKeyError.INVALID_KEY))
             return
         }
         action { expected, _ ->
@@ -171,11 +161,11 @@ internal constructor(
             if (generation != expected || closed) return@action
             if (!status.getValue("eligible").jsonPrimitive.boolean) {
                 clearPending()
-                cell.set(current.copy(isKeyAccount = false, hasKey = false, version = null))
+                setState(current.copy(isKeyAccount = false, hasKey = false, version = null))
                 return@action
             }
             val version = current.version ?: status.getValue("version").jsonPrimitive.int
-            cell.set(current.copy(version = version))
+            setState(current.copy(version = version))
             val key = prepareKey(owner, version)
             val result =
                 call(
@@ -187,7 +177,7 @@ internal constructor(
                     },
                 )
             if (generation != expected || closed) return@action
-            cell.set(
+            setState(
                 current.copy(
                     hasKey = true,
                     version = result.getValue("version").jsonPrimitive.int,
@@ -200,7 +190,7 @@ internal constructor(
 
     fun hideKey() {
         displayGeneration++
-        if (!closed) cell.set(current.copy(displayedKey = null))
+        if (!closed) setState(current.copy(displayedKey = null))
     }
 
     private fun prepareKey(owner: String?, version: Int?): String {
@@ -226,7 +216,7 @@ internal constructor(
         val lease = accountActions.acquire() ?: return
         val expected = generation
         val display = ++displayGeneration
-        cell.set(current.copy(busy = true, error = null, displayedKey = null))
+        setState(current.copy(busy = true, error = null, displayedKey = null))
         scope
             .launch {
                 try {
@@ -234,21 +224,18 @@ internal constructor(
                 } catch (_: CancellationException) {} catch (error: Exception) {
                     if (generation == expected && !closed) {
                         val problem = problem(error)
-                        cell.set(current.copy(error = problem))
+                        setState(current.copy(error = problem))
                         if (problem == AccountKeyError.CONFLICT) {
                             clearPending()
-                            cell.set(current.copy(version = null))
+                            setState(current.copy(version = null))
                         }
                     }
                 } finally {
-                    if (generation == expected && !closed) cell.set(current.copy(busy = false))
+                    if (generation == expected && !closed) setState(current.copy(busy = false))
                 }
             }
             .invokeOnCompletion { accountActions.release(lease) }
     }
-
-    private class TransportFailure(val kind: FriendsTransportError?) :
-        Exception("Account key request failed")
 
     private fun problem(error: Exception) =
         when ((error as? TransportFailure)?.kind) {
@@ -268,19 +255,6 @@ internal constructor(
         awaitResult<Unit> { done -> transport.signInCustomToken(token, null) { done(Unit, it) } }
     }
 
-    private suspend fun <T : Any> awaitResult(
-        start: ((T?, FriendsTransportError?) -> Unit) -> Unit
-    ): T = suspendCancellableCoroutine { continuation ->
-        start { value, error ->
-            if (continuation.isActive) {
-                if (error == FriendsTransportError.CANCELLED) continuation.cancel()
-                else if (error != null || value == null)
-                    continuation.resumeWith(Result.failure(TransportFailure(error)))
-                else continuation.resume(value)
-            }
-        }
-    }
-
     fun close() {
         if (closed) return
         closed = true
@@ -288,6 +262,6 @@ internal constructor(
         clearPending()
         account?.cancel()
         scope.cancel()
-        cell.set(AccountKeyState())
+        setState(AccountKeyState())
     }
 }

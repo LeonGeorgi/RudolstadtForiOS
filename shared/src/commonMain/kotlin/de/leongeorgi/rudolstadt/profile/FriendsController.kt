@@ -2,8 +2,6 @@ package de.leongeorgi.rudolstadt.profile
 
 import de.leongeorgi.rudolstadt.state.StateCell
 import io.ktor.http.Url
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -51,7 +49,7 @@ internal constructor(
     private val scope: CoroutineScope,
     private val publishDelayMillis: Long = 600,
     private val accountActions: AccountActionGate = AccountActionGate(),
-) {
+) : StateCell<FriendsState>(FriendsState()) {
     constructor(
         edition: String,
         transport: FriendsTransport,
@@ -67,15 +65,6 @@ internal constructor(
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         accountActions = accountActions,
     )
-
-    private val cell = StateCell(FriendsState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (FriendsState) -> Unit) = cell.observe(observer)
 
     private var closed = false
     private var generation = 0
@@ -134,11 +123,11 @@ internal constructor(
         stopFriends()
         ownIdentity?.cancel()
         scope.cancel()
-        cell.set(FriendsState())
+        setState(FriendsState())
     }
 
     private fun update(change: (FriendsState) -> FriendsState) {
-        if (!closed) cell.set(change(current))
+        if (!closed) setState(change(current))
     }
 
     private fun accountChanged(uid: String?) {
@@ -152,7 +141,7 @@ internal constructor(
         ownIdentity?.cancel()
         ownIdentity = null
         // Only the invitation survives an account change.
-        cell.set(
+        setState(
             FriendsState(
                 uid = uid,
                 invitation = current.invitation,
@@ -172,7 +161,11 @@ internal constructor(
                         try {
                             val identity = payload?.let(FriendSharing::identity)
                             update {
-                                it.copy(identity = identity, active = identity != null, identityLoaded = true)
+                                it.copy(
+                                    identity = identity,
+                                    active = identity != null,
+                                    identityLoaded = true,
+                                )
                             }
                             if (identity != null) schedulePublish()
                         } catch (_: Exception) {
@@ -195,7 +188,9 @@ internal constructor(
                     block(expected)
                 } catch (_: CancellationException) {} catch (error: Exception) {
                     if (generation == expected) {
-                        val kind = if (error is PublishFailure) FriendsError.PUBLISH else FriendsError.GENERAL
+                        val kind =
+                            if (error is PublishFailure) FriendsError.PUBLISH
+                            else FriendsError.GENERAL
                         update { it.copy(error = kind) }
                     }
                 } finally {
@@ -209,10 +204,7 @@ internal constructor(
      * Runs only the native credential exchange; auth callbacks own the resulting account change.
      */
     fun authenticate(start: ((FriendsTransportError?) -> Unit) -> Unit) = action { expected ->
-        val error =
-            suspendCancellableCoroutine<FriendsTransportError?> { continuation ->
-                start { if (continuation.isActive) continuation.resume(it) }
-            }
+        val error = awaitCallback(start)
         if (generation == expected && error != null && error != FriendsTransportError.CANCELLED)
             update {
                 it.copy(
@@ -631,22 +623,5 @@ internal constructor(
                     }
                     .sortedWith(compareBy({ it.name.orEmpty().lowercase() }, { it.uid })),
         )
-    }
-
-    private suspend fun <T : Any> awaitResult(
-        start: ((T?, FriendsTransportError?) -> Unit) -> Unit
-    ): T = suspendCancellableCoroutine { continuation ->
-        start { value, error ->
-            if (continuation.isActive) {
-                when {
-                    error == FriendsTransportError.CANCELLED -> continuation.cancel()
-                    error != null || value == null ->
-                        continuation.resumeWithException(
-                            IllegalStateException("Friend transport failed")
-                        )
-                    else -> continuation.resume(value)
-                }
-            }
-        }
     }
 }

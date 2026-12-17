@@ -8,9 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Mutations and native observers run on the owning UI thread. Flow collection is thread-safe. */
 @OptIn(ExperimentalAtomicApi::class)
-internal class StateCell<S : Any>(initial: S) {
+abstract class StateCell<S : Any> internal constructor(initial: S) {
     private val mutable = MutableStateFlow(initial)
-    val flow: StateFlow<S> = mutable.asStateFlow()
+    val state: StateFlow<S> = mutable.asStateFlow()
     val current: S
         get() = mutable.value
 
@@ -18,7 +18,7 @@ internal class StateCell<S : Any>(initial: S) {
     // A Swift owner's deinit may cancel its observation outside the UI thread.
     private val observers = AtomicReference<Map<Long, (S) -> Unit>>(emptyMap())
 
-    fun set(value: S) {
+    internal fun setState(value: S) {
         if (value == current) return
         mutable.value = value
         observers.load().values.forEach { it(value) }

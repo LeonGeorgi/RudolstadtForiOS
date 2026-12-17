@@ -26,6 +26,10 @@ und Gehzeiten zusammen. Daneben stehen `profile`, `loading` und `news`.
 Das Package `presentation` enthält die ViewModels.
 `ProfileState` gehört zu `profile`. Das gemeinsame Package `state` stellt mit
 `StateCell` und `StateSubscription` die Beobachtung für beide bereit.
+ViewModels und Controller erben die typisierte Zustandsbeobachtung von
+`StateCell`. SwiftUI bindet die Instanz direkt an `KotlinStateStore`.
+Die Controller für Konten und Profile teilen die Behandlung von Abbrüchen
+und Fehlern an der Transportgrenze in `FriendsTransport.kt`.
 Apple ruft die typisierten Fach-APIs direkt auf. `interop.CoreBridge` bündelt
 den Import und die Validierung der Programmquellen sowie das Lesen und Schreiben
 des normalisierten Caches. Fachcode importiert keine Interop-Klassen.

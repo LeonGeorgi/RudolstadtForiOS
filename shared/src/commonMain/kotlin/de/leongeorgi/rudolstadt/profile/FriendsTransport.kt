@@ -1,5 +1,9 @@
 package de.leongeorgi.rudolstadt.profile
 
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+
 /** JSON exists only at this SDK boundary. Credentials and SDK objects stay on the platform. */
 interface FriendsTransport {
     fun observeAccount(changed: (String?) -> Unit): FriendsSubscription
@@ -54,4 +58,27 @@ object FriendsConfiguration {
     const val emailContinueURL = "https://festival.leongeorgi.de/rudolstadt/friends-login"
     const val iosBundleID = "de.leongeorgi.RudolstadtForiOS"
     const val androidPackage = "de.leongeorgi.rudolstadt.android"
+}
+
+internal class TransportFailure(val kind: FriendsTransportError?) :
+    IllegalStateException("Transport failed")
+
+internal suspend fun <T> awaitCallback(start: ((T) -> Unit) -> Unit): T =
+    suspendCancellableCoroutine { continuation ->
+        start { if (continuation.isActive) continuation.resume(it) }
+    }
+
+internal suspend fun <T : Any> awaitResult(
+    start: ((T?, FriendsTransportError?) -> Unit) -> Unit
+): T = suspendCancellableCoroutine { continuation ->
+    start { value, error ->
+        if (continuation.isActive) {
+            when {
+                error == FriendsTransportError.CANCELLED -> continuation.cancel()
+                error != null || value == null ->
+                    continuation.resumeWithException(TransportFailure(error))
+                else -> continuation.resume(value)
+            }
+        }
+    }
 }

@@ -11,29 +11,21 @@ data class DiscoveryState(
         get() = groups.isNotEmpty()
 }
 
-class DiscoveryViewModel {
-    private val cell = StateCell(DiscoveryState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (DiscoveryState) -> Unit) = cell.observe(observer)
+class DiscoveryViewModel : StateCell<DiscoveryState>(DiscoveryState()) {
 
     fun selectGroups(value: Map<String, String>) {
-        cell.set(current.copy(groups = value.toMap()))
+        setState(current.copy(groups = value.toMap()))
     }
 
     fun search(value: String) {
-        cell.set(current.copy(search = value))
+        setState(current.copy(search = value))
     }
 
     fun favoritesOnly(value: Boolean) {
-        cell.set(current.copy(favoritesOnly = value))
+        setState(current.copy(favoritesOnly = value))
     }
 
     fun clearFilters() {
-        cell.set(current.copy(groups = emptyMap()))
+        setState(current.copy(groups = emptyMap()))
     }
 }

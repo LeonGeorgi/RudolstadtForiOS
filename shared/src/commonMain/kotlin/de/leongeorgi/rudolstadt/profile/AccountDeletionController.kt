@@ -1,7 +1,6 @@
 package de.leongeorgi.rudolstadt.profile
 
 import de.leongeorgi.rudolstadt.state.StateCell
-import kotlin.coroutines.resume
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
@@ -36,7 +35,7 @@ internal constructor(
     private val profile: OwnProfileController,
     private val accountActions: AccountActionGate,
     private val scope: CoroutineScope,
-) {
+) : StateCell<AccountDeletionState>(AccountDeletionState()) {
     constructor(
         transport: AccountDeletionTransport,
         profile: OwnProfileController,
@@ -48,20 +47,11 @@ internal constructor(
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     )
 
-    private val cell = StateCell(AccountDeletionState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (AccountDeletionState) -> Unit) = cell.observe(observer)
-
     private var closed = false
     private val account = transport.observeAccount { uid ->
         scope.launch {
             if (!closed)
-                cell.set(
+                setState(
                     current.copy(uid = uid, deleted = if (uid != null) false else current.deleted)
                 )
         }
@@ -74,7 +64,7 @@ internal constructor(
 
     private fun localChanged(value: OwnProfileSyncState) {
         if (!closed) {
-            cell.set(current.copy(pending = value.deletingAccount))
+            setState(current.copy(pending = value.deletingAccount))
             if (value.initialized && value.deletingAccount && !current.busy) retry()
         }
     }
@@ -86,10 +76,10 @@ internal constructor(
             return
         }
         action {
-            val error = awaitResult<FriendsTransportError?> { done -> prepare(owner, done) }
+            val error = awaitCallback<FriendsTransportError?> { done -> prepare(owner, done) }
             if (error == FriendsTransportError.CANCELLED) return@action
             if (error != null) {
-                cell.set(current.copy(problem = AccountDeletionProblem.AUTHENTICATION))
+                setState(current.copy(problem = AccountDeletionProblem.AUTHENTICATION))
                 return@action
             }
             check(current.uid == owner && profile.current.uid == owner)
@@ -98,7 +88,7 @@ internal constructor(
             try {
                 profile.prepareAccountDeletion(AccountDeletionRequest(owner, receipt))
             } catch (error: Exception) {
-                cell.set(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
+                setState(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
                 throw error
             }
             performDeletion()
@@ -116,11 +106,11 @@ internal constructor(
         try {
             profile.prepareAccountDeletion(request)
         } catch (error: Exception) {
-            cell.set(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
+            setState(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
             throw error
         }
         val result =
-            awaitResult<Pair<String?, FriendsTransportError?>> { done ->
+            awaitCallback<Pair<String?, FriendsTransportError?>> { done ->
                 transport.call(
                     "deleteAccount",
                     buildJsonObject {
@@ -139,44 +129,39 @@ internal constructor(
                 } == true
         )
         val error =
-            awaitResult<FriendsTransportError?> {
+            awaitCallback<FriendsTransportError?> {
                 transport.signOutDeletedAccount(request.owner, it)
             }
         check(error == null)
         try {
             profile.finishAccountDeletion(request.owner)
         } catch (error: Exception) {
-            cell.set(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
+            setState(current.copy(problem = AccountDeletionProblem.LOCAL_STORAGE))
             throw error
         }
-        cell.set(current.copy(pending = false, deleted = true))
+        setState(current.copy(pending = false, deleted = true))
     }
 
     private fun action(block: suspend () -> Unit) {
         if (closed || current.busy || !profile.current.initialized) return
         val lease = accountActions.acquire() ?: return
-        cell.set(current.copy(busy = true, problem = null, deleted = false))
+        setState(current.copy(busy = true, problem = null, deleted = false))
         scope
             .launch {
                 try {
                     block()
                 } catch (_: CancellationException) {} catch (_: Exception) {
                     if (!closed && current.problem == null)
-                        cell.set(current.copy(problem = AccountDeletionProblem.CONNECTION))
+                        setState(current.copy(problem = AccountDeletionProblem.CONNECTION))
                 } finally {
                     if (!closed)
-                        cell.set(
+                        setState(
                             current.copy(busy = false, pending = profile.pendingDeletion != null)
                         )
                 }
             }
             .invokeOnCompletion { accountActions.release(lease) }
     }
-
-    private suspend fun <T> awaitResult(start: ((T) -> Unit) -> Unit): T =
-        suspendCancellableCoroutine { continuation ->
-            start { if (continuation.isActive) continuation.resume(it) }
-        }
 
     fun close() {
         closed = true

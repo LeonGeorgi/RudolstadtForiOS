@@ -17,7 +17,7 @@ final class FirebaseOwnProfileStore: KotlinStateStore<OwnProfileSyncState> {
             archiveSharing: profile.archiveSharing)
         self.transport = transport
         self.controller = controller
-        super.init(current: { controller.current }, observe: controller.observe)
+        super.init(controller)
         var previous = profile.state
         profile.bindFirebaseProfile(controller)
         let project: (OwnProfileSyncState) -> Void = { [weak profile] value in

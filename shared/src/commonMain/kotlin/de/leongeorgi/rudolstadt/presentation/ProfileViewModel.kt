@@ -8,15 +8,7 @@ class ProfileViewModel(
     private val ratingsEditable: Boolean,
     private val notesEditable: Boolean,
     private val readOnly: Boolean,
-) {
-    private val cell = StateCell(ProfileState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (ProfileState) -> Unit) = cell.observe(observer)
+) : StateCell<ProfileState>(ProfileState()) {
 
     fun restore(
         profile: PersonalProfile,
@@ -80,24 +72,16 @@ class ProfileViewModel(
         changes: List<ProfileRecordChange>,
         pending: Set<String>,
     ) {
-        cell.set(ProfileState(profile, changes, pending))
+        setState(ProfileState(profile, changes, pending))
     }
 }
 
 data class FriendProfileState(val profiles: List<SharedProfile> = emptyList())
 
-class FriendsViewModel {
-    private val cell = StateCell(FriendProfileState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (FriendProfileState) -> Unit) = cell.observe(observer)
+class FriendsViewModel : StateCell<FriendProfileState>(FriendProfileState()) {
 
     fun restore(profiles: List<SharedProfile>) {
-        cell.set(FriendProfileState(profiles))
+        setState(FriendProfileState(profiles))
     }
 
     fun saving(eventID: Long) = current.profiles.filter { eventID in it.saved }

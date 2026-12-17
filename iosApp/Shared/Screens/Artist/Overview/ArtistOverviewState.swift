@@ -2,23 +2,21 @@ import SwiftUI
 import RudolstadtCore
 
 @MainActor
-final class ArtistOverviewState: ObservableObject {
+final class ArtistOverviewState: KotlinStateStore<DiscoveryState> {
     private let viewModel = DiscoveryViewModel()
-    private var observation: StateSubscription?
     var selectedGroups: [String: String] {
-        get { viewModel.current.groups }
+        get { state.groups }
         set { viewModel.selectGroups(value: newValue) }
     }
     var searchText: String {
-        get { viewModel.current.search }
+        get { state.search }
         set { viewModel.search(value: newValue) }
     }
     var favoriteArtistsOnly: Bool {
-        get { viewModel.current.favoritesOnly }
+        get { state.favoritesOnly }
         set { viewModel.favoritesOnly(value: newValue) }
     }
-    init() { observation = viewModel.observe { [weak self] _ in self?.objectWillChange.send() } }
-    deinit { observation?.cancel() }
-    var hasActiveFilters: Bool { viewModel.current.hasActiveFilters }
+    init() { super.init(viewModel) }
+    var hasActiveFilters: Bool { state.hasActiveFilters }
     func clearFilters() { viewModel.clearFilters() }
 }

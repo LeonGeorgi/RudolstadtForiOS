@@ -110,16 +110,13 @@ extension FestivalIdentity {
 @MainActor
 class KotlinStateStore<State: AnyObject>: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
-    private let current: () -> State
+    private let source: StateCell<State>
     private var observation: StateSubscription?
-    var state: State { current() }
+    var state: State { source.current }
 
-    init(
-        current: @escaping () -> State,
-        observe: (@escaping (State) -> Void) -> StateSubscription
-    ) {
-        self.current = current
-        observation = observe { [weak self] _ in self?.objectWillChange.send() }
+    init(_ source: StateCell<State>) {
+        self.source = source
+        observation = source.observe { [weak self] _ in self?.objectWillChange.send() }
     }
     deinit { observation?.cancel() }
 }

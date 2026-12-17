@@ -7,9 +7,8 @@ final class FriendProfilesStore: KotlinStateStore<FriendProfileState> {
     let viewModel: FriendsViewModel
 
     init() {
-        let model = FriendsViewModel()
-        viewModel = model
-        super.init(current: { model.current }, observe: model.observe)
+        viewModel = FriendsViewModel()
+        super.init(viewModel)
     }
     func friendProfilesSavingEvent(_ eventID: Int) -> [SharedFestivalProfile] {
         viewModel.saving(eventID: Int64(eventID)).sorted {

@@ -9,9 +9,8 @@ final class RecommendationStore: KotlinStateStore<RecommendationState> {
     private var pendingRefresh: Task<Void, Never>?
 
     init() {
-        let model = RecommendationViewModel()
-        viewModel = model
-        super.init(current: { model.current }, observe: model.observe)
+        viewModel = RecommendationViewModel()
+        super.init(viewModel)
     }
 
     deinit {

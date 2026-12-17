@@ -24,15 +24,7 @@ data class NewsState(
     val failure: String? = null,
 )
 
-class NewsViewModel {
-    private val cell = StateCell(NewsState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (NewsState) -> Unit) = cell.observe(observer)
+class NewsViewModel : StateCell<NewsState>(NewsState()) {
 
     fun present(
         items: List<NewsMessage>,
@@ -40,7 +32,7 @@ class NewsViewModel {
         notice: NewsNotice?,
         failure: String?,
     ) {
-        cell.set(
+        setState(
             NewsState(
                 if (failure == null) LoadPhase.READY else LoadPhase.FAILED,
                 items,
@@ -91,14 +83,14 @@ class NewsViewModel {
         running = false
         foreground = false
         lastAttempt = null
-        cell.set(NewsState())
+        setState(NewsState())
     }
 
     fun hasResult() = current.phase == LoadPhase.READY
 
     private fun publishService(items: List<NewsMessage>, source: NewsSource?, notice: NewsNotice?) {
         val unique = unique(items)
-        cell.set(
+        setState(
             NewsState(
                 LoadPhase.READY,
                 unique,
@@ -146,7 +138,7 @@ class NewsViewModel {
     }
 
     fun failed() {
-        cell.set(
+        setState(
             current.copy(
                 phase = if (hasResult()) LoadPhase.READY else LoadPhase.FAILED,
                 failure = if (hasResult()) null else "apiNotResponding",
@@ -168,50 +160,42 @@ data class NewsHistoryState(
     val initialized: Boolean = false,
 )
 
-class NewsHistoryViewModel {
-    private val cell = StateCell(NewsHistoryState())
-    val state
-        get() = cell.flow
-
-    val current
-        get() = cell.current
-
-    fun observe(observer: (NewsHistoryState) -> Unit) = cell.observe(observer)
+class NewsHistoryViewModel : StateCell<NewsHistoryState>(NewsHistoryState()) {
 
     fun restore(read: List<Long>, known: List<Long>, initialized: Boolean) {
-        cell.set(NewsHistoryState(read, known, initialized))
+        setState(NewsHistoryState(read, known, initialized))
     }
 
     fun setRead(ids: List<Long>) {
-        cell.set(current.copy(read = ids))
+        setState(current.copy(read = ids))
     }
 
     fun setKnown(ids: List<Long>) {
-        cell.set(current.copy(known = ids))
+        setState(current.copy(known = ids))
     }
 
     fun setInitialized(value: Boolean) {
-        cell.set(current.copy(initialized = value))
+        setState(current.copy(initialized = value))
     }
 
     fun markRead(ids: List<Long>) {
-        cell.set(current.copy(read = (current.read + ids).distinct()))
+        setState(current.copy(read = (current.read + ids).distinct()))
     }
 
     fun toggleRead(id: Long) {
-        cell.set(
+        setState(
             current.copy(read = if (id in current.read) current.read - id else current.read + id)
         )
     }
 
     fun remember(ids: List<Long>) {
-        cell.set(current.copy(known = (current.known + ids).distinct()))
+        setState(current.copy(known = (current.known + ids).distinct()))
     }
 
     fun initialize(items: List<NewsMessage>): Boolean {
         if (current.initialized) return false
         val first = current.known.isEmpty()
-        cell.set(
+        setState(
             current.copy(
                 initialized = true,
                 known = if (first) items.map { it.newsID }.distinct() else current.known,
