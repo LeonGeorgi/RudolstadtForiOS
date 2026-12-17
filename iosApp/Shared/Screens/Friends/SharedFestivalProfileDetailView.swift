@@ -230,11 +230,11 @@ struct SharedFestivalProfileDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func ratedArtistCard(_ rating: FriendProfileContent.RatedArtist, namespace: Namespace.ID) -> some View {
+    private func ratedArtistCard(_ rating: FriendProfileRating, namespace: Namespace.ID) -> some View {
         let imageTransition = ArtistImageTransition(id: rating.id, namespace: namespace)
         return artistLink(rating.artist, imageTransition: imageTransition) {
             card(artist: rating.artist, imageTransition: imageTransition) {
-                SharedProfileArtistRatingLabel(preference: rating.preference)
+                SharedProfileArtistRatingLabel(preference: rating.preference.native)
             }
         }
     }
@@ -280,10 +280,10 @@ struct SharedFestivalProfileDetailView: View {
         .listStyle(.plain)
     }
 
-    private func artistRatingRows(_ ratings: [FriendProfileContent.RatedArtist]) -> some View {
+    private func artistRatingRows(_ ratings: [FriendProfileRating]) -> some View {
         ForEach(ratings) { rating in
             artistLink(rating.artist) {
-                SharedProfileRatedArtistRow(artist: rating.artist, preference: rating.preference)
+                SharedProfileRatedArtistRow(artist: rating.artist, preference: rating.preference.native)
             }
             .navigationLinkIndicatorVisibility(.hidden)
             .listRowInsets(fullListRowInsets)
@@ -370,54 +370,29 @@ private struct SavedEventDayGroup: Identifiable {
     var id: Date? { day }
 }
 
-struct FriendProfileContent {
-    struct RatedArtist: Identifiable {
-        let artist: Artist
-        let preference: FestivalArtistPreference
-        var id: Int { artist.id }
-    }
+extension FriendProfileRating: @retroactive Identifiable {
+    public var id: Int { artist.id }
+}
 
-    let saved: [Event]
-    let shared: [Event]
-    let discoveries: [Event]
-    let ratings: [RatedArtist]
-    let discoveryRatings: [RatedArtist]
-
-    var hasDiscoveries: Bool { !discoveries.isEmpty || !discoveryRatings.isEmpty }
-
-    init(profile: SharedFestivalProfile, festivalData: FestivalData, own: ProfileState) {
-        let ownSaved = Set(own.saved.map(\.intValue))
-        let matchesEdition = Int(profile.year) == festivalData.festivalYear
-        let savedIDs = matchesEdition ? Set(profile.saved.map(\.intValue)) : []
-        let preferences = matchesEdition ? Dictionary(
-            profile.preferences.map { (Int($0.artistID), $0.native) },
-            uniquingKeysWith: { _, latest in latest }) : [:]
+extension FriendProfileContent {
+    convenience init(profile: SharedFestivalProfile, festivalData: FestivalData, own: ProfileState) {
+        guard Int(profile.year) == festivalData.festivalYear else {
+            self.init(saved: [], ratings: [], own: own, recommendations: [])
+            return
+        }
+        let savedIDs = Set(profile.saved.map(\.intValue))
         let saved = festivalData.events.filter { savedIDs.contains($0.id) }.sorted(by: Event.precedes)
-        self.saved = saved
-        shared = saved.filter { ownSaved.contains($0.id) }
-        let discoveries = saved.filter { !ownSaved.contains($0.id) }
-        self.discoveries = discoveries
-        let ratings: [RatedArtist] = festivalData.artists.compactMap { artist in
-            guard let preference = preferences[artist.id], preference.rating != 0 else { return nil }
-            return RatedArtist(artist: artist, preference: preference)
+        let preferences = Dictionary(
+            profile.preferences.map { ($0.artistID, $0) }, uniquingKeysWith: { _, latest in latest })
+        let ratings = festivalData.artists.compactMap { artist -> FriendProfileRating? in
+            guard let preference = preferences[artist.artistID], preference.rating != 0 else { return nil }
+            return FriendProfileRating(artist: artist, preference: preference)
         }
         .sorted { $0.artist.formattedName.localizedCaseInsensitiveCompare($1.artist.formattedName) == .orderedAscending }
-        self.ratings = ratings
-
-        let artistsWithDiscoveryEvents = Set(discoveries.map(\.artistID))
-        let candidates = ratings.map(\.artist).filter { !artistsWithDiscoveryEvents.contains($0.id) }
-        if candidates.isEmpty {
-            discoveryRatings = []
-        } else {
-            discoveryRatings = FriendDiscovery(
-                artists: candidates, events: festivalData.events
-            )
-            .recommendations(friendProfiles: [profile], own: own)
-            .compactMap { recommendation in
-                guard let preference = recommendation.contributions.first?.preference else { return nil }
-                return RatedArtist(artist: recommendation.artist, preference: preference.native)
-            }
-        }
+        let recommendations = ratings.isEmpty ? [] : FriendDiscovery(
+            artists: ratings.map(\.artist), events: festivalData.events
+        ).recommendations(friendProfiles: [profile], own: own)
+        self.init(saved: saved, ratings: ratings, own: own, recommendations: recommendations)
     }
 
     func events(in section: FriendProfileSection) -> [Event] {

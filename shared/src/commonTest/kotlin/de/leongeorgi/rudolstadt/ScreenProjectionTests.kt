@@ -156,6 +156,32 @@ class ScreenProjectionTests {
     }
 
     @Test
+    fun friendProfileKeepsHostOrderAndDoesNotRepeatArtistsWithUndatedConcerts() {
+        val first = event(1, "2026-07-04T19:00")
+        val unknown = event(2, null)
+        val common = event(3, "2026-07-04T12:00")
+        val own = ProfileState(PersonalProfile(savedEventIDs = listOf(3L)))
+        val rating = ArtistPreference(2, 3)
+        val friend =
+            SharedProfile("a", "Ada", null, null, 0.0, 2026, listOf(1, 2, 3), listOf(rating))
+        val recommendations =
+            FriendDiscovery(listOf(unknown.artist), listOf(unknown)) { it.name }
+                .recommendations(listOf(friend), own)
+        assertEquals(rating, recommendations.single().contributions.single().preference)
+        val content =
+            FriendProfileContent(
+                listOf(unknown, common, first),
+                listOf(FriendProfileRating(unknown.artist, rating)),
+                own,
+                recommendations,
+            )
+        assertEquals(listOf(common), content.shared)
+        assertEquals(listOf(unknown, first), content.discoveries)
+        assertTrue(content.discoveryRatings.isEmpty())
+        assertTrue(content.hasDiscoveries)
+    }
+
+    @Test
     fun friendReasonsUseTheStrongestSignalAndTheHostDisplayNamesForTies() {
         val concert = event(1, "2026-07-04T19:00", stage = place.copy(typeCode = 1))
         val preference = ArtistPreference(1, 3, "star")

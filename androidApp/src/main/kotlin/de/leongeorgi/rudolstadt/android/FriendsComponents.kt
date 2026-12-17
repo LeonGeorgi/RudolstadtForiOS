@@ -307,8 +307,6 @@ internal fun friendProfileSectionTitle(section: FriendProfileSection, name: Stri
         FriendProfileSection.RATINGS -> stringResource(R.string.friends_profile_ratings, name)
     }
 
-private data class FriendProfileRating(val artist: ProgramArtist, val preference: ArtistPreference)
-
 @Composable
 internal fun FriendDetail(
     modifier: Modifier,
@@ -337,7 +335,7 @@ internal fun FriendDetail(
     }
 
     val name = connection?.name ?: visibleProfile.badgeName ?: visibleProfile.title
-    val ownSaved = app.state.profile.saved
+    val own = app.state.profile
     val saved =
         remember(visibleProfile.saved, app.content) {
             visibleProfile.saved
@@ -349,8 +347,6 @@ internal fun FriendDetail(
                         .thenBy { it.eventID }
                 )
         }
-    val shared = remember(saved, ownSaved) { saved.filter { it.eventID in ownSaved } }
-    val discoveries = remember(saved, ownSaved) { saved.filterNot { it.eventID in ownSaved } }
     val ratings =
         remember(visibleProfile.preferences, app.content) {
             visibleProfile.preferences
@@ -368,18 +364,9 @@ internal fun FriendDetail(
         } else {
             emptyList()
         }
-    val discoveryRatings =
-        remember(recommended, discoveries, ratings) {
-            val artistsWithConcerts = discoveries.mapTo(mutableSetOf()) { it.artist.artistID }
-            val ratingsByArtist = ratings.associateBy { it.artist.artistID }
-            recommended.mapNotNull { recommendation ->
-                if (
-                    recommendation.artist.artistID in artistsWithConcerts ||
-                        recommendation.contributions.none { it.preference != null }
-                )
-                    null
-                else ratingsByArtist[recommendation.artist.artistID]
-            }
+    val content =
+        remember(saved, ratings, own.saved, recommended) {
+            FriendProfileContent(saved, ratings, own, recommended)
         }
 
     val listState = if (section == null) overviewState else key(section) { rememberLazyListState() }
@@ -408,13 +395,13 @@ internal fun FriendDetail(
                     }
                 }
             }
-            if (shared.isNotEmpty()) {
+            if (content.shared.isNotEmpty()) {
                 item { FriendProfileHeading(FriendProfileSection.SHARED, name, onOpenSection) }
-                friendConcertRows(shared.take(3), "shared", showDate = true)
+                friendConcertRows(content.shared.take(3), "shared", showDate = true)
             }
-            if (discoveries.isNotEmpty() || discoveryRatings.isNotEmpty()) {
+            if (content.hasDiscoveries) {
                 item { FriendProfileHeading(FriendProfileSection.DISCOVERIES, name, onOpenSection) }
-                item { FriendProfileCarousel(discoveries, discoveryRatings) }
+                item { FriendProfileCarousel(content.discoveries, content.discoveryRatings) }
             }
             if (saved.isNotEmpty()) {
                 item { FriendProfileHeading(FriendProfileSection.SAVED, name, onOpenSection) }
@@ -427,14 +414,14 @@ internal fun FriendDetail(
         } else {
             val sectionEvents =
                 when (section) {
-                    FriendProfileSection.SHARED -> shared
-                    FriendProfileSection.DISCOVERIES -> discoveries
+                    FriendProfileSection.SHARED -> content.shared
+                    FriendProfileSection.DISCOVERIES -> content.discoveries
                     FriendProfileSection.SAVED -> saved
                     FriendProfileSection.RATINGS -> emptyList()
                 }
             val sectionRatings =
                 when (section) {
-                    FriendProfileSection.DISCOVERIES -> discoveryRatings
+                    FriendProfileSection.DISCOVERIES -> content.discoveryRatings
                     FriendProfileSection.RATINGS -> ratings
                     else -> emptyList()
                 }

@@ -38,6 +38,36 @@ internal constructor(
     val highlightedEventID = contributions.firstNotNullOfOrNull { it.event?.eventID }
 }
 
+class FriendProfileRating(val artist: ProgramArtist, val preference: ArtistPreference)
+
+// Keep each client's chronological and localized display order when splitting the profile.
+class FriendProfileContent(
+    val saved: List<ProgramOccurrence>,
+    val ratings: List<FriendProfileRating>,
+    own: ProfileState,
+    recommendations: List<FriendRecommendation>,
+) {
+    val shared: List<ProgramOccurrence>
+    val discoveries: List<ProgramOccurrence>
+    val discoveryRatings: List<FriendProfileRating>
+    val hasDiscoveries: Boolean
+        get() = discoveries.isNotEmpty() || discoveryRatings.isNotEmpty()
+
+    init {
+        val (common, newEvents) = saved.partition { it.eventID in own.saved }
+        shared = common
+        discoveries = newEvents
+        val withConcert = newEvents.mapTo(mutableSetOf()) { it.artist.artistID }
+        val byArtist = ratings.associateBy { it.artist.artistID }
+        discoveryRatings = recommendations.mapNotNull { recommendation ->
+            val id = recommendation.artist.artistID
+            if (id in withConcert || recommendation.contributions.none { it.preference != null })
+                null
+            else byArtist[id]
+        }
+    }
+}
+
 /** Host-supplied locale collation, keeping each platform's exact display ordering. */
 interface TextCollation {
     fun compare(a: String, b: String): Int
