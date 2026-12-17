@@ -2,20 +2,17 @@
     import SwiftUI
 
     struct FriendsTogetherListView: View {
-        let kind: FriendsTogetherListKind
 
         @Environment(\.festivalData) private var festivalData
 
         var body: some View {
             FriendsTogetherRecommendations(
-                kind: kind,
                 context: FriendRecommendationContext(
                     artists: festivalData.artists, events: festivalData.events))
         }
     }
 
     private struct FriendsTogetherRecommendations: View {
-        let kind: FriendsTogetherListKind
         let context: FriendRecommendationContext
         @EnvironmentObject private var profile: FestivalProfileStore
         @EnvironmentObject private var friends: FriendProfilesStore
@@ -39,15 +36,8 @@
                         recommendation: recommendation, imageTransition: imageTransition)
                 }
             }
-            .navigationTitle(navigationTitle)
+            .navigationTitle("friends.recommendations.title")
             .navigationBarTitleDisplayMode(.inline)
-        }
-
-        private var navigationTitle: LocalizedStringKey {
-            switch kind {
-            case .recommendations:
-                return "friends.recommendations.title"
-            }
         }
     }
 
@@ -60,7 +50,7 @@
                 )
 
                 return NavigationStack {
-                    FriendsTogetherListView(kind: .recommendations)
+                    FriendsTogetherListView()
                         .navigationDestination(for: AppNavigationRoute.self) { _ in
                             EmptyView()
                         }

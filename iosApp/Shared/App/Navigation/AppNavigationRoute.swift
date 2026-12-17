@@ -1,9 +1,5 @@
 import SwiftUI
 
-enum FriendsTogetherListKind: Hashable {
-    case recommendations
-}
-
 enum FriendProfileSection: String, Hashable {
     case shared, discoveries, saved, ratings
 }
@@ -27,8 +23,8 @@ enum AppNavigationRoute: Hashable {
     #if os(iOS)
     case firebaseAllFriends
     case firebaseFriend(uid: String, section: FriendProfileSection? = nil)
+    case friendRecommendations
     #endif
-    case friendsTogether(kind: FriendsTogetherListKind)
 }
 
 extension AppNavigationRoute {
@@ -106,9 +102,9 @@ struct AppNavigationDestination: View {
                     LiveFirebaseFriendDetail(uid: uid, section: section)
                 }
             }
+        case .friendRecommendations:
+            FriendsTogetherListView()
         #endif
-        case .friendsTogether(let kind):
-            FriendsTogetherListView(kind: kind)
         }
     }
 

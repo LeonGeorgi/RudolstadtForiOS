@@ -9,15 +9,6 @@
         }
     }
 
-    func friendProfilesSavingEvent(
-        _ event: Event,
-        from profiles: [SharedFestivalProfile]
-    ) -> [SharedFestivalProfile] {
-        profiles.filter { friendProfile in
-            friendProfile.saved.contains { $0.intValue == event.id }
-        }
-    }
-
     struct FriendRecommendationContext {
         private let discovery: FriendDiscovery
         private let byArtist: [Int: Artist]

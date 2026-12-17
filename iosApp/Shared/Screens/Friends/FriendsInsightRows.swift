@@ -1,30 +1,6 @@
 #if os(iOS)
 import SwiftUI
 
-struct FriendEventSuggestionRow: View {
-    let event: Event
-    let profiles: [SharedFestivalProfile]
-
-    var body: some View {
-        FestivalListRow {
-            EventTimeBadge(event: event)
-        } content: {
-            FestivalListRowTitle(event.artist.formattedName)
-
-            Text(event.shortInformation)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        } accessories: {
-            FriendSavedEventBadges(
-                eventID: event.id,
-                profiles: profiles,
-                style: .plainInline
-            )
-        }
-    }
-}
-
 struct FriendArtistRecommendationCard: View {
     let recommendation: FriendArtistRecommendation
     var imageTransition: ArtistImageTransition? = nil
@@ -100,36 +76,4 @@ private extension FriendArtistRecommendation.Contribution {
     }
 }
 
-#if DEBUG
-struct FriendEventSuggestionRow_Previews: PreviewProvider {
-    @MainActor
-    static var previews: some View {
-        let environment = PreviewMockData.makeEnvironment(
-            suiteName: "FriendEventSuggestionRowPreview"
-        )
-        let event = previewEvent(from: environment)
-
-        List {
-            FriendEventSuggestionRow(
-                event: event,
-                profiles: friendProfilesSavingEvent(
-                    event,
-                    from: environment.profile.friendProfilesStore.state.profiles
-                )
-            )
-        }
-        .previewEnvironment(environment)
-        .previewLayout(.sizeThatFits)
-    }
-
-    private static func previewEvent(from environment: PreviewAppEnvironment) -> Event {
-        let friendSavedEventIDs = Set(
-            environment.profile.friendProfilesStore.state.profiles.flatMap { $0.saved.map(\.intValue) }
-        )
-        return environment.festivalData.events.first { event in
-            friendSavedEventIDs.contains(event.id)
-        } ?? environment.festivalData.events.first ?? .example
-    }
-}
-#endif
 #endif

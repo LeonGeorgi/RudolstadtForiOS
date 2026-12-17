@@ -1,5 +1,24 @@
+//
+//  ArtistEventsBlock.swift
+//  RudolstadtForiOS
+//
+//  Created by Leon on 25.02.20.
+//  Copyright © 2020 Leon Georgi. All rights reserved.
+//
+
 import SwiftUI
 import RudolstadtCore
+
+private func artistDetailConcertData(_ event: Event, conflicts: [Event], highlighted: Bool) -> ArtistDetailConcertData {
+    ArtistDetailConcertData(id: event.id, stage: event.stage.localizedName,
+        weekday: event.startDate == nil && event.knownDate == nil ? nil : event.shortWeekDay,
+        time: event.startDate == nil ? nil : event.timeAsString,
+        timeAccessibilityLabel: Text("\(event.shortWeekDay) \(event.timeAsString)"),
+        tag: event.tag?.localizedName.uppercased(), unknownTime: event.startDate == nil ? event.timeAsString : nil,
+        conflicts: conflicts.map {
+            String(format: NSLocalizedString("event.intersecting.with", comment: ""), $0.artist.formattedName)
+        }, isHighlighted: highlighted)
+}
 
 struct ArtistEventsBlock: View {
     let artistEvents: [Event]
@@ -18,7 +37,7 @@ struct ArtistEventsBlock: View {
         Dictionary(
             uniqueKeysWithValues: festivalData.programDetails.conflicts(
                 id: artistEvents.first?.artist.artistID ?? 0,
-                saved: Set(KotlinCore.ids(profile.savedEvents))
+                saved: profile.state.saved
             ).map { (Int($0.eventID), $0.events) })
     }
 
@@ -45,9 +64,18 @@ struct ArtistEventsBlock: View {
         } link: { id, label in
             if let event = events[id] {
                 NavigationLink(value: route(event)) {
-                    ArtistEventInteraction(event: event, intersectingEvents: intersectionsByEventID[id] ?? [],
-                        contextPreviewState: contextState(event), onToggleSaved: { profile.toggleSavedEvent(event) }) { label }
-                        .environment(\.artistNavigationHandler, navigate)
+                    label.eventContextMenu(
+                        event: event, state: contextState(event),
+                        onToggleSaved: { profile.toggleSavedEvent(event) }
+                    ) {
+                        ForEach(intersectionsByEventID[id] ?? []) { conflict in
+                            Button {
+                                navigate?(.artist(for: conflict))
+                            } label: {
+                                Label(conflict.artist.formattedName, systemImage: "exclamationmark.circle")
+                            }
+                        }
+                    }
                 }
             }
         } savedControl: { id in

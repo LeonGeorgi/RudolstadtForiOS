@@ -18,7 +18,7 @@ struct FriendsRecommendationsSection: View {
         Section {
             FriendRecommendationsContent(items: recommendations,
                 emptyMessage: Text("friends.ui.recommendations.empty")) {
-                NavigationLink(value: AppNavigationRoute.friendsTogether(kind: .recommendations)) {
+                NavigationLink(value: AppNavigationRoute.friendRecommendations) {
                     FriendSectionLinkLabel(title: Text("friends.recommendations.title"))
                 }
                 .buttonStyle(.plain)
