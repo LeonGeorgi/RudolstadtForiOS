@@ -5,7 +5,6 @@ package de.leongeorgi.rudolstadt.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.Bitmap
 import android.os.PersistableBundle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -17,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -25,27 +23,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import de.leongeorgi.rudolstadt.profile.*
 
 @Composable
 internal fun AccountKeyDialog(key: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val image =
-        remember(key) {
-            val matrix = QRCodeWriter().encode(key, BarcodeFormat.QR_CODE, 320, 320)
-            Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
-                .apply {
-                    val pixels =
-                        IntArray(320 * 320) {
-                            if (matrix[it % 320, it / 320]) android.graphics.Color.BLACK
-                            else android.graphics.Color.WHITE
-                        }
-                    setPixels(pixels, 0, 320, 0, 0, 320, 320)
-                }
-                .asImageBitmap()
-        }
+    val image = remember(key) { qrCodeImage(key, 320) }
     Dialog(
         onDismissRequest = onDismiss,
         properties =

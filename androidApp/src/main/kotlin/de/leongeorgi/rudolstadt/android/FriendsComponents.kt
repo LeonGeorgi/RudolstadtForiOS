@@ -6,7 +6,6 @@
 
 package de.leongeorgi.rudolstadt.android
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,8 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import de.leongeorgi.rudolstadt.android.data.foldText
 import de.leongeorgi.rudolstadt.android.data.text
 import de.leongeorgi.rudolstadt.discovery.*
@@ -298,23 +294,7 @@ private fun friendContributionText(
 
 @Composable
 internal fun FriendQRCode(value: String, modifier: Modifier = Modifier) {
-    val bitmap =
-        remember(value) {
-            runCatching {
-                val matrix = QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 480, 480)
-                Bitmap.createBitmap(480, 480, Bitmap.Config.ARGB_8888)
-                    .apply {
-                        val pixels =
-                            IntArray(480 * 480) {
-                                if (matrix[it % 480, it / 480]) android.graphics.Color.BLACK
-                                else android.graphics.Color.WHITE
-                            }
-                        setPixels(pixels, 0, 480, 0, 0, 480, 480)
-                    }
-                    .asImageBitmap()
-            }
-                .getOrNull()
-        }
+    val bitmap = remember(value) { runCatching { qrCodeImage(value, 480) }.getOrNull() }
     Card(modifier.widthIn(max = 304.dp), shape = RoundedCornerShape(24.dp)) {
         if (bitmap != null)
             Image(
