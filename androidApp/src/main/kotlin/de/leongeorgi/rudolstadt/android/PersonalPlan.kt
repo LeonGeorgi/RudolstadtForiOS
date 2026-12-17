@@ -52,7 +52,7 @@ internal fun PersonalPlanScreen(initialDay: String?) {
     var dayID by rememberSaveable {
         mutableStateOf(
             app.content.days.firstOrNull { it.id == initialDay }?.id
-                ?: app.content.days.firstOrNull { now() >= it.start && now() < it.end }?.id
+                ?: FestivalDays.current(app.content.days, now())?.id
                 ?: app.content.days.firstOrNull()?.id.orEmpty()
         )
     }

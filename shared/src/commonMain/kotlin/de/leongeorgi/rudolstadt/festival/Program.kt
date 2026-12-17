@@ -27,7 +27,8 @@ data class ProgramEvent(
 
 object DurationResolver {
     fun withDurations(events: List<ProgramOccurrence>): List<ProgramOccurrence> {
-        val durations = resolve(events.map { it.planningEvent(it.eventDuration?.minutes, true, false) })
+        val durations =
+            resolve(events.map { it.planningEvent(it.eventDuration?.minutes, true, false) })
         return events.map { event ->
             val duration = durations[event.eventID]
             if (event.eventDuration != null || duration == null) event
@@ -156,19 +157,6 @@ object FestivalTime {
 
     internal fun local(seconds: Double, zone: TimeZone): LocalDateTime =
         Instant.fromEpochMilliseconds((seconds * 1000).toLong()).toLocalDateTime(zone)
-
-    fun currentDay(
-        days: List<Int>,
-        now: Double,
-        year: Int,
-        month: Int,
-        zone: String = "Europe/Berlin",
-    ): Int? {
-        val local = local(now, zone)
-        if (local.year != year || local.month.number != month) return null
-        val day = local.day - if (local.hour < 5) 1 else 0
-        return day.takeIf { it in days }
-    }
 }
 
 object ProgramValidation {

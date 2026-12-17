@@ -186,8 +186,8 @@ class ProgramDetailCatalog(
             return it.date.id
         }
         val available = placeDays(id).map { it.dayID }.toSet()
-        return days.firstOrNull { it.id in available && now >= it.start && now < it.end }?.id
-            ?: available.sorted().firstOrNull().orEmpty()
+        return FestivalDays.current(days.filter { it.id in available }, now)?.id
+            ?: available.minOrNull().orEmpty()
     }
 
     private fun ProgramOccurrence.placeDayID(): String {

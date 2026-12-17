@@ -16,6 +16,10 @@ data class ProgramDay(
 @Serializable data class DayAssignment(val days: List<ProgramDay>, val eventDays: Map<Long, String>)
 
 object FestivalDays {
+    fun current(days: List<ProgramDay>, now: Double): ProgramDay? = days.firstOrNull {
+        now >= it.start && now < it.end
+    }
+
     fun assign(
         events: List<ProgramEvent>,
         zone: String,

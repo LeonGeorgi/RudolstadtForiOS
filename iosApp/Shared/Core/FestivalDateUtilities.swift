@@ -39,72 +39,15 @@ enum FestivalDateUtilities {
         return formatter.string(from: date)
     }
 
-    static func shortWeekDay(
-        day: Int,
-        year: Int = FestivalConfiguration.year,
-        month: Int = 7,
-        locale: Locale = .current
-    ) -> String {
-        weekDay(
-            day: day,
-            year: year,
-            month: month,
-            dateFormat: "EE",
-            locale: locale
-        )
-    }
-
     static func fullWeekDay(
         day: Int,
         year: Int = FestivalConfiguration.year,
         month: Int = 7,
         locale: Locale = .current
     ) -> String {
-        weekDay(
-            day: day,
-            year: year,
-            month: month,
-            dateFormat: "EEEE",
-            locale: locale
-        )
-    }
-
-    private static func weekDay(
-        day: Int,
-        year: Int,
-        month: Int,
-        dateFormat: String,
-        locale: Locale
-    ) -> String {
         guard day > 0 else { return NSLocalizedString("event.date.unknown", comment: "") }
-        let festivalCalendar = Self.festivalCalendar
-
-        let dateComponents = DateComponents(
-            calendar: festivalCalendar,
-            timeZone: festivalTimeZone,
-            year: year,
-            month: month,
-            day: day
-        )
-
-        guard let date = festivalCalendar.date(from: dateComponents) else {
-            return ""
-        }
-        let dateFormatter = DateFormatter()
-        dateFormatter.calendar = festivalCalendar
-        dateFormatter.locale = locale
-        dateFormatter.timeZone = festivalTimeZone
-        dateFormatter.dateFormat = dateFormat
-        return dateFormatter.string(from: date)
-    }
-
-    static func getCurrentFestivalDay(
-        eventDays: [Int],
-        now: Date = .now,
-        festivalYear: Int = FestivalConfiguration.year,
-        festivalMonth: Int = 7
-    ) -> Int? {
-        FestivalTime.shared.currentDay(days: eventDays.map { RudolstadtCore.KotlinInt(value: Int32($0)) }, now: now.timeIntervalSince1970,
-            year: Int32(festivalYear), month: Int32(festivalMonth), zone: festivalTimeZone.identifier).map { Int($0.intValue) }
+        let components = DateComponents(year: year, month: month, day: day)
+        guard let date = festivalCalendar.date(from: components) else { return "" }
+        return format(date, pattern: "EEEE", locale: locale)
     }
 }

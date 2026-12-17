@@ -26,7 +26,7 @@ internal fun ScheduleScreen() {
     val app = LocalApp.current
     var dayID by rememberSaveable {
         mutableStateOf(
-            app.content.days.firstOrNull { now() >= it.start && now() < it.end }?.id
+            FestivalDays.current(app.content.days, now())?.id
                 ?: app.content.days.firstOrNull()?.id.orEmpty()
         )
     }

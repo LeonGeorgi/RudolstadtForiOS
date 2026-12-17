@@ -107,12 +107,6 @@ struct FestivalDataStoreTests {
         let openingSet = try #require(data.events.first { $0.artist.id == 1 && $0.timeAsString == "14:20" })
         #expect(openingSet.durationMinutes == 20)
         #expect(openingSet.shortWeekDay( locale: Locale(identifier: "en")) == "Sat")
-        #expect(FestivalDateUtilities.shortWeekDay(day: 20, year: 2026, month: data.festivalMonth,
-                locale: Locale(identifier: "en")) == "Sat")
-        #expect(FestivalDateUtilities.getCurrentFestivalDay(
-                eventDays: [20, 21], now: try #require(openingSet.startDate),
-                festivalYear: 2026, festivalMonth: 6
-            ) == 20)
     }
 
     @Test(arguments: ["festivalID", "schemaVersion", "duplicateArtist", "missingStage", "duration",

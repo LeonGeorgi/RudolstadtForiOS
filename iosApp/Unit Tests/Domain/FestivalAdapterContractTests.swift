@@ -4,6 +4,7 @@ import class RudolstadtCore.DurationResolver
 import class RudolstadtCore.EventDetailContent
 import class RudolstadtCore.EventDetailsFeature
 import class RudolstadtCore.EventDuration
+import class RudolstadtCore.FestivalDays
 import class RudolstadtCore.ProgramContent
 import class RudolstadtCore.ProgramDay
 import class RudolstadtCore.ProgramEditorialContent
@@ -49,6 +50,11 @@ struct FestivalAdapterContractTests {
         let snapshot = try #require(try await adapter.loadBundledProgram())
         #expect(snapshot.artists.count == 37)
         #expect(snapshot.events.count == 219)
+        let opening = try #require(snapshot.events.first { $0.artist.id == 1 && $0.timeAsString == "14:20" })
+        let start = try #require(opening.startDate)
+        let day = FestivalDays.shared.current(days: snapshot.days.map(\.date), now: start.timeIntervalSince1970)
+        #expect(day?.month == 6)
+        #expect(day?.day == 20)
         #expect(snapshot.stages.count == 49)
         #expect(snapshot.areas.isEmpty)
         #expect(snapshot.features.planning == nil)

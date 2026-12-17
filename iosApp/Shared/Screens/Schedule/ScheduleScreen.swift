@@ -142,8 +142,9 @@ struct ScheduleScreen: View {
     private func ensureSelectedDay() {
         guard !days.isEmpty else { selectedDay = nil; return }
         if !days.contains(where: { $0.id == selectedDay }) {
-            let now = Date.now
-            selectedDay = days.first { now >= $0.interval.start && now < $0.interval.end }?.id ?? days.first?.id
+            selectedDay = FestivalDays.shared.current(
+                days: days.map(\.date), now: Date.now.timeIntervalSince1970
+            )?.id ?? days.first?.id
         }
     }
 

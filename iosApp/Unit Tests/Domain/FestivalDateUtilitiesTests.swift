@@ -1,9 +1,22 @@
 import Foundation
+import RudolstadtCore
 import Testing
 @testable import Rudolstadt
 
 struct FestivalDateUtilitiesTests {
     private let calendar = TestFixtures.festivalCalendar
+
+    private func currentDay(
+        eventDays: [Int], now: Date, festivalYear: Int = FestivalConfiguration.year
+    ) -> Int? {
+        let days = eventDays.map { day in
+            let start = TestFixtures.date(dayInJuly: day, hour: 5, minute: 0, year: festivalYear)
+            return ProgramDay(
+                id: String(day), year: Int32(festivalYear), month: 7, day: Int32(day),
+                start: start.timeIntervalSince1970, end: start.addingTimeInterval(86400).timeIntervalSince1970)
+        }
+        return FestivalDays.shared.current(days: days, now: now.timeIntervalSince1970).map { Int($0.day) }
+    }
 
     @Test
     func eventFormattingKeepsMidnightAndLocalizedWeekdayPunctuation() {
@@ -19,19 +32,20 @@ struct FestivalDateUtilitiesTests {
 
     @Test
     func archiveWeekdaysAndCurrentDayUseTheExplicitFestivalYear() throws {
-        #expect(FestivalDateUtilities.shortWeekDay(
-            day: 4, year: 2024, locale: Locale(identifier: "en_US")
-        ) == "Thu")
+        let event = Event(
+            id: 1, startDate: TestFixtures.date(dayInJuly: 4, hour: 17, minute: 0, year: 2024),
+            knownDate: nil, stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))
+        #expect(event.shortWeekDay(locale: Locale(identifier: "en_US")) == "Thu")
         #expect(FestivalDateUtilities.fullWeekDay(
             day: 7, year: 2024, locale: Locale(identifier: "de_DE")
         ) == "Sonntag")
         let archiveMorning = try #require(FestivalDateUtilities.parse(
             "2024-07-05 04:30", format: "yyyy-MM-dd HH:mm"
         ))
-        #expect(FestivalDateUtilities.getCurrentFestivalDay(
+        #expect(currentDay(
             eventDays: [4, 5, 6, 7], now: archiveMorning, festivalYear: 2024
         ) == 4)
-        #expect(FestivalDateUtilities.getCurrentFestivalDay(
+        #expect(currentDay(
             eventDays: [4, 5, 6, 7], now: archiveMorning, festivalYear: 2026
         ) == nil)
     }
@@ -75,7 +89,7 @@ struct FestivalDateUtilitiesTests {
             calendar: calendar
         )
 
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
+        let festivalDay = currentDay(
             eventDays: [2, 3, 4, 5],
             now: now)
 
@@ -91,7 +105,7 @@ struct FestivalDateUtilitiesTests {
             calendar: calendar
         )
 
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
+        let festivalDay = currentDay(
             eventDays: [2, 3, 4, 5],
             now: now)
 
@@ -107,7 +121,7 @@ struct FestivalDateUtilitiesTests {
             calendar: calendar
         )
 
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
+        let festivalDay = currentDay(
             eventDays: [3, 4],
             now: now)
 
@@ -123,7 +137,7 @@ struct FestivalDateUtilitiesTests {
             calendar: calendar
         )
 
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
+        let festivalDay = currentDay(
             eventDays: [3],
             now: now)
 
@@ -135,7 +149,7 @@ struct FestivalDateUtilitiesTests {
         var tokyoCalendar = Calendar(identifier: .gregorian)
         tokyoCalendar.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .gmt
         let tokyoMorning = TestFixtures.date(dayInJuly: 4, hour: 5, minute: 30, calendar: tokyoCalendar)
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(eventDays: [3, 4], now: tokyoMorning)
+        let festivalDay = currentDay(eventDays: [3, 4], now: tokyoMorning)
 
         #expect(festivalDay == 3)
     }
@@ -149,7 +163,7 @@ struct FestivalDateUtilitiesTests {
             calendar: calendar
         )
 
-        let festivalDay = FestivalDateUtilities.getCurrentFestivalDay(
+        let festivalDay = currentDay(
             eventDays: [2, 3, 4, 5],
             now: now)
 

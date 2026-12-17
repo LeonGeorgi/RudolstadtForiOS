@@ -3,6 +3,7 @@ package de.leongeorgi.rudolstadt
 import de.leongeorgi.rudolstadt.discovery.LocalizedContent
 import de.leongeorgi.rudolstadt.festival.DurationResolver
 import de.leongeorgi.rudolstadt.festival.EventDuration
+import de.leongeorgi.rudolstadt.festival.FestivalDays
 import de.leongeorgi.rudolstadt.festival.FestivalTime
 import de.leongeorgi.rudolstadt.festival.PlaceLocation
 import de.leongeorgi.rudolstadt.festival.ProgramEvent
@@ -212,8 +213,18 @@ class CoreTests {
     @Test
     fun earlyMorningBelongsToPreviousFestivalDay() {
         val now = FestivalTime.parse("05.07.2026 04:59", "dd.MM.yyyy HH:mm", "Europe/Berlin")!!
-        assertEquals(4, FestivalTime.currentDay(listOf(4, 5), now, 2026, 7))
-        assertNull(FestivalTime.currentDay(listOf(4, 5), now, 2025, 7))
+        val days =
+            FestivalDays.assign(
+                    listOf(ProgramEvent(1, 1, start = now), ProgramEvent(2, 2, start = now + 60)),
+                    "Europe/Berlin",
+                    5,
+                    null,
+                )
+                .days
+        assertEquals(4, FestivalDays.current(days, now)?.day)
+        assertEquals(5, FestivalDays.current(days, now + 60)?.day)
+        assertNull(FestivalDays.current(days, now - 365 * 86400))
+        assertNull(FestivalDays.current(days, days.last().end))
     }
 
     @Test
