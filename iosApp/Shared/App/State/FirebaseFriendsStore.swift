@@ -257,18 +257,22 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
     func observeMemberships(owner: String, changed: @escaping (String?, FriendsTransportError?) -> Void)
         -> any FriendsSubscription
     {
-        let registration = database.collection("friendships").document(owner).collection("friends")
-            .addSnapshotListener { snapshot, error in
-                guard let snapshot, error == nil else {
-                    changed(nil, error?.friendsTransportError ?? .failed);
-                    return
-                }
-                do {
-                    let data = try JSONSerialization.data(
-                        withJSONObject: snapshot.documents.map { $0.data() })
-                    changed(String(decoding: data, as: UTF8.self), nil)
-                } catch { changed(nil, .failed) }
+        observe(database.collection("friendships").document(owner).collection("friends"), changed: changed)
+    }
+
+    private func observe(
+        _ query: FirebaseFirestore.Query, changed: @escaping (String?, FriendsTransportError?) -> Void
+    ) -> any FriendsSubscription {
+        let registration = query.addSnapshotListener { snapshot, error in
+            guard let snapshot, error == nil else {
+                changed(nil, error?.friendsTransportError ?? .failed)
+                return
             }
+            do {
+                let data = try JSONSerialization.data(withJSONObject: snapshot.documents.map { $0.data() })
+                changed(String(decoding: data, as: UTF8.self), nil)
+            } catch { changed(nil, .failed) }
+        }
         return FirebaseFriendsSubscription { registration.remove() }
     }
 
@@ -285,22 +289,9 @@ final class FirebaseFriendsTransport: NSObject, FriendsTransport, AccountKeyTran
         changed: @escaping (String?, FriendsTransportError?) -> Void
     ) -> any FriendsSubscription {
         if category == "notes" {
-            let registration = database.collection("users").document(uid).collection("profileEditions")
+            let notes = database.collection("users").document(uid).collection("profileEditions")
                 .document(edition).collection("records").whereField("value.kind", isEqualTo: "note")
-                .addSnapshotListener { snapshot, error in
-                    guard let snapshot, error == nil else {
-                        changed(nil, error?.friendsTransportError ?? .failed);
-                        return
-                    }
-                    do {
-                        changed(
-                            String(
-                                decoding: try JSONSerialization.data(
-                                    withJSONObject: snapshot.documents.map { $0.data() }), as: UTF8.self), nil
-                        )
-                    } catch { changed(nil, .failed) }
-                }
-            return FirebaseFriendsSubscription { registration.remove() }
+            return observe(notes, changed: changed)
         }
         return observeDocument(
             database.collection("friendProfileEditions").document(edition).collection("profiles")

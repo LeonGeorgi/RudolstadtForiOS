@@ -4,12 +4,8 @@ import de.leongeorgi.rudolstadt.state.StateCell
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
-interface AccountDeletionTransport {
-    fun observeAccount(changed: (String?) -> Unit): FriendsSubscription
-
+interface AccountDeletionTransport : AccountTransport {
     fun secureKeyEntropy(): String?
-
-    fun call(name: String, payload: String, completed: (String?, FriendsTransportError?) -> Unit)
 
     fun signOutDeletedAccount(owner: String, completed: (FriendsTransportError?) -> Unit)
 }

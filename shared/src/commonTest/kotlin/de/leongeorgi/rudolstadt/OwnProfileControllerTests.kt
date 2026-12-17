@@ -518,10 +518,13 @@ class OwnProfileControllerTests {
             return listener.subscription
         }
 
-        override fun syncRecords(
+        override fun call(
+            name: String,
             payload: String,
             completed: (String?, FriendsTransportError?) -> Unit,
         ) {
+            if (name == "accountDeletionStatus") return completed("""{"deleted":false}""", null)
+            assertEquals("syncOwnProfile", name)
             val data = Json.parseToJsonElement(payload).jsonObject
             uploadEditions += data.getValue("edition").jsonPrimitive.content
             val input = OwnProfileData.decodeRecords(data.getValue("records").toString())

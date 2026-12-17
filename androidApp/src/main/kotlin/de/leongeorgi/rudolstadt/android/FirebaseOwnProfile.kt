@@ -17,7 +17,7 @@ internal class FirebaseOwnProfile(
     private val ioScope: CoroutineScope,
     edition: Edition = Edition.current,
     changed: (OwnProfileSyncState) -> Unit,
-) : OwnProfileTransport {
+) : OwnProfileTransport, AccountTransport by account {
     private val store = context.localSettings
     private val editionKey = edition.key
     val controller =
@@ -39,27 +39,13 @@ internal class FirebaseOwnProfile(
         controller.close()
     }
 
-    override fun checkAccountDeleted(owner: String, completed: (Boolean) -> Unit) {
-        account.call(
-            "accountDeletionStatus",
-            org.json.JSONObject(mapOf("owner" to owner)).toString(),
-        ) { result, error ->
-            completed(
-                error == null &&
-                    result?.let { org.json.JSONObject(it).optBoolean("deleted") } == true
-            )
-        }
-    }
-
     override fun signOutDeletedAccount(owner: String, completed: (FriendsTransportError?) -> Unit) =
         account.signOutDeletedAccount(owner, completed)
 
     override fun observeAccount(changed: (String?) -> Unit): FriendsSubscription {
         if (account.configured) return account.observeAccount(changed)
         changed(null)
-        return object : FriendsSubscription {
-            override fun cancel() {}
-        }
+        return FriendsSubscription {}
     }
 
     override fun loadLocal(completed: (String?, FriendsTransportError?) -> Unit) {
@@ -140,13 +126,6 @@ internal class FirebaseOwnProfile(
                         )
                     }
                 }
-        return object : FriendsSubscription {
-            override fun cancel() = registration.remove()
-        }
+        return FriendsSubscription { registration.remove() }
     }
-
-    override fun syncRecords(
-        payload: String,
-        completed: (String?, FriendsTransportError?) -> Unit,
-    ) = account.call("syncOwnProfile", payload, completed)
 }

@@ -171,7 +171,7 @@ class AccountDeletionControllerTests {
     fun permissionFailureConfirmsRemoteDeletionBeforeKeepingTheLocalReplica() = runTest {
         val device = Device(original)
         val profile = profile(device)
-        device.deletedOnServer = true
+        device.statusResponse = """{"deleted":true}"""
         device.recordListener?.invoke(null, true, FriendsTransportError.PERMISSION_DENIED)
         runCurrent()
         assertNull(profile.current.uid)
@@ -195,6 +195,21 @@ class AccountDeletionControllerTests {
         assertTrue(
             OwnProfileData.decodeJournal(requireNotNull(device.disk)).detachedOwners.isEmpty()
         )
+    }
+
+    @Test
+    fun anInvalidDeletionResponseKeepsTheLocalReplicaAttached() = runTest {
+        for (value in listOf("broken", "{}", """{"deleted":"true"}""")) {
+            val device = Device(original)
+            val profile = profile(device)
+            device.statusResponse = value
+            device.recordListener?.invoke(null, true, FriendsTransportError.PERMISSION_DENIED)
+            runCurrent()
+            assertEquals("alice", profile.current.uid)
+            assertEquals(0, device.signOuts)
+            assertEquals(original.artistNotes, profile.current.profile.artistNotes)
+            profile.close()
+        }
     }
 
     @Test
@@ -222,7 +237,7 @@ class AccountDeletionControllerTests {
         var failFinalSave = false
         var failDeletion = false
         var holdDeletion = false
-        var deletedOnServer = false
+        var statusResponse = """{"deleted":false}"""
         var writes = 0
         var signOuts = 0
         val calls = mutableListOf<String>()
@@ -273,15 +288,6 @@ class AccountDeletionControllerTests {
             }
         }
 
-        override fun syncRecords(
-            payload: String,
-            completed: (String?, FriendsTransportError?) -> Unit,
-        ) {
-            writes++
-            val records = Json.parseToJsonElement(payload).jsonObject.getValue("records")
-            completed("""{"records":$records}""", null)
-        }
-
         override fun secureKeyEntropy() = "ab".repeat(20)
 
         override fun signOutDeletedAccount(
@@ -296,14 +302,21 @@ class AccountDeletionControllerTests {
             completed(null)
         }
 
-        override fun checkAccountDeleted(owner: String, completed: (Boolean) -> Unit) =
-            completed(deletedOnServer)
-
         override fun call(
             name: String,
             payload: String,
             completed: (String?, FriendsTransportError?) -> Unit,
         ) {
+            if (name == "accountDeletionStatus") {
+                val owner = Json.parseToJsonElement(payload).jsonObject.getValue("owner").jsonPrimitive.content
+                assertEquals("alice", owner)
+                return completed(statusResponse, null)
+            }
+            if (name == "syncOwnProfile") {
+                writes++
+                val records = Json.parseToJsonElement(payload).jsonObject.getValue("records")
+                return completed("""{"records":$records}""", null)
+            }
             assertEquals("deleteAccount", name)
             assertNotNull(
                 OwnProfileData.decodeJournal(requireNotNull(disk)).pendingDeletion,

@@ -5,11 +5,13 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** JSON exists only at this SDK boundary. Credentials and SDK objects stay on the platform. */
-interface FriendsTransport {
+interface AccountTransport {
     fun observeAccount(changed: (String?) -> Unit): FriendsSubscription
 
     fun call(name: String, payload: String, completed: (String?, FriendsTransportError?) -> Unit)
+}
 
+interface FriendsTransport : AccountTransport {
     fun observeMemberships(
         owner: String,
         changed: (String?, FriendsTransportError?) -> Unit,
@@ -37,7 +39,7 @@ interface FriendsTransport {
     fun signOut(completed: (FriendsTransportError?) -> Unit)
 }
 
-interface FriendsSubscription {
+fun interface FriendsSubscription {
     fun cancel()
 }
 

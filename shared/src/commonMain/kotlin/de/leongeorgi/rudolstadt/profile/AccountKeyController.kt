@@ -4,12 +4,8 @@ import de.leongeorgi.rudolstadt.state.StateCell
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
-interface AccountKeyTransport {
+interface AccountKeyTransport : AccountTransport {
     fun accountHasProvider(): Boolean
-
-    fun observeAccount(changed: (String?) -> Unit): FriendsSubscription
-
-    fun call(name: String, payload: String, completed: (String?, FriendsTransportError?) -> Unit)
 
     fun secureKeyEntropy(): String?
 

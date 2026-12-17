@@ -53,18 +53,6 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
     func observeAccount(changed: @escaping (String?) -> Void) -> any FriendsSubscription {
         backend.observeAccount(changed: changed)
     }
-    func checkAccountDeleted(owner: String, completed: @escaping (KotlinBoolean) -> Void) {
-        let payload =
-            (try? JSONSerialization.data(withJSONObject: ["owner": owner]))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        backend.call(name: "accountDeletionStatus", payload: payload) { value, error in
-            let deleted =
-                value.flatMap { $0.data(using: .utf8) }
-                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["deleted"]
-                as? Bool ?? false
-            _ = completed(KotlinBoolean(bool: error == nil && deleted))
-        }
-    }
     func signOutDeletedAccount(owner: String, completed: @escaping (FriendsTransportError?) -> Void) {
         backend.signOutDeletedAccount(owner: owner, completed: completed)
     }
@@ -119,8 +107,8 @@ private final class FirebaseOwnProfileTransport: NSObject, OwnProfileTransport {
             }
         return FirebaseFriendsSubscription { listener.remove() }
     }
-    func syncRecords(payload: String, completed: @escaping (String?, FriendsTransportError?) -> Void) {
-        backend.call(name: "syncOwnProfile", payload: payload, completed: completed)
+    func call(name: String, payload: String, completed: @escaping (String?, FriendsTransportError?) -> Void) {
+        backend.call(name: name, payload: payload, completed: completed)
     }
 }
 

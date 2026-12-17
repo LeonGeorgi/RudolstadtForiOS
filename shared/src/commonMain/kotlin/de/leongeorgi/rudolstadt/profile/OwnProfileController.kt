@@ -123,6 +123,16 @@ internal constructor(
         }
     }
 
+    private suspend fun accountDeleted(owner: String): Boolean = awaitCallback { done ->
+        val payload = buildJsonObject { put("owner", owner) }
+        transport.call("accountDeletionStatus", payload.toString()) { response, error ->
+            val deleted = error == null && response != null && runCatching {
+                Json.parseToJsonElement(response).jsonObject["deleted"] == JsonPrimitive(true)
+            }.getOrDefault(false)
+            done(deleted)
+        }
+    }
+
     private suspend fun accountChanged(owner: String?) {
         if (closed || (accountKnown && requestedOwner == owner)) return
         accountKnown = true
@@ -196,10 +206,7 @@ internal constructor(
         try {
             val previousOwner = journal?.activeOwner
             if (owner == null && previousOwner != null && !loadedDeletion()) {
-                val deleted =
-                    awaitResult<Boolean> { done ->
-                        transport.checkAccountDeleted(previousOwner) { done(it, null) }
-                    }
+                val deleted = accountDeleted(previousOwner)
                 if (generation != expected || requestedOwner != owner) return
                 if (deleted) {
                     finishAccountDeletion(previousOwner)
@@ -327,10 +334,7 @@ internal constructor(
                     if (!isCurrent(owner, expected)) return@launch
                     if (error != null || payload == null) {
                         if (error == FriendsTransportError.PERMISSION_DENIED) {
-                            val deleted =
-                                awaitResult<Boolean> { done ->
-                                    transport.checkAccountDeleted(owner) { done(it, null) }
-                                }
+                            val deleted = accountDeleted(owner)
                             if (!isCurrent(owner, expected)) return@launch
                             if (deleted) {
                                 finishAccountDeletion(owner)
@@ -400,7 +404,7 @@ internal constructor(
             put("records", Json.parseToJsonElement(OwnProfileData.encodeRecords(batch)))
             if (archiveSharing) put("archiveSharing", true)
         }
-        val response = awaitResult<String> { transport.syncRecords(payload.toString(), it) }
+        val response = awaitResult<String> { transport.call("syncOwnProfile", payload.toString(), it) }
         val data = Json.parseToJsonElement(response).jsonObject
         if (archiveSharing) check(data["archiveSharing"]?.jsonPrimitive?.boolean == true)
         return OwnProfileData.decodeRecords(data.getValue("records").toString())

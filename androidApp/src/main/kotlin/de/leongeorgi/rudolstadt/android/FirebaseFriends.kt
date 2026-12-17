@@ -28,6 +28,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import de.leongeorgi.rudolstadt.android.data.Edition
@@ -43,16 +44,6 @@ internal class FirebaseFriends(context: Context) :
     private val executor = ContextCompat.getMainExecutor(applicationContext)
     private var googleRequest: CancellationSignal? = null
     val configured = FirebaseApp.getApps(context).isNotEmpty()
-    val accountEmail: String?
-        get() = if (configured) auth.currentUser?.email else null
-
-    val hasAccountProvider: Boolean
-        get() =
-            configured &&
-                auth.currentUser?.providerData?.any {
-                    it.providerId in setOf("apple.com", "google.com", "password")
-                } == true
-
     private val auth
         get() = FirebaseAuth.getInstance()
 
@@ -205,15 +196,10 @@ internal class FirebaseFriends(context: Context) :
     }
 
     override fun observeAccount(changed: (String?) -> Unit): FriendsSubscription {
-        if (!configured)
-            return object : FriendsSubscription {
-                override fun cancel() {}
-            }
+        if (!configured) return FriendsSubscription {}
         val listener = FirebaseAuth.AuthStateListener { changed(it.currentUser?.uid) }
         auth.addAuthStateListener(listener)
-        return object : FriendsSubscription {
-            override fun cancel() = auth.removeAuthStateListener(listener)
-        }
+        return FriendsSubscription { auth.removeAuthStateListener(listener) }
     }
 
     override fun call(
@@ -260,19 +246,13 @@ internal class FirebaseFriends(context: Context) :
         owner: String,
         changed: (String?, FriendsTransportError?) -> Unit,
     ): FriendsSubscription =
-        database
-            .collection("friendships")
-            .document(owner)
-            .collection("friends")
-            .addSnapshotListener { snapshot, error ->
-                changed(
-                    snapshot?.documents?.let {
-                        org.json.JSONArray(it.map { doc -> doc.data }).toString()
-                    },
-                    error?.transportError(),
-                )
-            }
-            .subscription()
+        database.collection("friendships").document(owner).collection("friends").observe(changed)
+
+    private fun Query.observe(changed: (String?, FriendsTransportError?) -> Unit): FriendsSubscription =
+        addSnapshotListener { snapshot, error ->
+            val json = snapshot?.documents?.let { org.json.JSONArray(it.map { doc -> doc.data }).toString() }
+            changed(json, error?.transportError())
+        }.subscription()
 
     override fun observeIdentity(
         uid: String,
@@ -298,15 +278,7 @@ internal class FirebaseFriends(context: Context) :
                 .document(edition)
                 .collection("records")
                 .whereEqualTo("value.kind", "note")
-                .addSnapshotListener { snapshot, error ->
-                    changed(
-                        snapshot?.documents?.let {
-                            org.json.JSONArray(it.map { document -> document.data }).toString()
-                        },
-                        error?.transportError(),
-                    )
-                }
-                .subscription()
+                .observe(changed)
         return observeDocument(
             database
                 .collection("friendProfileEditions")
@@ -381,10 +353,7 @@ internal class FirebaseFriends(context: Context) :
     }
 }
 
-private fun ListenerRegistration.subscription() =
-    object : FriendsSubscription {
-        override fun cancel() = remove()
-    }
+private fun ListenerRegistration.subscription() = FriendsSubscription { remove() }
 
 private fun Exception.transportError() =
     if (
