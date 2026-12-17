@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -65,14 +64,14 @@ internal fun NewsScreen() {
         stringResource(R.string.news_title),
         back = false,
         actions = {
-            IconButton(onClick = app.model::markAllRead, enabled = app.state.edition.live) {
-                Icon(Icons.Default.DoneAll, stringResource(R.string.mark_all_read))
-            }
-            IconButton(
-                onClick = { app.model.news.refresh(force = true) },
+            ActionIcon(
+                Icons.Default.DoneAll,
+                R.string.mark_all_read,
                 enabled = app.state.edition.live,
-            ) {
-                Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
+                onClick = app.model::markAllRead,
+            )
+            ActionIcon(Icons.Default.Refresh, R.string.refresh, enabled = app.state.edition.live) {
+                app.model.news.refresh(force = true)
             }
         },
     ) { modifier ->
@@ -108,8 +107,7 @@ internal fun NewsScreen() {
                             Text(
                                 stringResource(
                                     if (news.failure != null) R.string.refresh_failed
-                                    else if (refreshing) R.string.loading
-                                    else R.string.news_empty
+                                    else if (refreshing) R.string.loading else R.string.news_empty
                                 ),
                                 Modifier.padding(24.dp),
                             )
@@ -132,11 +130,8 @@ internal fun NewsScreen() {
                             supportingContent = { Text(item.longDescription, maxLines = 3) },
                             trailingContent = {
                                 Box {
-                                    IconButton(onClick = { menu = true }) {
-                                        Icon(
-                                            Icons.Default.MoreVert,
-                                            stringResource(R.string.more_title),
-                                        )
+                                    ActionIcon(Icons.Default.MoreVert, R.string.more_title) {
+                                        menu = true
                                     }
                                     DropdownMenu(menu, { menu = false }) {
                                         DropdownMenuItem(
@@ -209,9 +204,7 @@ internal fun NewsDetail(id: Long?) {
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = { app.nav.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                        }
+                        BackButton { app.nav.popBackStack() }
                     },
                     scrollBehavior = scrollBehavior,
                 )

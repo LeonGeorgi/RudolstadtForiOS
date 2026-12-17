@@ -77,10 +77,8 @@ internal fun ScheduleScreen() {
         stringResource(R.string.schedule_title),
         back = false,
         actions = {
-            IconButton(
-                onClick = { app.navigate("personal-plan?day=${android.net.Uri.encode(dayID)}") }
-            ) {
-                Icon(Icons.Default.EventAvailable, stringResource(R.string.personal_plan))
+            ActionIcon(Icons.Default.EventAvailable, R.string.personal_plan) {
+                app.navigate("personal-plan?day=${android.net.Uri.encode(dayID)}")
             }
             Box {
                 IconButton(onClick = { filterMenu = true }) {
@@ -120,10 +118,7 @@ internal fun ScheduleScreen() {
                         stringResource(if (timeline) R.string.list_view else R.string.timeline),
                     )
                 }
-            if (timeline)
-                IconButton(onClick = { zoomMenu = true }) {
-                    Icon(Icons.Default.ZoomIn, stringResource(R.string.zoom))
-                }
+            if (timeline) ActionIcon(Icons.Default.ZoomIn, R.string.zoom) { zoomMenu = true }
         },
     ) { modifier ->
         Column(modifier) {

@@ -276,9 +276,7 @@ internal fun MapPlacePanel(
                 supportingContent = { Text(place.detailSubtitle(app.language)) },
                 leadingContent = { StageBadge(place) },
                 trailingContent = {
-                    IconButton(onClick = clear) {
-                        Icon(Icons.Default.Close, stringResource(R.string.back_to_places))
-                    }
+                    ActionIcon(Icons.Default.Close, R.string.back_to_places, onClick = clear)
                 },
             )
         if (place == null)

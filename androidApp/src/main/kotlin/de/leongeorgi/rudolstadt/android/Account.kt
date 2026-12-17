@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -95,17 +94,18 @@ internal fun FriendProfileEditor(
                 Text(stringResource(R.string.friends_ui_edit_profile))
             },
             navigationIcon = {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, stringResource(R.string.account_cancel))
-                }
+                ActionIcon(Icons.Default.Close, R.string.account_cancel, onClick = onDismiss)
             },
             actions = {
-                IconButton(
-                    onClick = { onSave(cleanName, hue) },
-                    enabled = !busy && cleanName.isNotEmpty() &&
-                        (cleanName != initialName || hue != initialHue),
+                ActionIcon(
+                    Icons.Default.Check,
+                    R.string.save,
+                    enabled =
+                        !busy &&
+                            cleanName.isNotEmpty() &&
+                            (cleanName != initialName || hue != initialHue),
                 ) {
-                    Icon(Icons.Default.Check, stringResource(R.string.save))
+                    onSave(cleanName, hue)
                 }
             },
         )
@@ -120,8 +120,16 @@ internal fun FriendProfileEditor(
                 label = { Text(stringResource(R.string.friends_ui_name)) },
                 singleLine = true,
             )
-            Text(stringResource(R.string.friends_ui_color), style = MaterialTheme.typography.titleSmall)
-            ProfileHueWheel(cleanName, hue, { hue = it }, Modifier.align(Alignment.CenterHorizontally))
+            Text(
+                stringResource(R.string.friends_ui_color),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            ProfileHueWheel(
+                cleanName,
+                hue,
+                { hue = it },
+                Modifier.align(Alignment.CenterHorizontally),
+            )
             Text(
                 stringResource(R.string.friends_ui_color_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -222,6 +230,7 @@ private fun AccountKeysScreenContent() {
     val friends by adapter.controller.state.collectAsStateWithLifecycle()
     val deletion by LocalApp.current.model.accountDeletion.state.collectAsStateWithLifecycle()
     val busy = state.busy || friends.busy || deletion.busy || deletion.pending
+    val action = if (state.hasKey) R.string.account_key_replace else R.string.account_key_add
     var replacing by remember { mutableStateOf(false) }
     AccountKeyLifetime(keys)
     LaunchedEffect(state.uid) { keys.refresh() }
@@ -240,11 +249,7 @@ private fun AccountKeysScreenContent() {
                 onClick = { replacing = true },
                 enabled = state.uid != null && !busy && !state.loading,
             ) {
-                Text(
-                    stringResource(
-                        if (state.hasKey) R.string.account_key_replace else R.string.account_key_add
-                    )
-                )
+                Text(stringResource(action))
             }
             Text(
                 stringResource(R.string.account_key_recovery_hint),
@@ -261,31 +266,15 @@ private fun AccountKeysScreenContent() {
     }
     state.displayedKey?.let { AccountKeyDialog(it, keys::hideKey) }
     if (replacing)
-        AlertDialog(
-            onDismissRequest = { replacing = false },
-            title = { Text(stringResource(R.string.account_key_replace_title)) },
-            text = { Text(stringResource(R.string.account_key_replace_warning)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        replacing = false
-                        keys.replaceKey()
-                    }
-                ) {
-                    Text(
-                        stringResource(
-                            if (state.hasKey) R.string.account_key_replace
-                            else R.string.account_key_add
-                        )
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { replacing = false }) {
-                    Text(stringResource(R.string.account_cancel))
-                }
-            },
-        )
+        ConfirmationDialog(
+            R.string.account_key_replace_title,
+            R.string.account_key_replace_warning,
+            action = action,
+            onDismiss = { replacing = false },
+        ) {
+            replacing = false
+            keys.replaceKey()
+        }
 }
 
 @Composable
@@ -303,7 +292,6 @@ private fun AccountLoginScreen() {
     val deletion by app.model.accountDeletion.state.collectAsStateWithLifecycle()
     val busy = state.busy || keyState.busy || keyState.loading || deletion.busy || deletion.pending
     val context = LocalContext.current
-    val uri = LocalUriHandler.current
     var method by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var link by remember { mutableStateOf("") }
@@ -314,11 +302,17 @@ private fun AccountLoginScreen() {
         link = ""
     }
     LaunchedEffect(state.loginLink) { if (state.loginLink != null) method = "email" }
-    BackHandler(method.isNotEmpty() && !busy) {
-        method = ""
-        key = ""
-        link = ""
+    fun back() {
+        if (method.isEmpty()) {
+            keys.hideKey()
+            app.nav.popBackStack()
+        } else {
+            method = ""
+            key = ""
+            link = ""
+        }
     }
+    BackHandler(method.isNotEmpty() && !busy, onBack = ::back)
     BackHandler(busy) {}
     Scaffold(
         topBar = {
@@ -333,21 +327,7 @@ private fun AccountLoginScreen() {
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        enabled = !busy,
-                        onClick = {
-                            if (method.isNotEmpty()) {
-                                method = ""
-                                key = ""
-                                link = ""
-                            } else {
-                                keys.hideKey()
-                                app.nav.popBackStack()
-                            }
-                        },
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
+                    BackButton(enabled = !busy, onClick = ::back)
                 },
             )
         }
@@ -366,13 +346,9 @@ private fun AccountLoginScreen() {
         ) {
             if (method.isEmpty()) {
                 AccountLoginChoices(
-                    enabled = !busy && adapter.configured,
-                    onEmail = { method = "email" },
-                    onGoogle = { (context as? Activity)?.let(adapter::signInGoogle) },
-                    onApple = { (context as? Activity)?.let(adapter::signInApple) },
-                    onCreateKeyAccount = keys::createAccount,
-                    onKey = { method = "key" },
-                    onPrivacy = { uri.openUri("https://festival.leongeorgi.de/privacy.html") },
+                    !busy && adapter.configured,
+                    { method = "email" },
+                    { method = "key" },
                 )
             } else if (method == "email") {
                 OutlinedTextField(
@@ -469,12 +445,11 @@ private fun AccountLoginScreen() {
 private fun AccountLoginChoices(
     enabled: Boolean,
     onEmail: () -> Unit,
-    onGoogle: () -> Unit,
-    onApple: () -> Unit,
-    onCreateKeyAccount: () -> Unit,
     onKey: () -> Unit,
-    onPrivacy: () -> Unit,
 ) {
+    val adapter = LocalApp.current.model.friends
+    val activity = LocalContext.current as? Activity
+    val uri = LocalUriHandler.current
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxWidth()) {
@@ -491,39 +466,34 @@ private fun AccountLoginChoices(
             color = colors.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onEmail,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(stringResource(R.string.account_login_email), style = type.titleMedium)
-        }
+        FriendActionButton(stringResource(R.string.account_login_email), enabled, onEmail)
 
         Spacer(Modifier.height(28.dp))
-        Text(
-            stringResource(R.string.account_login_provider),
-            modifier = Modifier.semantics { heading() },
-            style = type.titleSmall,
-            color = colors.onSurfaceVariant,
-        )
+        LoginGroupTitle(R.string.account_login_provider)
+        ProviderLoginButton(
+            R.string.firebase_friends_google,
+            R.drawable.google_sign_in_logo,
+            enabled,
+        ) {
+            activity?.let(adapter::signInGoogle)
+        }
         Spacer(Modifier.height(8.dp))
         ProviderLoginButton(
-            R.string.firebase_friends_google, R.drawable.google_sign_in_logo, enabled, onGoogle,
-        )
-        Spacer(Modifier.height(8.dp))
-        ProviderLoginButton(
-            R.string.firebase_friends_apple, R.drawable.apple_sign_in_logo, enabled, onApple,
-        )
+            R.string.firebase_friends_apple,
+            R.drawable.apple_sign_in_logo,
+            enabled,
+        ) {
+            activity?.let(adapter::signInApple)
+        }
 
         Spacer(Modifier.height(36.dp))
-        Text(
-            stringResource(R.string.account_login_without_email),
-            modifier = Modifier.semantics { heading() },
-            style = type.titleSmall,
-            color = colors.onSurfaceVariant,
+        LoginGroupTitle(R.string.account_login_without_email)
+        KeyLoginAction(
+            R.string.account_login_anonymous,
+            first = true,
+            enabled,
+            adapter.keys::createAccount,
         )
-        Spacer(Modifier.height(8.dp))
-        KeyLoginAction(R.string.account_login_anonymous, first = true, enabled, onCreateKeyAccount)
         Spacer(Modifier.height(2.dp))
         KeyLoginAction(R.string.account_key_sign_in, first = false, enabled, onKey)
         Spacer(Modifier.height(14.dp))
@@ -541,10 +511,24 @@ private fun AccountLoginChoices(
             color = colors.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onPrivacy, contentPadding = PaddingValues(0.dp)) {
+        TextButton(
+            onClick = { uri.openUri("https://festival.leongeorgi.de/privacy.html") },
+            contentPadding = PaddingValues(0.dp),
+        ) {
             Text(stringResource(R.string.account_privacy))
         }
     }
+}
+
+@Composable
+private fun LoginGroupTitle(title: Int) {
+    Text(
+        stringResource(title),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
@@ -556,19 +540,20 @@ private fun ProviderLoginButton(title: Int, logo: Int, enabled: Boolean, onClick
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         border = BorderStroke(1.dp, if (enabled) Color(0xFF747775) else colors.outlineVariant),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
-            contentColor = if (isApple) Color.Black else Color(0xFF1F1F1F),
-            disabledContainerColor = Color.White,
-            disabledContentColor = Color.Black.copy(alpha = .38f),
-        ),
+        colors =
+            ButtonDefaults.outlinedButtonColors(
+                containerColor = Color.White,
+                contentColor = if (isApple) Color.Black else Color(0xFF1F1F1F),
+                disabledContainerColor = Color.White,
+                disabledContentColor = Color.Black.copy(alpha = .38f),
+            ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Image(
             painterResource(logo),
             contentDescription = null,
-            modifier = Modifier.size(if (isApple) 34.dp else 20.dp)
-                .alpha(if (enabled) 1f else .38f),
+            modifier =
+                Modifier.size(if (isApple) 34.dp else 20.dp).alpha(if (enabled) 1f else .38f),
         )
         if (!isApple) Spacer(Modifier.width(10.dp))
         Text(
@@ -589,23 +574,29 @@ private fun KeyLoginAction(title: Int, first: Boolean, enabled: Boolean, onClick
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
         shape = segmentedListShape(first = first, last = !first),
-        color = when {
-            !enabled -> colors.onSurface.copy(alpha = .12f)
-            first -> colors.secondaryContainer
-            else -> colors.surfaceContainer
-        },
-        contentColor = when {
-            !enabled -> colors.onSurface.copy(alpha = .38f)
-            first -> colors.onSecondaryContainer
-            else -> colors.onSurface
-        },
+        color =
+            when {
+                !enabled -> colors.onSurface.copy(alpha = .12f)
+                first -> colors.secondaryContainer
+                else -> colors.surfaceContainer
+            },
+        contentColor =
+            when {
+                !enabled -> colors.onSurface.copy(alpha = .38f)
+                first -> colors.onSecondaryContainer
+                else -> colors.onSurface
+            },
     ) {
         Row(
             Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(title),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }

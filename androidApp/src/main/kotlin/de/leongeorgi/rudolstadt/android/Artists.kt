@@ -62,13 +62,9 @@ internal fun ArtistsScreen() {
         stringResource(R.string.artists_title),
         back = false,
         actions = {
-            IconButton(
-                onClick = {
-                    searchVisible = !searchVisible
-                    if (!searchVisible) focus.clearFocus()
-                }
-            ) {
-                Icon(Icons.Default.Search, stringResource(R.string.search))
+            ActionIcon(Icons.Default.Search, R.string.search) {
+                searchVisible = !searchVisible
+                if (!searchVisible) focus.clearFocus()
             }
             IconButton(onClick = { filters = true }) {
                 BadgedBox(
@@ -78,9 +74,7 @@ internal fun ArtistsScreen() {
                 }
             }
             Box {
-                IconButton(onClick = { layoutMenu = true }) {
-                    Icon(Icons.Default.MoreVert, stringResource(R.string.display_options))
-                }
+                ActionIcon(Icons.Default.MoreVert, R.string.display_options) { layoutMenu = true }
                 DropdownMenu(layoutMenu, { layoutMenu = false }) {
                     listOf(
                             "list" to R.string.list_view,
@@ -138,8 +132,8 @@ internal fun ArtistsScreen() {
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
                             if (search.text.isNotEmpty())
-                                IconButton(onClick = { search.clearText() }) {
-                                    Icon(Icons.Default.Clear, stringResource(R.string.clear))
+                                ActionIcon(Icons.Default.Clear, R.string.clear) {
+                                    search.clearText()
                                 }
                         },
                         lineLimits = TextFieldLineLimits.SingleLine,
@@ -283,8 +277,8 @@ internal fun ArtistsScreen() {
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
                         if (filterSearch.text.isNotEmpty())
-                            IconButton(onClick = { filterSearch.clearText() }) {
-                                Icon(Icons.Default.Clear, stringResource(R.string.clear))
+                            ActionIcon(Icons.Default.Clear, R.string.clear) {
+                                filterSearch.clearText()
                             }
                     },
                 )

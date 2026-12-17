@@ -61,11 +61,7 @@ internal fun Page(
                 },
                 navigationIcon = {
                     if (back)
-                        IconButton(
-                            onClick = { if (onBack != null) onBack() else app.nav.popBackStack() }
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                        }
+                        BackButton { if (onBack != null) onBack() else app.nav.popBackStack() }
                 },
                 actions = actions,
             )

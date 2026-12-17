@@ -115,32 +115,3 @@ internal fun AccountDeletionFeedback(state: AccountDeletionState, retry: () -> U
     }
     if (state.busy) CircularProgressIndicator()
 }
-
-@Composable
-internal fun FriendConfirmation(
-    title: Int,
-    message: Int,
-    busy: Boolean,
-    action: Int = title,
-    destructive: Boolean = false,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(message)) },
-        confirmButton = {
-            val colors =
-                if (destructive)
-                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                else ButtonDefaults.textButtonColors()
-            TextButton(onClick = onConfirm, enabled = !busy, colors = colors) {
-                Text(stringResource(action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.account_cancel)) }
-        },
-    )
-}

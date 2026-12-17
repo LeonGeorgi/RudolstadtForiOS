@@ -131,14 +131,13 @@ internal fun SitePlanView(
                 }
             }
             if (!preview)
-                IconButton(
-                    onClick = {
-                        scale = 1f
-                        offset = Offset.Zero
-                    },
+                ActionIcon(
+                    Icons.Default.ZoomOutMap,
+                    R.string.clear,
                     Modifier.align(Alignment.TopEnd),
                 ) {
-                    Icon(Icons.Default.ZoomOutMap, stringResource(R.string.clear))
+                    scale = 1f
+                    offset = Offset.Zero
                 }
         }
     }

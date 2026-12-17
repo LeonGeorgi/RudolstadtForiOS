@@ -8,7 +8,6 @@ package de.leongeorgi.rudolstadt.android
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,12 +41,7 @@ internal fun FriendsHome(
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.firebase_friends_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { app.nav.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            stringResource(R.string.back),
-                        )
-                    }
+                    BackButton { app.nav.popBackStack() }
                 },
                 actions = actions,
                 scrollBehavior = scrollBehavior,

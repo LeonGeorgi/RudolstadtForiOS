@@ -166,11 +166,12 @@ internal fun ScheduleTimeline(
             }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Row {
-                IconButton(
-                    onClick = { timingInfo = true },
+                ActionIcon(
+                    Icons.Default.Info,
+                    R.string.timeline_time_info,
                     modifier = Modifier.width(gutter).height(headerHeight),
                 ) {
-                    Icon(Icons.Default.Info, stringResource(R.string.timeline_time_info))
+                    timingInfo = true
                 }
                 Row(Modifier.horizontalScroll(horizontal)) {
                     data.columns.forEach { column ->

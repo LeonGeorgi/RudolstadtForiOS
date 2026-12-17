@@ -98,11 +98,11 @@ internal fun WorldScreen() {
                                 )
                         }
                         if (selectedCountry != null)
-                            IconButton(onClick = { selectedCountry = null }) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    stringResource(R.string.all_countries),
-                                )
+                            ActionIcon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                R.string.all_countries,
+                            ) {
+                                selectedCountry = null
                             }
                     }
                     LazyColumn(

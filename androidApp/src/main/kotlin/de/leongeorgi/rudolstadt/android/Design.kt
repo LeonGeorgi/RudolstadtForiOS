@@ -2,11 +2,13 @@
 
 package de.leongeorgi.rudolstadt.android
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -27,6 +30,57 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
+
+@Composable
+internal fun ActionIcon(
+    icon: ImageVector,
+    @StringRes label: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick, modifier, enabled) { Icon(icon, stringResource(label)) }
+}
+
+@Composable
+internal fun BackButton(enabled: Boolean = true, onClick: () -> Unit) {
+    ActionIcon(
+        Icons.AutoMirrored.Filled.ArrowBack,
+        R.string.back,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+@Composable
+internal fun ConfirmationDialog(
+    @StringRes title: Int,
+    @StringRes message: Int,
+    busy: Boolean = false,
+    @StringRes cancel: Int = R.string.account_cancel,
+    @StringRes action: Int = title,
+    destructive: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(message)) },
+        confirmButton = {
+            val colors =
+                if (destructive)
+                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                else ButtonDefaults.textButtonColors()
+            TextButton(onClick = onConfirm, enabled = !busy, colors = colors) {
+                Text(stringResource(action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(cancel)) }
+        },
+    )
+}
 
 /** Shared image states keep slow or unavailable festival-network images intentional. */
 @Composable

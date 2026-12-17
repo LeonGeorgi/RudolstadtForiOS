@@ -72,11 +72,11 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
         back = back,
         actions = {
             if (app.state.edition.definition.identity.festivalID == "rudolstadt")
-                IconButton(onClick = { offlineMap = true }) {
-                    Icon(Icons.Default.DownloadForOffline, stringResource(R.string.offline_map))
+                ActionIcon(Icons.Default.DownloadForOffline, R.string.offline_map) {
+                    offlineMap = true
                 }
-            IconButton(onClick = { searchVisible = !searchVisible }) {
-                Icon(Icons.Default.Search, stringResource(R.string.search_places))
+            ActionIcon(Icons.Default.Search, R.string.search_places) {
+                searchVisible = !searchVisible
             }
             IconButton(onClick = { filters = true }) {
                 BadgedBox(badge = { if (activeFilters) Badge() }) {
@@ -109,9 +109,7 @@ internal fun MapScreen(selected: String = "", back: Boolean = false) {
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
                         if (query.isNotEmpty())
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Clear, stringResource(R.string.clear))
-                            }
+                            ActionIcon(Icons.Default.Clear, R.string.clear) { query = "" }
                     },
                 )
             }

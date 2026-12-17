@@ -100,15 +100,15 @@ private fun FriendsContent() {
         )
     }
     val profileActions: @Composable RowScope.() -> Unit = {
-        IconButton(
-            onClick = syncController::retry,
+        ActionIcon(
+            Icons.Default.Sync,
+            R.string.profile_sync_now,
             enabled =
                 !busy &&
                     state.uid != null &&
                     (sync.phase == OwnProfilePhase.READY || sync.problem != null),
-        ) {
-            Icon(Icons.Default.Sync, stringResource(R.string.profile_sync_now))
-        }
+            onClick = syncController::retry,
+        )
         profileMenu(false)
     }
 
@@ -377,7 +377,7 @@ private fun FriendsContent() {
         )
     }
     if (deletingAccount) {
-        FriendConfirmation(
+        ConfirmationDialog(
             R.string.account_delete_title,
             R.string.account_delete_warning,
             busy,
@@ -395,7 +395,7 @@ private fun FriendsContent() {
         }
     }
     removing?.let { friend ->
-        FriendConfirmation(
+        ConfirmationDialog(
             R.string.firebase_friends_remove,
             R.string.firebase_friends_remove_consent,
             busy,

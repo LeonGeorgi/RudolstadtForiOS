@@ -178,18 +178,13 @@ internal fun NoteEditor(artist: ProgramArtist, dismiss: () -> Unit) {
         },
     )
     if (confirmDiscard)
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(R.string.discard_title)) },
-            text = { Text(stringResource(R.string.discard_message)) },
-            confirmButton = {
-                TextButton(onClick = dismiss) { Text(stringResource(R.string.discard)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) {
-                    Text(stringResource(R.string.keep_editing))
-                }
-            },
+        ConfirmationDialog(
+            R.string.discard_title,
+            R.string.discard_message,
+            action = R.string.discard,
+            cancel = R.string.keep_editing,
+            onDismiss = { confirmDiscard = false },
+            onConfirm = dismiss,
         )
 }
 
