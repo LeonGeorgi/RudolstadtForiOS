@@ -69,6 +69,7 @@ struct ArtistRatingPopoverButton: View {
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
     @State private var isShowingRatingPalette = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
     @State private var ratingSelectionFeedback = false
     #endif
@@ -128,8 +129,8 @@ struct ArtistRatingPopoverButton: View {
         }
     }
 
-    private var ratingButton: some View {
-        Button {
+    @ViewBuilder private var ratingButton: some View {
+        let button = Button {
             isShowingRatingPalette = true
         } label: {
             triggerLabel
@@ -140,19 +141,39 @@ struct ArtistRatingPopoverButton: View {
         .disabled(!artist.isMetadataAvailable)
         .accessibilityLabel(Text("artist.rating.menu"))
         .accessibilityValue(Text(triggerAccessibilityValue))
-        .popover(isPresented: $isShowingRatingPalette) {
-            ArtistRatingPalette(artist: artist) {
-                #if os(iOS)
-                ratingSelectionFeedback.toggle()
-                #endif
-            }
-            #if os(iOS)
-            .presentationCompactAdaptation(.popover)
-            #endif
-        }
         #if os(iOS)
         .sensoryFeedback(.selection, trigger: ratingSelectionFeedback)
         #endif
+
+        #if os(iOS)
+        if dynamicTypeSize.isAccessibilitySize {
+            button.sheet(isPresented: $isShowingRatingPalette) {
+                NavigationStack {
+                    ScrollView { palette }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("common.close", systemImage: "xmark") { isShowingRatingPalette = false }
+                            }
+                        }
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        } else {
+            button.popover(isPresented: $isShowingRatingPalette) {
+                palette.presentationCompactAdaptation(.popover)
+            }
+        }
+        #else
+        button.popover(isPresented: $isShowingRatingPalette) { palette }
+        #endif
+    }
+
+    private var palette: some View {
+        ArtistRatingPalette(artist: artist) {
+            #if os(iOS)
+            ratingSelectionFeedback.toggle()
+            #endif
+        }
     }
 
     private var triggerLabel: some View {

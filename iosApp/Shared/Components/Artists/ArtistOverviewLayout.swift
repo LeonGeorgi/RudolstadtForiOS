@@ -53,11 +53,12 @@ enum ArtistGridLayout {
 
     static func columns(
         for dynamicTypeSize: DynamicTypeSize,
-        density: ArtistGridDensity
+        density: ArtistGridDensity,
+        availableWidth: CGFloat = .infinity,
+        minimumCaptionWidth: CGFloat = 0
     ) -> [GridItem] {
-        let columnCount =
-            dynamicTypeSize.isAccessibilitySize
-            ? ArtistGridDensity.comfortable.rawValue
+        let columnCount = dynamicTypeSize.isAccessibilitySize
+            ? (availableWidth >= 2 * minimumCaptionWidth + columnSpacing ? 2 : 1)
             : density.rawValue
 
         return Array(
@@ -71,3 +72,21 @@ enum ArtistGridLayout {
     }
 }
 
+struct ArtistGrid<Content: View>: View {
+    let density: ArtistGridDensity
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var minimumCaptionWidth: CGFloat = 84
+    @State private var width: CGFloat = .infinity
+
+    var body: some View {
+        let columns = ArtistGridLayout.columns(for: dynamicTypeSize, density: density,
+            availableWidth: width, minimumCaptionWidth: minimumCaptionWidth)
+        let grid = LazyVGrid(columns: columns, spacing: ArtistGridLayout.rowSpacing, content: content)
+        if #available(macOS 13.0, *), dynamicTypeSize.isAccessibilitySize {
+            grid.onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        } else {
+            grid
+        }
+    }
+}

@@ -4,6 +4,7 @@ import CoreFoundation
 struct ArtistNoteBlock: View {
     let note: String?
     var isReadOnly = false
+    var showsAddLabel = false
     let onEdit: () -> Void
 
     @Environment(\.locale) private var locale
@@ -18,14 +19,6 @@ struct ArtistNoteBlock: View {
 
     private var isEmpty: Bool {
         noteText.isEmpty
-    }
-
-    private var noteWidth: CGFloat {
-        isEmpty ? 58 : 150
-    }
-
-    private var noteHeight: CGFloat? {
-        isEmpty ? 42 : nil
     }
 
     private var foldSize: CGFloat {
@@ -54,10 +47,18 @@ struct ArtistNoteBlock: View {
 
     private var noteContent: some View {
         Group {
-            if isEmpty {
+            if isEmpty && showsAddLabel {
+                Label("artist.add-note.button", systemImage: "pencil.and.scribble")
+                    .font(.custom("PatrickHand-Regular", size: 17, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 44)
+            } else if isEmpty {
                 Image(systemName: "pencil.and.scribble")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.primary.opacity(0.62))
+                    .frame(width: 58, height: 42)
             } else {
                 Text(displayText)
                     .font(
@@ -76,9 +77,8 @@ struct ArtistNoteBlock: View {
             }
         }
         .frame(
-            width: noteWidth,
-            height: noteHeight,
-            alignment: isEmpty ? .center : .topLeading
+            width: isEmpty ? nil : 150,
+            alignment: .topLeading
         )
         .frame(
             minHeight: isEmpty ? nil : 52,

@@ -151,6 +151,7 @@ struct ArtistWorldMapView: View {
 }
 
 private struct ArtistWorldMapCountrySheet: View {
+    @Environment(\.dismiss) private var dismiss
     let countryCode: String
     let onSelectArtist: (AppNavigationRoute) -> Void
     @State private var path: [AppNavigationRoute] = []
@@ -162,6 +163,12 @@ private struct ArtistWorldMapCountrySheet: View {
                 showsCountryPreview: false,
                 onSelectArtist: onSelectArtist
             )
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("common.close")
+                }
+            }
             .navigationDestination(for: AppNavigationRoute.self) { route in
                 AppNavigationDestination(route: route, navigate: { path.append($0) })
             }

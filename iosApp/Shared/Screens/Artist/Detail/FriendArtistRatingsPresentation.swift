@@ -109,6 +109,7 @@ private struct FriendArtistRatingsOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase = Phase.waiting
     @State private var cardVisible = false
+    @State private var sourceMoved = false
     @State private var layout: [FriendRatingsAnchor: CGRect] = [:]
     @AccessibilityFocusState private var closeFocused: Bool
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 60
@@ -215,7 +216,16 @@ private struct FriendArtistRatingsOverlay: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .onChange(of: geometry.size) { dismissWithoutTransition() }
+            .onChange(of: geometry.size) {
+                // The captured source frame is only valid in the original window geometry.
+                sourceMoved = true
+                if case .flying(let flight) = phase, flight.to == 0 {
+                    dismissWithoutTransition()
+                } else {
+                    phase = .open
+                    cardVisible = true
+                }
+            }
         }
     }
 
@@ -390,7 +400,7 @@ private struct FriendArtistRatingsOverlay: View {
     private func close() {
         if case .flying(let flight) = phase, flight.to == 0 { return }
         let from = playhead
-        guard !reduceMotion, from > 0 else {
+        guard !reduceMotion, !sourceMoved, from > 0 else {
             dismissWithoutTransition()
             return
         }

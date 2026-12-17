@@ -219,15 +219,9 @@ struct ArtistDetailView: View {
                     onCancel: requestNoteEditorDismissal,
                     onSave: saveNote
                 )
-                .interactiveDismissDisabled(noteDraft.hasChanges)
-                .alert("artist.note.cancel.alert.title", isPresented: $isEditAlertShown) {
-                    Button("artist.note.cancel.alert.yes", role: .destructive, action: discardNoteChanges)
-                    Button("artist.note.cancel.alert.no", role: .cancel) {
-                        isEditAlertShown = false
-                    }
-                } message: {
-                    Text("artist.note.cancel.alert.message")
-                }
+                .modifier(NoteDismissalConfirmation(
+                    hasChanges: noteDraft.hasChanges, isPresented: $isEditAlertShown,
+                    discard: discardNoteChanges))
             }
             .onReceive(profile.objectWillChange) {
                 if isShowingNoteEditor {
@@ -292,6 +286,94 @@ struct ArtistNoteDraft: Equatable {
         self = ArtistNoteDraft(noteText: note)
     }
 }
+
+private struct NoteDismissalConfirmation: ViewModifier {
+    let hasChanges: Bool
+    @Binding var isPresented: Bool
+    let discard: () -> Void
+
+    func body(content: Content) -> some View {
+        Group {
+            #if os(iOS)
+            if #available(iOS 27.0, *) {
+                content.dismissalConfirmationDialog("artist.note.cancel.alert.title", shouldPresent: hasChanges) {
+                    actions
+                } message: {
+                    Text("artist.note.cancel.alert.message")
+                }
+            } else {
+                content.interactiveDismissDisabled(hasChanges)
+                    .background {
+                        if hasChanges {
+                            NoteDismissAttempt { isPresented = true }
+                        }
+                    }
+            }
+            #else
+            content.interactiveDismissDisabled(hasChanges)
+            #endif
+        }
+        .alert("artist.note.cancel.alert.title", isPresented: $isPresented) {
+            actions
+        } message: {
+            Text("artist.note.cancel.alert.message")
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("artist.note.discard", role: .destructive, action: discard)
+        Button("artist.note.continue", role: .cancel) {}
+    }
+}
+
+#if os(iOS)
+// Before iOS 27 SwiftUI can block a swipe but does not report the attempt.
+private struct NoteDismissAttempt: UIViewControllerRepresentable {
+    let onAttempt: () -> Void
+
+    func makeUIViewController(context: Context) -> Observer { Observer() }
+    func updateUIViewController(_ controller: Observer, context: Context) {
+        controller.onAttempt = onAttempt
+        controller.attach()
+    }
+    static func dismantleUIViewController(_ controller: Observer, coordinator: ()) {
+        controller.detach()
+    }
+
+    final class Observer: UIViewController, UIAdaptivePresentationControllerDelegate {
+        var onAttempt: (() -> Void)?
+        private weak var sheet: UIPresentationController?
+        private weak var original: UIAdaptivePresentationControllerDelegate?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            attach()
+        }
+
+        func attach() {
+            var host = parent
+            while let parent = host?.parent { host = parent }
+            guard let presentation = host?.presentationController,
+                  presentation.delegate !== self else { return }
+            sheet = presentation
+            original = presentation.delegate
+            presentation.delegate = self
+        }
+
+        func detach() {
+            if sheet?.delegate === self { sheet?.delegate = original }
+        }
+
+        func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
+            false
+        }
+
+        func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+            onAttempt?()
+        }
+    }
+}
+#endif
 
 private var confirmationButtonRole: ButtonRole? {
     if #available(iOS 26.0, *) {

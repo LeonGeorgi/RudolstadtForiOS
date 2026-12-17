@@ -11,8 +11,10 @@ struct ArtistBrowseView: View {
     @Namespace private var imageTransitionNamespace
 
     var body: some View {
+        let clearFilters: (() -> Void)? = state.hasActiveFilters ? { state.clearFilters() } : nil
         ArtistOverviewScreenContent(entries: artists, layout: settings.artistOverviewLayout,
-            emptyMessageKey: emptyMessageKey, titleKey: navigationTitleKey, searchText: $state.searchText) { artist, grid in
+            emptyMessageKey: emptyMessageKey, titleKey: navigationTitleKey, searchText: $state.searchText,
+            clearFilters: clearFilters) { artist, grid in
             ArtistOverviewCell(artist: artist, imageTransition: transition(id: artist.id, grid: grid))
         } link: { id, grid, label in
             NavigationLink(value: AppNavigationRoute.artist(id: id, highlightedEventId: nil,

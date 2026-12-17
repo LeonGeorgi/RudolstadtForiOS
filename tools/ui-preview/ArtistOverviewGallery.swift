@@ -99,6 +99,9 @@ private struct ArtistOverviewGalleryScreen: View {
             (selectedGroups["kind"] == nil || selectedGroups["kind"] == $0.kind)
         }
     }
+    private var clearFilters: (() -> Void)? {
+        selectedGroups.isEmpty ? nil : { selectedGroups.removeAll() }
+    }
     private var emptyKey: LocalizedStringKey {
         favorites && query.isEmpty && selectedGroups.isEmpty ? "artists.saved.empty" : "artists.none-found"
     }
@@ -112,7 +115,7 @@ private struct ArtistOverviewGalleryScreen: View {
                 NavigationStack { screen }
             } else {
                 ArtistOverviewItemsContent(entries: matches,
-                    layout: layout, emptyMessageKey: emptyKey) { item, grid in
+                    layout: layout, emptyMessageKey: emptyKey, searchTerm: query, clearFilters: clearFilters) { item, grid in
                     row(item, grid: grid)
                 } link: { id, _, label in
                     NavigationLink(value: id) { label }.allowsHitTesting(false)
@@ -124,7 +127,8 @@ private struct ArtistOverviewGalleryScreen: View {
     private var screen: some View {
             ArtistOverviewScreenContent(entries: matches,
                 layout: layout, emptyMessageKey: emptyKey,
-                titleKey: favorites ? "rated_artists.title" : "artists.title", searchText: $query) { item, grid in
+                titleKey: favorites ? "rated_artists.title" : "artists.title", searchText: $query,
+                clearFilters: clearFilters) { item, grid in
                 row(item, grid: grid)
             } link: { id, _, label in NavigationLink(value: id) { label } }
                 toolbar: {

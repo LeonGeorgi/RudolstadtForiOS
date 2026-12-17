@@ -31,12 +31,18 @@ enum AppNavigationRoute: Hashable {
     case friendsTogether(kind: FriendsTogetherListKind)
 }
 
+extension AppNavigationRoute {
+    static func artist(for event: Event) -> Self {
+        .artist(id: event.artist.id, highlightedEventId: event.id)
+    }
+}
+
 extension FestivalData {
     func eventDestination(
         _ event: Event, fallback: AppNavigationRoute? = nil, alwaysShowDetails: Bool = false
     ) -> AppNavigationRoute {
         if features.eventDetails.isSupported || alwaysShowDetails { return .festival(.event(event.id)) }
-        return fallback ?? .artist(id: event.artist.id, highlightedEventId: event.id)
+        return fallback ?? .artist(for: event)
     }
 }
 

@@ -32,7 +32,7 @@ struct ArtistDetailEventRow<Content: View>: View {
                     .overlay(separatorColor)
                     .padding(
                         .leading,
-                        timeBadgeSize + FestivalListRowStyle.columnSpacing
+                        timeBadgeSize > 0 ? timeBadgeSize + FestivalListRowStyle.columnSpacing : 0
                     )
             }
         }

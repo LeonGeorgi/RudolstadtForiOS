@@ -44,12 +44,7 @@ struct ArtistEventInteraction<Content: View>: View {
             .eventContextMenu(event: event, state: contextPreviewState, onToggleSaved: onToggleSaved) {
                 ForEach(intersectingEvents) { intersectingEvent in
                     Button {
-                        navigate?(
-                            .artist(
-                                id: intersectingEvent.artist.id,
-                                highlightedEventId: event.id
-                            )
-                        )
+                        navigate?(.artist(for: intersectingEvent))
                     } label: {
                         Label(intersectingEvent.artist.formattedName, systemImage: "exclamationmark.circle")
                     }

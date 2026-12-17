@@ -15,12 +15,14 @@ enum ProfileBadgeStyle: CaseIterable, Hashable {
 struct ProfileBadgeAvatar: View {
     let data: ProfileBadgeData
     var diameter: CGFloat = 44
+    var showsInitials = true
 
     var body: some View {
         Text(data.initials)
             .font(.system(size: diameter * 4 / 9, weight: .medium, design: .rounded))
             .foregroundStyle(.white)
             .lineLimit(1)
+            .opacity(showsInitials ? 1 : 0)
             .frame(width: diameter, height: diameter)
             .background {
                 if #available(iOS 16.0, macOS 13.0, *) {

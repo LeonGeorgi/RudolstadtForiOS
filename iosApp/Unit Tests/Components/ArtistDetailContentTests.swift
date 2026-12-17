@@ -85,6 +85,38 @@ struct ArtistDetailContentTests {
         #expect(accessible.width <= 390)
     }
 
+    @Test
+    func conflictLinkOpensTheArtistWithTheMatchingPerformanceSelected() {
+        let concert = TestFixtures.event(id: 317, dayInJuly: 3, timeAsString: "19:00",
+            stage: TestFixtures.stage(id: 3), artist: TestFixtures.artist(id: 22))
+        #expect(AppNavigationRoute.artist(for: concert) == .artist(id: 22, highlightedEventId: 317))
+    }
+
+    @Test
+    func addNoteLabelOnlyExpandsAnEmptyNote() {
+        let compact = measure(ArtistNoteBlock(note: nil, onEdit: {}))
+        let labeled = measure(ArtistNoteBlock(note: "  ", showsAddLabel: true, onEdit: {}))
+        let note = measure(ArtistNoteBlock(note: "Meet at the stage", showsAddLabel: true, onEdit: {}))
+        #expect(labeled.width > compact.width)
+        #expect(labeled.height >= 44)
+        #expect(note.width == 150)
+    }
+
+    @Test
+    func largeRatingsAllowLabelsToWrapEvenInLandscape() {
+        let palette = RatingPaletteContent(
+            rating: -1, selectedIcon: "zzz", positiveIcon: "heart.fill", accentColor: .red,
+            title: "Rating", resetLabel: "Reset", markersTitle: "Alternatives",
+            alternativeOptions: [RatingMarkerOption(iconName: "zzz",
+                label: String(repeating: "A long localized option ", count: 6))],
+            positiveLabel: { String($0) }, currentValueLabel: "Other", compact: true,
+            reset: {}, setRating: { _ in }, setMarker: { _ in })
+        let compact = measure(palette)
+        let expanded = measure(palette.dynamicTypeSize(.accessibility3))
+        #expect(expanded.height > compact.height)
+        #expect(abs(expanded.width - 390) < 1)
+    }
+
     private func links(visible: Bool) -> some View {
         ArtistDetailLinksPanel(hasLinks: visible, showsPreview: true, appleMusic: nil,
             links: [.init(id: "website", label: Text("Website"), icon: Image(systemName: "globe"))],

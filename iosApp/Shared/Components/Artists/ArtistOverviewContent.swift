@@ -26,18 +26,18 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
     let entries: [Entry]
     let layout: ArtistOverviewLayout
     let emptyMessageKey: LocalizedStringKey
+    var searchTerm: String = ""
+    var clearFilters: (() -> Void)?
     @ViewBuilder let row: (Entry, Bool) -> Row
     @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if layout.isGrid {
             ScrollView {
                 if entries.isEmpty {
-                    ArtistOverviewEmptyMessage(emptyMessageKey).frame(minHeight: 240)
+                    emptyMessage.frame(minHeight: 240)
                 } else {
-                    LazyVGrid(columns: ArtistGridLayout.columns(for: dynamicTypeSize, density: layout.density),
-                              spacing: ArtistGridLayout.rowSpacing) {
+                    ArtistGrid(density: layout.density) {
                         ForEach(entries) { item in
                             link(item.id, true, row(item, true))
                                 .buttonStyle(.plain).accessibilityIdentifier("artist-\(item.id)")
@@ -62,8 +62,12 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
         }
     }
 
+    private var emptyMessage: some View {
+        ArtistOverviewEmptyMessage(emptyMessageKey, searchTerm: searchTerm, clearFilters: clearFilters)
+    }
+
     @ViewBuilder private var emptyListRow: some View {
-        let row = ArtistOverviewEmptyMessage(emptyMessageKey)
+        let row = emptyMessage
             .frame(maxWidth: .infinity, minHeight: 240)
             .listRowInsets(.init(top: 20, leading: 24, bottom: 20, trailing: 24))
         if #available(macOS 13.0, *) {
@@ -80,13 +84,14 @@ struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, T
     let emptyMessageKey: LocalizedStringKey
     let titleKey: LocalizedStringKey
     @Binding var searchText: String
+    var clearFilters: (() -> Void)?
     @ViewBuilder let row: (Entry, Bool) -> Row
     @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
     @ToolbarContentBuilder let toolbar: () -> Toolbar
 
     var body: some View {
         ArtistOverviewItemsContent(entries: entries, layout: layout, emptyMessageKey: emptyMessageKey,
-                                   row: row, link: link)
+                                   searchTerm: searchText, clearFilters: clearFilters, row: row, link: link)
             .searchable(text: $searchText)
             .autocorrectionDisabled(true)
             .navigationTitle(titleKey)

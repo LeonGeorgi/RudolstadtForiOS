@@ -29,9 +29,17 @@ struct DetailTag: View {
     let title: String
     let systemImage: String
     let appearance: Appearance
+    var showsDisclosure = false
 
     var body: some View {
-        Label(title, systemImage: systemImage)
+        HStack(spacing: 5) {
+            Label(title, systemImage: systemImage)
+            if showsDisclosure {
+                Image(systemName: "chevron.forward")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+            }
+        }
             .font(.caption.weight(.semibold))
             .foregroundStyle(appearance == .overImage ? Color.white : Color.primary)
             .lineLimit(1)

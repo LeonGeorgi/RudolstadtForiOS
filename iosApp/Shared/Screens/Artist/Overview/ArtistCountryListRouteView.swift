@@ -7,20 +7,12 @@ struct ArtistCountryListRouteView: View {
     var onSelectArtist: ((AppNavigationRoute) -> Void)? = nil
 
     @Environment(\.festivalData) private var festivalData
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var friends: FriendProfilesStore
     @StateObject private var overlayLoader = GeoJSONCountryOverlayLoader.detailPreviewShared
     @Namespace private var imageTransitionNamespace
     @State private var layout: ArtistPresentationMode = .grid
-
-    private var gridColumns: [GridItem] {
-        ArtistGridLayout.columns(
-            for: dynamicTypeSize,
-            density: settings.artistGridDensity
-        )
-    }
 
     private var navigationTitleText: String {
         localizedCountryName(forRegionCode: countryCode)
@@ -88,10 +80,7 @@ struct ArtistCountryListRouteView: View {
                     VStack(spacing: 16) {
                         countryPreview
 
-                        LazyVGrid(
-                            columns: gridColumns,
-                            spacing: ArtistGridLayout.rowSpacing
-                        ) {
+                        ArtistGrid(density: settings.artistGridDensity) {
                             ForEach(artists) { artist in
                                 let imageTransition = ArtistImageTransition(
                                     id: artist.id, namespace: imageTransitionNamespace)

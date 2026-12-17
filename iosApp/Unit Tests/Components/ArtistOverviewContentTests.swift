@@ -55,6 +55,33 @@ struct ArtistOverviewContentTests {
     }
 
     @Test
+    func accessibilityGridUsesAvailableWidthForTwoReadableColumns() {
+        let minimum: CGFloat = 165
+        let threshold = 2 * minimum + ArtistGridLayout.columnSpacing
+        for density in ArtistGridDensity.allCases {
+            let narrow = ArtistGridLayout.columns(for: .accessibility3, density: density,
+                availableWidth: threshold - 1, minimumCaptionWidth: minimum)
+            let wide = ArtistGridLayout.columns(for: .accessibility3, density: density,
+                availableWidth: threshold, minimumCaptionWidth: minimum)
+            #expect(narrow.count == 1)
+            #expect(wide.count == 2)
+        }
+    }
+
+    @Test
+    func clearingFiltersKeepsTheSearchAndFavoritesScope() {
+        let state = ArtistOverviewState()
+        state.favoriteArtistsOnly = true
+        state.searchText = "Ruut"
+        state.selectedGroups = ["kind": "workshop"]
+        #expect(state.hasActiveFilters)
+        state.clearFilters()
+        #expect(!state.hasActiveFilters)
+        #expect(state.searchText == "Ruut")
+        #expect(state.favoriteArtistsOnly)
+    }
+
+    @Test
     func longListTitleGrowsForLargeTextWithoutExceedingTheViewport() {
         let row = itemView(.init(id: 1, title: "La Vespa Cougourdon Ourchestra with special guests"), grid: false)
         let regular = measure(row, width: 320)

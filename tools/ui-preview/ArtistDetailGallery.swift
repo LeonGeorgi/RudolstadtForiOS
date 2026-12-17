@@ -17,7 +17,7 @@ enum ArtistDetailGallery {
         let summary: String?
         let note: String?
         let description: String
-        let countries: [String]
+        let countries: [ArtistDetailCountry]
         let events: [Event]
         let showsLinks: Bool
         let showsSpotify: Bool
@@ -59,7 +59,7 @@ enum ArtistDetailGallery {
             summary: minimal ? nil : "Warmer Indie-Folk mit klarer Stimme, leisen Zwischentönen und viel Raum zum Zuhören.",
             note: minimal ? nil : "Früh da sein! Danach noch genug Zeit für den Weg zur nächsten Bühne lassen.",
             description: minimal ? "" : "Marla Moya verbindet Folk und Pop zu einer eigenen Klangwelt. Ihre Songs erzählen von Begegnungen, Aufbrüchen und dem Wunsch, unterwegs ein Stück Heimat zu finden.\n\nAuf der Bühne treffen ruhige Passagen auf kraftvolle Momente. Gemeinsam mit ihrer Band entsteht ein Konzert, das zum Zuhören und Mitgehen einlädt.",
-            countries: minimal ? [] : ["Deutschland", "Frankreich"],
+            countries: minimal ? [] : [.init(name: "Deutschland", code: "DE"), .init(name: "Frankreich", code: "FR")],
             events: minimal ? [] : [
                 Event(id: 1, day: "Fr", time: "18:30", stage: "Große Bühne Markt", isSaved: true, isHighlighted: true),
                 Event(id: 2, day: "Sa", time: "20:00", stage: "Konzertbühne Heinepark", isSaved: false, isHighlighted: false),
@@ -72,11 +72,11 @@ enum ArtistDetailGallery {
         let theme = ArtistDetailTheme.fallback(for: dark ? .dark : .light)
         let screen = ArtistDetailScreenData(title: data.title, summary: data.summary, note: data.note,
             noteAccess: data.readOnly ? .readOnly : .editable,
-            countries: data.countries.map { .init(name: $0) }, description: data.description,
+            countries: data.countries, description: data.description,
             hasEvents: !data.events.isEmpty, hasVideo: data.showsVideo, hasSimilarArtists: !data.similarArtists.isEmpty)
         return ArtistDetailScreenContent(data: screen, usesEdgeToEdgeHero: hero, allowsColumns: columns,
             horizontalMargin: width > 700 && !columns ? 24 : 16,
-            onTitleVisibilityChange: { _ in }, onEditNote: {}) { presentation in
+            onTitleVisibilityChange: { _ in }, onCountrySelected: { _ in }, onEditNote: {}) { presentation in
             artwork(presentation, columns: columns, theme: theme)
         } rating: { _ in rating(data) }
             links: { links(data, topPadding: $0) }

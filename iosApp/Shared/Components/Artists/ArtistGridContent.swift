@@ -50,7 +50,6 @@ struct ArtistGridCaption: View {
             maxWidth: .infinity,
             alignment: .topLeading
         )
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.top, 7)
     }
 }

@@ -80,9 +80,9 @@ struct ZoomableRemoteImageViewer: View {
                     .aspectRatio(contentMode: .fit)
             } else if state.error != nil {
                 ContentUnavailableView {
-                    Label("Image Unavailable", systemImage: "photo")
+                    Label("artist.image.unavailable", systemImage: "photo")
                 } description: {
-                    Text("The artist image could not be loaded.")
+                    Text("artist.image.failed")
                 }
                 .foregroundStyle(.white)
             } else {

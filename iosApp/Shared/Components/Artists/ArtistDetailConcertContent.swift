@@ -23,10 +23,20 @@ struct ArtistDetailConcertLabel<Friends: View>: View {
 
     var body: some View {
         FestivalListRow(hasThirdLine: data.metadataLineCount > 2) {
-            TimeBadge(weekday: data.weekday, time: data.time, accentColor: accent, size: timeBadgeSize)
-                .dynamicTypeSize(dynamicTypeSize.isAccessibilitySize ? .large : dynamicTypeSize)
-                .accessibilityLabel(data.timeAccessibilityLabel)
+            if !dynamicTypeSize.isAccessibilitySize {
+                TimeBadge(weekday: data.weekday, time: data.time, accentColor: accent, size: timeBadgeSize)
+                    .accessibilityLabel(data.timeAccessibilityLabel)
+            }
         } content: {
+            if dynamicTypeSize.isAccessibilitySize {
+                let parts = [data.weekday, data.time].compactMap { $0 }
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .font(FestivalListRowStyle.timeFont)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let tag = data.tag {
                 Text(tag).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
@@ -57,7 +67,7 @@ struct ArtistDetailConcertsContent<Friends: View, LabelLink: View, Saved: View, 
     @ViewBuilder let chevron: (Int, ArtistDetailConcertChevron) -> ChevronLink
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.artistDetailTheme) private var theme
-    private var badgeSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 52 : 48 }
+    private var badgeSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 0 : 48 }
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {

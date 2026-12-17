@@ -32,15 +32,21 @@ struct ArtistDetailCountryTags: View {
             DetailTags {
                 ForEach(countries) { country in
                     if let code = country.code, let onCountrySelected {
-                        Button { onCountrySelected(code) } label: { tag(country.name) }.buttonStyle(.plain)
+                        Button { onCountrySelected(code) } label: {
+                            tag(country.name, showsDisclosure: true)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     } else { tag(country.name) }
                 }
             }
         }
     }
 
-    private func tag(_ name: String) -> some View {
-        DetailTag(title: name, systemImage: "globe.europe.africa.fill", appearance: appearance)
+    private func tag(_ name: String, showsDisclosure: Bool = false) -> some View {
+        DetailTag(title: name, systemImage: "globe.europe.africa.fill", appearance: appearance,
+                  showsDisclosure: showsDisclosure)
     }
 }
 
@@ -157,7 +163,9 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Links: View,
 
     @ViewBuilder private var note: some View {
         if data.noteAccess == .editable {
-            ArtistNoteBlock(note: data.note, onEdit: onEditNote)
+            ArtistNoteBlock(note: data.note,
+                showsAddLabel: data.summary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
+                onEdit: onEditNote)
         } else if let note = data.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             ArtistNoteBlock(note: note, isReadOnly: true, onEdit: {})
         }

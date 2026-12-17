@@ -23,7 +23,6 @@ struct RatingPaletteContent: View {
     let setMarker: (String) -> Void
     private enum Layout {
         static let regularContentWidth: CGFloat = 250
-        static let accessibilityContentWidth: CGFloat = 260
         static let compactContentWidth: CGFloat = 220
         static let positiveButtonSize: CGFloat = 52
         static let positiveIconSize: CGFloat = 31
@@ -31,52 +30,11 @@ struct RatingPaletteContent: View {
         static let compactPositiveIconSize: CGFloat = 27
         static let regularMarkerWidth: CGFloat = 78
         static let regularMarkerHeight: CGFloat = 68
-        static let accessibilityMarkerHeight: CGFloat = 84
         static let compactMarkerSize: CGFloat = 44
         static let markerSpacing: CGFloat = 8
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private func contentWidth(compact: Bool) -> CGFloat {
-        if compact {
-            return Layout.compactContentWidth
-        }
-
-        return dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityContentWidth
-            : Layout.regularContentWidth
-    }
-
-    private func markerWidth(compact: Bool) -> CGFloat {
-        if compact {
-            return Layout.compactMarkerSize
-        }
-
-        guard dynamicTypeSize.isAccessibilitySize else {
-            return Layout.regularMarkerWidth
-        }
-
-        return (contentWidth(compact: false) - Layout.markerSpacing) / 2
-    }
-
-    private func markerHeight(compact: Bool) -> CGFloat {
-        if compact {
-            return Layout.compactMarkerSize
-        }
-
-        return dynamicTypeSize.isAccessibilitySize
-            ? Layout.accessibilityMarkerHeight
-            : Layout.regularMarkerHeight
-    }
-
-    private func markerColumnCount(compact: Bool) -> Int {
-        if compact {
-            return 3
-        }
-
-        return dynamicTypeSize.isAccessibilitySize ? 2 : 3
-    }
 
     private func positiveButtonSize(compact: Bool) -> CGFloat {
         compact
@@ -98,17 +56,9 @@ struct RatingPaletteContent: View {
         compact ? 10 : 16
     }
 
-    private func markerColumns(compact: Bool) -> [GridItem] {
-        Array(
-            repeating: GridItem(
-                .fixed(markerWidth(compact: compact)),
-                spacing: Layout.markerSpacing
-            ),
-            count: markerColumnCount(compact: compact)
-        )
+    var body: some View {
+        paletteContent(compact: compact && !dynamicTypeSize.isAccessibilitySize)
     }
-
-    var body: some View { paletteContent(compact: compact) }
 
     private func paletteContent(compact: Bool) -> some View {
         VStack(
@@ -165,17 +115,54 @@ struct RatingPaletteContent: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHeading(.h3)
 
-            LazyVGrid(
-                columns: markerColumns(compact: compact),
-                spacing: Layout.markerSpacing
-            ) {
-                ForEach(alternativeOptions) { option in
-                    markerButton(for: option, compact: compact)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 0) {
+                    ForEach(alternativeOptions) { option in
+                        if option.id != alternativeOptions.first?.id { Divider() }
+                        markerRow(option)
+                    }
+                }
+            } else {
+                let width = compact ? Layout.compactMarkerSize : Layout.regularMarkerWidth
+                let column = GridItem(.fixed(width), spacing: Layout.markerSpacing)
+                LazyVGrid(columns: Array(repeating: column, count: 3), spacing: Layout.markerSpacing) {
+                    ForEach(alternativeOptions) { option in
+                        markerButton(for: option, compact: compact)
+                    }
                 }
             }
         }
-        .frame(width: contentWidth(compact: compact))
+        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil
+               : (compact ? Layout.compactContentWidth : Layout.regularContentWidth))
         .padding(contentPadding(compact: compact))
+    }
+
+    private func markerRow(_ option: RatingMarkerOption) -> some View {
+        let selected = selectedIcon == option.iconName
+        return Button {
+            setMarker(option.iconName)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: option.iconName)
+                    .font(.title3)
+                    .frame(width: 32)
+                    .foregroundStyle(selected ? accentColor : Color.secondary)
+                Text(option.label)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark").foregroundStyle(accentColor)
+                }
+            }
+            .padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(option.label))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func markerButton(for option: RatingMarkerOption, compact: Bool) -> some View {
@@ -205,13 +192,13 @@ struct RatingPaletteContent: View {
                             isSelected ? accentColor : Color.primary
                         )
                         .multilineTextAlignment(.center)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.85)
                 }
             }
             .frame(
-                width: markerWidth(compact: compact),
-                height: markerHeight(compact: compact)
+                width: compact ? Layout.compactMarkerSize : Layout.regularMarkerWidth,
+                height: compact ? Layout.compactMarkerSize : Layout.regularMarkerHeight
             )
             .background(
                 isSelected

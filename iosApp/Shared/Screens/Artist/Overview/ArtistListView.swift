@@ -31,16 +31,6 @@ private struct ArtistFilteredListView: View {
             ? "rated_artists.title" : "artists.title"
     }
 
-    private var emptyMessageKey: LocalizedStringKey {
-        if overviewState.favoriteArtistsOnly
-            && !overviewState.hasActiveFilters
-            && overviewState.searchText.isEmpty
-        {
-            return "artists.saved.empty"
-        }
-        return "artists.none-found"
-    }
-
     var body: some View {
         let artists = index.matching(
             favoritesOnly: overviewState.favoriteArtistsOnly, ratings: profile.ratings,
@@ -50,7 +40,7 @@ private struct ArtistFilteredListView: View {
         ArtistBrowseView(
             artists: artists,
             state: overviewState,
-            emptyMessageKey: emptyMessageKey,
+            emptyMessageKey: overviewState.favoriteArtistsOnly ? "artists.saved.empty" : "artists.none-found",
             navigationTitleKey: navigationTitleKey,
             navigate: navigate
         )

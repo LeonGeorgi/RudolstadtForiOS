@@ -41,6 +41,7 @@ final class FestivalProfileStore: ObservableObject {
         return viewModel.current
     }
     private var ownProfileController: OwnProfileController?
+    var activeOwnerID: String? { ownProfileController?.current.uid }
     // Foundation values are produced only for persistence and native service boundaries.
     var savedEvents: [Int] { state.profile.savedEventIDs.map(\.intValue) }
     var ratings: [String: Int] { state.ratings.mapValues(\.intValue) }
