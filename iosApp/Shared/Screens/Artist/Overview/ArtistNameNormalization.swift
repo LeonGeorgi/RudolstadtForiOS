@@ -29,3 +29,17 @@ struct ArtistOverviewIndex {
             groups: selectedGroups)
     }
 }
+
+@MainActor
+final class ArtistOverviewIndexCache {
+    private var cached: (artists: [Artist], locale: Locale, index: ArtistOverviewIndex)?
+
+    func index(for artists: [Artist], locale: Locale) -> ArtistOverviewIndex {
+        if let cached, cached.locale == locale, cached.artists.elementsEqual(artists, by: { $0 === $1 }) {
+            return cached.index
+        }
+        let index = ArtistOverviewIndex(artists, locale: locale)
+        cached = (artists, locale, index)
+        return index
+    }
+}

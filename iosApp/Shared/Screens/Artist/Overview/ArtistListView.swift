@@ -5,7 +5,7 @@ struct ArtistListView: View {
     let navigate: (AppNavigationRoute) -> Void
 
     @Environment(\.festivalData) private var festivalData
-    @EnvironmentObject private var dataStore: DataStore
+    @State private var indexCache = ArtistOverviewIndexCache()
     @Environment(\.locale) private var locale
 
     init(navigate: @escaping (AppNavigationRoute) -> Void = { _ in }) {
@@ -14,7 +14,7 @@ struct ArtistListView: View {
 
     var body: some View {
         ArtistFilteredListView(
-            index: dataStore.artistOverviewIndex(for: festivalData.artists, locale: locale),
+            index: indexCache.index(for: festivalData.artists, locale: locale),
             navigate: navigate)
     }
 }

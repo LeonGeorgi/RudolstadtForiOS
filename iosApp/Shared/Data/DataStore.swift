@@ -15,17 +15,6 @@ final class DataStore: ObservableObject {
     private var activeRefresh = false
     private var lastActive: Date?
     private var cacheWasDeleted = false
-    private var artistIndex: (artists: [ObjectIdentifier], localeID: String, value: ArtistOverviewIndex)?
-
-    func artistOverviewIndex(for artists: [Artist], locale: Locale) -> ArtistOverviewIndex {
-        let identity = artists.map(ObjectIdentifier.init)
-        if let artistIndex, artistIndex.artists == identity, artistIndex.localeID == locale.identifier {
-            return artistIndex.value
-        }
-        let index = ArtistOverviewIndex(artists, locale: locale)
-        artistIndex = (identity, locale.identifier, index)
-        return index
-    }
 
     @Published var festivalData: LoadingEntity<FestivalData> = .loading {
         didSet {
