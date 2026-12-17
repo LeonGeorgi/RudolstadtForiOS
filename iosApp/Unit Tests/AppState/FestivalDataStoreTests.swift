@@ -742,7 +742,8 @@ extension FestivalDataStoreTests {
         let data = TestFixtures.festivalData(
             events: [fixtureEvent(id: 901)], omittedRecordCount: 2,
             artistSimilarities: ArtistSimilarityCatalog(
-                festivalYear: DataStore.year, similarArtistIDsByArtistID: [901: [902]]),
+                festivalYear: Int32(DataStore.year),
+                similarArtistIDsByArtistID: [KotlinLong(value: 901): KotlinCore.ids([902])]),
             walkingDistanceMatrix: StageWalkingDistanceMatrix(distancesByStageID: [901: [902: 500]]))
         let taxonomy = [BrowseTaxonomyEntry(id: "custom", labelDE: "Eigene", labelEN: "Custom")]
         let date = Date(timeIntervalSince1970: 1_700_000_000)
@@ -767,7 +768,7 @@ extension FestivalDataStoreTests {
         #expect(loaded.stages.map(\.id) == data.stages.map(\.id))
         #expect(loaded.events.map(\.id) == [901])
         #expect(loaded.omittedRecordCount == 2)
-        #expect(loaded.artistSimilarities?.similarArtistIDsByArtistID == [901: [902]])
+        #expect(loaded.artistSimilarities?.similarArtistIDsByArtistID[KotlinLong(value: 901)] == KotlinCore.ids([902]))
         #expect(store.features.prepared?.distances != nil)
         #expect(loaded.artists[0].thumbImageUrl == data.artists[0].thumbImageUrl)
         let genres = store.features.groupings.first { $0.id == "genre" }

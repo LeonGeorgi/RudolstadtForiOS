@@ -67,53 +67,18 @@ enum FestivalRegistry {
         includesSupplementaryInformation: Bool = true
     ) -> FestivalSourceAdapter {
         let definition = FestivalDefinitions.shared.rudolstadt(year: Int32(year), archive: archive)
+        let includeExtras = !archive && includesSupplementaryInformation
         return FestivalSourceAdapter(
             metadata: definition, publicLinks: RudolstadtPublicLinks(year: year), source: source,
-            informationPages: archive || !includesSupplementaryInformation ? [] : travelPages,
-            eventTagPresentation: rudolstadtEventTags,
-            supplementaryPlaces: archive || !includesSupplementaryInformation ? [] : parkingPlaces)
+            informationPages: includeExtras ? RudolstadtContent.shared.information(localize: localized) : [],
+            eventTagPresentation: RudolstadtContent.shared.eventTags(),
+            supplementaryPlaces: includeExtras
+                ? RudolstadtContent.shared.parking(localize: localized, symbol: "parkingsign.circle") : [])
     }
 
     private static func localized(_ key: String, _ language: String) -> String {
         String(localized: String.LocalizationValue(key), locale: Locale(identifier: language))
     }
-    private static var rudolstadtEventTags: FestivalEventTagPresentation {
-        RudolstadtContent.shared.eventTags()
-    }
-    private static var parkingPlaces: [FestivalSupplementaryPlace] {
-        // SF Symbols are selected here; coordinates, text keys and categories are shared.
-        RudolstadtContent.shared.parking(localize: localized)
-            .map { place in
-                let category = place.category.map {
-                    ProgramCategory(
-                        categoryID: $0.categoryID, titles: $0.titles, descriptionTexts: $0.descriptionTexts,
-                        systemImageName: "parkingsign.circle", tintHex: $0.tintHex,
-                        darkTintHex: $0.darkTintHex)
-                }
-                return ProgramSupplementaryPlace(
-                    place: place.place, descriptions: place.descriptions, coordinate: place.coordinate,
-                    category: category, links: place.links)
-            }
-    }
-    private static var travelPages: [FestivalInformationPage] {
-        RudolstadtContent.shared.information(localize: localized)
-            .map { page in
-                let content: FestivalInformationContent
-                if let article = page.article {
-                    content = .article(article)
-                } else if let value = page.webURL, let url = URL(string: value) {
-                    content = .webPage(url)
-                } else {
-                    preconditionFailure("Invalid bundled information page")
-                }
-                return FestivalInformationPage(
-                    id: page.pageID, title: page.titles, content: content, systemImageName: page.iconKind,
-                    links: page.links.compactMap(\.native),
-                    relatedPlaceIDs: page.relatedPlaces.map(FestivalPlaceID.init(coreID:)), sourceURL: nil,
-                    updatedAt: nil)
-            }
-    }
-
 }
 
 struct RudolstadtPublicLinks: FestivalPublicLinksProviding {

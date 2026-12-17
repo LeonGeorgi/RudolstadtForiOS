@@ -218,7 +218,7 @@ struct MapOverview: View {
                     {
                         VStack(spacing: 4) {
                             Text("site_plan.coordinates_approximate")
-                            if let source = values.values.compactMap(\.sourceURL).first {
+                            if let source = values.values.compactMap(\.sourceURL).compactMap(URL.init(string:)).first {
                                 Link("site_plan.coordinate_source", destination: source)
                             }
                         }

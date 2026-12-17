@@ -247,7 +247,7 @@ extension FestivalData {
     func makeDetailCatalog() -> ProgramDetailCatalog {
         let similarities =
             metadata == nil
-            ? artistSimilarities?.coreCatalog(for: festivalYear) : features.prepared?.similarities
+            ? artistSimilarities?.matchingYear(festivalYear) : features.prepared?.similarities
         return ProgramDetailCatalog(
             artists: artists, places: stages, events: events, transfer: coreWalkingTransfers,
             similarities: similarities)

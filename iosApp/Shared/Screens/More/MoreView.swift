@@ -13,7 +13,7 @@ struct MoreView: View {
             }
             ForEach(data.features.information) { page in
                 NavigationLink(value: AppNavigationRoute.festival(.information(page.id))) {
-                    Label(page.title.resolved(), systemImage: page.systemImageName ?? "info.circle")
+                    Label(page.titles.resolved(), systemImage: page.iconKind)
                 }
             }
             NavigationLink(value: AppNavigationRoute.about) { Label("about.title", systemImage: "info") }
@@ -40,19 +40,17 @@ struct FestivalInformationView: View {
     @Environment(\.festivalData) private var data
     var body: some View {
         Group {
-            switch page.content {
-            case .webPage(let url): EmbeddedWebView(url: url)
-            case .article(let content):
+            if let content = page.article {
                 List {
                     Text(content.displayText)
-                    ForEach(page.relatedPlaceIDs, id: \.self) { id in
+                    ForEach(page.relatedPlaces.map(FestivalPlaceID.init(coreID:)), id: \.self) { id in
                         if let place = data.stages.first(where: { $0.id == id }) {
                             NavigationLink(
                                 value: AppNavigationRoute.stage(id: place.id, highlightedEventId: nil)
                             ) { Text(place.name.resolved()) }
                         }
                     }
-                    ForEach(page.links) { link in
+                    ForEach(page.links.compactMap(\.native)) { link in
                         if link.openingMode == .inAppBrowser {
                             NavigationLink(link.title.resolved()) { EmbeddedWebView(url: link.destination) }
                         } else {
@@ -60,8 +58,10 @@ struct FestivalInformationView: View {
                         }
                     }
                 }
+            } else if let value = page.webURL, let url = URL(string: value) {
+                EmbeddedWebView(url: url)
             }
         }
-        .navigationTitle(page.title.resolved())
+        .navigationTitle(page.titles.resolved())
     }
 }

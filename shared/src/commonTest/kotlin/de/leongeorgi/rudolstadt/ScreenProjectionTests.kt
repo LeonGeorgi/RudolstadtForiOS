@@ -384,7 +384,9 @@ class ScreenProjectionTests {
             details(
                 events,
                 similarities =
-                    ProgramSimilarityCatalog(listOf(SimilarArtistIDs(1, listOf(1, 99, 2, 4, 3)))),
+                    ProgramSimilarityCatalog.decode(
+                        """{"festivalYear":2026,"provenance":{},"similarArtistIDsByArtistID":{"1":[1,99,2,4,3]}}"""
+                    ),
             )
         assertEquals(listOf(4L, 3L), catalog.similarArtists(1, 5).map { it.artistID })
         assertSame(events[3].artist, catalog.similarArtists(1, 1).single())

@@ -86,14 +86,6 @@ extension FestivalPlaceID {
     }
 }
 
-extension PlanCoordinate {
-    var native: FestivalCoordinate {
-        FestivalCoordinate(
-            latitude: latitude, longitude: longitude, isApproximate: isApproximate,
-            sourceURL: sourceURL.flatMap(URL.init(string:)))
-    }
-}
-
 extension RudolstadtPayload: @unchecked @retroactive Sendable {}
 extension RudolstadtRecords: @unchecked @retroactive Sendable {}
 
@@ -123,32 +115,3 @@ extension FestivalIdentity {
 }
 
 extension KotlinDouble { var date: Date { Date(timeIntervalSince1970: doubleValue) } }
-
-extension MapGeometry {
-    convenience init(_ map: FestivalMap) {
-        let placeIDs: [String];
-        let coordinates: [PlaceLocation];
-        let positions: [MapPoint]
-        let width: KotlinDouble?;
-        let height: KotlinDouble?
-        switch map.content {
-        case .geographic(let values):
-            placeIDs = values.keys.map(\.coreID)
-            coordinates = values.map {
-                PlaceLocation(id: $0.key.coreID, latitude: $0.value.latitude, longitude: $0.value.longitude)
-            }
-            positions = [];
-            width = nil;
-            height = nil
-        case .illustrated(let artwork, let values):
-            placeIDs = values.keys.map(\.coreID);
-            coordinates = []
-            positions = Array(values.values)
-            width = KotlinDouble(value: artwork.logicalSize.width);
-            height = KotlinDouble(value: artwork.logicalSize.height)
-        }
-        self.init(
-            id: map.id, placeIDs: placeIDs, coordinates: coordinates, positions: positions, width: width,
-            height: height)
-    }
-}

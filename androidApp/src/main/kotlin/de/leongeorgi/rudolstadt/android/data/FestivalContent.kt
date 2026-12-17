@@ -125,14 +125,7 @@ internal class FestivalContentLoader(
         val similarities =
             if (edition.live) {
                 resource("${edition.year}_artist_similarities.json")?.let { json ->
-                    val root = Json.parseToJsonElement(json).jsonObject
-                    require(root.getValue("festivalYear").jsonPrimitive.int == edition.year)
-                    root.getValue("similarArtistIDsByArtistID").jsonObject.map { (id, values) ->
-                        SimilarArtistIDs(
-                            id.toLong(),
-                            values.jsonArray.map { it.jsonPrimitive.long },
-                        )
-                    }
+                    ProgramSimilarityCatalog.decode(json).also { require(it.festivalYear == edition.year) }
                 }
             } else null
         val prepared =
@@ -140,7 +133,7 @@ internal class FestivalContentLoader(
                 ProgramModels(::foldText).program(source),
                 edition.programRules,
                 ArtistResources(
-                    similarities?.let(::ProgramSimilarityCatalog),
+                    similarities,
                     curated,
                     taxonomy,
                     ::foldText,

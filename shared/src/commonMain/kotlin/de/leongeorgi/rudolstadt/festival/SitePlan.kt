@@ -9,8 +9,11 @@ data class PlanCoordinate(
     val isApproximate: Boolean,
     val sourceURL: String? = null,
 ) {
+    val isInBounds
+        get() = coordinatesInBounds(latitude, longitude)
+
     val isValid
-        get() = PlaceLocation("", latitude, longitude).hasCoordinates
+        get() = isInBounds && (latitude != 0.0 || longitude != 0.0)
 }
 
 @Serializable

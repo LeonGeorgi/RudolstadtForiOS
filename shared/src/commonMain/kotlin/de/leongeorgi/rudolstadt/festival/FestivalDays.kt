@@ -92,40 +92,7 @@ object FestivalDays {
 }
 
 @Serializable
-data class MapGeometry(
-    val id: String,
-    val placeIDs: List<String>,
-    val coordinates: List<PlaceLocation> = emptyList(),
-    val positions: List<MapPoint> = emptyList(),
-    val width: Double? = null,
-    val height: Double? = null,
-)
-
-@Serializable
 data class MapPoint(val x: Double, val y: Double) {
     val isValid
         get() = x.isFinite() && y.isFinite() && x in 0.0..1.0 && y in 0.0..1.0
-}
-
-object MapValidation {
-    fun valid(maps: List<MapGeometry>, defaultID: String, places: Set<String>): Boolean {
-        if (
-            maps.isEmpty() ||
-                maps.map { it.id }.toSet().size != maps.size ||
-                maps.none { it.id == defaultID }
-        )
-            return false
-        return maps.all { map ->
-            map.placeIDs.all { it in places } &&
-                map.coordinates.all {
-                    it.latitude.isFinite() &&
-                        it.longitude.isFinite() &&
-                        it.latitude in -90.0..90.0 &&
-                        it.longitude in -180.0..180.0
-                } &&
-                map.positions.all { it.isValid } &&
-                (map.width == null || (map.width.isFinite() && map.width > 0)) &&
-                (map.height == null || (map.height.isFinite() && map.height > 0))
-        }
-    }
 }

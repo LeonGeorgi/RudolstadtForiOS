@@ -3,15 +3,13 @@ package de.leongeorgi.rudolstadt.festival
 import kotlin.math.*
 import kotlinx.serialization.Serializable
 
+internal fun coordinatesInBounds(latitude: Double, longitude: Double) =
+    latitude in -90.0..90.0 && longitude in -180.0..180.0
+
 @Serializable
 data class PlaceLocation(val id: String, val latitude: Double, val longitude: Double) {
     val hasCoordinates
-        get() =
-            latitude.isFinite() &&
-                longitude.isFinite() &&
-                latitude in -90.0..90.0 &&
-                longitude in -180.0..180.0 &&
-                (latitude != 0.0 || longitude != 0.0)
+        get() = coordinatesInBounds(latitude, longitude) && (latitude != 0.0 || longitude != 0.0)
 
     fun airDistance(other: PlaceLocation): Double? {
         if (!hasCoordinates || !other.hasCoordinates) return null

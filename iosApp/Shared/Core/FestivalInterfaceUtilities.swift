@@ -49,14 +49,27 @@ extension FestivalData {
 
 extension FestivalFeatures {
     func validatingMaps(for stages: [Stage]) -> FestivalFeatures {
-        guard let catalog = map.value,
-            !MapValidation.shared.valid(
-                maps: catalog.maps.map(MapGeometry.init), defaultID: catalog.defaultMapID,
-                places: Set(stages.map { $0.id.coreID }))
-        else { return self }
+        guard let catalog = map.value else { return self }
+        let places = Set(stages.map(\.id))
+        let ids = Set(catalog.maps.map(\.id))
+        if ids.contains(catalog.defaultMapID), ids.count == catalog.maps.count,
+            catalog.maps.allSatisfy({ $0.content.isValid(places: places) })
+        { return self }
         var result = self
         result.map = .unavailable(.invalidData)
         return result
+    }
+}
+
+private extension FestivalMapContent {
+    func isValid(places: Set<FestivalPlaceID>) -> Bool {
+        switch self {
+        case .geographic(let coordinates):
+            coordinates.allSatisfy { places.contains($0.key) && $0.value.isInBounds }
+        case .illustrated(let artwork, let positions):
+            [artwork.logicalSize.width, artwork.logicalSize.height].allSatisfy { $0.isFinite && $0 > 0 }
+                && positions.allSatisfy { places.contains($0.key) && $0.value.isValid }
+        }
     }
 }
 

@@ -1,11 +1,20 @@
 package de.leongeorgi.rudolstadt.discovery
 
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-data class SimilarArtistIDs(val artistID: Long, val similarIDs: List<Long>)
+@Serializable
+data class ProgramSimilarityCatalog(
+    val festivalYear: Int,
+    val similarArtistIDsByArtistID: Map<Long, List<Long>>,
+) {
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
 
-class ProgramSimilarityCatalog(values: List<SimilarArtistIDs>) {
-    private val values = values.associate { it.artistID to it.similarIDs }
+        @Throws(Exception::class)
+        fun decode(source: String): ProgramSimilarityCatalog = json.decodeFromString(source)
+    }
 
     fun similarArtists(id: Long, artists: List<ProgramArtist>, limit: Int): List<ProgramArtist> =
         matchingArtists(id, artists.associateBy { it.artistID }, limit)
@@ -17,7 +26,7 @@ class ProgramSimilarityCatalog(values: List<SimilarArtistIDs>) {
     ): List<ProgramArtist> =
         if (limit <= 0) emptyList()
         else
-            values[id]
+            similarArtistIDsByArtistID[id]
                 .orEmpty()
                 .asSequence()
                 .filter { it != id }

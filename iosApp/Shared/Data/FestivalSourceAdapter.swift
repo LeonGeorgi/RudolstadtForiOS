@@ -85,7 +85,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             throw FestivalLoadingError.wrongIdentity
         }
         let artists = ArtistResources(
-            similarities: input.artistSimilarities?.coreCatalog(for: Int(input.program.year)),
+            similarities: input.artistSimilarities?.matchingYear(Int(input.program.year)),
             musicLinks: liveSource?.loadArtistLinks() ?? [:],
             taxonomy: source.loadBrowseTaxonomy().map { $0.group() },
             normalizeLinkKey: normalizeArtistLinkKey,
@@ -115,7 +115,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
             tagPolicy: eventTagPresentation)
         let coordinates = Dictionary(
             uniqueKeysWithValues: prepared.locations.coordinates.map {
-                (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate.native)
+                (FestivalPlaceID(coreID: $0.placeKey), $0.coordinate)
             })
         let categories = prepared.locations.mapCategories
         let assignments = Dictionary(
@@ -137,9 +137,7 @@ struct FestivalSourceAdapter: FestivalAdapter {
                     let page = document.page(at: 0)
                 else { throw FestivalLoadingError.unavailable }
                 let bounds = page.bounds(for: .mediaBox)
-                let bytes = try Data(contentsOf: url)
-                let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-                guard hash == plan.sourceSHA256 else { throw FestivalLoadingError.invalidSnapshot }
+                try verify(url, sha256: plan.sourceSHA256)
                 let positions = Dictionary(
                     uniqueKeysWithValues: plan.locations.compactMap {
                         place -> (FestivalPlaceID, NormalizedMapPoint)? in
@@ -148,23 +146,18 @@ struct FestivalSourceAdapter: FestivalAdapter {
                         return (id, point)
                     })
                 let title = bilingual("Geländeplan", "Site plan")
-                var artwork = FestivalMapArtwork(
-                    localFileURL: url, sourceURL: sourceURL, format: .pdf(pageIndex: 0),
-                    logicalSize: MapCanvasSize(width: bounds.width, height: bounds.height), sha256: hash)
+                let artwork: FestivalMapArtwork
                 if let background = plan.background {
-                    guard let backgroundURL = background.resourceURL() else {
-                        throw FestivalLoadingError.unavailable
-                    }
-                    let backgroundBytes = try Data(contentsOf: backgroundURL)
-                    let backgroundHash = SHA256.hash(data: backgroundBytes).map { String(format: "%02x", $0) }
-                        .joined()
-                    guard backgroundHash == background.sha256 else {
-                        throw FestivalLoadingError.invalidSnapshot
-                    }
+                    guard let image = background.resourceURL() else { throw FestivalLoadingError.unavailable }
+                    try verify(image, sha256: background.sha256)
                     artwork = FestivalMapArtwork(
-                        localFileURL: backgroundURL, sourceURL: sourceURL, format: .rasterImage,
-                        logicalSize: MapCanvasSize(width: background.width, height: background.height),
-                        sha256: backgroundHash)
+                        localFileURL: image, format: .rasterImage,
+                        logicalSize: CGSize(width: background.width, height: background.height),
+                        sha256: background.sha256)
+                } else {
+                    artwork = FestivalMapArtwork(
+                        localFileURL: url, format: .pdf(pageIndex: 0), logicalSize: bounds.size,
+                        sha256: plan.sourceSHA256)
                 }
                 maps.append(
                     FestivalMap(
@@ -190,6 +183,12 @@ struct FestivalSourceAdapter: FestivalAdapter {
                 refreshCheckedAt: dataSource == .remote ? updatedAt : nil,
                 omittedRecordCount: Int(input.program.omittedRecordCount)), features: features,
             metadata: metadata)
+    }
+
+    private func verify(_ url: URL, sha256: String) throws {
+        let bytes = try Data(contentsOf: url)
+        let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        guard hash == sha256 else { throw FestivalLoadingError.invalidSnapshot }
     }
 }
 

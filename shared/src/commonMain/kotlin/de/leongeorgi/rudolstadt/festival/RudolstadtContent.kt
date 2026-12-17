@@ -38,8 +38,13 @@ object RudolstadtContent {
             emptyMap(),
         )
 
-    fun parking(localize: (String, String) -> String): List<ProgramSupplementaryPlace> {
-        val category = ProgramCategory("parking", mapOf("de" to "Parkplätze", "en" to "Parking"))
+    fun parking(
+        localize: (String, String) -> String,
+        symbol: String? = null,
+    ): List<ProgramSupplementaryPlace> {
+        val category = ProgramCategory(
+            "parking", mapOf("de" to "Parkplätze", "en" to "Parking"), systemImageName = symbol
+        )
         return listOf(
                 Triple("parking-raiffeisen", "raiffeisenstraße", 50.723778 to 11.364995),
                 Triple("parking-correns", "erich-correns-ring", 50.701339 to 11.317835),

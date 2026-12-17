@@ -156,38 +156,16 @@ struct FestivalLink: Identifiable, Sendable {
     let openingMode: FestivalLinkOpeningMode
 }
 
-enum FestivalInformationContent: Sendable {
-    case article(FestivalContent)
-    case webPage(URL)
+typealias FestivalInformationPage = ProgramInformation
+extension ProgramInformation: @retroactive Identifiable, @unchecked @retroactive Sendable {
+    public var id: String { pageID }
 }
 
-struct FestivalInformationPage: Identifiable, Sendable {
-    typealias ID = String
-
-    let id: ID
-    let title: LocalizedText
-    let content: FestivalInformationContent
-    let systemImageName: String?
-    let links: [FestivalLink]
-    let relatedPlaceIDs: [FestivalPlaceID]
-    let sourceURL: URL?
-    let updatedAt: Date?
-}
-
-struct FestivalCoordinate: Codable, Equatable, Sendable {
-    let latitude: Double
-    let longitude: Double
-    let isApproximate: Bool
-    let sourceURL: URL?
-}
+typealias FestivalCoordinate = PlanCoordinate
+extension PlanCoordinate: @unchecked @retroactive Sendable {}
 
 typealias NormalizedMapPoint = MapPoint
 extension MapPoint: @unchecked @retroactive Sendable {}
-
-struct MapCanvasSize: Sendable {
-    let width: Double
-    let height: Double
-}
 
 enum MapArtworkFormat: Sendable {
     case svg
@@ -197,9 +175,8 @@ enum MapArtworkFormat: Sendable {
 
 struct FestivalMapArtwork: Sendable {
     let localFileURL: URL
-    let sourceURL: URL?
     let format: MapArtworkFormat
-    let logicalSize: MapCanvasSize
+    let logicalSize: CGSize
     let sha256: String
 }
 

@@ -286,7 +286,10 @@ Apple sortiert Bühnen und Veranstaltungen vor der Aufbereitung.
 Für die Entdeckung zählt auf Apple die erste Verwendung eines Tags,
 auf Android die Reihenfolge der gemeinsamen Tag-Regel. Nur frei gelieferte
 Programme ohne passenden Kontext benötigen beim Einsetzen noch `bindContext`.
-Ungültige optionale Karten werden als nicht verfügbar markiert.
+Infoseiten und der Ähnlichkeitskatalog nutzen die gemeinsamen Modelle und deren
+Rangfolge. Apple prüft seine optionalen Karten direkt gegen die verfügbaren
+Orte und die Koordinatengrenzen im Kern. Ungültige Karten werden als nicht
+verfügbar markiert.
 Die native Schicht ergänzt Herkunft und Systemdienste. PDFKit-Prüfung, Dateizugriff,
 native URL-Auswertung sowie Lokalisierung von Systemtexten bleiben auf Apple.
 

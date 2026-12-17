@@ -37,10 +37,9 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             metadata: metadata, source: provider,
             informationPages: [
                 FestivalInformationPage(
-                    id: "fantasy-about", title: bilingual("Über das Testfestival", "About the test festival"),
-                    content: .article(FestivalContent(texts: introduction, html: false)),
-                    systemImageName: "wrench.and.screwdriver", links: [], relatedPlaceIDs: [], sourceURL: nil,
-                    updatedAt: nil)
+                    pageID: "fantasy-about", titles: bilingual("Über das Testfestival", "About the test festival"),
+                    article: FestivalContent(texts: introduction, html: false), webURL: nil,
+                    iconKind: "wrench.and.screwdriver", links: [], relatedPlaces: [])
             ] + provider.sourceCreditPages())
     }
 
@@ -68,41 +67,40 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
     private func sourceCreditPages() -> [FestivalInformationPage] {
         do {
             let (fixture, _) = try readFixture()
-            let links = try fixture.artists.flatMap { artist -> [FestivalLink] in
+            let links = try fixture.artists.flatMap { artist -> [ProgramLink] in
                 guard let source = URL(string: artist.photoSourceURL) else {
                     throw FestivalLoadingError.invalidSnapshot
                 }
                 var links = [
-                    FestivalLink(
-                        id: "photo-\(artist.id)",
-                        title: bilingual(
+                    ProgramLink(
+                        linkID: "photo-\(artist.id)",
+                        titles: bilingual(
                             "\(artist.name): \(artist.photoCredit)", "\(artist.name): \(artist.photoCredit)"),
-                        destination: source, openingMode: .externalBrowser)
+                        destination: source.absoluteString, inAppBrowser: false)
                 ]
                 if !artist.photoLicenseURL.isEmpty {
                     guard let license = URL(string: artist.photoLicenseURL) else {
                         throw FestivalLoadingError.invalidSnapshot
                     }
                     links.append(
-                        FestivalLink(
-                            id: "license-\(artist.id)",
-                            title: bilingual(
+                        ProgramLink(
+                            linkID: "license-\(artist.id)",
+                            titles: bilingual(
                                 "Lizenz: \(artist.photoLicense)", "License: \(artist.photoLicense)"),
-                            destination: license, openingMode: .externalBrowser))
+                            destination: license.absoluteString, inAppBrowser: false))
                 }
                 return links
             }
             let textLinks = try fixture.artists.flatMap { artist in
-                try artist.descriptionSources.map { source -> FestivalLink in
+                try artist.descriptionSources.map { source -> ProgramLink in
                     guard let url = URL(string: source.revisionURL), url.scheme == "https" else {
                         throw FestivalLoadingError.invalidSnapshot
                     }
-                    return FestivalLink(
-                        id: "text-\(artist.id)-\(source.language)",
-                        title: bilingual(
+                    return ProgramLink(
+                        linkID: "text-\(artist.id)-\(source.language)",
+                        titles: bilingual(
                             "\(artist.name) · Wikipedia (\(source.language))",
-                            "\(artist.name) · Wikipedia (\(source.language))"), destination: url,
-                        openingMode: .externalBrowser)
+                            "\(artist.name) · Wikipedia (\(source.language))"), destination: url.absoluteString, inAppBrowser: false)
                 }
             }
             guard let textLicenseURL = URL(string: "https://creativecommons.org/licenses/by-sa/4.0/") else {
@@ -110,29 +108,28 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             }
             return [
                 FestivalInformationPage(
-                    id: "fantasy-photo-credits", title: bilingual("Bildnachweise", "Photo credits"),
-                    content: .article(
-                        FestivalContent(
-                            texts: bilingual(
-                                "Alle Fotos stammen von Wikimedia Commons. Sie wurden für die Offline-Nutzung verkleinert und als JPEG gespeichert. Die Links nennen die Urheber, Originaldateien und jeweiligen Lizenzen. Die abgebildeten Acts sind nicht mit diesem fiktiven Testfestival verbunden.",
-                                "All photos come from Wikimedia Commons. They were resized and saved as JPEG for offline use. The links identify the authors, original files and individual licenses. The pictured acts are not affiliated with this fictional test festival."
-                            ), html: false)), systemImageName: "photo", links: links, relatedPlaceIDs: [],
-                    sourceURL: nil, updatedAt: nil),
+                    pageID: "fantasy-photo-credits", titles: bilingual("Bildnachweise", "Photo credits"),
+                    article: FestivalContent(
+                        texts: bilingual(
+                            "Alle Fotos stammen von Wikimedia Commons. Sie wurden für die Offline-Nutzung verkleinert und als JPEG gespeichert. Die Links nennen die Urheber, Originaldateien und jeweiligen Lizenzen. Die abgebildeten Acts sind nicht mit diesem fiktiven Testfestival verbunden.",
+                            "All photos come from Wikimedia Commons. They were resized and saved as JPEG for offline use. The links identify the authors, original files and individual licenses. The pictured acts are not affiliated with this fictional test festival."
+                        ), html: false),
+                    webURL: nil, iconKind: "photo", links: links, relatedPlaces: []),
                 FestivalInformationPage(
-                    id: "fantasy-text-credits",
-                    title: bilingual("Textquellen und Lizenzen", "Text sources and licenses"),
-                    content: .article(
-                        FestivalContent(
-                            texts: bilingual(
-                                "Die Künstlerbeschreibungen sind Auszüge aus den deutschen und englischen Wikipedia-Artikeln unter CC BY-SA 4.0. Sie wurden in Klartext umgewandelt und teilweise gekürzt; einzelne Quellenmarkierungen wurden entfernt. Die Links führen zu den verwendeten Artikelversionen. Die Versionsgeschichten nennen die beteiligten Wikipedia-Autorinnen und -Autoren. Die Lizenz gilt für die Artikeltexte.",
-                                "Artist descriptions are excerpts from German and English Wikipedia articles under CC BY-SA 4.0. They were converted to plain text and sometimes shortened, with citation markers removed where present. The links lead to the article revisions used. Article histories identify the Wikipedia contributors. The license applies to the article texts."
-                            ), html: false)), systemImageName: "text.book.closed",
+                    pageID: "fantasy-text-credits",
+                    titles: bilingual("Textquellen und Lizenzen", "Text sources and licenses"),
+                    article: FestivalContent(
+                        texts: bilingual(
+                            "Die Künstlerbeschreibungen sind Auszüge aus den deutschen und englischen Wikipedia-Artikeln unter CC BY-SA 4.0. Sie wurden in Klartext umgewandelt und teilweise gekürzt; einzelne Quellenmarkierungen wurden entfernt. Die Links führen zu den verwendeten Artikelversionen. Die Versionsgeschichten nennen die beteiligten Wikipedia-Autorinnen und -Autoren. Die Lizenz gilt für die Artikeltexte.",
+                            "Artist descriptions are excerpts from German and English Wikipedia articles under CC BY-SA 4.0. They were converted to plain text and sometimes shortened, with citation markers removed where present. The links lead to the article revisions used. Article histories identify the Wikipedia contributors. The license applies to the article texts."
+                        ), html: false),
+                    webURL: nil, iconKind: "text.book.closed",
                     links: [
-                        FestivalLink(
-                            id: "text-license",
-                            title: bilingual("Textlizenz: CC BY-SA 4.0", "Text license: CC BY-SA 4.0"),
-                            destination: textLicenseURL, openingMode: .externalBrowser)
-                    ] + textLinks, relatedPlaceIDs: [], sourceURL: nil, updatedAt: nil)
+                        ProgramLink(
+                            linkID: "text-license",
+                            titles: bilingual("Textlizenz: CC BY-SA 4.0", "Text license: CC BY-SA 4.0"),
+                            destination: textLicenseURL.absoluteString, inAppBrowser: false)
+                    ] + textLinks, relatedPlaces: [])
             ]
         } catch {
             AppLog.data.error("Cannot load Fantasy Festival source credits: \(error.localizedDescription)")

@@ -72,10 +72,10 @@ struct FantasyFestivalTests {
         #expect(program.features.map.value?.maps.count == 1)
         #expect(program.features.groupings.contains { $0.id == "genre" })
         let credits = try #require(program.features.information.first { $0.id == "fantasy-photo-credits" })
-        #expect(credits.links.filter { $0.id.hasPrefix("photo-") }.count == 150)
-        #expect(credits.links.contains { $0.id.hasPrefix("license-") })
+        #expect(credits.links.filter { $0.linkID.hasPrefix("photo-") }.count == 150)
+        #expect(credits.links.contains { $0.linkID.hasPrefix("license-") })
         let textCredits = try #require(program.features.information.first { $0.id == "fantasy-text-credits" })
-        #expect(textCredits.links.filter { $0.id != "text-license" }.count == 300)
+        #expect(textCredits.links.filter { $0.linkID != "text-license" }.count == 300)
         #expect(program.artists.allSatisfy {
             ($0.content.descriptions.texts["de"]?.count ?? 0) >= 400 && ($0.content.descriptions.texts["en"]?.count ?? 0) >= 400
         })

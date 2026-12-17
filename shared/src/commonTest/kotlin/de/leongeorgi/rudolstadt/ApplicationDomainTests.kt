@@ -291,13 +291,16 @@ class ApplicationDomainTests {
                 PlaceResources(WalkingDistanceMatrix(emptyMap()), listOf(extra), emptyList()),
                 ProgramTagPolicy(null, emptySet(), emptyMap(), emptyMap()),
             )
-        val parking = RudolstadtContent.parking { key, language -> "$key/$language" }
+        val parking = RudolstadtContent.parking(localize = { key, language -> "$key/$language" })
         assertEquals(
             listOf("t:parking-raiffeisen", "t:parking-correns"),
             parking.map { it.place.placeKey },
         )
         assertEquals(50.723778, parking.first().coordinate!!.latitude)
         assertEquals("parking", parking.first().category!!.categoryID)
+        assertNull(parking.first().category!!.systemImageName)
+        val signed = RudolstadtContent.parking({ key, _ -> key }, symbol = "parkingsign.circle")
+        assertEquals("parkingsign.circle", signed.first().category!!.systemImageName)
         val information = RudolstadtContent.information { key, language -> "$key/$language" }
         assertEquals(listOf("park-and-ride", "bus"), information.map { it.pageID })
         assertEquals("car", information.first().iconKind)
