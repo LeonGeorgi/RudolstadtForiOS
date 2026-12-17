@@ -17,8 +17,8 @@
     <string name="interesting">Interesting</string>
     <string name="optimal">Suggested plan</string>
     <string name="personal_plan">My plan</string>
-    <string name="personal_plan_options">My plan options</string>
     <string name="plan_show_recommendations">Show recommendations</string>
+    <string name="plan_hide_recommendations">Hide recommendations</string>
     <string name="plan_recommended">Recommended concert</string>
     <string name="plan_empty">No saved concerts for this day yet.</string>
     <string name="plan_free_time">Free time</string>

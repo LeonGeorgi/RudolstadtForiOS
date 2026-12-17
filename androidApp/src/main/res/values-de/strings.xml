@@ -18,8 +18,8 @@
     <string name="optimal">Planvorschlag</string>
     <string name="saved">Gemerkt</string>
     <string name="personal_plan">Mein Plan</string>
-    <string name="personal_plan_options">Optionen für Mein Plan</string>
     <string name="plan_show_recommendations">Empfehlungen anzeigen</string>
+    <string name="plan_hide_recommendations">Empfehlungen ausblenden</string>
     <string name="plan_recommended">Empfohlenes Konzert</string>
     <string name="plan_empty">Noch keine gemerkten Konzerte für diesen Tag.</string>
     <string name="plan_free_time">Freie Zeit</string>

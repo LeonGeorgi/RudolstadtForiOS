@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,6 +19,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
@@ -55,7 +57,6 @@ internal fun PersonalPlanScreen(initialDay: String?) {
         )
     }
     var showRecommendations by rememberSaveable { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
     val canRecommend = app.content.prepared.planning != null
     val filter =
@@ -80,26 +81,28 @@ internal fun PersonalPlanScreen(initialDay: String?) {
         stringResource(R.string.personal_plan),
         actions = {
             if (canRecommend)
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Default.MoreVert, stringResource(R.string.personal_plan_options))
-                    }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.plan_show_recommendations)) },
-                            leadingIcon = {
-                                Icon(
-                                    if (showRecommendations) Icons.Default.CheckBox
-                                    else Icons.Default.CheckBoxOutlineBlank,
-                                    null,
-                                )
-                            },
-                            onClick = {
-                                showRecommendations = !showRecommendations
-                                menu = false
-                            },
-                        )
-                    }
+                FilledIconToggleButton(
+                    checked = showRecommendations,
+                    onCheckedChange = { showRecommendations = it },
+                    modifier =
+                        Modifier.semantics { testTagsAsResourceId = true }
+                            .testTag("personal-plan-show-recommendations"),
+                    colors =
+                        IconButtonDefaults.filledIconToggleButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = LocalContentColor.current,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                ) {
+                    Icon(
+                        if (showRecommendations) Icons.Default.AutoAwesome
+                        else Icons.Outlined.AutoAwesome,
+                        stringResource(
+                            if (showRecommendations) R.string.plan_hide_recommendations
+                            else R.string.plan_show_recommendations
+                        ),
+                    )
                 }
         },
     ) { modifier ->

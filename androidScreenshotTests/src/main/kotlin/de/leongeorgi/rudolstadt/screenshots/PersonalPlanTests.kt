@@ -86,10 +86,14 @@ class PersonalPlanTests {
                 )
             )
             capture("empty")
-            find(By.desc(if (german) "Optionen für Mein Plan" else "My plan options")).click()
-            find(By.text(if (german) "Empfehlungen anzeigen" else "Show recommendations"))
-            capture("recommendation-menu")
-            device.pressBack()
+            val toggle = find(By.res("personal-plan-show-recommendations"))
+            assertEquals(
+                if (german) "Empfehlungen anzeigen" else "Show recommendations",
+                toggle.contentDescription,
+            )
+            toggle.click()
+            find(By.desc(if (german) "Empfehlungen ausblenden" else "Hide recommendations"))
+            capture("recommendation-toggle")
             device.pressBack()
             find(By.desc(if (german) "Mein Plan" else "My plan"))
             assertTrue(find(By.text(if (german) "Sa. 4" else "Sat 4")).parent.isSelected)
@@ -115,8 +119,7 @@ class PersonalPlanTests {
             find(By.text("Ramsch & Rosen"))
             device.pressBack()
             find(By.res("personal-plan-screen"))
-            find(By.desc(if (german) "Optionen für Mein Plan" else "My plan options")).click()
-            find(By.text(if (german) "Empfehlungen anzeigen" else "Show recommendations")).click()
+            find(By.res("personal-plan-show-recommendations")).click()
             find(By.text("Ramsch & Rosen"))
             capture("recommendations")
             find(By.res("personal-plan-save-353")).click()
