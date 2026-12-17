@@ -9,7 +9,7 @@ struct ArtistOverviewContentTests {
     private struct Entry: Identifiable {
         let id: Int
         let title: String
-        let subtitle: String?
+        var subtitle: String? = nil
     }
 
     @Test(arguments: ArtistOverviewLayout.allCases)
