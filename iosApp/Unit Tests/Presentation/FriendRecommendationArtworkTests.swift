@@ -5,7 +5,10 @@ import Testing
 import UIKit
 @testable import Rudolstadt
 
-private func artworkRecommendation(_ artist: Artist, _ event: Event, _ count: Int) -> FriendRecommendation {
+private func artworkRecommendation(_ count: Int, name: String = "Duo Ruut") throws -> FriendRecommendation {
+    let artist = TestFixtures.artist(id: 42, name: name)
+    let event = TestFixtures.event(
+        id: 1, dayInJuly: 3, timeAsString: "18:00", stage: TestFixtures.stage(id: 1), artist: artist)
     let friends = ["anna", "max"].prefix(count).map { id in
         SharedFestivalProfile(
             id: id, title: "Anna", ownerName: nil, badgeName: "Anna", badgeHue: 165,
@@ -13,7 +16,7 @@ private func artworkRecommendation(_ artist: Artist, _ event: Event, _ count: In
             artistPreferences: [.init(artistID: artist.id, rating: 3, iconName: nil)])
     }
     let discovery = FriendDiscovery(artists: [artist], events: [event])
-    return discovery.recommendations(friendProfiles: friends, own: TestFixtures.profileState())[0]
+    return try #require(discovery.recommendations(friendProfiles: friends, own: TestFixtures.profileState()).first)
 }
 
 @MainActor
@@ -81,11 +84,8 @@ struct FriendRecommendationArtworkTests {
     }
 
     @Test(arguments: [1, 2])
-    func previewTileUsesOneBadgeRowAndGrowsForAccessibilityText(contributionCount: Int) {
-        let artist = TestFixtures.artist(id: 42, name: "Duo Ruut")
-        let event = TestFixtures.event(id: 1, dayInJuly: 3, timeAsString: "18:00",
-                                       stage: TestFixtures.stage(id: 1), artist: artist)
-        let recommendation = artworkRecommendation(artist, event, contributionCount)
+    func previewTileUsesOneBadgeRowAndGrowsForAccessibilityText(contributionCount: Int) throws {
+        let recommendation = try artworkRecommendation(contributionCount)
         let tile = FriendArtistRecommendationTile(recommendation: recommendation)
             .environmentObject(TestFixtures.userSettings())
         let proposal = CGSize(width: 240, height: 2_000)
@@ -137,9 +137,9 @@ struct FriendRecommendationGridTests {
     }
 
     @Test
-    func anotherFriendActivityFitsInTheSameBadgeRow() {
-        let oneActivity = measuredCard(contributionCount: 1)
-        let twoActivities = measuredCard(contributionCount: 2)
+    func anotherFriendActivityFitsInTheSameBadgeRow() throws {
+        let oneActivity = try measuredCard(contributionCount: 1)
+        let twoActivities = try measuredCard(contributionCount: 2)
         #expect(abs(oneActivity.width - 175) < 1)
         #expect(abs(twoActivities.width - 175) < 1)
         #expect(oneActivity.height > 175)
@@ -147,12 +147,12 @@ struct FriendRecommendationGridTests {
     }
 
     @Test
-    func longNamesAndAccessibleTextGrowTheCardWithoutClipping() {
-        let regular = measuredCard(contributionCount: 2)
-        let longName = measuredCard(
+    func longNamesAndAccessibleTextGrowTheCardWithoutClipping() throws {
+        let regular = try measuredCard(contributionCount: 2)
+        let longName = try measuredCard(
             contributionCount: 2, name: "Ein sehr langer mehrzeiliger Künstlername"
         )
-        let accessible = measuredCard(contributionCount: 2, dynamicTypeSize: .accessibility5)
+        let accessible = try measuredCard(contributionCount: 2, dynamicTypeSize: .accessibility5)
         #expect(longName.height > regular.height)
         #expect(accessible.height > regular.height)
         #expect(accessible.width <= 175)
@@ -160,15 +160,11 @@ struct FriendRecommendationGridTests {
 
     private func measuredCard(
         contributionCount: Int, name: String = "Duo Ruut", dynamicTypeSize: DynamicTypeSize = .large
-    ) -> CGSize {
-        let artist = TestFixtures.artist(id: 42, name: name)
-        let event = TestFixtures.event(
-            id: 1, dayInJuly: 3, timeAsString: "18:00",
-            stage: TestFixtures.stage(id: 1), artist: artist
-        )
-        let tile = FriendArtistRecommendationCard(recommendation: artworkRecommendation(artist, event, contributionCount))
-        .environmentObject(TestFixtures.userSettings())
-        .dynamicTypeSize(dynamicTypeSize)
+    ) throws -> CGSize {
+        let recommendation = try artworkRecommendation(contributionCount, name: name)
+        let tile = FriendArtistRecommendationCard(recommendation: recommendation)
+            .environmentObject(TestFixtures.userSettings())
+            .dynamicTypeSize(dynamicTypeSize)
         return UIHostingController(rootView: tile).sizeThatFits(
             in: CGSize(width: 175, height: 2_000)
         )
