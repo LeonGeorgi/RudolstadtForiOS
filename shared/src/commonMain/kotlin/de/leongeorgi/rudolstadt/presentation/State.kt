@@ -5,5 +5,3 @@ enum class LoadPhase {
     READY,
     FAILED,
 }
-
-data class AppFailure(val reason: String, val owner: String, val httpStatus: Int? = null)

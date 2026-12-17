@@ -8,8 +8,6 @@ import de.leongeorgi.rudolstadt.profile.*
 import kotlin.test.*
 
 class PresentationTests {
-    private val failure = AppFailure("apiNotResponding", "connection")
-
     @Test
     fun staleRecommendationCannotPublishDuringTheNextInputsDebounce() {
         val vm = RecommendationViewModel()

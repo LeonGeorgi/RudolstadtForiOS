@@ -160,28 +160,6 @@ extension PlanCoordinate {
 extension RudolstadtPayload: @unchecked @retroactive Sendable {}
 extension RudolstadtRecords: @unchecked @retroactive Sendable {}
 
-extension Error {
-    var appFailure: AppFailure {
-        let error = self as? FestivalDataProviderError
-        return AppFailure(
-            reason: error?.reason.rawValue ?? "",
-            owner: error.map { String(describing: $0.failure.owner) }
-                ?? (self is URLError ? "connection" : "unknown"),
-            httpStatus: error?.failure.httpStatusCode.map { KotlinInt(value: Int32($0)) })
-    }
-}
-extension AppFailure {
-    var native: FestivalDataDownloadFailure {
-        let value: FestivalDataDownloadFailureOwner
-        switch owner {
-        case "festivalSide": value = .festivalSide
-        case "appSide": value = .appSide
-        case "connection": value = .connection
-        default: value = .unknown
-        }
-        return FestivalDataDownloadFailure(owner: value, httpStatusCode: httpStatus?.intValue)
-    }
-}
 extension ArtistPreference {
     var native: FestivalArtistPreference {
         FestivalArtistPreference(artistID: Int(artistID), rating: Int(rating), iconName: iconName)

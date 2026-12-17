@@ -159,7 +159,7 @@ final class DataStore: ObservableObject {
             try install(data)
         } catch {
             guard !Task.isCancelled, generation.isCurrent(token: token), !(error is CancellationError) else { return }
-            let failure = error.appFailure
+            let providerError = error as? FestivalDataProviderError
             if loadedFestivalData == nil { _ = await loadBundle(token: token) }
             guard !Task.isCancelled, generation.isCurrent(token: token) else { return }
             if var data = loadedFestivalData {
@@ -173,10 +173,12 @@ final class DataStore: ObservableObject {
                 if data.provenance?.source == .staleCache || data.provenance?.source == .bundledBackup {
                     festivalDataFallbackStatus = FestivalDataFallbackStatus(
                         source: data.provenance?.source == .bundledBackup ? .bundledBackup : .staleCache,
-                        failure: failure.native, checkedAt: checkedAt)
+                        failure: providerError?.failure ?? FestivalDataDownloadFailure(
+                            owner: error is URLError ? .connection : .unknown),
+                        checkedAt: checkedAt)
                 }
             } else {
-                festivalData = .failure(FailureReason(rawValue: failure.reason) ?? .apiNotResponding)
+                festivalData = .failure(providerError?.reason ?? .apiNotResponding)
             }
         }
     }
