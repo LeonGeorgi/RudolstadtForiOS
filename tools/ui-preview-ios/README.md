@@ -106,9 +106,10 @@ den Export ab, bevor neue Bilder veröffentlicht werden.
 
 ## SwiftUI-Vorschau auf Zuruf
 
-Bei einer Frage wie „Wie sieht die aktuelle Freundesbadge aus?“ exportiert
-Codex die passende Szene aus dem aktuellen Worktree und zeigt das PNG direkt im
-Chat. Für eine gezielte Vorschau eine einzelne Szene auswählen und pro Lauf ein
+Codex verwendet die Vorschau gemäß [AGENTS.md](../../AGENTS.md) nur auf
+ausdrücklichen Wunsch, etwa „Zeig mir die Preview der Freundesbadge“.
+Dafür die passende Szene aus dem aktuellen Worktree exportieren und das PNG
+im Chat als Vorschau mit Beispieldaten kennzeichnen. Für jeden Lauf ein
 eigenes Ausgabeverzeichnis unter `artifacts/ui-preview-ios/` verwenden.
 
 ```sh
