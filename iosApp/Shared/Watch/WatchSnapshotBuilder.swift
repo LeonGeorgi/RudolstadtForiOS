@@ -10,7 +10,6 @@ struct WatchSnapshotBuildInput {
     let events: [Event]
     let savedEventIDs: Set<Int>
     let positiveArtistIDs: Set<Int>
-    let estimatedDurationsByEventID: [Int: Int]
     let recommendations: WatchRecommendationSnapshot
     let friends: WatchFriendSnapshot
     let friendProfiles: [SharedFestivalProfile]
@@ -101,8 +100,9 @@ struct WatchSnapshotBuilder {
             friendSaveCounts = [:]
         }
 
-        let durationsByEventID = normalizedDurations(
-            for: events, providedDurations: input.estimatedDurationsByEventID, diagnostics: &diagnostics)
+        for event in events where (event.durationMinutes ?? defaultDurationMinutes) <= 0 {
+            diagnostics.append(.invalidDuration(eventID: event.id))
+        }
         let eventSnapshots = datedEvents.map { datedEvent in
             let event = datedEvent.event
             return WatchEventSnapshot(
@@ -111,7 +111,7 @@ struct WatchSnapshotBuilder {
                 stageNameGerman: event.stage.germanName, stageNameEnglish: event.stage.englishName,
                 festivalDay: datedEvent.festivalDay, startDate: datedEvent.startDate,
                 endDate: datedEvent.startDate.addingTimeInterval(
-                    Double(durationsByEventID[event.id] ?? defaultDurationMinutes) * 60),
+                    Double(event.planningMinutes(defaultMinutes: Int32(defaultDurationMinutes))) * 60),
                 isSaved: input.savedEventIDs.contains(event.id),
                 hasPositiveRating: input.positiveArtistIDs.contains(event.artist.id),
                 recommendationRank: recommendationRanks[event.id],
@@ -121,7 +121,7 @@ struct WatchSnapshotBuilder {
 
         let planFacts = makePlanFacts(
             events: events.filter { input.savedEventIDs.contains($0.id) },
-            durationsByEventID: durationsByEventID, transfers: input.transfers)
+            transfers: input.transfers)
         let envelope = WatchSnapshotEnvelope(
             schemaVersion: WatchSnapshotEnvelope.currentSchemaVersion, festivalYear: input.festivalYear,
             revision: input.revision, generatedAt: input.generatedAt, environment: input.environment,
@@ -171,29 +171,11 @@ struct WatchSnapshotBuilder {
             state: .available, generatedAt: recommendations.generatedAt, orderedEventIDs: eventIDs)
     }
 
-    private func normalizedDurations(
-        for events: [Event], providedDurations: [Int: Int], diagnostics: inout [WatchSnapshotBuildDiagnostic]
-    ) -> [Int: Int] {
-        events.reduce(into: [:]) { result, event in
-            if let duration = providedDurations[event.id], duration > 0 {
-                result[event.id] = duration
-            } else {
-                if let duration = providedDurations[event.id], duration <= 0 {
-                    diagnostics.append(.invalidDuration(eventID: event.id))
-                }
-                result[event.id] = defaultDurationMinutes
-            }
-        }
-    }
-
-    private func makePlanFacts(events: [Event], durationsByEventID: [Int: Int], transfers: any TransferSource)
+    private func makePlanFacts(events: [Event], transfers: any TransferSource)
         -> (transitions: [WatchPlanTransitionSnapshot], overlaps: [WatchPlanOverlapSnapshot])
     {
         let facts = PlanFactsCalculator.shared.calculate(
-            events: events,
-            durations: durationsByEventID.map {
-                EventMinutes(eventID: Int64($0.key), minutes: Int32($0.value))
-            }, defaultMinutes: Int32(defaultDurationMinutes), transfer: transfers)
+            events: events, defaultMinutes: Int32(defaultDurationMinutes), transfer: transfers)
         return (
             facts.transitions.map { transitionSnapshot(from: $0) },
             facts.overlaps.map {

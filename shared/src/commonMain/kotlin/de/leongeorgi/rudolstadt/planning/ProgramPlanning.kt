@@ -2,8 +2,6 @@ package de.leongeorgi.rudolstadt.planning
 
 import de.leongeorgi.rudolstadt.festival.*
 
-data class EventMinutes(val eventID: Long, val minutes: Int)
-
 object ProgramRecommendations {
     fun build(
         program: FestivalProgram,
@@ -13,45 +11,9 @@ object ProgramRecommendations {
         eligibleIDs: Set<Long>?,
         transfer: TransferSource,
         cancelled: () -> Boolean,
-    ): List<Long> {
-        // Unprepared programs still need duration estimates and their own eligibility checks.
-        val estimates =
-            if (eligibleIDs == null)
-                DurationResolver.resolve(
-                    program.events.map {
-                        it.planningEvent(it.eventDuration?.minutes, it.eligibleForPlanning, false)
-                    }
-                )
-            else emptyMap()
-        val events =
-            program.events
-                .filter { eligibleIDs?.contains(it.eventID) ?: it.eligibleForPlanning }
-                .map {
-                    val minutes = it.eventDuration?.minutes ?: estimates[it.eventID]?.minutes ?: 60
-                    it.planningEvent(minutes, true, true)
-                }
-        val places = events.mapNotNull { it.placeID }.distinct()
-        val transfers = places.associateWith { from ->
-            places
-                .mapNotNull { to ->
-                    if (cancelled()) return emptyList()
-                    transfer.transfer(from, to)?.let { to to it }
-                }
-                .toMap()
-        }
-        return RecommendationPlanner(
-                PlanningRequest(
-                    events,
-                    saved,
-                    ratings,
-                    now,
-                    transfers,
-                    requiresKnownTransfers = eligibleIDs != null,
-                ),
-                cancelled,
-            )
+    ): List<Long> =
+        RecommendationPlanner(program.events, saved, ratings, now, eligibleIDs, transfer, cancelled)
             .generate()
-    }
 }
 
 data class ProgramSections(
@@ -101,35 +63,6 @@ object ProgramSchedule {
     }
 }
 
-object ProgramTransitions {
-    fun assess(
-        first: ProgramOccurrence,
-        firstDuration: Int,
-        second: ProgramOccurrence,
-        secondDuration: Int,
-        policy: TransitionPolicy,
-        transfer: TransferSource,
-    ): TransitionAssessment {
-        val order =
-            compareBy<ProgramOccurrence> { it.startTimestamp }
-                .thenBy {
-                    it.startTimestamp?.plus(
-                        (if (it === first) firstDuration else secondDuration).coerceAtLeast(0) * 60
-                    )
-                }
-                .thenBy { it.eventID }
-        val (a, b) = if (order.compare(first, second) <= 0) first to second else second to first
-        return TransitionEvaluator.assess(
-            first.planningEvent(firstDuration, true, true),
-            firstDuration,
-            second.planningEvent(secondDuration, true, true),
-            secondDuration,
-            transfer.transfer(a.stage.placeKey, b.stage.placeKey),
-            policy,
-        )
-    }
-}
-
 data class PlanOverlap(val firstEventID: Long, val secondEventID: Long, val overlapMinutes: Int)
 
 data class PlanFacts(val transitions: List<TransitionAssessment>, val overlaps: List<PlanOverlap>)
@@ -138,12 +71,10 @@ data class PlanFacts(val transitions: List<TransitionAssessment>, val overlaps: 
 object PlanFactsCalculator {
     fun calculate(
         events: List<ProgramOccurrence>,
-        durations: List<EventMinutes>,
         defaultMinutes: Int,
         transfer: TransferSource,
     ): PlanFacts {
-        val minutes = durations.associate { it.eventID to it.minutes }
-        fun duration(event: ProgramOccurrence) = minutes[event.eventID] ?: defaultMinutes
+        fun duration(event: ProgramOccurrence) = event.planningMinutes(defaultMinutes)
         fun assess(a: ProgramOccurrence, b: ProgramOccurrence) =
             ProgramTransitions.assess(
                 a,

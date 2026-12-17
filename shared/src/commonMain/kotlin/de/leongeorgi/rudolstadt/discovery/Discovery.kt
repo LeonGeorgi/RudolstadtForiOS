@@ -1,7 +1,6 @@
 package de.leongeorgi.rudolstadt.discovery
 
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
-import de.leongeorgi.rudolstadt.festival.ProgramEvent
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
 import de.leongeorgi.rudolstadt.profile.ArtistPreference
 import de.leongeorgi.rudolstadt.profile.ProfileState
@@ -156,34 +155,11 @@ object ScheduleFilter {
         positiveArtists: Set<Long>,
         recommended: Set<Long>,
     ): List<ProgramOccurrence> = events.filter {
-        includes(it.eventID, it.artist.artistID, filter, saved, positiveArtists, recommended)
-    }
-
-    fun eventIDs(
-        events: List<ProgramEvent>,
-        filter: String,
-        saved: Set<Long>,
-        positiveArtists: Set<Long>,
-        recommended: Set<Long>,
-    ): List<Long> =
-        events
-            .filter {
-                includes(it.id, it.artistID, filter, saved, positiveArtists, recommended)
-            }
-            .map { it.id }
-
-    private fun includes(
-        id: Long,
-        artistID: Long,
-        filter: String,
-        saved: Set<Long>,
-        positiveArtists: Set<Long>,
-        recommended: Set<Long>,
-    ): Boolean =
         when (filter) {
-            "saved" -> id in saved
-            "interesting" -> id in saved || artistID in positiveArtists
-            "optimal" -> id in saved || id in recommended
+            "saved" -> it.eventID in saved
+            "interesting" -> it.eventID in saved || it.artist.artistID in positiveArtists
+            "optimal" -> it.eventID in saved || it.eventID in recommended
             else -> true
         }
+    }
 }

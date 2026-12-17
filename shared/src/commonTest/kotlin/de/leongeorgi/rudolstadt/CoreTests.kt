@@ -1,19 +1,11 @@
 package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.discovery.LocalizedContent
-import de.leongeorgi.rudolstadt.festival.DurationResolver
-import de.leongeorgi.rudolstadt.festival.EventDuration
-import de.leongeorgi.rudolstadt.festival.FestivalDays
-import de.leongeorgi.rudolstadt.festival.FestivalTime
-import de.leongeorgi.rudolstadt.festival.PlaceLocation
-import de.leongeorgi.rudolstadt.festival.ProgramEvent
-import de.leongeorgi.rudolstadt.festival.RudolstadtSource
-import de.leongeorgi.rudolstadt.festival.TextFormatting
-import de.leongeorgi.rudolstadt.planning.PlanningRequest
+import de.leongeorgi.rudolstadt.festival.*
+import de.leongeorgi.rudolstadt.planning.ProgramTransitions
 import de.leongeorgi.rudolstadt.planning.RecommendationPlanner
 import de.leongeorgi.rudolstadt.planning.Transfer
 import de.leongeorgi.rudolstadt.planning.TransferEstimator
-import de.leongeorgi.rudolstadt.planning.TransitionEvaluator
 import de.leongeorgi.rudolstadt.planning.TransitionPolicy
 import de.leongeorgi.rudolstadt.planning.TransitionStatus
 import de.leongeorgi.rudolstadt.planning.WalkingDistanceMatrix
@@ -34,14 +26,27 @@ class CoreTests {
         place: String? = "n:1",
         duration: Int? = null,
     ) =
-        ProgramEvent(
+        ProgramOccurrence(
             id.toLong(),
-            artist.toLong(),
-            place,
             start,
-            dayNumber = 4,
-            startMinutes = (start ?: 0.0).toInt() / 60,
-            duration = duration,
+            start,
+            ProgramPlace(
+                place ?: "unknown",
+                emptyMap(),
+                latitude = 50.0,
+                longitude = 11.0,
+                typeCode = 1,
+                isMetadataAvailable = place != null,
+            ),
+            ProgramArtist(
+                artist.toLong(),
+                "Artist",
+                false,
+                ProgramArtistDetails(ProgramContent(emptyMap())),
+            ),
+            emptyList(),
+            duration?.let { EventDuration(it, false) },
+            zoneID = "UTC",
         )
 
     @Test
@@ -53,6 +58,25 @@ class CoreTests {
         assertEquals(EventDuration(30, true), result[1L])
         assertEquals(EventDuration(45, false), result[2L])
         assertEquals(EventDuration(60, true), result[3L])
+    }
+
+    @Test
+    fun durationEstimatesKeepShortGapsAndCapLongBreaks() {
+        val minutes =
+            listOf(
+                0.5 to null,
+                18.9 to 18,
+                31.0 to 31,
+                45.0 to 45,
+                61.0 to 60,
+                180.0 to 90,
+                300.0 to 90,
+                301.0 to 60,
+            )
+        for ((gap, expected) in minutes) {
+            val durations = DurationResolver.resolve(listOf(event(1, 0.0), event(2, gap * 60)))
+            assertEquals(expected, durations[1L]?.minutes, "gap $gap")
+        }
     }
 
     @Test
@@ -107,12 +131,16 @@ class CoreTests {
         val transfer = Transfer(1000.0, 15, "directCoordinateEstimate")
         assertEquals(
             TransitionStatus.UNKNOWN,
-            TransitionEvaluator.assess(a, 60, b, 60, transfer, TransitionPolicy.recommendation)
+            ProgramTransitions.assess(a, 60, b, 60, TransitionPolicy.recommendation) { _, _ ->
+                    transfer
+                }
                 .status,
         )
         assertEquals(
             TransitionStatus.IMPOSSIBLE,
-            TransitionEvaluator.assess(a, 60, b, 60, transfer, TransitionPolicy.savedEventWarning)
+            ProgramTransitions.assess(a, 60, b, 60, TransitionPolicy.savedEventWarning) { _, _ ->
+                    transfer
+                }
                 .status,
         )
     }
@@ -121,13 +149,13 @@ class CoreTests {
     fun overlapsBlockEvenWithoutKnownTransfer() {
         assertEquals(
             TransitionStatus.IMPOSSIBLE,
-            TransitionEvaluator.assess(
+            ProgramTransitions.assess(
                     event(1, 0.0),
                     60,
                     event(2, 1800.0),
                     60,
-                    null,
                     TransitionPolicy.recommendation,
+                    { _, _ -> null },
                 )
                 .status,
         )
@@ -135,11 +163,22 @@ class CoreTests {
 
     @Test
     fun programDayIdentitySeparatesEqualDayNumbersAcrossMonths() {
-        val a = event(1, 0.0).copy(dayID = "2026-06-04")
-        val b = event(2, 0.0).copy(dayID = "2026-07-04")
+        val a =
+            event(1, 0.0)
+                .copy(
+                    assignedDay = OccurrenceDay(ProgramDay("2026-06-04", 2026, 6, 4, 0.0, 86400.0))
+                )
+        val b =
+            event(2, 0.0)
+                .copy(
+                    assignedDay = OccurrenceDay(ProgramDay("2026-07-04", 2026, 7, 4, 0.0, 86400.0))
+                )
         assertEquals(
             TransitionStatus.NOT_APPLICABLE,
-            TransitionEvaluator.assess(a, 60, b, 60, null, TransitionPolicy.recommendation).status,
+            ProgramTransitions.assess(a, 60, b, 60, TransitionPolicy.recommendation) { _, _ ->
+                    null
+                }
+                .status,
         )
     }
 
@@ -152,21 +191,48 @@ class CoreTests {
                 event(3, 14400.0, artist = 2),
                 event(4, -7200.0, artist = 3),
             )
-        val request = PlanningRequest(events, listOf(1L), mapOf(1L to 3, 2L to 2, 3L to 3), 0.0)
-        assertEquals(listOf(3L), RecommendationPlanner(request).generate())
+        val planner =
+            RecommendationPlanner(events, listOf(1L), mapOf(1L to 3, 2L to 2, 3L to 3), 0.0)
+        assertEquals(listOf(3L), planner.generate())
+    }
+
+    @Test
+    fun missingRoutesAreLookedUpOncePerDirection() {
+        val checks = mutableListOf<Pair<String, String>>()
+        val events =
+            listOf(
+                event(1, 36000.0, place = "a"),
+                event(2, 43200.0, place = "b"),
+                event(3, 50400.0, place = "a"),
+                event(4, 57600.0, place = "b"),
+            )
+        val planner =
+            RecommendationPlanner(
+                events,
+                emptyList(),
+                events.associate { it.artist.artistID to 3 },
+                0.0,
+                transfer = { from, to ->
+                    checks.add(Pair(from, to))
+                    null
+                },
+            )
+        planner.generate()
+        assertEquals(4, checks.size)
+        assertEquals(setOf("a" to "b", "a" to "a", "b" to "a", "b" to "b"), checks.toSet())
     }
 
     @Test
     fun requiredMissingTransfersDoNotProducePlausibleSchedules() {
-        val request =
-            PlanningRequest(
+        val planner =
+            RecommendationPlanner(
                 listOf(event(1, 0.0), event(2, 7200.0)),
                 listOf(1L),
                 mapOf(2L to 3),
                 0.0,
-                requiresKnownTransfers = true,
+                eligibleIDs = setOf(1L, 2L),
             )
-        assertTrue(RecommendationPlanner(request).generate().isEmpty())
+        assertTrue(planner.generate().isEmpty())
     }
 
     @Test
@@ -215,7 +281,7 @@ class CoreTests {
         val now = FestivalTime.parse("05.07.2026 04:59", "dd.MM.yyyy HH:mm", "Europe/Berlin")!!
         val days =
             FestivalDays.assign(
-                    listOf(ProgramEvent(1, 1, start = now), ProgramEvent(2, 2, start = now + 60)),
+                    listOf(event(1, now), event(2, now + 60)),
                     "Europe/Berlin",
                     5,
                     null,
@@ -298,8 +364,9 @@ class CoreTests {
 
     @Test
     fun cancelledPlanningDoesNotPublishAPartialSchedule() {
-        val request = PlanningRequest(listOf(event(1, 0.0)), emptyList(), mapOf(1L to 3), 0.0)
-        assertTrue(RecommendationPlanner(request, cancelled = { true }).generate().isEmpty())
+        val planner =
+            RecommendationPlanner(listOf(event(1, 0.0)), emptyList(), mapOf(1L to 3), 0.0) { true }
+        assertTrue(planner.generate().isEmpty())
     }
 
     @Test

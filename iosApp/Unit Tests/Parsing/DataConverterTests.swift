@@ -674,7 +674,6 @@ extension FestivalDataContractTests {
                     recommendationsGeneratedAt: nil),
                 events: [precise, unplaced], savedEventIDs: [precise.id, unplaced.id],
                 positiveArtistIDs: [],
-                estimatedDurationsByEventID: [:],
                 recommendations: WatchRecommendationSnapshot(
                     state: .unavailable, generatedAt: nil, orderedEventIDs: []),
                 friends: WatchFriendSnapshot(state: .unavailable, updatedAt: nil),

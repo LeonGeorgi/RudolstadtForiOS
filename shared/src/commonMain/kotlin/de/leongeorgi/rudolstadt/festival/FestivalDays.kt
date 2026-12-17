@@ -21,7 +21,7 @@ object FestivalDays {
     }
 
     fun assign(
-        events: List<ProgramEvent>,
+        events: List<ProgramOccurrence>,
         zone: String,
         boundaryHour: Int,
         earliestDate: String?,
@@ -31,10 +31,10 @@ object FestivalDays {
         val days = mutableMapOf<String, ProgramDay>()
         val assignments = mutableMapOf<Long, String>()
         events.forEach { event ->
-            val date = (event.start ?: event.knownDate)?.let { FestivalTime.local(it, tz) }
+            val date = (event.startTimestamp ?: event.knownDateTimestamp)?.let { FestivalTime.local(it, tz) }
             if (date != null) {
                 val logicalDate =
-                    if (event.start != null && date.hour < boundaryHour)
+                    if (event.startTimestamp != null && date.hour < boundaryHour)
                         date.date.minus(DatePeriod(days = 1))
                     else date.date
                 if (earliest == null || logicalDate >= earliest) {
@@ -63,58 +63,32 @@ object FestivalDays {
                                 end,
                             )
                     }
-                    assignments[event.id] = id
+                    assignments[event.eventID] = id
                 }
             }
         }
         return DayAssignment(days.values.sortedBy { it.start }, assignments)
     }
 
-    fun hour(
-        start: Double,
-        hasStart: Boolean,
-        programDayStart: Double,
-        hasProgramDay: Boolean,
-        zone: String,
-    ): Int {
-        if (!hasStart) return 0
-        if (hasProgramDay) {
-            val midnight =
-                FestivalTime.local(programDayStart, zone)
-                    .date
-                    .atStartOfDayIn(FestivalTime.timeZone(zone))
-                    .epochSeconds
+    internal fun hour(event: ProgramOccurrence): Int {
+        val start = event.startTimestamp ?: return 0
+        val day = event.assignedDay?.date
+        if (day != null) {
+            val zone = FestivalTime.timeZone(event.zoneID)
+            val midnight = FestivalTime.local(day.start, zone).date.atStartOfDayIn(zone).epochSeconds
             return ((start - midnight) / 3600).toInt()
         }
-        val hour = FestivalTime.local(start, zone).hour
+        val hour = FestivalTime.local(start, event.zoneID).hour
         return if (hour < 5) hour + 24 else hour
     }
 
-    fun day(
-        start: Double,
-        hasStart: Boolean,
-        knownDate: Double,
-        hasKnownDate: Boolean,
-        explicitDay: Int,
-        zone: String,
-    ): Int {
-        if (explicitDay > 0) return explicitDay
-        if (!hasKnownDate) return 0
-        return FestivalTime.local(knownDate, zone).day -
-            if (hasStart && FestivalTime.local(start, zone).hour < 5) 1 else 0
+    internal fun day(event: ProgramOccurrence): Int {
+        event.assignedDay?.date?.day?.takeIf { it > 0 }?.let { return it }
+        val known = event.knownDateTimestamp ?: return 0
+        val start = event.startTimestamp
+        return FestivalTime.local(known, event.zoneID).day -
+            if (start != null && FestivalTime.local(start, event.zoneID).hour < 5) 1 else 0
     }
-
-    fun startMinutes(
-        start: Double,
-        hasStart: Boolean,
-        programDayStart: Double,
-        hasProgramDay: Boolean,
-        zone: String,
-    ): Int =
-        if (!hasStart) 0
-        else
-            hour(start, true, programDayStart, hasProgramDay, zone) * 60 +
-                FestivalTime.local(start, zone).minute
 }
 
 @Serializable

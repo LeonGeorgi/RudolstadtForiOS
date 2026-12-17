@@ -298,10 +298,10 @@ wirkungslos überschrieben oder ignoriert würde. Rudolstadt-Hilfen verwenden
 explizit den Festivalkalender mit `Europe/Berlin`.
 
 
-Die Zeitplanfilter arbeiten direkt mit `ProgramOccurrence` und dessen IDs. Sie
-bauen keine `ProgramEvent`-Planungsmetadaten auf: Tag und Startminute sind für die
-Filterentscheidung unerheblich. Die eigentliche Planung berechnet diese Werte
-weiterhin im gemeinsamen Kern.
+Tageszuordnung, Dauerberechnung, Zeitplanfilter und Empfehlungen arbeiten mit
+`ProgramOccurrence`. Festivaltag, Stunde und Startminute werden bei der ersten
+Abfrage berechnet. Die Planung merkt sich pro Durchlauf die benötigten Wege je
+Richtung, einschließlich fehlender Verbindungen.
 
 IANA-Zeitzonenregeln werden pro Prozess und Kennung wiederverwendet. Auf
 Kotlin/Native lädt `TimeZone.of` die Regeln aus dem Dateisystem; ein erneutes

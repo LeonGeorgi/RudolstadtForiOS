@@ -334,12 +334,9 @@ struct WatchSnapshotTests {
             germanName: "Neue Bühne",
             englishName: "New Stage"
         )
-        let validEvent = TestFixtures.event(
-            id: 101,
-            dayInJuly: 3,
-            timeAsString: "20:15",
-            stage: stage,
-            artist: TestFixtures.artist(id: 201)
+        let validEvent = Event(
+            id: 101, startDate: TestFixtures.date(dayInJuly: 3, hour: 20, minute: 15),
+            knownDate: nil, stage: stage, artist: TestFixtures.artist(id: 201), durationMinutes: -5
         )
         let invalidEvent = TestFixtures.event(
             id: 102,
@@ -368,7 +365,6 @@ struct WatchSnapshotTests {
             events: [validEvent, invalidEvent, validEvent],
             savedEventIDs: [validEvent.id, invalidEvent.id, 404],
             positiveArtistIDs: [],
-            estimatedDurationsByEventID: [validEvent.id: -5],
             recommendations: WatchRecommendationSnapshot(
                 state: .available,
                 generatedAt: currentProgramDate,
@@ -436,7 +432,6 @@ struct WatchSnapshotTests {
             events: [secondEvent, firstEvent],
             savedEventIDs: [firstEvent.id, secondEvent.id],
             positiveArtistIDs: [],
-            estimatedDurationsByEventID: [firstEvent.id: 60, secondEvent.id: 60],
             recommendations: WatchRecommendationSnapshot(
                 state: .unavailable,
                 generatedAt: nil,
@@ -507,11 +502,6 @@ struct WatchSnapshotTests {
                 nextEvent.id
             ],
             positiveArtistIDs: [],
-            estimatedDurationsByEventID: [
-                firstAlternative.id: 60,
-                secondAlternative.id: 60,
-                nextEvent.id: 60
-            ],
             recommendations: WatchRecommendationSnapshot(
                 state: .unavailable,
                 generatedAt: nil,
@@ -636,7 +626,6 @@ struct WatchSnapshotTests {
             events: festivalData.events,
             savedEventIDs: [],
             positiveArtistIDs: [],
-            estimatedDurationsByEventID: [:],
             recommendations: WatchRecommendationSnapshot(
                 state: .unavailable,
                 generatedAt: nil,

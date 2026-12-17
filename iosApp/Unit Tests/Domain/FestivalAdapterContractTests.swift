@@ -114,7 +114,7 @@ struct FestivalAdapterContractTests {
         #expect(before == after)
         #expect(before.count == 219)
         if case .success(let data) = store.festivalData {
-            #expect(data.eventDurations.count == 219)
+            #expect(data.events.compactMap(\.durationMinutes).count == 219)
             #expect(data.stages.allSatisfy { $0.area == nil })
         } else { Issue.record("Expected a usable timeline without an optimizer") }
     }

@@ -241,16 +241,14 @@ class ApplicationDomainTests {
 
     @Test
     fun planFactsIncludeNonAdjacentOverlapsAndChooseDeterministicTransitions() {
-        val events = listOf(event(1, 0), event(2, 30), event(3, 90), event(4, 240))
+        val events = listOf(
+            event(1, 0).copy(eventDuration = EventDuration(180, false)),
+            event(2, 30).copy(eventDuration = EventDuration(30, true)),
+            event(3, 90).copy(eventDuration = EventDuration(30, false)),
+            event(4, 240),
+        )
         val transfers = TransferSource { _, _ -> Transfer(0.0, 0, "sameStage") }
-        val durations =
-            listOf(
-                EventMinutes(1, 180),
-                EventMinutes(2, 30),
-                EventMinutes(3, 30),
-                EventMinutes(4, 60),
-            )
-        val facts = PlanFactsCalculator.calculate(events, durations, 60, transfers)
+        val facts = PlanFactsCalculator.calculate(events, 60, transfers)
         assertEquals(
             listOf(1L to 2L, 1L to 3L),
             facts.overlaps.map { it.firstEventID to it.secondEventID },
@@ -260,7 +258,7 @@ class ApplicationDomainTests {
         assertEquals(4L, facts.transitions.single().secondEventID)
         assertEquals(
             facts,
-            PlanFactsCalculator.calculate(events.reversed(), durations, 60, transfers),
+            PlanFactsCalculator.calculate(events.reversed(), 60, transfers),
         )
     }
 

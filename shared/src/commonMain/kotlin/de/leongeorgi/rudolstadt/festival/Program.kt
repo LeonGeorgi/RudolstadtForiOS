@@ -7,28 +7,11 @@ import kotlin.time.Instant
 import kotlinx.datetime.*
 import kotlinx.serialization.Serializable
 
-/** Platform-neutral program values. Instants use Unix seconds, never device-local dates. */
-@Serializable
-data class ProgramEvent(
-    val id: Long,
-    val artistID: Long,
-    val placeID: String? = null,
-    val start: Double? = null,
-    val knownDate: Double? = null,
-    val dayID: String? = null,
-    val dayNumber: Int = 0,
-    val startMinutes: Int = 0,
-    val duration: Int? = null,
-    val durationIsEstimated: Boolean = false,
-    val eligible: Boolean = true,
-)
-
 @Serializable data class EventDuration(val minutes: Int, val isEstimated: Boolean)
 
 object DurationResolver {
     fun withDurations(events: List<ProgramOccurrence>): List<ProgramOccurrence> {
-        val durations =
-            resolve(events.map { it.planningEvent(it.eventDuration?.minutes, true, false) })
+        val durations = resolve(events)
         return events.map { event ->
             val duration = durations[event.eventID]
             if (event.eventDuration != null || duration == null) event
@@ -36,52 +19,41 @@ object DurationResolver {
         }
     }
 
-    fun resolve(events: List<ProgramEvent>): Map<Long, EventDuration> {
-        val result =
+    fun resolve(events: List<ProgramOccurrence>): Map<Long, EventDuration> {
+        val durations =
             events
-                .mapNotNull { e ->
-                    e.duration?.let { e.id to EventDuration(it, e.durationIsEstimated) }
+                .mapNotNull { event ->
+                    event.eventDuration?.let { event.eventID to it }
                 }
                 .toMap()
                 .toMutableMap()
-        events
-            .filter { it.start != null && it.placeID != null }
-            .groupBy { it.placeID }
-            .values
-            .forEach { group ->
-                var next: ProgramEvent? = null
-                group
-                    .sortedWith(
-                        compareByDescending<ProgramEvent> { it.start }.thenByDescending { it.id }
-                    )
-                    .forEach { event ->
-                        if (event.duration == null || event.duration <= 0) {
-                            var minutes = 60
-                            val gap = next?.start?.let { (it - event.start!!) / 60 }
-                            if (gap != null && gap > 0) {
-                                val rounded = floor(gap / 30) * 30
-                                val half = floor(gap / 2 / 30) * 30
-                                val estimate =
-                                    when {
-                                        rounded < 30 -> gap
-                                        rounded < 60 -> rounded
-                                        half < 30 -> gap / 2
-                                        half <= 90 -> half
-                                        gap > 300 -> 60.0
-                                        else -> 90.0
-                                    }
-                                minutes = if (gap < 60) gap.toInt() else maxOf(60, estimate.toInt())
-                            }
-                            // An existing source duration is preserved, even if invalid: validation
-                            // reports it.
-                            if (minutes > 0 && event.duration == null)
-                                result[event.id] = EventDuration(minutes, true)
-                        }
-                        next = event
-                    }
+        val stages =
+            events
+                .filter { it.startTimestamp != null && it.stage.isMetadataAvailable }
+                .groupBy { it.stage.placeKey }
+        val latestFirst =
+            compareByDescending<ProgramOccurrence> { it.startTimestamp }
+                .thenByDescending { it.eventID }
+        for (stage in stages.values) {
+            var nextStart: Double? = null
+            for (event in stage.sortedWith(latestFirst)) {
+                val start = requireNotNull(event.startTimestamp)
+                if (event.eventDuration == null) {
+                    val minutes = estimate(nextStart?.let { (it - start) / 60 })
+                    if (minutes > 0) durations[event.eventID] = EventDuration(minutes, true)
+                }
+                nextStart = start
             }
-        return result
+        }
+        return durations
     }
+
+    private fun estimate(gap: Double?): Int =
+        when {
+            gap == null || gap <= 0 || gap > 300 -> 60
+            gap < 60 -> gap.toInt()
+            else -> (floor(gap / 60) * 30).toInt().coerceIn(60, 90)
+        }
 }
 
 object FestivalTime {
@@ -157,26 +129,4 @@ object FestivalTime {
 
     internal fun local(seconds: Double, zone: TimeZone): LocalDateTime =
         Instant.fromEpochMilliseconds((seconds * 1000).toLong()).toLocalDateTime(zone)
-}
-
-object ProgramValidation {
-    fun valid(
-        events: List<ProgramEvent>,
-        artistIDs: List<Long>,
-        placeIDs: List<String>,
-        dayIDs: List<String>,
-    ): Boolean {
-        fun <T> unique(values: List<T>) = values.size == values.toSet().size
-        return unique(events.map { it.id }) &&
-            unique(artistIDs) &&
-            unique(placeIDs) &&
-            unique(dayIDs) &&
-            events.all {
-                it.artistID in artistIDs &&
-                    it.start?.isFinite() != false &&
-                    (it.placeID == null || it.placeID in placeIDs) &&
-                    (it.dayID == null || it.dayID in dayIDs) &&
-                    (it.duration == null || it.duration in 1..1440)
-            }
-    }
 }

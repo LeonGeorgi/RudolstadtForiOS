@@ -1,6 +1,7 @@
 package de.leongeorgi.rudolstadt.planning
 
-import de.leongeorgi.rudolstadt.festival.ProgramEvent
+import de.leongeorgi.rudolstadt.festival.DurationResolver
+import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
 import kotlin.math.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -41,91 +42,129 @@ data class TransitionAssessment(
         get() = status == TransitionStatus.IMPOSSIBLE
 }
 
-object TransitionEvaluator {
+object ProgramTransitions {
     fun assess(
-        first: ProgramEvent,
+        first: ProgramOccurrence,
         firstDuration: Int,
-        second: ProgramEvent,
+        second: ProgramOccurrence,
         secondDuration: Int,
-        transfer: Transfer?,
         policy: TransitionPolicy,
+        transfer: TransferSource,
     ): TransitionAssessment {
         val firstBefore =
-            compareValues(first.start, second.start).takeIf { it != 0 }
+            compareValues(first.startTimestamp, second.startTimestamp).takeIf { it != 0 }
                 ?: compareValues(
-                        first.start?.plus(maxOf(0, firstDuration) * 60),
-                        second.start?.plus(maxOf(0, secondDuration) * 60),
+                        first.startTimestamp?.plus(maxOf(0, firstDuration) * 60),
+                        second.startTimestamp?.plus(maxOf(0, secondDuration) * 60),
                     )
                     .takeIf { it != 0 }
-                ?: first.id.compareTo(second.id)
+                ?: first.eventID.compareTo(second.eventID)
         val a = if (firstBefore <= 0) first else second
         val b = if (firstBefore <= 0) second else first
         val da = maxOf(0, if (firstBefore <= 0) firstDuration else secondDuration)
         val db = maxOf(0, if (firstBefore <= 0) secondDuration else firstDuration)
-        if (a.start == null || b.start == null)
-            return TransitionAssessment(first.id, second.id, 0, status = TransitionStatus.UNKNOWN)
-        if ((a.dayID ?: a.dayNumber.toString()) != (b.dayID ?: b.dayNumber.toString()))
-            return TransitionAssessment(a.id, b.id, 0, status = TransitionStatus.NOT_APPLICABLE)
-        val aEnd = a.start + da * 60
-        val bEnd = b.start + db * 60
-        val overlap = ceil(maxOf(0.0, minOf(aEnd, bEnd) - maxOf(a.start, b.start)) / 60).toInt()
-        val available = floor((b.start - aEnd) / 60 - maxOf(0, policy.arrivalBufferMinutes)).toInt()
-        val lateness = transfer?.let { maxOf(0, it.walkingMinutes - available) }
+        if (a.startTimestamp == null || b.startTimestamp == null)
+            return TransitionAssessment(
+                first.eventID,
+                second.eventID,
+                0,
+                status = TransitionStatus.UNKNOWN,
+            )
+        fun day(event: ProgramOccurrence) =
+            event.assignedDay?.date?.id ?: event.festivalDayNumber.toString()
+        if (day(a) != day(b))
+            return TransitionAssessment(
+                a.eventID,
+                b.eventID,
+                0,
+                status = TransitionStatus.NOT_APPLICABLE,
+            )
+        val aEnd = a.startTimestamp + da * 60
+        val bEnd = b.startTimestamp + db * 60
+        val overlap =
+            ceil(maxOf(0.0, minOf(aEnd, bEnd) - maxOf(a.startTimestamp, b.startTimestamp)) / 60)
+                .toInt()
+        val available =
+            floor((b.startTimestamp - aEnd) / 60 - maxOf(0, policy.arrivalBufferMinutes)).toInt()
+        val route = transfer.transfer(a.stage.placeKey, b.stage.placeKey)
+        val lateness = route?.let { maxOf(0, it.walkingMinutes - available) }
         val missed = maxOf(0, policy.maximumMissedMinutes)
         val status =
             when {
                 overlap > missed -> TransitionStatus.IMPOSSIBLE
-                transfer == null || lateness == null -> TransitionStatus.UNKNOWN
+                route == null || lateness == null -> TransitionStatus.UNKNOWN
                 lateness > missed ->
-                    if (transfer.isEstimated && !policy.estimatedTransfersCanBlock)
+                    if (route.isEstimated && !policy.estimatedTransfersCanBlock)
                         TransitionStatus.UNKNOWN
                     else TransitionStatus.IMPOSSIBLE
-                available - transfer.walkingMinutes <=
+                available - route.walkingMinutes <=
                     maxOf(0, policy.tightTransitionThresholdMinutes) -> TransitionStatus.TIGHT
                 else -> TransitionStatus.COMFORTABLE
             }
-        return TransitionAssessment(a.id, b.id, overlap, available, transfer, lateness, status)
+        return TransitionAssessment(
+            a.eventID,
+            b.eventID,
+            overlap,
+            available,
+            route,
+            lateness,
+            status,
+        )
     }
 }
 
-@Serializable
-data class PlanningRequest(
-    val events: List<ProgramEvent>,
-    val savedEventIDs: List<Long>,
-    val ratings: Map<Long, Int>,
-    val now: Double,
-    val transfers: Map<String, Map<String, Transfer>> = emptyMap(),
-    val requiresKnownTransfers: Boolean = false,
-)
-
-class RecommendationPlanner(
-    private val request: PlanningRequest,
+internal class RecommendationPlanner(
+    private val input: List<ProgramOccurrence>,
+    private val savedEventIDs: List<Long>,
+    private val ratings: Map<Long, Int>,
+    private val now: Double,
+    private val eligibleIDs: Set<Long>? = null,
+    private val transfer: TransferSource = TransferSource { _, _ -> null },
     private val cancelled: () -> Boolean = { false },
 ) {
+    // Many pairs of concerts share a route. Cache missing routes as well as known ones.
+    private val routes = mutableMapOf<Pair<String, String>, Transfer?>()
+    private val walking = TransferSource { from, to ->
+        val key = Pair(from, to)
+        if (key !in routes) routes[key] = transfer.transfer(from, to)
+        routes[key]
+    }
+
     /** Integer units of 1/120 point: rating² × sqrt(duration / 60). */
-    fun score(event: ProgramEvent): Int {
-        val rating = (request.ratings[event.artistID] ?: 0).coerceIn(0, 3)
-        val duration = maxOf(1, event.duration ?: 60)
+    private fun score(event: ProgramOccurrence): Int {
+        val rating = (ratings[event.artist.artistID] ?: 0).coerceIn(0, 3)
+        val duration = maxOf(1, event.eventDuration?.minutes ?: 60)
         return round(120 * rating * rating * sqrt(duration / 60.0)).toInt()
     }
 
     fun generate(): List<Long> {
         if (cancelled()) return emptyList()
-        val events = request.events.filter { it.eligible }
-        val savedIDs = request.savedEventIDs.toSet()
+        val estimates = if (eligibleIDs == null) DurationResolver.resolve(input) else emptyMap()
+        val events =
+            input
+                .filter { eligibleIDs?.contains(it.eventID) ?: it.eligibleForPlanning }
+                .map { event ->
+                    val estimate = estimates[event.eventID]
+                    if (event.eventDuration == null && estimate != null)
+                        event.copy(eventDuration = estimate)
+                    else event
+                }
+        val savedIDs = savedEventIDs.toSet()
         val order =
-            compareBy<ProgramEvent> { it.dayNumber }.thenBy { it.startMinutes }.thenBy { it.id }
-        val saved = events.filter { it.id in savedIDs }.sortedWith(order)
-        val savedArtists = saved.map { it.artistID }.toSet()
+            compareBy<ProgramOccurrence> { it.festivalDayNumber }
+                .thenBy { it.startMinute }
+                .thenBy { it.eventID }
+        val saved = events.filter { it.eventID in savedIDs }.sortedWith(order)
+        val savedArtists = saved.map { it.artist.artistID }.toSet()
         // Retain source order for deterministic ties, matching the Python experiment.
         val interesting = events.filter {
             if (cancelled()) return emptyList()
-            (request.ratings[it.artistID] ?: 0) > 0 &&
-                it.id !in savedIDs &&
-                it.artistID !in savedArtists &&
+            (ratings[it.artist.artistID] ?: 0) > 0 &&
+                it.eventID !in savedIDs &&
+                it.artist.artistID !in savedArtists &&
                 saved.none { other -> intersects(other, it) } &&
-                it.start != null &&
-                it.start >= request.now
+                it.startTimestamp != null &&
+                it.startTimestamp >= now
         }
         val adjacent = Array(interesting.size) { mutableSetOf<Int>() }
         val indexOrder = Comparator<Int> { a, b -> order.compare(interesting[a], interesting[b]) }
@@ -133,7 +172,7 @@ class RecommendationPlanner(
             if (cancelled()) return emptyList()
             for (j in 0 until i) {
                 if (
-                    interesting[i].artistID == interesting[j].artistID ||
+                    interesting[i].artist.artistID == interesting[j].artist.artistID ||
                         intersects(interesting[i], interesting[j])
                 ) {
                     adjacent[i].add(j)
@@ -141,11 +180,11 @@ class RecommendationPlanner(
                 }
             }
         }
-        val groups = interesting.indices.groupBy { interesting[it].artistID }
+        val groups = interesting.indices.groupBy { interesting[it].artist.artistID }
         val initial = mutableSetOf<Int>()
         // Same artist-first greedy seed as before; all later gains use the new objective.
         groups.keys
-            .sortedWith(compareByDescending<Long> { request.ratings[it] ?: 0 }.thenBy { it })
+            .sortedWith(compareByDescending<Long> { ratings[it] ?: 0 }.thenBy { it })
             .forEach { artist ->
                 if (cancelled()) return emptyList()
                 groups[artist]
@@ -162,26 +201,20 @@ class RecommendationPlanner(
                 cancelled,
             ) ?: return emptyList()
         if (cancelled()) return emptyList()
-        return selection.indices.map { interesting[it] }.sortedWith(order).map { it.id }
+        return selection.indices.map { interesting[it] }.sortedWith(order).map { it.eventID }
     }
 
-    private fun intersects(a: ProgramEvent, b: ProgramEvent): Boolean {
-        val order =
-            compareBy<ProgramEvent> { it.start }
-                .thenBy { it.start?.plus((it.duration ?: 60) * 60) }
-                .thenBy { it.id }
-        val (from, to) = if (order.compare(a, b) <= 0) a to b else b to a
-        val transfer = request.transfers[from.placeID]?.get(to.placeID)
+    private fun intersects(a: ProgramOccurrence, b: ProgramOccurrence): Boolean {
         val assessment =
-            TransitionEvaluator.assess(
+            ProgramTransitions.assess(
                 a,
-                a.duration ?: 60,
+                a.eventDuration?.minutes ?: 60,
                 b,
-                b.duration ?: 60,
-                transfer,
+                b.eventDuration?.minutes ?: 60,
                 TransitionPolicy.recommendation,
+                walking,
             )
         return assessment.isConflict ||
-            (request.requiresKnownTransfers && assessment.status == TransitionStatus.UNKNOWN)
+            (eligibleIDs != null && assessment.status == TransitionStatus.UNKNOWN)
     }
 }

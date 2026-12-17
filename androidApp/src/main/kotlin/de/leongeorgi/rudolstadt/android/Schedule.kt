@@ -65,9 +65,6 @@ internal fun ScheduleScreen() {
             if (filter in setOf("saved", "optimal"))
                 PlanFactsCalculator.calculate(
                     sections.scheduled,
-                    sections.scheduled.mapNotNull { event ->
-                        event.eventDuration?.let { EventMinutes(event.eventID, it.minutes) }
-                    },
                     60,
                     app.content.transfer,
                 )

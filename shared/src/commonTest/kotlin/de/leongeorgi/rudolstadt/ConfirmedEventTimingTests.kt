@@ -22,10 +22,7 @@ class ConfirmedEventTimingTests {
         assertNull(occurrence.confirmedDuration)
         assertEquals(1000.0, occurrence.startTimestamp)
         assertEquals(duration, occurrence.eventDuration)
-        assertEquals(
-            90,
-            occurrence.planningEvent(occurrence.eventDuration?.minutes, true, false).duration,
-        )
+        assertEquals(90, DurationResolver.resolve(listOf(occurrence))[1L]?.minutes)
     }
 
     @Test

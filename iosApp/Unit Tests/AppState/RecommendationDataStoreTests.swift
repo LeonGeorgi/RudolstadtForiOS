@@ -23,7 +23,7 @@ struct RecommendationDataStoreTests {
         let now = TestFixtures.date(dayInJuly: 3, hour: 12, minute: 0)
         let recommendations = store.recommendationStore
         await store.refreshRecommendations(now: now)
-        #expect(store.loadedFestivalData?.eventDurations[42] == 45)
+        #expect(store.loadedFestivalData?.events.first { $0.id == 42 }?.durationMinutes == 45)
         let oldToken = recommendations.viewModel.beginRefresh()
 
         await store.loadOrRefreshFestivalData(now: now)
@@ -33,7 +33,7 @@ struct RecommendationDataStoreTests {
             savedEventIDs: [])
 
         #expect(store.loadedFestivalData?.events.first?.timeAsString == "18:00")
-        #expect(store.loadedFestivalData?.eventDurations[42] == 90)
+        #expect(store.loadedFestivalData?.events.first { $0.id == 42 }?.durationMinutes == 90)
         #expect(recommendations.state === refreshed)
         #expect(refreshed.phase == .ready)
     }

@@ -62,12 +62,10 @@ object ProgramPreparation {
         val artists = artistResources.prepare(input.artists, rules.defaultLanguage)
         val locations = placeResources.prepare(input, rules)
         val tags = tags(input.events, tagPolicy)
-        val rawEvents =
-            input.events.map { it.planningEvent(it.eventDuration?.minutes, true, false) }
         val assignment =
-            FestivalDays.assign(rawEvents, rules.zone, rules.boundaryHour, rules.earliestDate)
+            FestivalDays.assign(input.events, rules.zone, rules.boundaryHour, rules.earliestDate)
         val enriched = input.copy(artists = artists, areas = locations.areas, places = locations.places)
-        val events = enriched.bindEvents(rules, assignment, DurationResolver.resolve(rawEvents), tags)
+        val events = enriched.bindEvents(rules, assignment, DurationResolver.resolve(input.events), tags)
         val program = enriched.copy(events = events)
         require(valid(program, assignment.days)) { "Invalid prepared festival program" }
         return PreparedProgram(
@@ -130,28 +128,27 @@ object ProgramPreparation {
         return if (first != null && second != null) first.compareTo(second) else a.compareTo(b)
     }
 
-    fun valid(program: FestivalProgram, days: List<ProgramDay>): Boolean =
-        program.eventDetails?.validFor(program.events.map { it.eventID }.toSet()) != false &&
-            ProgramValidation.valid(
-                program.events.map { it.planningEvent(it.eventDuration?.minutes, true, false) },
-                program.artists.map { it.artistID },
-                program.places.map { it.placeKey },
-                days.map { it.id },
-            ) &&
-            days.all { day ->
-                day.start.isFinite() &&
-                    day.end.isFinite() &&
-                    (day.end - day.start).isFinite() &&
-                    day.end > day.start &&
-                    runCatching { LocalDate(day.year, day.month, day.day) }.isSuccess
-            } &&
-            program.events.all { event ->
-                val day =
-                    event.assignedDay?.date?.id?.let { id -> days.firstOrNull { it.id == id } }
-                event.startTimestamp == null ||
-                    day == null ||
-                    (event.startTimestamp >= day.start && event.startTimestamp < day.end)
-            }
+    fun valid(program: FestivalProgram, days: List<ProgramDay>): Boolean {
+        val events = program.events.map { it.eventID }.toSet()
+        val artists = program.artists.map { it.artistID }.toSet()
+        val places = program.places.map { it.placeKey }.toSet()
+        val byDay = days.associateBy { it.id }
+        if (events.size != program.events.size || artists.size != program.artists.size ||
+            places.size != program.places.size || byDay.size != days.size) return false
+        if (program.eventDetails?.validFor(events) == false) return false
+        if (!days.all { day ->
+            day.start.isFinite() && day.end.isFinite() && (day.end - day.start).isFinite() &&
+                day.end > day.start && runCatching { LocalDate(day.year, day.month, day.day) }.isSuccess
+        }) return false
+        return program.events.all { event ->
+            val day = event.assignedDay?.let { byDay[it.date.id] ?: return false }
+            val start = event.startTimestamp
+            event.artist.artistID in artists &&
+                (!event.stage.isMetadataAvailable || event.stage.placeKey in places) &&
+                (event.eventDuration == null || event.eventDuration.minutes in 1..1440) &&
+                (start == null || start.isFinite() && (day == null || start >= day.start && start < day.end))
+        }
+    }
 }
 
 internal fun bilingual(de: String?, en: String?): Map<String, String> = buildMap {

@@ -76,11 +76,6 @@ struct FestivalData: Sendable {
             walkingDistanceMatrix: walkingDistanceMatrix, days: days, identity: identity, features: features)
     }
 
-    var eventDurations: [Int: Int] {
-        Dictionary(
-            uniqueKeysWithValues: events.compactMap { event in event.durationMinutes.map { (event.id, $0) } })
-    }
-
     var festivalMonth: Int {
         events.compactMap(\.knownDate).min()
             .map { FestivalDateUtilities.festivalCalendar.component(.month, from: $0) } ?? 7

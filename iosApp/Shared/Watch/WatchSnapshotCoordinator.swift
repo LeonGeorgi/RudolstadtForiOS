@@ -89,7 +89,7 @@ enum WatchSnapshotTransportRuntime {
                     recommendationsGeneratedAt: dataStore.recommendationStore.state.generatedAt?.date),
                 events: festivalData.events, savedEventIDs: Set(profileStore.savedEvents),
                 positiveArtistIDs: Set(profileStore.state.positiveArtistIDs.map(\.intValue)),
-                estimatedDurationsByEventID: festivalData.eventDurations, recommendations: recommendations,
+                recommendations: recommendations,
                 friends: friends, friendProfiles: profileStore.acceptedFriendProfiles,
                 transfers: festivalData.coreWalkingTransfers,
                 omittedRecordCount: festivalData.omittedRecordCount))

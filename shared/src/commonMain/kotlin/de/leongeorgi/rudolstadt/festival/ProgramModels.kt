@@ -163,36 +163,14 @@ data class ProgramOccurrence(
     val confirmedDuration: EventDuration?
         get() = eventDuration?.takeUnless { it.isEstimated }
 
-    val festivalDayNumber
-        get() =
-            FestivalDays.day(
-                startTimestamp ?: 0.0,
-                startTimestamp != null,
-                knownDateTimestamp ?: 0.0,
-                knownDateTimestamp != null,
-                assignedDay?.date?.day ?: 0,
-                zoneID,
-            )
+    fun planningMinutes(defaultMinutes: Int): Int =
+        eventDuration?.minutes?.takeIf { it > 0 } ?: defaultMinutes
 
-    val festivalHourValue
-        get() =
-            FestivalDays.hour(
-                startTimestamp ?: 0.0,
-                startTimestamp != null,
-                assignedDay?.date?.start ?: 0.0,
-                assignedDay != null,
-                zoneID,
-            )
-
-    val startMinute
-        get() =
-            FestivalDays.startMinutes(
-                startTimestamp ?: 0.0,
-                startTimestamp != null,
-                assignedDay?.date?.start ?: 0.0,
-                assignedDay != null,
-                zoneID,
-            )
+    val festivalDayNumber: Int by lazy { FestivalDays.day(this) }
+    val festivalHourValue: Int by lazy { FestivalDays.hour(this) }
+    val startMinute: Int by lazy {
+        startTimestamp?.let { festivalHourValue * 60 + FestivalTime.local(it, zoneID).minute } ?: 0
+    }
 
     val eligibleForPlanning: Boolean
         get() =
@@ -204,21 +182,6 @@ data class ProgramOccurrence(
                     stage.hasUsableLocation &&
                         !stage.locationIsApproximate &&
                         stage.typeCode in 1..3)
-
-    fun planningEvent(duration: Int?, eligible: Boolean, forPlanning: Boolean): ProgramEvent =
-        ProgramEvent(
-            eventID,
-            artist.artistID,
-            stage.placeKey.takeIf { stage.isMetadataAvailable },
-            startTimestamp,
-            knownDateTimestamp,
-            assignedDay?.date?.id,
-            if (forPlanning) festivalDayNumber else 0,
-            if (forPlanning) startMinute else 0,
-            duration,
-            eventDuration?.isEstimated ?: false,
-            eligible,
-        )
 }
 
 /** Source-to-domain conversion happens once in Kotlin; native code retains these exact objects. */

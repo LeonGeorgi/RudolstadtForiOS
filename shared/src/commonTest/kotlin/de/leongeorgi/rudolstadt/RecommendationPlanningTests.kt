@@ -1,37 +1,42 @@
 package de.leongeorgi.rudolstadt
 
-import de.leongeorgi.rudolstadt.festival.ProgramEvent
+import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import kotlin.random.Random
 import kotlin.test.*
 
 class RecommendationPlanningTests {
     private fun event(id: Long, artist: Long, minutes: Int, duration: Int, day: Int = 1) =
-        ProgramEvent(
+        ProgramOccurrence(
             id,
-            artist,
-            "stage",
             minutes * 60.0,
-            dayID = "day-$day",
-            dayNumber = day,
-            startMinutes = minutes,
-            duration = duration,
+            minutes * 60.0,
+            ProgramPlace("stage", emptyMap()),
+            ProgramArtist(
+                artist,
+                "Artist",
+                false,
+                ProgramArtistDetails(ProgramContent(emptyMap())),
+            ),
+            emptyList(),
+            EventDuration(duration, false),
+            OccurrenceDay(ProgramDay("day-$day", 1970, 1, day, (day - 1) * 86400.0, day * 86400.0)),
+            "UTC",
         )
 
     private fun plan(
-        events: List<ProgramEvent>,
+        events: List<ProgramOccurrence>,
         ratings: Map<Long, Int>,
         saved: List<Long> = emptyList(),
     ) =
         RecommendationPlanner(
-                PlanningRequest(
-                    events,
-                    saved,
-                    ratings,
-                    0.0,
-                    mapOf("stage" to mapOf("stage" to Transfer(0.0, 0, "sameStage"))),
-                    true,
-                )
+                events,
+                saved,
+                ratings,
+                0.0,
+                eligibleIDs =
+                    events.filter { it.startTimestamp != null }.map { it.eventID }.toSet(),
+                transfer = TransferSource { _, _ -> Transfer(0.0, 0, "sameStage") },
             )
             .generate()
 
@@ -70,7 +75,7 @@ class RecommendationPlanningTests {
                 event(4, 1, 2880, 60, 3),
                 event(5, 3, 100, 60),
                 event(6, 4, -120, 60),
-                event(7, 5, 500, 60).copy(eligible = false),
+                event(7, 5, 500, 60).copy(startTimestamp = null),
             )
         assertEquals(listOf(5L), plan(events, (1L..5L).associateWith { 3 }, listOf(1, 2, 3)))
     }
@@ -79,7 +84,7 @@ class RecommendationPlanningTests {
     fun cancellationDoesNotPublishAPartialSelection() {
         val events = listOf(event(1, 1, 0, 60))
         assertTrue(
-            RecommendationPlanner(PlanningRequest(events, emptyList(), mapOf(1L to 3), 0.0)) {
+            RecommendationPlanner(events, emptyList(), mapOf(1L to 3), 0.0) {
                     true
                 }
                 .generate()
