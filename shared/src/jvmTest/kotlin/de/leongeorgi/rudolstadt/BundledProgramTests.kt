@@ -70,6 +70,15 @@ class BundledProgramTests {
     }
 
     @Test
+    fun curatedArtistFilesBelongToTheLiveEditionOnly() {
+        val files = assertNotNull(FestivalDefinition.current.artistFiles)
+        assertEquals("2027_artist_urls", files.links)
+        assertEquals("2027_artist_preview_urls", files.previews)
+        assertEquals("2027_artist_similarities", files.similarities)
+        FestivalDefinition.all.filterNot { it.live }.forEach { assertNull(it.artistFiles) }
+    }
+
+    @Test
     fun sourceSelectionAndValidationFollowTheRegisteredFestival() {
         val original = FestivalDefinitions.ludwigsburg
         val other = original.copy(festival = FestivalIdentity("another", "2026"))

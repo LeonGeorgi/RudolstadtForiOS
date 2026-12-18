@@ -21,9 +21,8 @@ extension ProgramSimilarityCatalog: @unchecked @retroactive Sendable {
     private static func loadBundled() -> ArtistSimilarityCatalog {
         let empty = ArtistSimilarityCatalog(
             festivalYear: Int32(FestivalConfiguration.year), similarArtistIDsByArtistID: [:])
-        guard
-            let url = Bundle.main.url(
-                forResource: "\(FestivalConfiguration.year)_artist_similarities", withExtension: "json")
+        guard let files = FestivalMetadata.companion.current.artistFiles,
+            let url = Bundle.main.url(forResource: files.similarities, withExtension: "json")
         else {
             AppLog.data.error("Missing bundled artist similarities")
             return empty

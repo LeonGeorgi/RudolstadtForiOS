@@ -11,8 +11,11 @@ steht im [Projektüberblick](../README.md).
 
 Register selectable editions in the shared `FestivalDefinition.all` list.
 Both apps use its order, the assigned `programFormat` and the resource names in
-`programResources`. The native loaders look up the first available JSON file.
-A corrupt file stops loading. The next candidate is used only if a file is missing.
+`programResources`. The optional `artistFiles` identifies the music links,
+preview selections and similar artists for the live edition.
+
+The native loaders look up the first available program JSON file. A corrupt file
+stops loading. The next candidate is used only if a file is missing.
 `BundledSources` decodes archive and street music snapshots. The current
 Rudolstadt API backup uses the same validation and extras as a live response.
 

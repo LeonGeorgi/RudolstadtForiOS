@@ -92,14 +92,15 @@ internal class FestivalContentLoader(
         }
         val rudolstadt = edition.isRudolstadt
         val supplements = if (rudolstadt) RudolstadtContent.parking(localize) else emptyList()
+        val files = edition.artistFiles
         val curated =
-            if (edition.live)
+            if (files == null) emptyMap()
+            else
                 CuratedLinks.parse(
-                    resource("${edition.year}_artist_urls.csv").orEmpty(),
-                    resource("${edition.year}_artist_preview_urls.csv").orEmpty(),
+                    resource("${files.links}.csv").orEmpty(),
+                    resource("${files.previews}.csv"),
                     ::foldText,
                 )
-            else emptyMap()
         val taxonomy =
             Json.decodeFromString<List<BrowseTaxonomyEntry>>(
                     requireResource("browse_taxonomy.json")
@@ -111,11 +112,13 @@ internal class FestivalContentLoader(
             if (rudolstadt) WalkingMatrices.decode(requireResource("stage_walk_distances.json"))
             else WalkingDistanceMatrix(emptyMap())
         val similarities =
-            if (edition.live) {
-                resource("${edition.year}_artist_similarities.json")?.let { json ->
-                    ProgramSimilarityCatalog.decode(json).also { require(it.festivalYear == edition.year) }
+            files
+                ?.let { resource("${it.similarities}.json") }
+                ?.let { json ->
+                    ProgramSimilarityCatalog.decode(json).also {
+                        require(it.festivalYear == edition.year)
+                    }
                 }
-            } else null
         val prepared =
             ProgramPreparation.prepare(
                 source,

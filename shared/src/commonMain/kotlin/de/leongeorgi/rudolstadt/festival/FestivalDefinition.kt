@@ -27,6 +27,12 @@ enum class ProgramFormat {
     STREET_MUSIC,
 }
 
+class CuratedArtistFiles internal constructor(year: String) {
+    val links = "${year}_artist_urls"
+    val previews = "${year}_artist_preview_urls"
+    val similarities = "${year}_artist_similarities"
+}
+
 enum class UserDataAccess {
     UNSUPPORTED,
     READ_ONLY,
@@ -80,6 +86,7 @@ data class FestivalDefinition(
     val experimental = editionKind == EditionKind.EXPERIMENTAL
     val isRudolstadt = festival.festivalID == "rudolstadt"
     val live = programFormat == ProgramFormat.RUDOLSTADT_API
+    val artistFiles = if (live) CuratedArtistFiles(festival.editionID) else null
     val programResources: List<String>
         get() {
             val year = festival.editionID

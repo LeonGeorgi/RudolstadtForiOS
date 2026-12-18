@@ -30,11 +30,10 @@ func normalizeArtistLinkKey(_ input: String) -> String {
 }
 
 func parseArtistLinks() -> [String: ArtistLinks] {
-    let year = DataStore.year
-    guard let links = Bundle.main.url(forResource: "\(year)_artist_urls", withExtension: "csv") else {
-        return [:]
-    }
-    let previews = Bundle.main.url(forResource: "\(year)_artist_preview_urls", withExtension: "csv")
+    guard let files = FestivalMetadata.companion.current.artistFiles,
+        let links = Bundle.main.url(forResource: files.links, withExtension: "csv")
+    else { return [:] }
+    let previews = Bundle.main.url(forResource: files.previews, withExtension: "csv")
     do {
         return try parseArtistLinks(
             contents: String(contentsOf: links, encoding: .utf8),
