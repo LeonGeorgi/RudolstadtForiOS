@@ -52,11 +52,10 @@ extension FestivalData {
     func recommendedEventIDs(for profile: ProfileState, now: Date) -> [KotlinLong] {
         guard canCalculateRecommendations else { return [] }
         let planning = features.planning
-        let transfers: any TransferSource =
-            planning ?? TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
         return ProgramRecommendations.shared.build(
             program: coreProgram, saved: profile.profile.savedEventIDs, ratings: profile.ratings,
-            now: now.timeIntervalSince1970, eligibleIDs: planning?.eligibleIDs, transfer: transfers,
+            now: now.timeIntervalSince1970, eligibleIDs: planning?.eligibleIDs,
+            transfer: planning ?? programDetails.transfer,
             cancelled: { KotlinBoolean(bool: Task.isCancelled) })
     }
 }

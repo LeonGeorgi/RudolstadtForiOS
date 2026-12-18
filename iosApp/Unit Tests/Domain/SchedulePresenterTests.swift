@@ -48,7 +48,7 @@ struct SchedulePresenterTests {
         let events = makeEvents(startingAt: 841, count: 3)
         let data = TestFixtures.festivalData(events: events)
         let entries = PlanDayTimeline.shared.entries(
-            events: Array(events.reversed()), transfer: data.coreWalkingTransfers)
+            events: Array(events.reversed()), transfer: data.programDetails.transfer)
 
         #expect(entries.map(\.event).map(\.id) == [841, 842, 843])
         #expect(entries.allSatisfy { !$0.hasDashedConnectorBefore })
@@ -64,7 +64,7 @@ struct SchedulePresenterTests {
             stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 852))
         let data = TestFixtures.festivalData(events: [first, later])
         let entries = PlanDayTimeline.shared.entries(
-            events: [later, first], transfer: data.coreWalkingTransfers)
+            events: [later, first], transfer: data.programDetails.transfer)
 
         #expect(entries.map(\.event.id) == [851, 852])
         #expect(entries.map(\.hasConflict) == [false, true])

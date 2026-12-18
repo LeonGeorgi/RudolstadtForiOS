@@ -16,6 +16,8 @@ struct FestivalDataStoreTests {
         store.festivalData = .success(TestFixtures.festivalData(events: [event]))
         let original = try #require(store.loadedFestivalData)
         let indexCache = ArtistOverviewIndexCache()
+        let details = original.programDetails
+        #expect(store.loadedFestivalData?.programDetails === details)
         #expect(original.programDetails.artistEvents(id: 1).first?.artist.name == "First name")
         let locale = Locale(identifier: "en_US")
         #expect(indexCache.index(for: original, locale: locale)
@@ -25,6 +27,7 @@ struct FestivalDataStoreTests {
         let updatedEvent = event.replacing(artist: replacement)
         store.festivalData = .success(TestFixtures.festivalData(events: [updatedEvent]))
         let updated = try #require(store.loadedFestivalData)
+        #expect(updated.programDetails !== original.programDetails)
         #expect(updated.programDetails.artistEvents(id: 1).first?.artist.name == "New name")
         let index = indexCache.index(for: updated, locale: locale)
         #expect(index.matching(favoritesOnly: false, ratings: [:], searchTerm: "First", locale: locale).isEmpty)

@@ -237,7 +237,10 @@ OKHSL/OKLab-Konvertierung bleibt im gemeinsamen Kern.
 Bei fehlender Dauer gelten 60 Minuten. Die gestapelten Apple-Spalten überspringen
 Überschneidungen. Die Position jeder Karte ergibt sich aus dem Abstand zum ersten
 Beginn des Tages, auch wenn dieser zwischen zwei Rasterlinien liegt. Die frei positionierten Android-Kacheln
-behalten alle Veranstaltungen in ihrer ursprünglichen Zeichenreihenfolge. `ProgramDetailCatalog` liefert Konflikte,
+behalten alle Veranstaltungen in ihrer ursprünglichen Zeichenreihenfolge.
+Beide Clients übergeben dem `ProgramDetailCatalog` das vollständige Programm.
+Die Indizes entstehen beim ersten Zugriff und gehören zum jeweiligen Programmstand.
+Der Katalog liefert Konflikte,
 Bühnentage, initiale Tagesauswahl und nahe Orte. SwiftUI zeichnet diese Ergebnisse;
 native numerische Textsortierung wird als Vergleichsfunktion übergeben. Die
 bisherigen Berechnungen in Views und die separate Preview-Implementierung sind

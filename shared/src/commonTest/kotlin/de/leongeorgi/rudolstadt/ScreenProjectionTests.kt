@@ -305,7 +305,11 @@ class ScreenProjectionTests {
         places: List<ProgramPlace> = listOf(place),
         transfer: TransferSource = noWalking,
         similarities: ProgramSimilarityCatalog? = null,
-    ) = ProgramDetailCatalog(events.map { it.artist }, places, events, transfer, similarities)
+    ) = ProgramDetailCatalog(
+        FestivalProgram(events.map { it.artist }, emptyList(), places, events, 0, 2026),
+        transfer,
+        similarities,
+    )
 
     @Test
     fun detailCatalogRetainsProgramOrderAndReactsToChangedSavedEvents() {

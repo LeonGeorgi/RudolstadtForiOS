@@ -19,7 +19,7 @@ struct PersonalPlanTimelineView: View {
 
     var body: some View {
         let entries = PlanDayTimeline.shared.entries(
-            events: events, transfer: festivalData.coreWalkingTransfers)
+            events: events, transfer: festivalData.programDetails.transfer)
         PersonalPlanTimelineContent(
             entries: entries.map(entryPresentation), unknownTime: unknownTime.map { eventContext($0) },
             unknownDate: unknownDate.map { eventContext($0) }, concert: concertCard)

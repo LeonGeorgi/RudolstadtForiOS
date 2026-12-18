@@ -91,7 +91,7 @@ enum WatchSnapshotTransportRuntime {
                 positiveArtistIDs: Set(profileStore.state.positiveArtistIDs.map(\.intValue)),
                 recommendations: recommendations,
                 friends: friends, friendProfiles: profileStore.acceptedFriendProfiles,
-                transfers: festivalData.coreWalkingTransfers,
+                transfers: festivalData.programDetails.transfer,
                 omittedRecordCount: festivalData.omittedRecordCount))
 
         do {

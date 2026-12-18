@@ -112,27 +112,25 @@ data class NearbyPlace(val place: ProgramPlace, val transfer: Transfer)
 
 /** Retained with a program snapshot; indexes are built on first use, not at app startup. */
 class ProgramDetailCatalog(
-    private val artists: List<ProgramArtist>,
-    private val places: List<ProgramPlace>,
-    private val events: List<ProgramOccurrence>,
-    private val transfer: TransferSource,
+    private val program: FestivalProgram,
+    val transfer: TransferSource,
     private val similarities: ProgramSimilarityCatalog?,
 ) {
-    private val artistsByID by lazy { artists.associateBy { it.artistID } }
-    private val eventsByArtist by lazy { events.groupBy { it.artist.artistID } }
+    private val artistsByID by lazy { program.artists.associateBy { it.artistID } }
+    private val eventsByArtist by lazy { program.events.groupBy { it.artist.artistID } }
     private val eventOrder by lazy {
-        events.mapIndexed { index, event -> event.eventID to index }.toMap()
+        program.events.mapIndexed { index, event -> event.eventID to index }.toMap()
     }
-    private val eventsByID by lazy { events.associateBy { it.eventID } }
+    private val eventsByID by lazy { program.events.associateBy { it.eventID } }
     private val daysByPlace by lazy {
-        events
+        program.events
             .groupBy { it.stage.placeKey }
             .mapValues { (_, shows) ->
                 shows.groupBy { it.placeDayID() }.map { PlaceDayEvents(it.key, it.value) }
             }
     }
     private val nearbyByPlace by lazy {
-        places.associate { place ->
+        program.places.associate { place ->
             place.placeKey to lazy { findNearby(place.placeKey) }
         }
     }
@@ -196,7 +194,7 @@ class ProgramDetailCatalog(
     }
 
     private fun findNearby(sourceID: String): List<NearbyPlace> =
-        places
+        program.places
             .filter { it.placeKey != sourceID }
             .mapNotNull { place ->
                 transfer

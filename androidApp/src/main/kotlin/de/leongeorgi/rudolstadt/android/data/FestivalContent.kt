@@ -30,14 +30,7 @@ internal data class FestivalContent(
 
     val transfer: TransferSource =
         prepared.planning ?: prepared.distances ?: TransferSource { _, _ -> null }
-    val details =
-        ProgramDetailCatalog(
-            program.artists,
-            program.places,
-            program.events,
-            transfer,
-            prepared.similarities,
-        )
+    val details = ProgramDetailCatalog(program, transfer, prepared.similarities)
 }
 
 /**

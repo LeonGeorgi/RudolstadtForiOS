@@ -25,7 +25,7 @@ struct FestivalData: Sendable {
     let identity: FestivalIdentity?
     let features: FestivalFeatures
     let metadata: FestivalMetadata?
-    private(set) var detailCatalog: ProgramDetailCatalog?
+    let programDetails: ProgramDetailCatalog
     var provenance: FestivalDataProvenance?
 
     var omittedRecordCount: Int { Int(coreProgram.omittedRecordCount) }
@@ -50,15 +50,22 @@ struct FestivalData: Sendable {
         self.identity = metadata?.identity ?? identity
         self.provenance = provenance
         self.metadata = metadata
-        if let metadata {
-            festivalYear =
-                days.first.map { Int($0.date.year) } ?? Int(metadata.identity.editionID) ?? Int(program.year)
-            self.features = features.validatingMaps(for: stages)
-            detailCatalog = makeDetailCatalog()
+        festivalYear = metadata.map { edition in
+            days.first.map { Int($0.date.year) } ?? Int(edition.identity.editionID) ?? Int(program.year)
+        } ?? Int(program.year)
+        self.features = metadata == nil ? features : features.validatingMaps(for: stages)
+
+        let transfer: any TransferSource
+        if let catalog = features.prepared?.distances {
+            transfer = catalog
+        } else if metadata == nil {
+            transfer = TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
         } else {
-            festivalYear = Int(program.year)
-            self.features = features
+            transfer = TransferEstimator(stages: [], matrix: .empty)
         }
+        programDetails = ProgramDetailCatalog(
+            program: program, transfer: transfer,
+            similarities: metadata == nil ? artistSimilarities?.matchingYear(festivalYear) : features.prepared?.similarities)
     }
 
     init(

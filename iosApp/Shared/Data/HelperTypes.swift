@@ -207,22 +207,3 @@ extension View {
     }
 }
 #endif
-
-extension FestivalData {
-    var programDetails: ProgramDetailCatalog { detailCatalog ?? makeDetailCatalog() }
-
-    func makeDetailCatalog() -> ProgramDetailCatalog {
-        let similarities =
-            metadata == nil
-            ? artistSimilarities?.matchingYear(festivalYear) : features.prepared?.similarities
-        return ProgramDetailCatalog(
-            artists: artists, places: stages, events: events, transfer: coreWalkingTransfers,
-            similarities: similarities)
-    }
-
-    var coreWalkingTransfers: any TransferSource {
-        if let catalog = features.prepared?.distances { return catalog }
-        if metadata != nil { return TransferEstimator(stages: [], matrix: .empty) }
-        return TransferEstimator(stages: stages, matrix: walkingDistanceMatrix)
-    }
-}
