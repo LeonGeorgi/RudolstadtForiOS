@@ -21,7 +21,7 @@ struct FriendsView: View {
                 } else {
                     Text("firebase.friends.unavailable")
                 }
-                ForEach(sortedFriendProfiles(friends.state.profiles)) { friend in
+                ForEach(sortedFriendProfiles(friends.profiles)) { friend in
                     NavigationLink(value: AppNavigationRoute.sharedFestivalProfile(profile: friend)) {
                         Text(friend.title)
                     }

@@ -123,7 +123,11 @@ Snapshots in `StateFlow`:
   Bis der nächste Plan vorliegt, behält iOS die Merker des letzten Plans im
   optimalen Zeitplan. Android zeigt Änderungen an den Merkern sofort an.
   Beide Plattformen vergleichen dafür nur Merker und Bewertungen.
-- `ProfileViewModel` und `FriendsViewModel` halten lokale Werte und Freundesprofile.
+- Der native Profilstore hält bei lokaler Nutzung den unveränderlichen `ProfileState`.
+  Eine Änderung liefert in Kotlin den nächsten Zustand samt Version und ausstehenden
+  Änderungen. Bei gesperrten oder wirkungslosen Änderungen bleibt die Instanz erhalten.
+  Der separate `FriendProfilesStore` veröffentlicht die Freundesprofile einer Ausgabe
+  nur bei Änderungen und benachrichtigt die Watch.
   Für synchronisierte Profile liefert der `OwnProfileController` die Werte und den
   Status zusammen. Apple zeigt Fehler auch vor erfolgreichem Lesen des Journals an,
   übernimmt Profildaten erst nach der Initialisierung und behält die Warnung vor dem
@@ -149,7 +153,7 @@ geteilter Mengen gespeicherter Events und positiv bewerteter Künstler. SwiftUI-
 Layout und View-Hierarchie bleiben erhalten; angepasst werden die Datenzugriffe.
 
 Im Firebase-Betrieb liest der native Profilstore die indizierten Selektionen des
-`OwnProfileController` direkt. Das lokale `ProfileViewModel` dient nur dem Betrieb
+`OwnProfileController` direkt. Der lokale `ProfileState` dient nur dem Betrieb
 ohne Firebase und der Darstellung vor abgeschlossener Journal-Ladung. Das Journal
 ist danach die einzige beschriebene Profilreplik.
 

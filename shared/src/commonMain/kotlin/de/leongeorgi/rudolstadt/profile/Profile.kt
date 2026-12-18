@@ -1,5 +1,7 @@
 package de.leongeorgi.rudolstadt.profile
 
+import de.leongeorgi.rudolstadt.festival.UserDataAccess
+import de.leongeorgi.rudolstadt.festival.UserDataPolicy
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,6 +19,15 @@ data class PersonalProfile(
 )
 
 sealed class ProfileMutation(val key: String) {
+    fun permitted(policy: UserDataPolicy, metadataAvailable: Boolean): Boolean =
+        when (this) {
+            is ToggleSavedEvent -> policy.savedEvents == UserDataAccess.EDITABLE
+            is UpdateBadge -> !policy.isReadOnly
+            is SetArtistRating, is SetArtistIcon ->
+                metadataAvailable && policy.artistRatings == UserDataAccess.EDITABLE
+            is SetArtistNote -> metadataAvailable && policy.artistNotes == UserDataAccess.EDITABLE
+        }
+
     data class ToggleSavedEvent(val id: Long) : ProfileMutation("event:$id")
 
     data class UpdateBadge(val name: String, val hue: Double) : ProfileMutation("profile")
@@ -110,5 +121,10 @@ data class SharedProfile(
     val saved: List<Long>,
     val preferences: List<ArtistPreference>,
 ) {
+    fun saves(eventID: Long) = eventID in saved
+
+    fun ratingFor(artistID: Long): ArtistPreference? =
+        preferences.firstOrNull { it.artistID == artistID && it.rating != 0 }
+
     fun ordered() = copy(saved = saved.sorted(), preferences = preferences.sortedBy { it.artistID })
 }

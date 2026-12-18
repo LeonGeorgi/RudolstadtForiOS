@@ -174,7 +174,7 @@ private struct PreviewProfileSeed: Decodable {
             profile.toggleSavedEvent(event)
         }
 
-        profile.friendProfilesStore.viewModel.restore(profiles: (seed?.friendProfiles ?? []).map(\.domain))
+        profile.friendProfilesStore.restore(profiles: (seed?.friendProfiles ?? []).map(\.domain))
         return profile
     }
 

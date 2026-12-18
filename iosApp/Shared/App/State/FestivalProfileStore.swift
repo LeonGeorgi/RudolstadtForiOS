@@ -35,7 +35,7 @@ import RudolstadtCore
         if let ownProfileController, ownProfileController.current.initialized {
             return ownProfileController.current.selections
         }
-        return viewModel.current
+        return localState
     }
     private var ownProfileController: OwnProfileController?
     var activeOwnerID: String? { ownProfileController?.current.uid }
@@ -46,7 +46,6 @@ import RudolstadtCore
     var badgeHue: Double { FestivalProfileBadge.resolvedHue(state.profile.badgeHue) }
     let syncStore = FestivalProfileSyncStore()
     let friendProfilesStore = FriendProfilesStore()
-    private var profileObservation: StateSubscription?
 
     let userDataPolicy: FestivalUserDataPolicy
     let isReadOnly: Bool
@@ -57,10 +56,9 @@ import RudolstadtCore
     private let waitBeforePersisting: @Sendable () async -> Void
     private let now: () -> Date
     private var listeners: [FestivalProfileStoreChange: [() -> Void]] = [:]
-    private var friendObservation: StateSubscription?
     private var cache: FestivalProfileCache
     private var pendingPersistTask: Task<Void, Never>?
-    private let viewModel: ProfileViewModel
+    private var localState: ProfileState
 
     #if os(iOS)
     lazy var firebaseFriends = FirebaseFriendsStore(profile: self)
@@ -93,10 +91,7 @@ import RudolstadtCore
         self.userDataPolicy =
             userDataPolicy
             ?? FestivalUserDataPolicy(savedEvents: access, artistRatings: access, artistNotes: access)
-        self.isReadOnly =
-            readOnlyFestivalYear != nil
-            || (self.userDataPolicy.savedEvents != .editable && self.userDataPolicy.artistRatings != .editable
-                && self.userDataPolicy.artistNotes != .editable)
+        self.isReadOnly = readOnlyFestivalYear != nil || self.userDataPolicy.isReadOnly
         #if os(iOS)
         self.usesFirebaseSync = cloudSyncEnabled && !self.isReadOnly && FirebaseFriendsRuntime.isEnabled
         #else
@@ -106,24 +101,17 @@ import RudolstadtCore
         self.now = now
         self.persistence = resolvedPersistence
         self.waitBeforePersisting = waitBeforePersisting
-        self.cache =
+        let cache =
             resolvedPersistence.loadCache()
             ?? FestivalProfileCache(
                 currentProfile: resolvedPersistence.loadLegacyOwnerProfile(), sharedProfiles: [],
                 migrationVersion: 0, lastSuccessfulRefreshDate: nil, privateStateSerializationData: nil,
                 sharedStateSerializationData: nil)
-        self.viewModel = ProfileViewModel(
-            savedEditable: self.userDataPolicy.savedEvents == .editable,
-            ratingsEditable: self.userDataPolicy.artistRatings == .editable,
-            notesEditable: self.userDataPolicy.artistNotes == .editable, readOnly: self.isReadOnly)
-        restoreDomainProfile()
-        var previous = viewModel.current
-        profileObservation = viewModel.observe { [weak self] value in
-            defer { previous = value }
-            self?.profileChanged(from: previous, to: value)
-        }
-        friendObservation = friendProfilesStore.viewModel.observe { [weak self] _ in self?.notifyWatchInputs()
-        }
+        self.cache = cache
+        self.localState = ProfileState(
+            profile: cache.currentProfile.domainProfile, changes: cache.currentProfile.domainChanges,
+            pending: Set((cache.pendingProfileRecords ?? []).map(\.key)))
+        friendProfilesStore.onWatchInputsChange = { [weak self] in self?.notifyWatchInputs() }
         syncStore.onWatchInputsChange = { [weak self] in self?.notifyWatchInputs() }
         applyAcceptedFriendProfiles()
         syncStore.lastSuccessfulRefreshDate = cache.lastSuccessfulRefreshDate
@@ -140,8 +128,6 @@ import RudolstadtCore
     }
 
     deinit {
-        profileObservation?.cancel()
-        friendObservation?.cancel()
         pendingPersistTask?.cancel()
     }
 
@@ -163,7 +149,7 @@ import RudolstadtCore
 
     func iconName(forArtistID artistID: Int) -> String? { state.icons[String(artistID)] }
 
-    var acceptedFriendProfiles: [SharedFestivalProfile] { friendProfilesStore.state.profiles }
+    var acceptedFriendProfiles: [SharedFestivalProfile] { friendProfilesStore.profiles }
 
     var accountStatus: FestivalProfileAccountStatus { syncStore.accountStatus }
 
@@ -209,40 +195,31 @@ import RudolstadtCore
     // publish and persist at the existing transaction boundaries.
     var cacheSnapshot: FestivalProfileCache { cache }
 
-    private func restoreDomainProfile() {
-        let profile = cache.currentProfile
-        viewModel.restore(
-            profile: profile.domainProfile, changes: profile.domainChanges,
-            pending: Set((cache.pendingProfileRecords ?? []).map(\.key)))
-    }
-
-    private func storeDomainProfile() {
-        let state = viewModel.current
-        cache.currentProfile.applyDomainProfile(state.profile)
-        cache.currentProfile.changeVersions = Dictionary(
-            uniqueKeysWithValues: state.changes.map { ($0.key, CachedProfileChangeVersion($0.version)) })
-        cache.pendingProfileRecords = pendingProfileRecords
-    }
-
     private func updateCurrentProfile(_ mutation: ProfileMutation, metadataAvailable: Bool = true) {
+        guard !isReadOnly else { return }
         #if os(iOS)
         if usesFirebaseSync {
-            guard viewModel.permits(mutation: mutation, metadataAvailable: metadataAvailable) else { return }
+            guard mutation.permitted(policy: userDataPolicy, metadataAvailable: metadataAvailable) else { return }
             firebaseOwnProfile.controller.mutate(mutation: mutation)
             return
         }
         #endif
-        guard
-            viewModel.mutate(
-                mutation: mutation, metadataAvailable: metadataAvailable, now: now().timeIntervalSince1970,
-                changeID: UUID().uuidString)
-        else { return }
-        storeDomainProfile()
+        let previous = localState
+        let updated = previous.applyingLocalChange(
+            mutation: mutation, policy: userDataPolicy, metadataAvailable: metadataAvailable,
+            now: now().timeIntervalSince1970, changeID: UUID().uuidString)
+        guard updated !== previous else { return }
+        localState = updated
+        cache.currentProfile.applyDomainProfile(updated.profile)
+        cache.currentProfile.changeVersions = Dictionary(
+            uniqueKeysWithValues: updated.changes.map { ($0.key, CachedProfileChangeVersion($0.version)) })
+        cache.pendingProfileRecords = pendingProfileRecords
+        profileChanged(from: previous, to: updated)
         persistCache()
     }
 
     var pendingProfileRecords: Set<FestivalProfileSyncRecord> {
-        Set(viewModel.current.pending.compactMap(FestivalProfileSyncRecord.init(key:)))
+        Set(localState.pending.compactMap(FestivalProfileSyncRecord.init(key:)))
     }
 
     func bindFirebaseProfile(_ controller: OwnProfileController) { ownProfileController = controller }
@@ -275,9 +252,6 @@ import RudolstadtCore
         #endif
         let updatedProfiles = cache.sharedProfiles.map(\.domain)
             .sorted { lhs, rhs in lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending }
-        if friendProfilesStore.state.profiles != updatedProfiles {
-            friendProfilesStore.viewModel.restore(profiles: updatedProfiles)
-            AppLog.sync.info("Accepted shared profiles updated to \(updatedProfiles.count) profiles")
-        }
+        friendProfilesStore.restore(profiles: updatedProfiles)
     }
 }

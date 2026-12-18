@@ -41,7 +41,7 @@ struct FestivalProfileStoreTests {
         var watchChanges = 0
         let ownerObservation = store.objectWillChange.sink { ownerChanges += 1 }
         let friendObservation = store.friendProfilesStore.objectWillChange
-            .sink { publishedProfiles.append(store.friendProfilesStore.state.profiles) }
+            .sink { publishedProfiles.append(store.friendProfilesStore.profiles) }
         defer {
             ownerObservation.cancel()
             friendObservation.cancel()
@@ -54,11 +54,11 @@ struct FestivalProfileStoreTests {
             ]
         )
 
-        store.friendProfilesStore.viewModel.restore(profiles: [friend])
-        store.friendProfilesStore.viewModel.restore(profiles: [friend])
+        store.friendProfilesStore.restore(profiles: [friend])
+        store.friendProfilesStore.restore(profiles: [friend])
 
         #expect(publishedProfiles == [[friend]])
-        #expect(store.friendProfilesStore.state.profiles.first === friend)
+        #expect(store.friendProfilesStore.profiles.first === friend)
         #expect(ownerChanges == 0)
         #expect(watchChanges == 1)
         #expect(store.friendProfilesStore.friendProfilesSavingEvent(Event.example.id) == [friend])
@@ -67,7 +67,7 @@ struct FestivalProfileStoreTests {
                 .entries.first?.preference.rating == 3
         )
 
-        store.friendProfilesStore.viewModel.restore(profiles: [])
+        store.friendProfilesStore.restore(profiles: [])
         #expect(publishedProfiles == [[friend], []])
         #expect(store.friendProfilesStore.friendProfilesSavingEvent(Event.example.id).isEmpty)
         #expect(store.friendProfilesStore.friendArtistRatingSummary(for: Artist.example.id) == nil)
@@ -87,7 +87,7 @@ struct FestivalProfileStoreTests {
 
         profileStore.toggleSavedEvent(Event.example)
         profileStore.setArtistRating(for: Artist.example, rating: 2)
-        profileStore.friendProfilesStore.viewModel.restore(profiles: [
+        profileStore.friendProfilesStore.restore(profiles: [
             TestFixtures.sharedFestivalProfile(savedEventIDs: [Event.example.id])
         ])
 

@@ -108,34 +108,36 @@ class PresentationTests {
         assertNull(options.selectingFestival("unregistered", "2026"))
     }
 
-    private fun profile(readOnly: Boolean = false) = ProfileViewModel(true, true, true, readOnly)
-
     @Test
     fun profileMutationsOwnValuesVersionsAndPendingUploads() {
-        val vm = profile()
-        assertTrue(vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "first"))
-        assertTrue(vm.isSaved(42))
-        assertEquals(setOf("event:42"), vm.current.pending)
-        vm.mutate(ProfileMutation.ToggleSavedEvent(42), true, 99.0, "second")
-        assertEquals(100.001, vm.current.changes.single().version.modifiedAt, .000001)
-        assertFalse(vm.isSaved(42))
+        val policy = UserDataPolicy()
+        val toggle = ProfileMutation.ToggleSavedEvent(42)
+        val first = ProfileState().applyingLocalChange(toggle, policy, true, 100.0, "first")
+        assertTrue(42L in first.saved)
+        assertEquals(setOf("event:42"), first.pending)
+        val second = first.applyingLocalChange(toggle, policy, true, 99.0, "second")
+        assertEquals(100.001, second.changes.single().version.modifiedAt, .000001)
+        assertFalse(42L in second.saved)
+        assertTrue(42L in first.saved)
     }
 
     @Test
     fun profilePermissionsAndMissingMetadataCannotEraseUserValues() {
-        val vm = profile()
-        vm.mutate(ProfileMutation.SetArtistRating(7, rating = 3), true, 100.0, "rating")
-        vm.mutate(ProfileMutation.SetArtistRating(8, rating = -1), true, 100.0, "negative")
-        assertEquals(setOf(7L), vm.current.positiveArtistIDs)
-        assertFalse(vm.mutate(ProfileMutation.SetArtistRating(7, rating = 0), false, 101.0, "bad"))
-        assertEquals(3, vm.rating(7))
-        assertFalse(
-            profile(true).mutate(ProfileMutation.ToggleSavedEvent(42), true, 100.0, "readonly")
-        )
-        val limited = ProfileViewModel(true, true, false, false)
-        assertFalse(
-            limited.mutate(ProfileMutation.SetArtistNote(7, text = "note"), true, 100.0, "note")
-        )
+        val policy = UserDataPolicy(artistNotes = UserDataAccess.READ_ONLY)
+        fun ProfileState.apply(mutation: ProfileMutation, available: Boolean = true) =
+            applyingLocalChange(mutation, policy, available, 100.0, "test")
+
+        val state = ProfileState()
+            .apply(ProfileMutation.SetArtistRating(7, rating = 3))
+            .apply(ProfileMutation.SetArtistRating(8, rating = -1))
+        assertEquals(setOf(7L), state.positiveArtistIDs)
+        assertSame(state, state.apply(ProfileMutation.SetArtistRating(7, rating = 0), false))
+        assertSame(state, state.apply(ProfileMutation.SetArtistRating(7, rating = 3)))
+        assertEquals(3, state.ratings[7L])
+        assertSame(state, state.apply(ProfileMutation.SetArtistNote(7, text = "note")))
+        val readOnly = UserDataPolicy(UserDataAccess.READ_ONLY, UserDataAccess.READ_ONLY, UserDataAccess.UNSUPPORTED)
+        assertSame(state, state.applyingLocalChange(ProfileMutation.ToggleSavedEvent(42), readOnly, true, 100.0, "readonly"))
+        assertFalse(ProfileMutation.UpdateBadge("Test", 0.5).permitted(readOnly, true))
     }
 
     private fun message(id: Long, language: String = "de") =

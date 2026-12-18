@@ -655,7 +655,7 @@ struct LiveFirebaseFriendDetail: View {
     let uid: String
     let section: FriendProfileSection?
     var body: some View {
-        if let profile = friends.state.profiles.first(where: { $0.id == uid }) {
+        if let profile = friends.profiles.first(where: { $0.id == uid }) {
             SharedFestivalProfileDetailView(profile: profile, section: section, friendUID: uid)
         } else {
             ContentUnavailableView("friends.global.no_data", systemImage: "person.crop.circle")

@@ -51,8 +51,8 @@ enum FirebaseFriendsRuntime {
         forwardChanges(from: keys)
         forwardChanges(from: deletion)
         observe(controller) { [weak self, weak profile] state in
-            profile?.friendProfilesStore.viewModel.restore(profiles: state.friends)
-            self?.archiveProfile?.friendProfilesStore.viewModel.restore(profiles: state.archiveFriends)
+            profile?.friendProfilesStore.restore(profiles: state.friends)
+            self?.archiveProfile?.friendProfilesStore.restore(profiles: state.archiveFriends)
         }
         let source = profile.firebaseOwnProfile.controller
         let value = source.current
@@ -64,11 +64,11 @@ enum FirebaseFriendsRuntime {
 
     func showArchive(edition: String?, profile: FestivalProfileStore?) {
         if archiveProfile !== profile {
-            archiveProfile?.friendProfilesStore.viewModel.restore(profiles: [])
+            archiveProfile?.friendProfilesStore.restore(profiles: [])
             archiveProfile = profile
         }
         controller.showArchive(edition: edition)
-        profile?.friendProfilesStore.viewModel.restore(profiles: controller.current.archiveFriends)
+        profile?.friendProfilesStore.restore(profiles: controller.current.archiveFriends)
     }
 
     deinit {

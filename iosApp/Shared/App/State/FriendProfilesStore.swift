@@ -2,34 +2,29 @@ import Combine
 import Foundation
 import RudolstadtCore
 
-@MainActor final class FriendProfilesStore: KotlinStateStore<FriendProfileState> {
-    let viewModel: FriendsViewModel
+@MainActor final class FriendProfilesStore: ObservableObject {
+    nonisolated let objectWillChange = ObservableObjectPublisher()
+    private(set) var profiles: [SharedFestivalProfile] = []
+    var onWatchInputsChange: (() -> Void)?
 
-    init() {
-        viewModel = FriendsViewModel()
-        super.init(viewModel)
+    func restore(profiles: [SharedFestivalProfile]) {
+        guard profiles != self.profiles else { return }
+        self.profiles = profiles
+        objectWillChange.send()
+        onWatchInputsChange?()
     }
+
     func friendProfilesSavingEvent(_ eventID: Int) -> [SharedFestivalProfile] {
-        viewModel.saving(eventID: Int64(eventID))
+        profiles.filter { $0.saves(eventID: Int64(eventID)) }
             .sorted { $0.id.localizedStandardCompare($1.id) == .orderedAscending }
     }
 
     func friendArtistRatingSummary(for artistID: Int) -> FriendArtistRatingSummary? {
-        let entries = viewModel.rating(artistID: Int64(artistID))
-            .sorted { lhs, rhs in lhs.id.localizedStandardCompare(rhs.id) == .orderedAscending }
-            .compactMap { sharedProfile -> FriendArtistRatingSummary.Entry? in
-                guard
-                    let preference = sharedProfile.preferences.first(where: { preference in
-                        preference.artistID == artistID
-                    })
-                else { return nil }
-
-                return FriendArtistRatingSummary.Entry(
-                    profileID: sharedProfile.id, badge: sharedProfile.badge, preference: preference.native)
-            }
-
-        guard !entries.isEmpty else { return nil }
-
-        return FriendArtistRatingSummary(entries: entries)
+        let entries = profiles.compactMap { profile -> FriendArtistRatingSummary.Entry? in
+            guard let rating = profile.ratingFor(artistID: Int64(artistID)) else { return nil }
+            return .init(profileID: profile.id, badge: profile.badge, preference: rating.native)
+        }
+        .sorted { $0.profileID.localizedStandardCompare($1.profileID) == .orderedAscending }
+        return entries.isEmpty ? nil : FriendArtistRatingSummary(entries: entries)
     }
 }

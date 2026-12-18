@@ -31,7 +31,7 @@ struct FriendsRecommendationsSection: View {
 
     var body: some View {
         let recommendations = FriendDiscovery(artists: festivalData.artists, events: festivalData.events)
-            .recommendations(friendProfiles: friendProfiles.state.profiles, own: profile.state)
+            .recommendations(friendProfiles: friendProfiles.profiles, own: profile.state)
 
         Section {
             FriendRecommendationsContent(
@@ -69,7 +69,7 @@ struct FriendsTogetherListView: View {
 
     var body: some View {
         let recommendations = FriendDiscovery(artists: festivalData.artists, events: festivalData.events)
-            .recommendations(friendProfiles: sortedFriendProfiles(friends.state.profiles), own: profile.state)
+            .recommendations(friendProfiles: sortedFriendProfiles(friends.profiles), own: profile.state)
         FriendRecommendationListContent(items: recommendations) { recommendation in
             let imageTransition = ArtistImageTransition(
                 id: recommendation.id, namespace: imageTransitionNamespace)

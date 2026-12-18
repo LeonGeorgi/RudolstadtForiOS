@@ -36,7 +36,11 @@ data class UserDataPolicy(
     val savedEvents: UserDataAccess = UserDataAccess.EDITABLE,
     val artistRatings: UserDataAccess = UserDataAccess.EDITABLE,
     val artistNotes: UserDataAccess = UserDataAccess.EDITABLE,
-)
+) {
+    val isReadOnly: Boolean
+        get() = savedEvents != UserDataAccess.EDITABLE &&
+            artistRatings != UserDataAccess.EDITABLE && artistNotes != UserDataAccess.EDITABLE
+}
 
 data class ProgramPresentation(val logo: String?, val accentColorHex: String?)
 

@@ -164,7 +164,7 @@ struct FestivalDataStoreTests {
         #expect(profile.state.ratings.isEmpty)
         #expect(profile.savedEvents.isEmpty)
         #expect(profile.artistNotes.isEmpty)
-        #expect(profile.friendProfilesStore.state.profiles.isEmpty)
+        #expect(profile.friendProfilesStore.profiles.isEmpty)
         #expect(testStore.festivalDataProvenance?.source == .bundledExperiment)
         guard case .success(let data) = testStore.festivalData else {
             Issue.record("Expected the bundled Ludwigsburg program")
@@ -1098,7 +1098,7 @@ struct FestivalArchiveTests {
         #expect(archive.festivalProfileStore.savedEvents.isEmpty)
         #expect(archive.festivalProfileStore.state.ratings.isEmpty)
         #expect(archive.festivalProfileStore.artistNotes.isEmpty)
-        #expect(archive.festivalProfileStore.friendProfilesStore.state.profiles.isEmpty)
+        #expect(archive.festivalProfileStore.friendProfilesStore.profiles.isEmpty)
         #expect(archive.festivalDataProvenance?.source == .bundledArchive)
         #expect(archive.festivalDataFallbackStatus == nil)
         #expect(!archive.isUsingBundledFestivalDataBackup)

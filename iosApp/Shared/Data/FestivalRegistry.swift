@@ -24,8 +24,7 @@ enum FestivalRegistry {
             cloudSyncEnabled: false,
             persistence: UserDefaultsFestivalProfilePersistence(
                 userDefaults: defaults, festivalYear: Int(metadata.identity.editionID) ?? 0,
-                isReadOnly: policy.savedEvents != .editable && policy.artistRatings != .editable
-                    && policy.artistNotes != .editable,
+                isReadOnly: policy.isReadOnly,
                 namespace: profileNamespace(for: metadata.identity, defaults: defaults)),
             userDataPolicy: policy)
     }

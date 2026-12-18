@@ -21,7 +21,7 @@ struct FriendArtistRatingsMotionTests {
         let proposal = CGSize(width: 393, height: 852)
         let withoutFriends = host.sizeThatFits(in: proposal)
 
-        friends.viewModel.restore(profiles: (0..<count).map { index in
+        friends.restore(profiles: (0..<count).map { index in
             TestFixtures.sharedFestivalProfile(
                 id: "friend-\(index)",
                 artistPreferences: [.init(artistID: artist.id, rating: 2, iconName: nil)]

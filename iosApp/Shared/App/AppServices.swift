@@ -204,7 +204,7 @@ enum ScreenshotRuntime {
             }
         }
 
-        profile.friendProfilesStore.viewModel.restore(profiles: [
+        profile.friendProfilesStore.restore(profiles: [
             SharedFestivalProfile(
                 id: "screenshot-friend-aya", title: "Aya's Festival", ownerName: "Aya", badgeName: "Aya",
                 badgeHue: 255, festivalYear: DataStore.year,
