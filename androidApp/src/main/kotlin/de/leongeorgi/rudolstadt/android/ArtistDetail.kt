@@ -555,91 +555,70 @@ private fun ArtistDetailEvent(
     conflicts: List<ProgramOccurrence>,
     highlighted: Boolean,
     modifier: Modifier,
-) {
-    val app = LocalApp.current
-    val saved = event.eventID in app.state.profile.saved
-    var menu by rememberSaveable(event.eventID) { mutableStateOf(false) }
-    var rate by rememberSaveable(event.eventID) { mutableStateOf(false) }
-    val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(
-                if (highlighted) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.surfaceContainer
-            )
-            .combinedClickable(
-                onClick = {
-                    if (app.showsEventDetails) app.event(event.eventID)
-                    else app.place(event.stage.placeKey, event.eventID)
-                },
-                onLongClickLabel = stringResource(R.string.concert_actions),
-                onLongClick = { menu = true },
-            )
-            .semantics(mergeDescendants = true) {
-                selected = highlighted
-                if (app.state.edition.editable)
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(saveLabel) {
-                                app.model.saveEvent(event.eventID)
-                                true
-                            }
+) =
+    ConcertActionBox(event, highlighted = highlighted, fromArtist = true) { actions ->
+        val app = LocalApp.current
+        val saved = event.eventID in app.state.profile.saved
+        val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
+        Row(
+            modifier
+                .fillMaxWidth()
+                .background(
+                    if (highlighted) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainer
+                )
+                .then(actions)
+                .heightIn(min = 64.dp)
+                .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            EventTimeBadge(event)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                event.tags
+                    .let { tags -> tags.firstOrNull { it.showsOnTimeline } ?: tags.firstOrNull() }
+                    ?.let { tag ->
+                        Text(
+                            tag.titles.text(app.language).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-            }
-            .heightIn(min = 64.dp)
-            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        EventTimeBadge(event)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            event.tags
-                .let { tags -> tags.firstOrNull { it.showsOnTimeline } ?: tags.firstOrNull() }
-                ?.let { tag ->
-                    Text(
-                        tag.titles.text(app.language).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    }
+                Text(
+                    event.stage.names.text(app.language),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                conflicts.forEach { conflict ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            null,
+                            Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(R.string.artist_event_conflict, conflict.artist.name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            Text(
-                event.stage.names.text(app.language),
-                style = MaterialTheme.typography.titleSmall,
+            }
+            if (app.state.edition.editable)
+                ConcertBookmarkButton(event.eventID, saved, Modifier.size(48.dp))
+            else if (saved)
+                Icon(Icons.Default.Bookmark, saveLabel, tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                null,
+                Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            conflicts.forEach { conflict ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        null,
-                        Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.artist_event_conflict, conflict.artist.name),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
         }
-        if (app.state.edition.editable)
-            ConcertBookmarkButton(event.eventID, saved, Modifier.size(48.dp))
-        else if (saved)
-            Icon(Icons.Default.Bookmark, saveLabel, tint = MaterialTheme.colorScheme.primary)
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            null,
-            Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
-    ConcertActions(event, menu, { menu = false }, { rate = true })
-    if (rate) RatingSheet(event.artist) { rate = false }
-}
 
 @Composable
 private fun ArtistDetailGenres(artist: ProgramArtist) {

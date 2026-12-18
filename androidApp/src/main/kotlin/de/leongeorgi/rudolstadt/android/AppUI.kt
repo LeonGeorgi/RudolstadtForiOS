@@ -46,9 +46,13 @@ internal data class AppUI(
     val showsEventDetails: Boolean
         get() = content.program.eventDetails != null || state.settings.alwaysShowEventDetails
 
-    fun event(id: Long) {
+    fun event(id: Long, fromArtist: Boolean = false) {
         content.events[id]?.let {
-            if (showsEventDetails) navigate("event/$id") else artist(it.artist.artistID, id)
+            when {
+                showsEventDetails -> navigate("event/$id")
+                fromArtist -> place(it.stage.placeKey, id)
+                else -> artist(it.artist.artistID, id)
+            }
         }
     }
 

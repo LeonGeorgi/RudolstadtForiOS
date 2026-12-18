@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -203,28 +204,36 @@ internal fun ConcertBookmarkButton(eventID: Long, saved: Boolean, modifier: Modi
     }
 }
 
+private enum class ConcertSheet {
+    ACTIONS,
+    RATING,
+}
+
 @Composable
 internal fun ConcertActionBox(
     event: ProgramOccurrence,
     modifier: Modifier = Modifier,
     highlighted: Boolean? = null,
+    fromArtist: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     val app = LocalApp.current
-    var menu by remember(event.eventID) { mutableStateOf(false) }
-    var rate by remember(event.eventID) { mutableStateOf(false) }
+    var sheet by
+        if (fromArtist) rememberSaveable(event.eventID) { mutableStateOf<ConcertSheet?>(null) }
+        else remember(event.eventID) { mutableStateOf<ConcertSheet?>(null) }
     val saved = event.eventID in app.state.profile.saved
     val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
     val rateLabel = stringResource(R.string.rating_action)
     val actions =
         Modifier.combinedClickable(
-                onClick = onClick ?: { app.event(event.eventID) },
+                onClick = onClick ?: { app.event(event.eventID, fromArtist) },
                 onLongClickLabel = stringResource(R.string.concert_actions),
-                onLongClick = { menu = true },
+                onLongClick = { sheet = ConcertSheet.ACTIONS },
             )
-            .semantics {
+            .semantics(mergeDescendants = fromArtist) {
                 if (highlighted != null) selected = highlighted
+                if (fromArtist && !app.state.edition.editable) return@semantics
                 customActions = buildList {
                     if (!app.state.edition.editable) return@buildList
                     add(
@@ -233,33 +242,33 @@ internal fun ConcertActionBox(
                             true
                         }
                     )
-                    if (event.artist.isMetadataAvailable)
+                    if (!fromArtist && event.artist.isMetadataAvailable)
                         add(
                             CustomAccessibilityAction(rateLabel) {
-                                rate = true
+                                sheet = ConcertSheet.RATING
                                 true
                             }
                         )
                 }
             }
-    Box(modifier) {
-        content(actions)
-        ConcertActions(event, menu, { menu = false }, { rate = true })
+    Box(modifier) { content(actions) }
+    when (sheet) {
+        ConcertSheet.ACTIONS ->
+            ConcertActions(event, { sheet = null }, { sheet = ConcertSheet.RATING })
+        ConcertSheet.RATING -> RatingSheet(event.artist) { sheet = null }
+        null -> Unit
     }
-    if (rate) RatingSheet(event.artist) { rate = false }
 }
 
 @Composable
-internal fun ConcertActions(
+private fun ConcertActions(
     event: ProgramOccurrence,
-    expanded: Boolean,
     dismiss: () -> Unit,
     rate: () -> Unit,
 ) {
     val app = LocalApp.current
     val context = LocalContext.current
     val saved = event.eventID in app.state.profile.saved
-    if (!expanded) return
     ModalBottomSheet(
         onDismissRequest = dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -305,69 +314,56 @@ internal fun ConcertActions(
                             )
                         }
                     }
-            item {
-                ActionRow(stringResource(R.string.concert_details), Icons.Default.Info) {
-                    dismiss()
-                    app.event(event.eventID)
-                }
+            actionRow(R.string.concert_details, Icons.Default.Info) {
+                dismiss()
+                app.event(event.eventID)
             }
             if (app.state.edition.isRudolstadt) {
-                item {
-                    ActionRow(stringResource(R.string.share_concert), Icons.Default.Share) {
-                        val url =
-                            ArtistPublicLink(
-                                    app.state.edition.year,
-                                    event.artist.artistID,
-                                    event.eventID,
-                                )
-                                .url()
-                        if (url != null) {
-                            dismiss()
-                            share(context, "${event.artist.name}\n$url")
-                        }
+                actionRow(R.string.share_concert, Icons.Default.Share) {
+                    val link =
+                        ArtistPublicLink(
+                            app.state.edition.year,
+                            event.artist.artistID,
+                            event.eventID,
+                        )
+                    link.url()?.let { url ->
+                        dismiss()
+                        share(context, "${event.artist.name}\n$url")
                     }
                 }
             }
-            item {
-                ActionRow(stringResource(R.string.open_stage), Icons.Default.Place) {
-                    dismiss()
-                    app.place(event.stage.placeKey, event.eventID)
-                }
+            actionRow(R.string.open_stage, Icons.Default.Place) {
+                dismiss()
+                app.place(event.stage.placeKey, event.eventID)
             }
             if (app.state.edition.editable) {
-                item {
-                    ActionRow(
-                        stringResource(if (saved) R.string.unsave_event else R.string.save_event),
-                        if (saved) Icons.Default.BookmarkRemove else Icons.Default.BookmarkAdd,
-                    ) {
-                        app.model.saveEvent(event.eventID)
-                        dismiss()
-                    }
+                actionRow(
+                    if (saved) R.string.unsave_event else R.string.save_event,
+                    if (saved) Icons.Default.BookmarkRemove else Icons.Default.BookmarkAdd,
+                ) {
+                    app.model.saveEvent(event.eventID)
+                    dismiss()
                 }
                 if (event.artist.isMetadataAvailable)
-                    item {
-                        ActionRow(
-                            stringResource(R.string.rating_action),
-                            Icons.Default.FavoriteBorder,
-                        ) {
-                            dismiss()
-                            rate()
-                        }
+                    actionRow(R.string.rating_action, Icons.Default.FavoriteBorder) {
+                        dismiss()
+                        rate()
                     }
             }
         }
     }
 }
 
-@Composable
-private fun ActionRow(
-    title: String,
+private fun LazyListScope.actionRow(
+    title: Int,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(title) },
-        leadingContent = { Icon(icon, null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+    item {
+        ListItem(
+            headlineContent = { Text(stringResource(title)) },
+            leadingContent = { Icon(icon, null) },
+            modifier = Modifier.clickable(onClick = onClick),
+        )
+    }
 }
