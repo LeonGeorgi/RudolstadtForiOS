@@ -73,8 +73,8 @@ struct SyncStatusView: View {
     }
 
     private var festivalDataStatusText: String {
-        if let fallbackStatus = dataStore.festivalDataFallbackStatus {
-            return fallbackStatusText(for: fallbackStatus)
+        if let failure = dataStore.festivalDataProvenance?.refreshFailure {
+            return failureText(for: failure)
         }
 
         guard dataStore.festivalDataLastDownloadDate != nil else {
@@ -97,7 +97,7 @@ struct SyncStatusView: View {
     }
 
     private var festivalDataStatusIsProblem: Bool {
-        if dataStore.festivalDataFallbackStatus != nil { return true }
+        if dataStore.festivalDataProvenance?.refreshFailure != nil { return true }
 
         if dataStore.isUsingBundledFestivalDataBackup { return true }
 
@@ -107,8 +107,8 @@ struct SyncStatusView: View {
         }
     }
 
-    private func fallbackStatusText(for status: FestivalDataFallbackStatus) -> String {
-        switch status.failure.owner {
+    private func failureText(for failure: FestivalRefreshFailure) -> String {
+        switch failure {
         case .festivalSide: return syncLocalizedString("sync.festival_data.status.festival_problem")
         case .appSide: return syncLocalizedString("sync.festival_data.status.app_problem")
         case .connection: return syncLocalizedString("sync.festival_data.status.connection_problem")

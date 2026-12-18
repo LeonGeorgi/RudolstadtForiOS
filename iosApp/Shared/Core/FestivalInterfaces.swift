@@ -88,6 +88,7 @@ struct FestivalDataProvenance: Equatable, Sendable {
     let source: FestivalDataSource
     let dataUpdatedAt: Date?
     var refreshCheckedAt: Date?
+    var refreshFailure: FestivalRefreshFailure?
     var omittedRecordCount: Int = 0
 }
 

@@ -44,34 +44,6 @@ enum FailureReason: String {
     case couldNotLoadFromFile
 }
 
-struct FestivalDataFallbackStatus {
-    let source: FestivalDataFallbackSource
-    let failure: FestivalDataDownloadFailure
-    let checkedAt: Date
-}
-
-enum FestivalDataFallbackSource {
-    case staleCache
-    case bundledBackup
-}
-
-struct FestivalDataDownloadFailure {
-    let owner: FestivalDataDownloadFailureOwner
-    let httpStatusCode: Int?
-
-    init(owner: FestivalDataDownloadFailureOwner, httpStatusCode: Int? = nil) {
-        self.owner = owner
-        self.httpStatusCode = httpStatusCode
-    }
-}
-
-enum FestivalDataDownloadFailureOwner {
-    case festivalSide
-    case appSide
-    case connection
-    case unknown
-}
-
 #if DEBUG
 struct PreviewAppEnvironment {
     let settings: UserSettings

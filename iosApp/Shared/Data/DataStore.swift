@@ -23,7 +23,6 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
     var festivalDataProvenance: FestivalDataProvenance? { loadedFestivalData?.provenance }
     var festivalDataLastDownloadDate: Date? { cacheWasDeleted ? nil : festivalDataProvenance?.dataUpdatedAt }
     var isUsingBundledFestivalDataBackup: Bool { festivalDataProvenance?.source == .bundledBackup }
-    @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
     let recommendationStore = RecommendationStore()
     let edition: FestivalEdition
@@ -38,7 +37,7 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
     var supportsAutomaticPlanning: Bool { features.planning != nil }
     var isFestivalDataCacheStale: Bool {
         guard let source = festivalDataProvenance?.source else { return true }
-        return source.fallback != nil
+        return source == .staleCache || source == .bundledBackup
     }
 
     init(
@@ -126,20 +125,14 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
     }
 
     private func reportRefreshFailure(_ error: Error) {
-        let providerError = error as? FestivalDataProviderError
+        let failure = FestivalRefreshFailure(error)
         guard var data = loadedFestivalData else {
-            festivalData = .failure(providerError?.reason ?? .apiNotResponding)
+            festivalData = .failure(failure == .festivalSide ? .festivalServerError : .apiNotResponding)
             return
         }
-        let checkedAt = Date.now
-        data.provenance?.refreshCheckedAt = checkedAt
+        data.provenance?.refreshCheckedAt = .now
+        if isFestivalDataCacheStale { data.provenance?.refreshFailure = failure }
         festivalData = .success(data)
-        guard let source = data.provenance?.source.fallback else { return }
-        festivalDataFallbackStatus = FestivalDataFallbackStatus(
-            source: source,
-            failure: providerError?.failure
-                ?? FestivalDataDownloadFailure(owner: error is URLError ? .connection : .unknown),
-            checkedAt: checkedAt)
     }
 
     private func loadBundle(token: Int64) async {
@@ -155,7 +148,6 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
     func install(_ input: FestivalData) throws {
         let data = try input.prepared(using: metadata)
         recommendationStore.invalidate()
-        festivalDataFallbackStatus = nil
         cacheWasDeleted = false
         festivalData = .success(data)
     }
@@ -227,15 +219,5 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
             try install(data)
         } catch { festivalData = .failure(.couldNotLoadFromFile) }
         newsStore.loadBundledScreenshotData()
-    }
-}
-
-private extension FestivalDataSource {
-    var fallback: FestivalDataFallbackSource? {
-        switch self {
-        case .staleCache: .staleCache
-        case .bundledBackup: .bundledBackup
-        default: nil
-        }
     }
 }

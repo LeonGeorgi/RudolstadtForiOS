@@ -26,12 +26,22 @@ protocol RefreshableFestivalDataProviding: FestivalDataProviding {
     func loadArtistLinks() -> [String: ArtistLinks]
 }
 
-struct FestivalDataProviderError: LocalizedError {
-    let reason: FailureReason
-    let failure: FestivalDataDownloadFailure
-    let underlyingError: Error
+enum FestivalRefreshFailure: Sendable {
+    case festivalSide, appSide, connection, unknown
 
-    var errorDescription: String? { underlyingError.localizedDescription }
+    init(_ error: Error) {
+        let error = error as NSError
+        switch error.kotlinException {
+        case let http as RemoteHttpError:
+            switch HttpPolicy.shared.failureOwner(statusCode: http.statusCode) {
+            case .server: self = .festivalSide
+            case .client: self = .appSide
+            default: self = .unknown
+            }
+        case is RemoteDecodingError: self = .appSide
+        default: self = error.domain == NSURLErrorDomain ? .connection : .unknown
+        }
+    }
 }
 
 actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
@@ -59,25 +69,21 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
 
     func refresh() async throws -> FestivalProgramInput {
         let generation = refreshGeneration.begin()
-        do {
-            try Task.checkCancellation()
-            let apiData = try await fetcher.fetchFestivalData()
-            try Task.checkCancellation()
-            try KotlinCore.bridge.validateRudolstadtYear(
-                payload: apiData, year: Int32(FestivalConfiguration.year))
-            let extraData = resolvedExtraData()
-            let program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
-            let data = try program.sourceInput()
-            try Task.checkCancellation()
-            if refreshGeneration.isCurrent(token: generation),
-                !cache.storeFestivalProgram(program, source: apiData, extraData: extraData)
-            {
-                AppLog.data.error("Downloaded festival data but failed to cache it")
-            }
-            return data
-        } catch is CancellationError { throw CancellationError() } catch {
-            throw Self.providerError(from: error)
+        try Task.checkCancellation()
+        let apiData = try await fetcher.fetchFestivalData()
+        try Task.checkCancellation()
+        try KotlinCore.bridge.validateRudolstadtYear(
+            payload: apiData, year: Int32(FestivalConfiguration.year))
+        let extraData = resolvedExtraData()
+        let program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
+        let data = try program.sourceInput()
+        try Task.checkCancellation()
+        if refreshGeneration.isCurrent(token: generation),
+            !cache.storeFestivalProgram(program, source: apiData, extraData: extraData)
+        {
+            AppLog.data.error("Downloaded festival data but failed to cache it")
         }
+        return data
     }
 
     func deleteCache() -> Bool {
@@ -93,32 +99,5 @@ actor RudolstadtFestivalDataProvider: RefreshableFestivalDataProviding {
 
     private nonisolated func resolvedExtraData() -> ExtraDataCollection {
         extraData ?? loadExtraDataFromResource(fileName: "extra_data") ?? .empty()
-    }
-
-    private static func providerError(from error: Error) -> FestivalDataProviderError {
-        let reason: FailureReason
-        let failure: FestivalDataDownloadFailure
-        switch (error as NSError).kotlinException {
-        case let httpError as RemoteHttpError:
-            let statusCode = Int(httpError.statusCode)
-            reason =
-                HttpPolicy.shared.failureOwner(statusCode: Int32(statusCode)) == .server
-                ? .festivalServerError : .apiNotResponding
-            let owner: FestivalDataDownloadFailureOwner
-            switch HttpPolicy.shared.failureOwner(statusCode: Int32(statusCode)) {
-            case .server: owner = .festivalSide
-            case .client: owner = .appSide
-            default: owner = .unknown
-            }
-            failure = FestivalDataDownloadFailure(owner: owner, httpStatusCode: statusCode)
-        case is RemoteDecodingError:
-            reason = .apiNotResponding
-            failure = FestivalDataDownloadFailure(owner: .appSide)
-        default:
-            reason = .apiNotResponding
-            failure = FestivalDataDownloadFailure(
-                owner: (error as NSError).domain == NSURLErrorDomain ? .connection : .unknown)
-        }
-        return FestivalDataProviderError(reason: reason, failure: failure, underlyingError: error)
     }
 }

@@ -264,7 +264,7 @@ struct FestivalDataStoreTests {
 
         #expect(nextFetcher.fetchCallCount == 0)
         #expect(nextStore.festivalDataProvenance?.source == .cache)
-        #expect(nextStore.festivalDataFallbackStatus == nil)
+        #expect(nextStore.festivalDataProvenance?.refreshFailure == nil)
         #expect(nextStore.festivalDataLastDownloadDate == downloadDate)
         #expect(successfulEventIDs(in: nextStore) == firstProgram.events.map(\.id))
         #expect(successfulArtistIDs(in: nextStore) == firstProgram.artists.map(\.id))
@@ -386,19 +386,16 @@ struct FestivalDataStoreTests {
 
         #expect(successfulEventIDs(in: store) == [41])
         #expect(store.isUsingBundledFestivalDataBackup == false)
-        guard let fallbackStatus = store.festivalDataFallbackStatus else {
-            Issue.record("Expected stale-cache fallback status")
-            return
-        }
-        if case .staleCache = fallbackStatus.source {} else {
-            Issue.record("Expected stale-cache fallback source")
-        }
-        if case .connection = fallbackStatus.failure.owner {} else {
-            Issue.record("Expected connection failure owner")
-        }
+        #expect(store.festivalDataProvenance?.refreshFailure == .connection)
         #expect(cache.bundledFestivalLoadCallCount == 0)
         #expect(store.festivalDataProvenance?.source == .staleCache)
         #expect(store.festivalDataProvenance?.refreshCheckedAt != nil)
+
+        cache.setLoadResult(.loaded(TestFixtures.festivalData(events: [fixtureEvent(id: 42)])))
+        await store.loadOrRefreshFestivalData()
+        #expect(successfulEventIDs(in: store) == [42])
+        #expect(store.festivalDataProvenance?.source == .cache)
+        #expect(store.festivalDataProvenance?.refreshFailure == nil)
     }
 
     @Test
@@ -417,7 +414,7 @@ struct FestivalDataStoreTests {
         #expect(successfulArtistIDs(in: store) == [52])
         #expect(successfulEventIDs(in: store) == [])
         #expect(cache.storeCallCount == 1)
-        #expect(store.festivalDataFallbackStatus == nil)
+        #expect(store.festivalDataProvenance?.refreshFailure == nil)
     }
 
     @Test
@@ -453,13 +450,7 @@ struct FestivalDataStoreTests {
 
         #expect(successfulEventIDs(in: store) == [42])
         #expect(store.isUsingBundledFestivalDataBackup)
-        guard let fallbackStatus = store.festivalDataFallbackStatus else {
-            Issue.record("Expected bundled-backup fallback status")
-            return
-        }
-        if case .bundledBackup = fallbackStatus.source {} else {
-            Issue.record("Expected bundled-backup fallback source")
-        }
+        #expect(store.festivalDataProvenance?.refreshFailure == .unknown)
         #expect(cache.bundledFestivalLoadCallCount == 1)
         #expect(store.festivalDataProvenance?.source == .bundledBackup)
     }
@@ -530,7 +521,7 @@ struct FestivalDataStoreTests {
         #expect(successfulArtistIDs(in: store) == [51])
         #expect(cache.storeCallCount == 1)
         #expect(store.isUsingBundledFestivalDataBackup == false)
-        #expect(store.festivalDataFallbackStatus == nil)
+        #expect(store.festivalDataProvenance?.refreshFailure == nil)
     }
 
     @Test
@@ -857,7 +848,7 @@ extension FestivalDataStoreTests {
         #expect(successfulEventIDs(in: store) == [904])
         #expect(cache.storeCallCount == 0)
         #expect(cache.bundledFestivalLoadCallCount == 0)
-        #expect(store.festivalDataFallbackStatus == nil)
+        #expect(store.festivalDataProvenance?.refreshFailure == nil)
     }
 
     @Test
@@ -1100,7 +1091,7 @@ struct FestivalArchiveTests {
         #expect(archive.festivalProfileStore.artistNotes.isEmpty)
         #expect(archive.festivalProfileStore.friendProfilesStore.profiles.isEmpty)
         #expect(archive.festivalDataProvenance?.source == .bundledArchive)
-        #expect(archive.festivalDataFallbackStatus == nil)
+        #expect(archive.festivalDataProvenance?.refreshFailure == nil)
         #expect(!archive.isUsingBundledFestivalDataBackup)
         #expect(watchInputChanges == 0)
         let presenter = SchedulePresenter(
