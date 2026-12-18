@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.*
@@ -27,6 +29,7 @@ internal data class AppUI(
     val content: FestivalContent,
     val nav: NavHostController,
     val language: String,
+    val artistSearch: TextFieldState,
     val onAccountLoginVisibilityChanged: (Boolean) -> Unit,
 ) {
     fun navigate(destination: String) = nav.navigate("${nav.currentSection().route}/$destination")
@@ -76,6 +79,7 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
         else
             key(state.edition.key) {
                 val nav = rememberNavController()
+                val artistSearch = rememberTextFieldState()
                 val content = state.content
                 if (content == null) {
                     Status(
@@ -85,7 +89,7 @@ internal fun AppRoot(model: AppModel, state: AppState, incoming: Intent?, handle
                 } else {
                     var accountLoginVisible by remember { mutableStateOf(false) }
                     val ui =
-                        AppUI(model, state, content, nav, language) {
+                        AppUI(model, state, content, nav, language, artistSearch) {
                             accountLoginVisible = it
                         }
                     CompositionLocalProvider(LocalApp provides ui) {

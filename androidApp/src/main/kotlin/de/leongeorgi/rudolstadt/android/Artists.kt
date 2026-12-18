@@ -46,7 +46,7 @@ internal class ArtistFilters {
 internal fun ArtistsScreen() {
     val app = LocalApp.current
     val selection = app.model.artistFilters
-    val search = rememberTextFieldState()
+    val search = app.artistSearch
     val searchText = search.text.toString()
     var filters by rememberSaveable { mutableStateOf(false) }
     val filterSearch = rememberTextFieldState()
