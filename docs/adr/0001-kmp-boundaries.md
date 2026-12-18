@@ -135,7 +135,11 @@ Snapshots in `StateFlow`:
 - `NewsViewModel` und `NewsHistoryViewModel`: Inhalt,
   Lade-/Fallbackzustand, parallele Anfragen, Aktualisierungsgrenzen, gelesene und
   bekannte Nachrichten sowie Benachrichtigungsberechtigung auf Inhaltsebene.
-- `DiscoveryViewModel`: gemeinsame Suche und Filter.
+- Die Künstlerübersicht hält Suchtext, Gruppenauswahl und Favoritenmodus nativ.
+  Der gemeinsame `ProgramArtistIndex` übernimmt Filterung und Sortierung. Android
+  verwirft beim Ausgabenwechsel Suchtext und Gruppen, behält aber den Favoritenmodus.
+  Auf Apple löscht der Gruppenfilter nur die Gruppenauswahl. Das frühere
+  `DiscoveryViewModel` für Eingabefelder entfällt.
 
 SwiftUI liest die aktuellen Kotlin-Snapshots direkt. `KotlinStateStore` verbindet
 synchron beobachtete Änderungen mit `objectWillChange`; sein `state`-Getter liest

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Local examples only. Production search/order/filter rules remain in DiscoveryViewModel and ArtistOverviewIndex.
+/// Local examples only. The app filters and sorts with ArtistOverviewIndex.
 @MainActor
 enum ArtistOverviewGallery {
     struct Fixture {

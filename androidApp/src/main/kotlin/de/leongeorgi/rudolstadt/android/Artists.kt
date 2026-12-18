@@ -27,22 +27,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.leongeorgi.rudolstadt.android.data.*
 import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.*
-import kotlinx.coroutines.flow.distinctUntilChanged
+
+internal class ArtistFilters {
+    var groups by mutableStateOf(emptyMap<String, String>())
+    var favoritesOnly by mutableStateOf(false)
+    val active get() = groups.isNotEmpty() || favoritesOnly
+
+    fun clear(keepFavorites: Boolean = false) {
+        groups = emptyMap()
+        if (!keepFavorites) favoritesOnly = false
+    }
+}
 
 @Composable
 internal fun ArtistsScreen() {
     val app = LocalApp.current
-    val discovery by app.model.discovery.state.collectAsStateWithLifecycle()
-    val search = rememberTextFieldState(discovery.search)
-    LaunchedEffect(search) {
-        snapshotFlow { search.text.toString() }
-            .distinctUntilChanged()
-            .collect(app.model.discovery::search)
-    }
+    val selection = app.model.artistFilters
+    val search = rememberTextFieldState()
+    val searchText = search.text.toString()
     var filters by rememberSaveable { mutableStateOf(false) }
     val filterSearch = rememberTextFieldState()
     var layoutMenu by remember { mutableStateOf(false) }
@@ -50,12 +55,18 @@ internal fun ArtistsScreen() {
     val fontScale = LocalDensity.current.fontScale
     val focus = LocalFocusManager.current
     val artists =
-        remember(app.content, discovery, app.state.profile.ratings) {
+        remember(
+            app.content,
+            selection.groups,
+            selection.favoritesOnly,
+            searchText,
+            app.state.profile.ratings,
+        ) {
             app.content.index.matching(
-                discovery.favoritesOnly,
+                selection.favoritesOnly,
                 app.state.profile.ratings,
-                foldText(discovery.search),
-                discovery.groups,
+                foldText(searchText),
+                selection.groups,
             )
         }
     Page(
@@ -68,7 +79,7 @@ internal fun ArtistsScreen() {
             }
             IconButton(onClick = { filters = true }) {
                 BadgedBox(
-                    badge = { if (discovery.hasActiveFilters || discovery.favoritesOnly) Badge() }
+                    badge = { if (selection.active) Badge() }
                 ) {
                     Icon(Icons.Default.Tune, stringResource(R.string.filters))
                 }
@@ -117,7 +128,7 @@ internal fun ArtistsScreen() {
         PullToRefreshBox(app.state.program.refreshing, { app.model.refresh(true) }, modifier) {
             Column(Modifier.fillMaxSize()) {
                 SourceNotice()
-                AnimatedVisibility(searchVisible || search.text.isNotEmpty()) {
+                AnimatedVisibility(searchVisible || searchText.isNotEmpty()) {
                     TextField(
                         state = search,
                         modifier =
@@ -131,7 +142,7 @@ internal fun ArtistsScreen() {
                         placeholder = { Text(stringResource(R.string.search)) },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
-                            if (search.text.isNotEmpty())
+                            if (searchText.isNotEmpty())
                                 ActionIcon(Icons.Default.Clear, R.string.clear) {
                                     search.clearText()
                                 }
@@ -139,7 +150,7 @@ internal fun ArtistsScreen() {
                         lineLimits = TextFieldLineLimits.SingleLine,
                     )
                 }
-                if (discovery.hasActiveFilters || discovery.favoritesOnly)
+                if (selection.active)
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -148,10 +159,10 @@ internal fun ArtistsScreen() {
                             Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (discovery.favoritesOnly)
+                            if (selection.favoritesOnly)
                                 InputChip(
                                     selected = true,
-                                    onClick = { app.model.discovery.favoritesOnly(false) },
+                                    onClick = { selection.favoritesOnly = false },
                                     label = { Text(stringResource(R.string.favorites)) },
                                     trailingIcon = {
                                         Icon(
@@ -161,7 +172,7 @@ internal fun ArtistsScreen() {
                                         )
                                     },
                                 )
-                            discovery.groups.forEach { (groupingID, id) ->
+                            selection.groups.forEach { (groupingID, id) ->
                                 val title =
                                     app.content.prepared.groupings
                                         .firstOrNull { it.groupingID == groupingID }
@@ -171,11 +182,7 @@ internal fun ArtistsScreen() {
                                         ?.text(app.language) ?: id
                                 InputChip(
                                     selected = true,
-                                    onClick = {
-                                        app.model.discovery.selectGroups(
-                                            discovery.groups - groupingID
-                                        )
-                                    },
+                                    onClick = { selection.groups -= groupingID },
                                     label = { Text(title) },
                                     trailingIcon = {
                                         Icon(
@@ -201,16 +208,11 @@ internal fun ArtistsScreen() {
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(stringResource(R.string.empty), Modifier.padding(16.dp))
-                        if (
-                            discovery.search.isNotEmpty() ||
-                                discovery.hasActiveFilters ||
-                                discovery.favoritesOnly
-                        )
+                        if (searchText.isNotEmpty() || selection.active)
                             TextButton(
                                 onClick = {
                                     search.clearText()
-                                    app.model.discovery.clearFilters()
-                                    app.model.discovery.favoritesOnly(false)
+                                    selection.clear()
                                 }
                             ) {
                                 Text(stringResource(R.string.reset_filters))
@@ -228,7 +230,7 @@ internal fun ArtistsScreen() {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            ArtistBrowseHeader(artists.size, discovery.search.isEmpty())
+                            ArtistBrowseHeader(artists.size, searchText.isEmpty())
                         }
                         items(artists, key = { it.artistID }) { ArtistTile(it) }
                     }
@@ -236,7 +238,7 @@ internal fun ArtistsScreen() {
                     LazyColumn {
                         item {
                             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                ArtistBrowseHeader(artists.size, discovery.search.isEmpty())
+                                ArtistBrowseHeader(artists.size, searchText.isEmpty())
                             }
                         }
                         items(artists, key = { it.artistID }) { ArtistRow(it) }
@@ -261,8 +263,7 @@ internal fun ArtistsScreen() {
                     )
                     TextButton(
                         onClick = {
-                            app.model.discovery.clearFilters()
-                            app.model.discovery.favoritesOnly(false)
+                            selection.clear()
                             filterSearch.clearText()
                         }
                     ) {
@@ -283,11 +284,11 @@ internal fun ArtistsScreen() {
                     },
                 )
                 FilterChip(
-                    selected = discovery.favoritesOnly,
-                    onClick = { app.model.discovery.favoritesOnly(!discovery.favoritesOnly) },
+                    selected = selection.favoritesOnly,
+                    onClick = { selection.favoritesOnly = !selection.favoritesOnly },
                     label = { Text(stringResource(R.string.favorites_only)) },
                     leadingIcon = {
-                        if (discovery.favoritesOnly) RatingHeartIcon(1, Modifier.size(18.dp))
+                        if (selection.favoritesOnly) RatingHeartIcon(1, Modifier.size(18.dp))
                         else Icon(Icons.Default.FavoriteBorder, null, Modifier.size(18.dp))
                     },
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -314,21 +315,17 @@ internal fun ArtistsScreen() {
                             item(key = "all/${grouping.groupingID}") {
                                 FilterOption(
                                     stringResource(R.string.all),
-                                    discovery.groups[grouping.groupingID] == null,
+                                    selection.groups[grouping.groupingID] == null,
                                 ) {
-                                    app.model.discovery.selectGroups(
-                                        discovery.groups - grouping.groupingID
-                                    )
+                                    selection.groups -= grouping.groupingID
                                 }
                             }
                         items(options, key = { "${grouping.groupingID}/${it.groupID}" }) { group ->
                             FilterOption(
                                 group.titles.text(app.language),
-                                discovery.groups[grouping.groupingID] == group.groupID,
+                                selection.groups[grouping.groupingID] == group.groupID,
                             ) {
-                                app.model.discovery.selectGroups(
-                                    discovery.groups + (grouping.groupingID to group.groupID)
-                                )
+                                selection.groups += grouping.groupingID to group.groupID
                             }
                         }
                     }

@@ -80,19 +80,6 @@ class PresentationTests {
     }
 
     @Test
-    fun discoveryClearsFiltersWithoutLosingSearchOrFavorites() {
-        val vm = DiscoveryViewModel()
-        vm.search("Folk")
-        vm.favoritesOnly(true)
-        vm.selectGroups(mapOf("genre" to "folk", "region" to "europe"))
-        assertTrue(vm.current.hasActiveFilters)
-        vm.clearFilters()
-        assertFalse(vm.current.hasActiveFilters)
-        assertEquals("Folk", vm.current.search)
-        assertTrue(vm.current.favoritesOnly)
-    }
-
-    @Test
     fun festivalEditionOptionsScopeYearsAndPreserveAnAvailableYearOnSwitch() {
         val rudolstadtCurrent = FestivalIdentity("rudolstadt", "2026")
         val rudolstadtArchive = FestivalIdentity("rudolstadt", "2024")

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ArtistListToolbar: ToolbarContent {
     @Environment(\.festivalData) private var festivalData
-    @ObservedObject var state: ArtistOverviewState
+    @Binding var state: ArtistOverviewState
     let showWorldMap: () -> Void
 
     var body: some ToolbarContent {
@@ -19,7 +19,7 @@ struct ArtistListToolbar: ToolbarContent {
         } filters: {
             ArtistOverviewFilterMenu(
                 groups: filterGroups, hasActiveFilters: state.hasActiveFilters,
-                selectedGroups: $state.selectedGroups, onClear: state.clearFilters)
+                selectedGroups: $state.selectedGroups, onClear: { state.clearFilters() })
         }
     }
 

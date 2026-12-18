@@ -168,10 +168,8 @@
 		A100002C2FA10001004F9471 /* TextFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000282FA10001004F9471 /* TextFormatting.swift */; };
 		A10000302FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000312FB00001004F9471 /* ArtistMapOverviewView.swift */; };
 		A10000322FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000312FB00001004F9471 /* ArtistMapOverviewView.swift */; };
-		A10000342FB10001004F9471 /* ArtistOverviewState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000332FB10001004F9471 /* ArtistOverviewState.swift */; };
 		A10000362FB10001004F9471 /* ArtistBrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000352FB10001004F9471 /* ArtistBrowseView.swift */; };
 		A10000382FB10001004F9471 /* ArtistMapScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000372FB10001004F9471 /* ArtistMapScreenView.swift */; };
-		A100003A2FB10001004F9471 /* ArtistOverviewState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000332FB10001004F9471 /* ArtistOverviewState.swift */; };
 		A100003C2FB10001004F9471 /* ArtistBrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000352FB10001004F9471 /* ArtistBrowseView.swift */; };
 		A100003E2FB10001004F9471 /* ArtistMapScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000372FB10001004F9471 /* ArtistMapScreenView.swift */; };
 		A10000412FB20001004F9471 /* ArtistCountryListRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000402FB20001004F9471 /* ArtistCountryListRouteView.swift */; };
@@ -564,7 +562,6 @@
 		A10000152F9A1001004F9471 /* ../shared/src/commonMain/resources/world_countries_detail.geojson */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/world_countries_detail.geojson; sourceTree = SOURCE_ROOT; };
 		A10000282FA10001004F9471 /* TextFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFormatting.swift; sourceTree = "<group>"; };
 		A10000312FB00001004F9471 /* ArtistMapOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistMapOverviewView.swift; sourceTree = "<group>"; };
-		A10000332FB10001004F9471 /* ArtistOverviewState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistOverviewState.swift; sourceTree = "<group>"; };
 		A10000352FB10001004F9471 /* ArtistBrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistBrowseView.swift; sourceTree = "<group>"; };
 		A10000372FB10001004F9471 /* ArtistMapScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistMapScreenView.swift; sourceTree = "<group>"; };
 		A10000402FB20001004F9471 /* ArtistCountryListRouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistCountryListRouteView.swift; sourceTree = "<group>"; };
@@ -872,7 +869,6 @@
 				32A118FFA2F41B67DECD8B61 /* ArtistListView.swift */,
 				A10000102FA00001004F9471 /* ArtistNameNormalization.swift */,
 				A10000312FB00001004F9471 /* ArtistMapOverviewView.swift */,
-				A10000332FB10001004F9471 /* ArtistOverviewState.swift */,
 				A10000352FB10001004F9471 /* ArtistBrowseView.swift */,
 				A10000372FB10001004F9471 /* ArtistMapScreenView.swift */,
 				A10000402FB20001004F9471 /* ArtistCountryListRouteView.swift */,
@@ -1962,7 +1958,6 @@
 				32A116DBBEBAB380329768B0 /* ArtistListView.swift in Sources */,
 				A10000172FA00001004F9471 /* ArtistNameNormalization.swift in Sources */,
 				A10000322FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */,
-				A100003A2FB10001004F9471 /* ArtistOverviewState.swift in Sources */,
 				A100003C2FB10001004F9471 /* ArtistBrowseView.swift in Sources */,
 				A100003E2FB10001004F9471 /* ArtistMapScreenView.swift in Sources */,
 				A10000422FB20001004F9471 /* ArtistCountryListRouteView.swift in Sources */,
@@ -2076,7 +2071,6 @@
 				32A112BC323E026BE8507F8E /* ArtistListView.swift in Sources */,
 				A100000F2FA00001004F9471 /* ArtistNameNormalization.swift in Sources */,
 				A10000302FB00001004F9471 /* ArtistMapOverviewView.swift in Sources */,
-				A10000342FB10001004F9471 /* ArtistOverviewState.swift in Sources */,
 				A10000362FB10001004F9471 /* ArtistBrowseView.swift in Sources */,
 				A10000382FB10001004F9471 /* ArtistMapScreenView.swift in Sources */,
 				A10000412FB20001004F9471 /* ArtistCountryListRouteView.swift in Sources */,

@@ -188,13 +188,11 @@ Gruppierungsfilter. App und Galerie verwenden dieselben Views. Das kompakte Rast
 verwendet bei Accessibility-Schrift weiterhin zwei Spalten. Die bestehenden
 Rohwerte der gespeicherten Layout- und Dichte-Einstellungen sind unverändert.
 
-`ArtistBrowseView` ist der App-Adapter. `ArtistOverviewRows` bereitet Anzeigewerte
-vor und erzeugt echte `NavigationLink`s mit den bestehenden Bildtransitionen.
-`ArtistOverviewCell` bindet Profil- und Freundesstatus weiterhin pro sichtbarer
-Zeile an; der gemeinsame Screen beobachtet keine App-Stores. Suche, Filterung und
-Sortierung bleiben im bestehenden Discovery-Modell beziehungsweise
-`ArtistOverviewIndex`. Die Weltkarte und Programmentdeckung bleiben native Routen.
-Die Umstellung führt keinen zweiten Suchindex oder persistierten Zustand ein.
+`ArtistBrowseView` hält Suchtext und Filter als lokalen SwiftUI-Zustand und verknüpft
+die Einträge mit den bestehenden Bildtransitionen. `ArtistOverviewCell` bindet Profil-
+und Freundesstatus pro sichtbarer Zeile an. `ArtistOverviewIndex` verwendet den
+gemeinsamen Kotlin-Index für Filterung und Sortierung. Die Weltkarte und
+Programmentdeckung bleiben native Routen.
 
 Die Galerie bietet unter **Screens → Artist overview** 14 Varianten in Hell und
 Dunkel: Liste, zwei/drei Rasterspalten, Suche mit/ohne Treffer, Favoriten mit/ohne

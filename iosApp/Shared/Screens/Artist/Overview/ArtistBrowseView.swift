@@ -1,20 +1,33 @@
 import SwiftUI
 
-struct ArtistBrowseView: View {
-    let artists: [Artist]
-    @ObservedObject var state: ArtistOverviewState
-    @EnvironmentObject private var settings: UserSettings
-    let emptyMessageKey: LocalizedStringKey
-    let navigationTitleKey: LocalizedStringKey
-    let navigate: (AppNavigationRoute) -> Void
+struct ArtistOverviewState {
+    var searchText = ""
+    var favoriteArtistsOnly = false
+    var selectedGroups: [String: String] = [:]
 
+    var hasActiveFilters: Bool { !selectedGroups.isEmpty }
+    mutating func clearFilters() { selectedGroups.removeAll() }
+}
+
+struct ArtistBrowseView: View {
+    let index: ArtistOverviewIndex
+    var navigate: (AppNavigationRoute) -> Void = { _ in }
+
+    @Environment(\.locale) private var locale
+    @EnvironmentObject private var profile: FestivalProfileStore
+    @EnvironmentObject private var settings: UserSettings
+    @State private var state = ArtistOverviewState()
     @Namespace private var imageTransitionNamespace
 
     var body: some View {
-        let clearFilters: (() -> Void)? = state.hasActiveFilters ? { state.clearFilters() } : nil
+        let artists = index.matching(
+            favoritesOnly: state.favoriteArtistsOnly, ratings: profile.state.ratings,
+            searchTerm: state.searchText, selectedGroups: state.selectedGroups, locale: locale)
         ArtistOverviewScreenContent(
-            entries: artists, layout: settings.artistOverviewLayout, emptyMessageKey: emptyMessageKey,
-            titleKey: navigationTitleKey, searchText: $state.searchText, clearFilters: clearFilters
+            entries: artists, layout: settings.artistOverviewLayout,
+            emptyMessageKey: state.favoriteArtistsOnly ? "artists.saved.empty" : "artists.none-found",
+            titleKey: state.favoriteArtistsOnly ? "rated_artists.title" : "artists.title",
+            searchText: $state.searchText, clearFilters: state.hasActiveFilters ? { state.clearFilters() } : nil
         ) { artist, grid in
             ArtistOverviewCell(artist: artist, imageTransition: transition(id: artist.id, grid: grid))
         } link: { id, grid, label in
@@ -23,20 +36,17 @@ struct ArtistBrowseView: View {
                     id: id, highlightedEventId: nil, imageTransition: transition(id: id, grid: grid))
             ) { label }
         } toolbar: {
-            ArtistListToolbar(state: state, showWorldMap: showWorldMap)
+            ArtistListToolbar(state: $state, showWorldMap: { navigate(.artistWorldMap) })
         }
     }
 
     private func transition(id: Int, grid: Bool) -> ArtistImageTransition? {
         grid ? ArtistImageTransition(id: id, namespace: imageTransitionNamespace) : nil
     }
-
-    private func showWorldMap() { navigate(.artistWorldMap) }
 }
 
 #if DEBUG
 @MainActor private struct ArtistBrowseViewPreview: View {
-    @StateObject private var state = ArtistOverviewState()
 
     private var previewArtists: [Artist] {
         Array(
@@ -46,12 +56,8 @@ struct ArtistBrowseView: View {
 
     var body: some View {
         NavigationStack {
-            ArtistBrowseView(
-                artists: ArtistOverviewIndex(previewArtists).matching(favoritesOnly: false, ratings: [:]),
-                state: state, emptyMessageKey: "artists.none-found", navigationTitleKey: "artists.title",
-                navigate: { _ in }
-            )
-            .navigationDestination(for: AppNavigationRoute.self) { _ in EmptyView() }
+            ArtistBrowseView(index: ArtistOverviewIndex(previewArtists))
+                .navigationDestination(for: AppNavigationRoute.self) { _ in EmptyView() }
         }
     }
 }

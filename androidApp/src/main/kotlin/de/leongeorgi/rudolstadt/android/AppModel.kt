@@ -42,7 +42,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
     private val repository = FestivalRepository(application)
     private val mutableState = MutableStateFlow(AppState())
     val state = mutableState.asStateFlow()
-    val discovery = DiscoveryViewModel()
+    val artistFilters = ArtistFilters()
     val recommendations = RecommendationStore(viewModelScope)
     val news = NewsStore(viewModelScope, repository) { ids ->
         changeSettings { it.copy(knownNews = it.knownNews + ids, newsBaseline = true) }
@@ -206,8 +206,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
 
     private fun loadEdition() {
         recommendations.reset()
-        discovery.clearFilters()
-        discovery.search("")
+        artistFilters.clear(keepFavorites = true)
         programs.select(state.value.edition)
         news.select(state.value.edition)
     }

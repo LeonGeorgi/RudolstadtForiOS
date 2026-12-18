@@ -70,7 +70,7 @@ struct ArtistOverviewContentTests {
 
     @Test
     func clearingFiltersKeepsTheSearchAndFavoritesScope() {
-        let state = ArtistOverviewState()
+        var state = ArtistOverviewState()
         state.favoriteArtistsOnly = true
         state.searchText = "Ruut"
         state.selectedGroups = ["kind": "workshop"]

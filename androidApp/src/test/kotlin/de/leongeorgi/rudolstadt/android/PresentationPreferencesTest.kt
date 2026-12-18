@@ -13,6 +13,21 @@ import org.junit.Test
 
 class PresentationPreferencesTest {
     @Test
+    fun artistFiltersKeepFavoritesWhenTheEditionChangesAndClearBothOnReset() {
+        val filters = ArtistFilters()
+        filters.favoritesOnly = true
+        filters.groups = mapOf("genre" to "folk")
+        filters.clear(keepFavorites = true)
+        assertTrue(filters.groups.isEmpty())
+        assertTrue(filters.active)
+        assertTrue(filters.favoritesOnly)
+        filters.groups = mapOf("kind" to "band")
+        filters.clear()
+        assertTrue(filters.groups.isEmpty())
+        assertFalse(filters.active)
+    }
+
+    @Test
     fun controllerSnapshotsOverrideLegacyProfilesForCurrentAndArchivedEditions() {
         val selections = ProfileState(PersonalProfile(savedEventIDs = listOf(42)))
         for (edition in listOf("rudolstadt/2026", "rudolstadt/2025")) {
