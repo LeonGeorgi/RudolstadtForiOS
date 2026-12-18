@@ -7,6 +7,25 @@ import Nuke
 
 struct NewsMentionMatchingTests {
     @Test @MainActor
+    func fragmentsShareOnePreviewAndKeepTheirIndividualDestinations() {
+        let page = "https://example.com/info"
+        let urls = [page + "#tickets", page + "#camping"]
+        let section = NewsTextSection(urls.joined(separator: " und "))
+        #expect(section.previewURLs == Set([page]))
+        let preview = NewsLinkPreview(url: page, domain: "example.com", title: "Festival",
+                                      imageURL: nil, fetchedAtMillis: 1, fetched: true)
+        let rich = newsAttributedText(section, isSubtitle: false, font: .systemFont(ofSize: 17),
+                                      accent: .systemBlue, colorScheme: .light, previews: [page: preview])
+        var cards: [NewsInlineAttachment] = []
+        rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
+            if let card = value as? NewsInlineAttachment { cards.append(card) }
+        }
+        #expect(cards.map { $0.destination.absoluteString } == urls)
+        #expect(cards.compactMap(\.accessibilityValue) == urls)
+        #expect(cards.allSatisfy { $0.displayLabel == "Festival" })
+    }
+
+    @Test @MainActor
     func linksKeepTheirTargetsAcrossSubtitleAndBodyWithMixedAttachments() throws {
         let artist = TestFixtures.artist(id: 42, name: "Band")
         let stage = TestFixtures.stage(id: 8, stageNumber: 8, germanName: "Park", englishName: "Park")

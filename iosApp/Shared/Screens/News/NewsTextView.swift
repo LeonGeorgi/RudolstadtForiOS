@@ -22,11 +22,7 @@ struct NewsTextView: View {
     @State private var previews: [String: NewsLinkPreview] = [:]
 
     var body: some View {
-        let webURLs = Set(
-            text.links.lazy.filter { $0.mention == nil }.map(\.url)
-                .filter {
-                    NewsLinkPreviews.shared.requestURL(url: $0.absoluteString) != nil
-                })
+        let webURLs = text.previewURLs
         let imageURLs = Set(
             text.links.compactMap { link in
                 link.mention?.artist?.thumbImageUrl ?? link.mention?.artist?.fullImageUrl
@@ -46,25 +42,13 @@ struct NewsTextView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: webURLs) {
-            await withTaskGroup(of: (String, NewsLinkPreview?).self) { group in
+            await withTaskGroup(of: NewsLinkPreview?.self) { group in
                 for url in webURLs {
-                    group.addTask {
-                        let cached = await NewsPreviewDiskCache.shared.read(url.absoluteString)
-                        do {
-                            let preview = try await awaitKotlinRequest { request in
-                                try await sharedRemoteClient.linkPreview(
-                                    url: url.absoluteString, cached: cached, request: request)
-                            }
-                            if let preview, !Task.isCancelled {
-                                await NewsPreviewDiskCache.shared.write(preview)
-                            }
-                            return (url.absoluteString, preview)
-                        } catch { return (url.absoluteString, cached) }
-                    }
+                    group.addTask { await NewsPreviewLoader.shared.load(url) }
                 }
-                for await (url, preview) in group {
+                for await preview in group {
                     guard !Task.isCancelled else { return }
-                    if let preview { previews[url] = preview }
+                    if let preview { previews[preview.url] = preview }
                 }
             }
         }

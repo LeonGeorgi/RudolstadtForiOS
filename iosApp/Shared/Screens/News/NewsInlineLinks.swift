@@ -32,11 +32,21 @@ struct NewsTextSection: Equatable {
     struct Link: Equatable {
         let range: NSRange
         let url: URL
-        var mention: ProgramInlineMention?
+        let mention: ProgramInlineMention?
+        let previewURL: String?
+
+        init(range: NSRange, url: URL, mention: ProgramInlineMention? = nil) {
+            self.range = range
+            self.url = url
+            self.mention = mention
+            previewURL = mention == nil ? NewsLinkPreviews.shared.requestURL(url: url.absoluteString) : nil
+        }
     }
 
     let string: String
     private(set) var links: [Link]
+
+    var previewURLs: Set<String> { Set(links.compactMap(\.previewURL)) }
 
     func mention(for url: URL) -> ProgramInlineMention? {
         links.first { $0.url == url && $0.mention != nil }?.mention

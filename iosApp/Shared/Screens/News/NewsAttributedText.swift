@@ -92,15 +92,16 @@ final class NewsInlineAttachment: NSTextAttachment {
             }
             continue
         }
-        let displayed = (text.string as NSString).substring(with: range)
         let attachment: NewsInlineAttachment
         if let email = NewsMailLinks.shared.address(url: url.absoluteString) {
             attachment = newsEmailAttachment(
                 url: url, label: email, font: font, accent: accent, colorScheme: colorScheme,
                 maxWidth: maxWidth)
         } else {
-            let key = url.absoluteString
-            guard let label = NewsWebLinks.shared.label(url: key, displayedText: displayed) else {
+            let displayed = (text.string as NSString).substring(with: range)
+            guard let key = link.previewURL,
+                let label = NewsWebLinks.shared.label(url: url.absoluteString, displayedText: displayed)
+            else {
                 result.addAttributes(
                     [.link: url, .underlineStyle: NSUnderlineStyle.single.rawValue], range: range)
                 continue
@@ -120,7 +121,7 @@ final class NewsInlineAttachment: NSTextAttachment {
                 #if os(iOS)
                 attachment.accessibilityLabel =
                     (preview?.title ?? attachment.displayLabel ?? key) + ", " + domain
-                attachment.accessibilityValue = key
+                attachment.accessibilityValue = url.absoluteString
                 #endif
             }
             attachment.update?(attachment, images, previews)
