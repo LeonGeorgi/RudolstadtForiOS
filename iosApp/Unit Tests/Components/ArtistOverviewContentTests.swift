@@ -16,20 +16,12 @@ struct ArtistOverviewContentTests {
     func completeScreenBuildsWithoutFestivalStores(layout: ArtistOverviewLayout) {
         let entries = [Entry(id: 1, title: "Prepared artist", subtitle: "Germany")]
         let page = NavigationStack {
-            ArtistOverviewScreenContent(entries: entries, layout: layout, emptyMessageKey: "artists.none-found",
-                titleKey: "artists.title", searchText: .constant("")) { item, grid in
-                itemView(item, grid: grid)
-            } link: { id, _, label in NavigationLink(value: id) { label } }
-                toolbar: {
-                    ArtistOverviewToolbar(showsDiscovery: false, onShowWorldMap: {}) {
-                        EmptyView()
-                    } presentation: { ArtistOverviewPresentationMenu(selection: .constant(layout)) }
-                        favorites: { ArtistOverviewFavoritesButton(favoritesOnly: .constant(false)) }
-                        filters: {
-                            ArtistOverviewFilterMenu(groups: [], hasActiveFilters: false,
-                                selectedGroups: .constant([:]), onClear: {})
-                        }
-                }
+            ArtistOverviewScreenContent(
+                entries: entries, layout: .constant(layout), state: .constant(ArtistOverviewState()),
+                groups: [], showsDiscovery: false, onShowWorldMap: {}
+            ) { item, grid in
+                NavigationLink(value: item.id) { itemView(item, grid: grid) }
+            } discovery: { EmptyView() }
         }
         let size = UIHostingController(rootView: page.frame(width: 390, height: 844))
             .sizeThatFits(in: CGSize(width: 390, height: 844))
@@ -39,9 +31,9 @@ struct ArtistOverviewContentTests {
 
     @Test(arguments: ArtistOverviewLayout.allCases)
     func emptyCollectionBuildsWithoutRowsOrStores(layout: ArtistOverviewLayout) {
-        let view = ArtistOverviewItemsContent(entries: [Entry](), layout: layout, emptyMessageKey: "artists.saved.empty") { _, _ in
-            Text("Unexpected row")
-        } link: { _, _, label in label }
+        let view = ArtistOverviewItemsContent(
+            entries: [Entry](), layout: layout, state: .constant(ArtistOverviewState(favoriteArtistsOnly: true))
+        ) { _, _ in Text("Unexpected row") }
         let size = UIHostingController(rootView: view.frame(width: 320, height: 600))
             .sizeThatFits(in: CGSize(width: 320, height: 600))
         #expect(size.width == 320)

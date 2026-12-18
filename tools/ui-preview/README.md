@@ -183,7 +183,7 @@ Wachstum bei großer Schrift. Das ersetzt kein Laufzeitprofiling mit Instruments
 
 `Artists/ArtistOverviewContent.swift` enthält den vollständigen Seitenaufbau mit
 Suche, Liste, Raster, Leerzuständen und den gemeinsamen Zeilen-/Kachelinhalten.
-`ArtistOverviewToolbar` enthält die native Toolbar, Layoutauswahl, Favoriten und
+`Artists/ArtistOverviewToolbar.swift` enthält die native Toolbar, Layoutauswahl, Favoriten und
 Gruppierungsfilter. App und Galerie verwenden dieselben Views. Das kompakte Raster
 verwendet bei Accessibility-Schrift weiterhin zwei Spalten. Die bestehenden
 Rohwerte der gespeicherten Layout- und Dichte-Einstellungen sind unverändert.

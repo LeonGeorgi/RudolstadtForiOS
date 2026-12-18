@@ -1,19 +1,11 @@
 import SwiftUI
 
-struct ArtistOverviewState {
-    var searchText = ""
-    var favoriteArtistsOnly = false
-    var selectedGroups: [String: String] = [:]
-
-    var hasActiveFilters: Bool { !selectedGroups.isEmpty }
-    mutating func clearFilters() { selectedGroups.removeAll() }
-}
-
 struct ArtistBrowseView: View {
     let index: ArtistOverviewIndex
     var navigate: (AppNavigationRoute) -> Void = { _ in }
 
     @Environment(\.locale) private var locale
+    @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var profile: FestivalProfileStore
     @EnvironmentObject private var settings: UserSettings
     @State private var state = ArtistOverviewState()
@@ -24,24 +16,29 @@ struct ArtistBrowseView: View {
             favoritesOnly: state.favoriteArtistsOnly, ratings: profile.state.ratings,
             searchTerm: state.searchText, selectedGroups: state.selectedGroups, locale: locale)
         ArtistOverviewScreenContent(
-            entries: artists, layout: settings.artistOverviewLayout,
-            emptyMessageKey: state.favoriteArtistsOnly ? "artists.saved.empty" : "artists.none-found",
-            titleKey: state.favoriteArtistsOnly ? "rated_artists.title" : "artists.title",
-            searchText: $state.searchText, clearFilters: state.hasActiveFilters ? { state.clearFilters() } : nil
+            entries: artists, layout: $settings.artistOverviewLayout, state: $state, groups: filterGroups,
+            showsDiscovery: festivalData.tags.contains(where: \.isDiscoverable),
+            onShowWorldMap: { navigate(.artistWorldMap) }
         ) { artist, grid in
-            ArtistOverviewCell(artist: artist, imageTransition: transition(id: artist.id, grid: grid))
-        } link: { id, grid, label in
+            let transition = grid ? ArtistImageTransition(id: artist.id, namespace: imageTransitionNamespace) : nil
             NavigationLink(
-                value: AppNavigationRoute.artist(
-                    id: id, highlightedEventId: nil, imageTransition: transition(id: id, grid: grid))
-            ) { label }
-        } toolbar: {
-            ArtistListToolbar(state: $state, showWorldMap: { navigate(.artistWorldMap) })
+                value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil, imageTransition: transition)
+            ) {
+                ArtistOverviewCell(artist: artist, imageTransition: transition)
+            }
+        } discovery: {
+            NavigationLink(value: AppNavigationRoute.programDiscovery(tagID: nil)) {
+                Label("program.discovery.title", systemImage: "tag")
+            }
         }
     }
 
-    private func transition(id: Int, grid: Bool) -> ArtistImageTransition? {
-        grid ? ArtistImageTransition(id: id, namespace: imageTransitionNamespace) : nil
+    private var filterGroups: [ArtistOverviewFilterGroup] {
+        festivalData.features.groupings.map { grouping in
+            .init(
+                id: grouping.id, title: grouping.title.resolved(),
+                options: grouping.groups.map { .init(id: $0.id, title: $0.title.resolved()) })
+        }
     }
 }
 

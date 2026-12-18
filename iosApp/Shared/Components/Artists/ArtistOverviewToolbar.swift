@@ -10,7 +10,7 @@ struct ArtistOverviewFilterGroup: Identifiable {
     }
 }
 
-struct ArtistOverviewPresentationMenu: View {
+private struct ArtistOverviewPresentationMenu: View {
     @Binding var selection: ArtistOverviewLayout
     var body: some View {
         Menu {
@@ -27,7 +27,7 @@ struct ArtistOverviewPresentationMenu: View {
     }
 }
 
-struct ArtistOverviewFavoritesButton: View {
+private struct ArtistOverviewFavoritesButton: View {
     @Binding var favoritesOnly: Bool
     @Environment(\.festivalAccentColor) private var accent
     var body: some View {
@@ -41,26 +41,24 @@ struct ArtistOverviewFavoritesButton: View {
     }
 }
 
-struct ArtistOverviewFilterMenu: View {
+private struct ArtistOverviewFilterMenu: View {
     let groups: [ArtistOverviewFilterGroup]
-    let hasActiveFilters: Bool
-    @Binding var selectedGroups: [String: String]
-    let onClear: () -> Void
+    @Binding var state: ArtistOverviewState
 
     var body: some View {
         Menu {
-            if hasActiveFilters {
-                Button("filter.clear", action: onClear)
+            if state.hasActiveFilters {
+                Button("filter.clear") { state.clearFilters() }
                 Divider()
             }
             ForEach(groups) { grouping in
                 Menu {
-                    Button("artisttypes.all") { selectedGroups.removeValue(forKey: grouping.id) }
+                    Button("artisttypes.all") { state.selectedGroups.removeValue(forKey: grouping.id) }
                     ForEach(grouping.options) { option in
                         Button {
-                            selectedGroups[grouping.id] = option.id
+                            state.selectedGroups[grouping.id] = option.id
                         } label: {
-                            if selectedGroups[grouping.id] == option.id {
+                            if state.selectedGroups[grouping.id] == option.id {
                                 Label(option.title, systemImage: "checkmark")
                             } else {
                                 Text(option.title)
@@ -72,23 +70,13 @@ struct ArtistOverviewFilterMenu: View {
                 }
             }
         } label: {
-            FilterToolbarIcon(isActive: hasActiveFilters)
+            FilterToolbarIcon(isActive: state.hasActiveFilters)
         }
         .accessibilityLabel(Text("filter.button"))
     }
 }
 
-/// The app may add tips to these controls or provide a native discovery link.
-struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: View, Filters: View>:
-    ToolbarContent
-{
-    let showsDiscovery: Bool
-    let onShowWorldMap: () -> Void
-    @ViewBuilder let discovery: () -> Discovery
-    @ViewBuilder let presentation: () -> Presentation
-    @ViewBuilder let favorites: () -> Favorites
-    @ViewBuilder let filters: () -> Filters
-
+extension ArtistOverviewScreenContent {
     private var leadingPlacement: ToolbarItemPlacement {
         #if os(macOS)
         .navigation
@@ -96,7 +84,7 @@ struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: Vie
         .topBarLeading
         #endif
     }
-    private var trailingPlacement: ToolbarItemPlacement {
+    var trailingPlacement: ToolbarItemPlacement {
         #if os(macOS)
         .primaryAction
         #else
@@ -104,7 +92,7 @@ struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: Vie
         #endif
     }
 
-    var body: some ToolbarContent {
+    @ToolbarContentBuilder var overviewToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: leadingPlacement) {
             Button(action: onShowWorldMap) {
                 Label("artists.view.world_map", systemImage: "globe.europe.africa")
@@ -112,11 +100,13 @@ struct ArtistOverviewToolbar<Discovery: View, Presentation: View, Favorites: Vie
             .labelStyle(.iconOnly)
             if showsDiscovery { discovery().labelStyle(.iconOnly) }
         }
-        ToolbarItem(placement: trailingPlacement) { presentation() }
-        if #available(iOS 26.0, macOS 26.0, *) { ToolbarSpacer(.fixed, placement: trailingPlacement) }
+        ToolbarItem(placement: trailingPlacement) { ArtistOverviewPresentationMenu(selection: $layout) }
+    }
+
+    var filterControls: some ToolbarContent {
         ToolbarItemGroup(placement: trailingPlacement) {
-            favorites();
-            filters()
+            ArtistOverviewFavoritesButton(favoritesOnly: $state.favoriteArtistsOnly)
+            ArtistOverviewFilterMenu(groups: groups, state: $state)
         }
     }
 }

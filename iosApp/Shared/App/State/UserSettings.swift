@@ -159,6 +159,24 @@ enum NotificationPromptState: Int {
     @UserDefault(key: "view/artist/grid-columns/v1", enumDefault: .comfortable) var artistGridDensity:
         ArtistGridDensity
 
+    var artistOverviewLayout: ArtistOverviewLayout {
+        get {
+            artistPresentationMode == .list
+                ? .list : (artistGridDensity == .comfortable ? .comfortableGrid : .compactGrid)
+        }
+        set {
+            switch newValue {
+            case .list: artistPresentationMode = .list
+            case .comfortableGrid:
+                artistGridDensity = .comfortable;
+                artistPresentationMode = .grid
+            case .compactGrid:
+                artistGridDensity = .compact;
+                artistPresentationMode = .grid
+            }
+        }
+    }
+
     @UserDefault(key: "view/schedule/filtertype", defaultValue: 0) private var scheduleFilterType: Int
 
     @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true) var aiSummaryEnabled: Bool

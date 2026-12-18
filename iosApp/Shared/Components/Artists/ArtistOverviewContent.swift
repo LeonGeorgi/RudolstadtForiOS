@@ -21,15 +21,21 @@ enum ArtistOverviewLayout: CaseIterable, Hashable {
     }
 }
 
+struct ArtistOverviewState {
+    var searchText = ""
+    var favoriteArtistsOnly = false
+    var selectedGroups: [String: String] = [:]
+
+    var hasActiveFilters: Bool { !selectedGroups.isEmpty }
+    mutating func clearFilters() { selectedGroups.removeAll() }
+}
+
 /// Complete collection layout. Entries are already searched, filtered and ordered.
-struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: View {
+struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View>: View {
     let entries: [Entry]
     let layout: ArtistOverviewLayout
-    let emptyMessageKey: LocalizedStringKey
-    var searchTerm: String = ""
-    var clearFilters: (() -> Void)?
+    @Binding var state: ArtistOverviewState
     @ViewBuilder let row: (Entry, Bool) -> Row
-    @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
 
     var body: some View {
         if layout.isGrid {
@@ -39,7 +45,7 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
                 } else {
                     ArtistGrid(density: layout.density) {
                         ForEach(entries) { item in
-                            link(item.id, true, row(item, true)).buttonStyle(.plain)
+                            row(item, true).buttonStyle(.plain)
                                 .accessibilityIdentifier("artist-\(item.id)")
                         }
                     }
@@ -52,7 +58,7 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
                     emptyListRow
                 } else {
                     ForEach(entries) { item in
-                        link(item.id, false, row(item, false)).accessibilityIdentifier("artist-\(item.id)")
+                        row(item, false).accessibilityIdentifier("artist-\(item.id)")
                             .listRowInsets(.init(top: 0, leading: 0, bottom: 0, trailing: 16))
                     }
                 }
@@ -62,7 +68,9 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
     }
 
     private var emptyMessage: some View {
-        ArtistOverviewEmptyMessage(emptyMessageKey, searchTerm: searchTerm, clearFilters: clearFilters)
+        ArtistOverviewEmptyMessage(
+            state.favoriteArtistsOnly ? "artists.saved.empty" : "artists.none-found",
+            searchTerm: state.searchText, clearFilters: state.hasActiveFilters ? { state.clearFilters() } : nil)
     }
 
     @ViewBuilder private var emptyListRow: some View {
@@ -72,28 +80,36 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View, Link: View>: V
     }
 }
 
-struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Link: View, Toolbar: ToolbarContent>: View
-{
+struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Discovery: View>: View {
     let entries: [Entry]
-    let layout: ArtistOverviewLayout
-    let emptyMessageKey: LocalizedStringKey
-    let titleKey: LocalizedStringKey
-    @Binding var searchText: String
-    var clearFilters: (() -> Void)?
+    @Binding var layout: ArtistOverviewLayout
+    @Binding var state: ArtistOverviewState
+    let groups: [ArtistOverviewFilterGroup]
+    let showsDiscovery: Bool
+    let onShowWorldMap: () -> Void
     @ViewBuilder let row: (Entry, Bool) -> Row
-    @ViewBuilder let link: (Entry.ID, Bool, Row) -> Link
-    @ToolbarContentBuilder let toolbar: () -> Toolbar
+    @ViewBuilder let discovery: () -> Discovery
 
     var body: some View {
-        ArtistOverviewItemsContent(
-            entries: entries, layout: layout, emptyMessageKey: emptyMessageKey, searchTerm: searchText,
-            clearFilters: clearFilters, row: row, link: link
-        )
-        .searchable(text: $searchText).autocorrectionDisabled(true).navigationTitle(titleKey)
-        .toolbar(content: toolbar)
-        #if os(iOS)
-        .toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(nil, for: .navigationBar)
-        #endif
+        let title: LocalizedStringKey = state.favoriteArtistsOnly ? "rated_artists.title" : "artists.title"
+        let content = ArtistOverviewItemsContent(entries: entries, layout: layout, state: $state, row: row)
+            .searchable(text: $state.searchText).autocorrectionDisabled(true)
+            .navigationTitle(title)
+            #if os(iOS)
+            .toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(nil, for: .navigationBar)
+            #endif
+        if #available(iOS 26.0, macOS 26.0, *) {
+            content.toolbar {
+                overviewToolbar
+                ToolbarSpacer(.fixed, placement: trailingPlacement)
+                filterControls
+            }
+        } else {
+            content.toolbar {
+                overviewToolbar
+                filterControls
+            }
+        }
     }
 }
 

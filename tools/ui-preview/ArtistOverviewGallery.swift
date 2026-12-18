@@ -69,18 +69,15 @@ private struct ArtistOverviewGalleryScreen: View {
     }
     let fixture: ArtistOverviewGallery.Fixture
     @State private var layout: ArtistOverviewLayout
-    @State private var query: String
-    @State private var favorites: Bool
-    @State private var selectedGroups: [String: String]
+    @State private var state: ArtistOverviewState
     @Environment(\.colorScheme) private var scheme
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
     init(fixture: ArtistOverviewGallery.Fixture) {
         self.fixture = fixture
         _layout = State(initialValue: fixture.layout)
-        _query = State(initialValue: fixture.query)
-        _favorites = State(initialValue: fixture.favorites)
-        _selectedGroups = State(initialValue: fixture.groups)
+        _state = State(initialValue: ArtistOverviewState(
+            searchText: fixture.query, favoriteArtistsOnly: fixture.favorites, selectedGroups: fixture.groups))
     }
 
     private var examples: [Example] {
@@ -95,15 +92,10 @@ private struct ArtistOverviewGalleryScreen: View {
     }
     private var matches: [Example] {
         examples.filter {
-            (query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)) && (!favorites || $0.rating > 0) &&
-            (selectedGroups["kind"] == nil || selectedGroups["kind"] == $0.kind)
+            (state.searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(state.searchText))
+                && (!state.favoriteArtistsOnly || $0.rating > 0)
+                && (state.selectedGroups["kind"] == nil || state.selectedGroups["kind"] == $0.kind)
         }
-    }
-    private var clearFilters: (() -> Void)? {
-        selectedGroups.isEmpty ? nil : { selectedGroups.removeAll() }
-    }
-    private var emptyKey: LocalizedStringKey {
-        favorites && query.isEmpty && selectedGroups.isEmpty ? "artists.saved.empty" : "artists.none-found"
     }
     private let groups: [ArtistOverviewFilterGroup] = [
         .init(id: "kind", title: "Artist types", options: [
@@ -114,37 +106,26 @@ private struct ArtistOverviewGalleryScreen: View {
             if showsNavigation {
                 NavigationStack { screen }
             } else {
-                ArtistOverviewItemsContent(entries: matches,
-                    layout: layout, emptyMessageKey: emptyKey, searchTerm: query, clearFilters: clearFilters) { item, grid in
-                    row(item, grid: grid)
-                } link: { id, _, label in
-                    NavigationLink(value: id) { label }.allowsHitTesting(false)
+                ArtistOverviewItemsContent(entries: matches, layout: layout, state: $state) { item, grid in
+                    NavigationLink(value: item.id) { row(item, grid: grid) }.allowsHitTesting(false)
                 }
             }
         }.tint(Color.rudolstadt)
     }
 
     private var screen: some View {
-            ArtistOverviewScreenContent(entries: matches,
-                layout: layout, emptyMessageKey: emptyKey,
-                titleKey: favorites ? "rated_artists.title" : "artists.title", searchText: $query,
-                clearFilters: clearFilters) { item, grid in
-                row(item, grid: grid)
-            } link: { id, _, label in NavigationLink(value: id) { label } }
-                toolbar: {
-                    ArtistOverviewToolbar(showsDiscovery: true, onShowWorldMap: {}) {
-                        Button(action: {}) { Label("program.discovery.title", systemImage: "tag") }
-                    } presentation: { ArtistOverviewPresentationMenu(selection: $layout) }
-                        favorites: { ArtistOverviewFavoritesButton(favoritesOnly: $favorites) }
-                        filters: {
-                            ArtistOverviewFilterMenu(groups: groups, hasActiveFilters: !selectedGroups.isEmpty,
-                                selectedGroups: $selectedGroups, onClear: { selectedGroups = [:] })
-                        }
-                }
-                .navigationDestination(for: Int.self) { id in
-                    Text("Local navigation example").foregroundStyle(.secondary)
-                        .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
-                }
+        ArtistOverviewScreenContent(
+            entries: matches, layout: $layout, state: $state, groups: groups,
+            showsDiscovery: true, onShowWorldMap: {}
+        ) { item, grid in
+            NavigationLink(value: item.id) { row(item, grid: grid) }
+        } discovery: {
+            Button(action: {}) { Label("program.discovery.title", systemImage: "tag") }
+        }
+        .navigationDestination(for: Int.self) { id in
+            Text("Local navigation example").foregroundStyle(.secondary)
+                .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
+        }
     }
 
     @ViewBuilder private func row(_ entry: Example, grid: Bool) -> some View {
