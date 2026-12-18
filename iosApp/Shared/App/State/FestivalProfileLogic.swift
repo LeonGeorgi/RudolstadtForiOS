@@ -21,7 +21,7 @@ private func profileContentHash(_ value: String) -> String {
 }
 
 extension ProfileMutation {
-    static func updateBadge(name: String, hue: Double) -> ProfileMutation {
+    static func updateBadge(name: String, hue: Double) -> ProfileMutation.UpdateBadge {
         ProfileMutation.UpdateBadge(
             name: FestivalProfileBadge.normalizedName(name) ?? "", hue: FestivalProfileBadge.resolvedHue(hue))
     }

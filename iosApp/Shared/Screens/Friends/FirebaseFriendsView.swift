@@ -40,7 +40,7 @@ struct FirebaseFriendsView: View {
 
     private var busy: Bool { store.isBusy }
     private var canSaveProfile: Bool {
-        !busy && store.state.uid != nil && accountSync.state.uid == store.state.uid
+        !busy && store.state.ownsProfile(owner: accountSync.state.uid)
     }
     private var badge: FestivalProfileBadge {
         FestivalProfileBadge(
@@ -86,7 +86,7 @@ struct FirebaseFriendsView: View {
                 NavigationStack {
                     FirebaseFriendScanner { value in
                         scanning = false
-                        if !store.controller.receive(value: value) { store.controller.invalidLink() }
+                        store.controller.receiveScan(value: value)
                     }
                     .navigationTitle("friends.ui.scan").navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -265,13 +265,11 @@ struct FirebaseFriendsView: View {
     }
 
     private func saveProfile(name: String, hue: Double) {
-        guard canSaveProfile, let uid = store.state.uid, store.controller.current.uid == uid,
-            accountSync.controller.current.uid == uid
-        else { return }
-        let selected = ProfileReducer.shared.apply(
-            profile: accountProfile.state.profile, mutation: .updateBadge(name: name, hue: hue))
-        accountProfile.updateBadge(name: name, hue: hue)
-        store.controller.activate(profile: selected)
+        guard canSaveProfile else { return }
+        store.controller.saveBadge(owner: store.state.uid, badge: ProfileMutation.updateBadge(name: name, hue: hue)) {
+            [accountProfile] badge in
+            accountProfile.updateBadge(name: badge.name, hue: badge.hue)
+        }
     }
 
     @ViewBuilder private var syncFeedback: some View {
@@ -351,7 +349,7 @@ struct FirebaseFriendsView: View {
     }
 
     private func presentInvitation() {
-        if store.state.active, store.state.invitation != nil {
+        if store.state.activeInvitation != nil {
             invitationOwner = store.state.uid
             destination = .accept
         } else if destination == .accept, store.state.invitation == nil {
@@ -641,11 +639,7 @@ private struct FirebaseFriendAcceptView: View {
         .background(Color(uiColor: .systemGroupedBackground)).navigationTitle("friends.ui.invitation")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(store.state.invitation?.token ?? "")-\(store.state.busy)") {
-            if store.state.invitation != nil, store.state.active, !store.state.busy,
-                store.state.previewName == nil, store.state.error == nil
-            {
-                store.controller.previewInvite()
-            }
+            store.controller.previewInviteIfNeeded()
         }
     }
 }

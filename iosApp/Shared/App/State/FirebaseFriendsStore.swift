@@ -29,7 +29,7 @@ enum FirebaseFriendsRuntime {
     let deletion: AccountDeletionController
     private let transport: FirebaseFriendsTransport
 
-    var isBusy: Bool { state.busy || keys.current.busy || deletion.current.pending || deletion.current.busy }
+    var isBusy: Bool { state.accountBusy(keys: keys.current, deletion: deletion.current) }
     private weak var archiveProfile: FestivalProfileStore?
     var invitationURL: URL? { state.ownInvite.flatMap(URL.init(string:)) }
     var requiresAppleDeletionAuthorization: Bool { transport.requiresAppleDeletionAuthorization }
@@ -55,11 +55,8 @@ enum FirebaseFriendsRuntime {
             self?.archiveProfile?.friendProfilesStore.restore(profiles: state.archiveFriends)
         }
         let source = profile.firebaseOwnProfile.controller
-        let value = source.current
-        controller.syncProfile(profile: value.profile, owner: value.uid, ready: value.phase == .ready)
-        observe(source) { [weak controller] value in
-            controller?.syncProfile(profile: value.profile, owner: value.uid, ready: value.phase == .ready)
-        }
+        controller.syncProfile(state: source.current)
+        observe(source) { [weak controller] in controller?.syncProfile(state: $0) }
     }
 
     func showArchive(edition: String?, profile: FestivalProfileStore?) {

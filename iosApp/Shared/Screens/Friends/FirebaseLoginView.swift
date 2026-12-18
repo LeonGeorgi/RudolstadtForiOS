@@ -388,9 +388,8 @@ struct FirebaseAuthenticationGate<Content: View>: View {
     }
 
     var body: some View {
-        if !store.deletion.current.pending
-            && (store.state.uid == nil || store.keys.current.uid != store.state.uid
-                || (showingLogin && store.keys.current.displayedKey != nil))
+        if store.state.requiresLogin(
+            keys: store.keys.current, deletion: store.deletion.current, showingLogin: showingLogin)
         {
             FirebaseLoginView(store: store, isFriendsTab: isFriendsTab).onAppear { showingLogin = true }
         } else {

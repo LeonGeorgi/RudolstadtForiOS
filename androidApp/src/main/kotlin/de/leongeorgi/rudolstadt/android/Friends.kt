@@ -52,8 +52,8 @@ private fun FriendsContent() {
     val account by accountSync.state.collectAsStateWithLifecycle()
     val syncController = app.model.profileSync(edition)
     val sync by syncController.state.collectAsStateWithLifecycle()
-    val busy = state.busy || keyState.busy || deletion.busy || deletion.pending
-    val canSaveProfile = !busy && state.uid != null && account.uid == state.uid
+    val busy = state.accountBusy(keyState, deletion)
+    val canSaveProfile = !busy && state.ownsProfile(account.uid)
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     var page by rememberSaveable(state.uid) { mutableStateOf(FriendsPage.HOME) }
@@ -132,38 +132,26 @@ private fun FriendsContent() {
         service.createInvite()
     }
     fun saveProfile(name: String, hue: Double) {
-        if (
-            !canSaveProfile ||
-                service.current.uid != state.uid ||
-                accountSync.current.uid != state.uid
-        )
-            return
-        val selected = accountSync.current.profile.copy(badgeName = name, badgeHue = hue)
-        accountSync.mutate(ProfileMutation.UpdateBadge(name = name, hue = hue))
-        service.activate(selected)
+        if (canSaveProfile)
+            service.saveBadge(
+                state.uid,
+                ProfileMutation.UpdateBadge(name, hue),
+                accountSync::mutate,
+            )
     }
     fun scan() {
         GmsBarcodeScanning.getClient(context)
             .startScan()
-            .addOnSuccessListener {
-                if (!service.receive(it.rawValue.orEmpty())) service.invalidLink()
-            }
+            .addOnSuccessListener { service.receiveScan(it.rawValue.orEmpty()) }
             .addOnFailureListener { page = FriendsPage.CAMERA }
     }
 
     LaunchedEffect(state.active, state.invitation) {
-        if (state.active && state.invitation != null) page = FriendsPage.ACCEPT
+        if (state.activeInvitation != null) page = FriendsPage.ACCEPT
         else if (page == FriendsPage.ACCEPT) page = FriendsPage.HOME
     }
     LaunchedEffect(page, state.invitation, state.busy, state.active) {
-        if (
-            page == FriendsPage.ACCEPT &&
-                state.active &&
-                !state.busy &&
-                state.previewName == null &&
-                state.error == null
-        )
-            service.previewInvite()
+        if (page == FriendsPage.ACCEPT) service.previewInviteIfNeeded()
     }
     BackHandler(page != FriendsPage.HOME && state.active) { back() }
     BackHandler(!state.active && state.identityLoaded && choosingBadgeColor && !deletion.pending) {

@@ -35,6 +35,94 @@ class FriendsControllerTests {
             )
             .also { runCurrent() }
 
+    private fun FriendsController.syncProfile(
+        profile: PersonalProfile,
+        owner: String,
+        ready: Boolean,
+    ) {
+        syncProfile(
+            OwnProfileSyncState(
+                initialized = true,
+                uid = owner,
+                profile = profile,
+                phase = if (ready) OwnProfilePhase.READY else OwnProfilePhase.SYNCING,
+            )
+        )
+    }
+
+    @Test
+    fun scannedInvitePreviewsOnlyOnceAfterActivationAndInvalidScansShowAnError() = runTest {
+        val device = Device()
+        val controller = controller(device)
+        controller.receiveScan("invalid")
+        assertEquals(FriendsError.INVALID_LINK, controller.current.error)
+        controller.receiveScan(invite.url)
+        controller.previewInviteIfNeeded()
+        runCurrent()
+        assertTrue(device.calls.isEmpty())
+        controller.syncProfile(owner, "alice", true)
+        controller.activate(owner)
+        runCurrent()
+        controller.previewInviteIfNeeded()
+        runCurrent()
+        controller.previewInviteIfNeeded()
+        runCurrent()
+        assertEquals(1, device.calls.count { it.name == "previewFriendInvite" })
+        controller.close()
+    }
+
+    private fun FriendsController.activate(profile: PersonalProfile) {
+        saveBadge(
+            "alice",
+            ProfileMutation.UpdateBadge(profile.badgeName.orEmpty(), profile.badgeHue),
+        ) {}
+    }
+
+    @Test
+    fun accountActionsWaitForTheRightOwnerAndKeepAnUnacknowledgedKeyVisible() {
+        val friends = FriendsState(uid = "alice")
+        val keys = AccountKeyState(uid = "alice")
+        val deletion = AccountDeletionState()
+        assertFalse(friends.requiresLogin(keys, deletion, true))
+        assertTrue(friends.requiresLogin(keys.copy(uid = "bob"), deletion, false))
+        assertTrue(friends.requiresLogin(keys.copy(displayedKey = "new"), deletion, true))
+        assertFalse(friends.requiresLogin(keys.copy(displayedKey = "new"), deletion, false))
+        assertFalse(FriendsState().requiresLogin(keys, deletion.copy(pending = true), true))
+        assertTrue(friends.accountBusy(keys.copy(busy = true), deletion))
+        assertTrue(friends.accountBusy(keys, deletion.copy(pending = true)))
+        assertFalse(friends.accountBusy(keys.copy(loading = true), deletion))
+        assertFalse(FriendsState().ownsProfile(null))
+    }
+
+    @Test
+    fun badgeEditsNeverCrossAccountsOrOverlapAnOngoingSave() = runTest {
+        val device = Device()
+        val controller = controller(device)
+        val edits = mutableListOf<ProfileMutation.UpdateBadge>()
+        val edit = ProfileMutation.UpdateBadge("Ada", 30.0)
+        fun save() = controller.saveBadge("alice", edit) { edits.add(it) }
+        controller.syncProfile(owner, "bob", true)
+        save()
+        runCurrent()
+        controller.syncProfile(owner, "alice", true)
+        save()
+        controller.syncProfile(owner, "bob", true)
+        runCurrent()
+        assertTrue(edits.isEmpty() && device.calls.isEmpty())
+        controller.syncProfile(owner, "alice", true)
+        save()
+        save()
+        runCurrent()
+        assertEquals(listOf(edit), edits)
+        assertEquals(1, device.calls.count { it.name == "setFriendIdentity" })
+        device.account("bob")
+        runCurrent()
+        save()
+        runCurrent()
+        assertEquals(listOf(edit), edits)
+        controller.close()
+    }
+
     private fun TestScope.active(device: Device = Device()) =
         controller(device).also {
             it.syncProfile(owner, "alice", true)

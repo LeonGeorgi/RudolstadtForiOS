@@ -60,12 +60,7 @@ internal fun AccountRequired(content: @Composable () -> Unit) {
     val deletion by app.model.accountDeletion.state.collectAsStateWithLifecycle()
     val keys by app.model.friends.keys.state.collectAsStateWithLifecycle()
     var showingLogin by remember { mutableStateOf(false) }
-    if (
-        !deletion.pending &&
-            (state.uid == null ||
-                keys.uid != state.uid ||
-                (showingLogin && keys.displayedKey != null))
-    ) {
+    if (state.requiresLogin(keys, deletion, showingLogin)) {
         LaunchedEffect(Unit) { showingLogin = true }
         AccountLoginScreen()
     } else {
@@ -229,7 +224,7 @@ private fun AccountKeysScreenContent() {
     val state by keys.state.collectAsStateWithLifecycle()
     val friends by adapter.controller.state.collectAsStateWithLifecycle()
     val deletion by LocalApp.current.model.accountDeletion.state.collectAsStateWithLifecycle()
-    val busy = state.busy || friends.busy || deletion.busy || deletion.pending
+    val busy = friends.accountBusy(state, deletion)
     val action = if (state.hasKey) R.string.account_key_replace else R.string.account_key_add
     var replacing by remember { mutableStateOf(false) }
     AccountKeyLifetime(keys)
@@ -290,7 +285,7 @@ private fun AccountLoginScreen() {
     val keys = adapter.keys
     val keyState by keys.state.collectAsStateWithLifecycle()
     val deletion by app.model.accountDeletion.state.collectAsStateWithLifecycle()
-    val busy = state.busy || keyState.busy || keyState.loading || deletion.busy || deletion.pending
+    val busy = state.accountBusy(keyState, deletion) || keyState.loading
     val context = LocalContext.current
     var method by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }

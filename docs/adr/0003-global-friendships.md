@@ -40,6 +40,11 @@ Widerrufene Inhalte werden sofort entfernt. Verspätete Ergebnisse alter Listene
 und Kontositzungen werden verworfen.
 Unklarer Zugriffsverlust wird über `friendConnectionStatus` gegen den Server geprüft.
 
+Beide Apps ermitteln über `FriendsState`, wann eine Anmeldung erforderlich ist
+und welche Kontoaktionen gesperrt sind. Vor dem Speichern von Name und Farbe
+prüft der Controller, ob die Anmeldung und das lokale Profil noch zum Konto
+gehören, für das der Editor geöffnet wurde.
+
 Ein globales Freundesprofil muss einmal eingerichtet werden und wird danach beim
 Anmelden wiederhergestellt. Eine neue Festivalausgabe benötigt weder Aktivierung noch
 Einladung. Der Versand von Merker-/Bewertungsansichten wartet auf die zusammengeführte

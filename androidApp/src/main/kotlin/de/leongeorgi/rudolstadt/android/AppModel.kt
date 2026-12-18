@@ -73,13 +73,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
         mutableState.update {
             it.copy(syncedProfiles = it.syncedProfiles + (edition.key to value.selections))
         }
-        if (edition == Edition.current) {
-            friends.controller.syncProfile(
-                value.profile,
-                value.uid,
-                value.phase == OwnProfilePhase.READY,
-            )
-        }
+        if (edition == Edition.current) friends.controller.syncProfile(value)
         if (
             edition == state.value.edition &&
                 old.content != null &&

@@ -37,6 +37,22 @@ data class FriendsState(
 ) {
     val emailSent: Boolean
         get() = emailDelivery != null
+
+    val activeInvitation: FriendInvite?
+        get() = invitation.takeIf { active }
+
+    fun accountBusy(keys: AccountKeyState, deletion: AccountDeletionState) =
+        busy || keys.busy || deletion.busy || deletion.pending
+
+    fun requiresLogin(
+        keys: AccountKeyState,
+        deletion: AccountDeletionState,
+        showingLogin: Boolean,
+    ) =
+        !deletion.pending &&
+            (uid == null || keys.uid != uid || (showingLogin && keys.displayedKey != null))
+
+    fun ownsProfile(owner: String?) = uid != null && uid == owner
 }
 
 /**
@@ -95,9 +111,10 @@ internal constructor(
     private val connections = mutableMapOf<String, FriendshipRecord>()
     private var archiveEdition: String? = null
     private var ownIdentity: FriendsSubscription? = null
-    private var sourceOwner: String? = null
-    private var sourceReady = false
-    private var local = PersonalProfile()
+    private var source = OwnProfileSyncState()
+    private val canPublish: Boolean
+        get() = source.phase == OwnProfilePhase.READY && current.ownsProfile(source.uid)
+
     private var lastPublished: FriendShareProfile? = null
     private val publishMutex = Mutex()
     private var publishJob: Job? = null
@@ -279,39 +296,56 @@ internal constructor(
         )
     }
 
-    fun invalidLink() = update { it.copy(error = FriendsError.INVALID_LINK) }
+    fun receiveScan(value: String) {
+        if (!receive(value)) update { it.copy(error = FriendsError.INVALID_LINK) }
+    }
 
-    fun activate(profile: PersonalProfile) = action { expected ->
-        check(current.uid != null)
-        val identity =
-            FriendIdentity(
-                profile.badgeName.orEmpty().trim(),
-                ProfileReducer.resolvedHue(profile.badgeHue),
-            )
-        val response =
-            call(
-                "setFriendIdentity",
-                expected,
-                buildJsonObject { put("identity", Json.encodeToJsonElement(identity)) },
-            )
-        update {
-            it.copy(
-                active = true,
-                identity = FriendSharing.identity(response.getValue("identity").toString()),
-                identityLoaded = true,
-            )
+    fun previewInviteIfNeeded() {
+        if (
+            current.activeInvitation != null &&
+                !current.busy &&
+                current.previewName == null &&
+                current.error == null
+        )
+            previewInvite()
+    }
+
+    fun saveBadge(
+        owner: String?,
+        badge: ProfileMutation.UpdateBadge,
+        persist: (ProfileMutation.UpdateBadge) -> Unit,
+    ) {
+        if (!current.ownsProfile(owner) || owner != source.uid) return
+        action { expected ->
+            // The account or the journal may have changed since the editor opened.
+            if (generation != expected || owner != source.uid || !current.ownsProfile(owner))
+                return@action
+            persist(badge)
+            checkSession(expected)
+            val identity = FriendIdentity(badge.name.trim(), ProfileReducer.resolvedHue(badge.hue))
+            val response =
+                call(
+                    "setFriendIdentity",
+                    expected,
+                    buildJsonObject { put("identity", Json.encodeToJsonElement(identity)) },
+                )
+            update {
+                it.copy(
+                    active = true,
+                    identity = FriendSharing.identity(response.getValue("identity").toString()),
+                    identityLoaded = true,
+                )
+            }
+            if (canPublish) publish(expected)
         }
-        if (sourceReady && sourceOwner == current.uid) publish(expected)
     }
 
     /**
      * A fresh account must not overwrite a shared festival profile with an unmerged local cache.
      */
-    fun syncProfile(profile: PersonalProfile, owner: String?, ready: Boolean) {
-        local = profile
-        sourceOwner = owner
-        sourceReady = ready
-        if (ready) schedulePublish()
+    fun syncProfile(state: OwnProfileSyncState) {
+        source = state
+        schedulePublish()
     }
 
     /** Observes the selected archive alongside the current edition. */
@@ -328,7 +362,7 @@ internal constructor(
     }
 
     private fun schedulePublish() {
-        if (closed || !current.active || !sourceReady || sourceOwner != current.uid) return
+        if (closed || !current.active || !canPublish) return
         dirty = true
         if (publishJob?.isActive == true) return
         val expected = generation
@@ -337,7 +371,7 @@ internal constructor(
                 while (dirty) {
                     delay(publishDelayMillis)
                     dirty = false
-                    if (!sourceReady || sourceOwner != current.uid) break
+                    if (!canPublish) break
                     publish(expected)
                 }
             } catch (_: CancellationException) {} catch (_: Exception) {
@@ -348,14 +382,14 @@ internal constructor(
 
     fun retryPublish() = action { expected ->
         check(current.active)
-        if (sourceReady && sourceOwner == current.uid) publish(expected)
+        if (canPublish) publish(expected)
         observeFriends()
     }
 
     private suspend fun publish(expected: Int) = publishMutex.withLock {
         checkSession(expected)
-        check(current.uid != null && sourceReady && sourceOwner == current.uid)
-        val snapshot = FriendSharing.snapshot(local)
+        check(canPublish)
+        val snapshot = FriendSharing.snapshot(source.profile)
         if (snapshot != lastPublished) {
             try {
                 call(
