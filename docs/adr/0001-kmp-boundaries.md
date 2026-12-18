@@ -191,8 +191,8 @@ Feature-Block und prüft eindeutige, bestehende Veranstaltungsreferenzen.
 
 
 Die Nachrichten verwenden `NewsMessage` und den unveränderlichen `NewsState` aus
-Kotlin direkt. `NewsService` besitzt Abruf, Cache und Auslieferungsplanung;
-`NewsStore` hält den zuletzt dargestellten Zustand derselben Instanz als Snapshot.
+Kotlin direkt. `NewsService` koordiniert Abruf, Cache und Auslieferungsplanung und
+gibt auch bei parallelen Aufrufen denselben `NewsState` zurück. `NewsStore` hält den zuletzt dargestellten Zustand derselben Instanz als Snapshot.
 Cache-Löschung setzt nur den Service zurück, bereits angezeigte Inhalte bleiben
 bis zur nächsten Aktualisierung erhalten. Der zusätzliche generische Artikelpfad,
 dessen Adapter und die Konvertierungen zwischen Artikeln und Nachrichten sind

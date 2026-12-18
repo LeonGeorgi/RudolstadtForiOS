@@ -20,8 +20,6 @@ enum NewsDestination {
     private let service: NewsService?
     private var launchRefresh: Task<Void, Never>?
     var isSupported: Bool { service != nil }
-    var source: NewsSource? { state.source }
-    var notice: NewsNotice? { state.notice }
 
     init(service: NewsService? = nil) { self.service = service }
 
@@ -44,9 +42,9 @@ enum NewsDestination {
 
     func refreshNewsIfNecessary() async {
         guard !ScreenshotRuntime.isEnabled, let service else { return }
-        _ = await service.refreshNewsIfNecessary()
+        let refreshed = await service.refreshNewsIfNecessary()
         guard !Task.isCancelled else { return }
-        state = service.viewModel.current
+        state = refreshed
     }
 
     func destination(for target: NewsTarget, hasRefreshed: Bool, locale: Locale = .current) -> NewsDestination

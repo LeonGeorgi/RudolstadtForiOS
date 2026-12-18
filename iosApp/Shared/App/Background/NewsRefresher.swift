@@ -123,8 +123,7 @@ final class UserNotificationNewsNotifier: NewsNotifying {
     }
 }
 
-typealias NewsSource = RudolstadtCore.NewsSource
-typealias NewsNotice = RudolstadtCore.NewsNotice
+extension NewsState: @unchecked @retroactive Sendable {}
 
 @MainActor final class NewsService {
     private let dataLoader: NewsCaching
@@ -157,25 +156,15 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
     }
 
     let viewModel = NewsViewModel()
-    var source: NewsSource? { viewModel.current.source }
-    var notice: NewsNotice? { viewModel.current.notice }
-    private var latestResult: LoadingResult<[NewsItem]>? {
-        switch viewModel.current.phase {
-        case .ready: return .success(viewModel.current.items)
-        case .failed: return .failure(.apiNotResponding)
-        default: return nil
-        }
-    }
-    private var refreshTask: Task<LoadingResult<[NewsItem]>, Never>?
+    private var refreshTask: Task<NewsState, Never>?
 
     func loadCachedNews() -> [NewsItem]? {
-        if case .success(let items) = latestResult { return items }
+        if viewModel.hasResult() { return viewModel.current.items }
         switch dataLoader.loadNewsFromFile() {
         case .loaded(let items), .stale(let items):
-            let items = uniqueNews(items)
-            initializeBaseline(with: items)
             viewModel.cached(items: items)
-            return items
+            initializeBaseline()
+            return viewModel.current.items
         case .notFound, .unparsable: return nil
         }
     }
@@ -183,21 +172,21 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
     func loadBundledScreenshotData() {
         switch dataLoader.loadBundledNewsBackup() {
         case .loaded(let items), .stale(let items):
-            viewModel.present(items: uniqueNews(items), source: .screenshot, notice: nil, failure: nil)
+            viewModel.present(items: viewModel.unique(items: items), source: .screenshot, notice: nil, failure: nil)
         case .notFound, .unparsable:
             viewModel.present(items: [], source: .screenshot, notice: nil, failure: "couldNotLoadFromFile")
         }
     }
 
-    func refreshNewsIfNecessary() async -> LoadingResult<[NewsItem]> {
+    func refreshNewsIfNecessary() async -> NewsState {
         let result = await refreshNews(inBackground: false)
-        if !Task.isCancelled, case .success(let items) = result { remember(items.map(\.id)) }
+        if !Task.isCancelled, result.phase == .ready { remember(result.items.map(\.id)) }
         return result
     }
 
     func refreshNewsInBackground() async { _ = await refreshNews(inBackground: true) }
 
-    private func refreshNews(inBackground: Bool) async -> LoadingResult<[NewsItem]> {
+    private func refreshNews(inBackground: Bool) async -> NewsState {
         guard !Task.isCancelled else { return availableNews() }
         _ = loadCachedNews()
         let freshDisk = !dataLoader.isFileOlderThan(
@@ -205,7 +194,7 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
         switch viewModel.begin(
             background: inBackground, now: now().timeIntervalSince1970, freshDisk: freshDisk)
         {
-        case .available: return latestResult ?? availableNews()
+        case .available: return viewModel.current.phase == .loading ? availableNews() : viewModel.current
         case .reuse: return await refreshTask?.value ?? availableNews()
         default: break
         }
@@ -232,7 +221,7 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
         return deleted
     }
 
-    private func performRefresh() async -> LoadingResult<[NewsItem]> {
+    private func performRefresh() async -> NewsState {
         do {
             let apiNews = try await apiClient.fetchNews()
             try Task.checkCancellation()
@@ -243,43 +232,41 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
                 language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en")
             if history !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
             await notifyAboutNewItems(delivery.notifications)
-            let items = delivery.items
-            return .success(items)
+            return viewModel.current
         } catch {
-            if Task.isCancelled || error is CancellationError { return latestResult ?? availableNews() }
+            if Task.isCancelled || error is CancellationError {
+                return viewModel.current.phase == .loading ? availableNews() : viewModel.current
+            }
             AppLog.news.error("News refresh failed: \(error.localizedDescription, privacy: .public)")
-            let result = availableNews()
+            _ = availableNews()
             viewModel.failed()
-            return result
+            return viewModel.current
         }
     }
 
-    /// Keep a successful download in memory even when its offline write failed.
-    private func availableNews() -> LoadingResult<[NewsItem]> {
-        if case .success = latestResult, let latestResult { return latestResult }
-        if let items = loadCachedNews() { return .success(items) }
-        switch dataLoader.loadBundledNewsBackup() {
-        case .loaded(let items), .stale(let items):
-            let items = uniqueNews(items)
-            initializeBaseline(with: items)
-            viewModel.bundled(items: items)
-            return .success(items)
-        case .notFound, .unparsable: return .failure(.apiNotResponding)
+    private func availableNews() -> NewsState {
+        if loadCachedNews() == nil {
+            switch dataLoader.loadBundledNewsBackup() {
+            case .loaded(let items), .stale(let items):
+                viewModel.bundled(items: items)
+                initializeBaseline()
+            case .notFound, .unparsable: break
+            }
         }
+        return viewModel.current
     }
 
-    @discardableResult private func initializeBaseline(with items: [NewsItem]) -> Bool {
+    private func initializeBaseline() {
         let old = userSettings.newsHistory.current
-        let result = userSettings.newsHistory.initialize(items: items)
+        _ = userSettings.newsHistory.initialize(items: viewModel.current.items)
         if old !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
-        return result
     }
+
     private func remember(_ ids: [Int]) {
         let old = userSettings.newsHistory.current.known
         userSettings.newsHistory.remember(ids: KotlinCore.ids(ids))
         if old != userSettings.newsHistory.current.known { userSettings.persistNewsHistory() }
     }
-    private func uniqueNews(_ items: [NewsItem]) -> [NewsItem] { viewModel.unique(items: items) }
 
     private func notifyAboutNewItems(_ items: [NewsItem]) async {
         for item in items {
@@ -304,12 +291,8 @@ typealias NewsNotice = RudolstadtCore.NewsNotice
     }
 }
 
-final class NewsRefresher {
-    private let newsService: NewsService
-
-    init(newsService: NewsService) { self.newsService = newsService }
-
-    static func scheduleNextBackgroundTask() {
+extension NewsService {
+    nonisolated static func scheduleNextBackgroundTask() {
         let request = BGAppRefreshTaskRequest(identifier: "updateNews")
         request.earliestBeginDate = Date(timeIntervalSinceNow: 30 * 60)  // 30 min
         do {
@@ -320,13 +303,5 @@ final class NewsRefresher {
                 "Failed to schedule background news refresh task: \(error.localizedDescription, privacy: .public)"
             )
         }
-    }
-
-    /// Handle the task that the system launches.
-    func handle() async {
-        AppLog.news.info("Handling background news refresh task")
-        NewsRefresher.scheduleNextBackgroundTask()
-        await newsService.refreshNewsInBackground()
-        AppLog.news.info("Finished background news refresh task")
     }
 }

@@ -6,7 +6,7 @@ import SwiftUI
     let userSettings: UserSettings
     let festivalProfileStore: FestivalProfileStore
     let iapManager: IAPManager
-    let newsRefresher: NewsRefresher
+    let newsService: NewsService
     #if os(iOS)
     let watchSnapshotCoordinator: WatchSnapshotCoordinator?
     #endif
@@ -42,7 +42,7 @@ import SwiftUI
         self.festivalProfileStore = resolvedProfileStore
         self.dataStore = dataStore
         self.iapManager = IAPManager()
-        self.newsRefresher = NewsRefresher(newsService: newsService)
+        self.newsService = newsService
         #if os(iOS)
         self.watchSnapshotCoordinator =
             WatchSnapshotTransportRuntime.isEnabled

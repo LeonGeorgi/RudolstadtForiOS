@@ -216,7 +216,7 @@ struct RootTabView: View {
                     Task { await refreshOnForeground() }
                 } else if newPhase == .inactive && dataStore.hasNews {
                     UNUserNotificationCenter.current().setBadgeCount(unreadNewsItems.count)
-                    NewsRefresher.scheduleNextBackgroundTask()
+                    NewsService.scheduleNextBackgroundTask()
                 }
             }
             .environment(\.festivalAccentColor, festivalAccentColor)

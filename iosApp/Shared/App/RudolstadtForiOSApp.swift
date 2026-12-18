@@ -36,7 +36,9 @@ import Nuke
         }
         .backgroundTask(.appRefresh("updateNews")) {
             AppLog.news.info("Background news refresh task started")
-            await services.newsRefresher.handle()
+            NewsService.scheduleNextBackgroundTask()
+            await services.newsService.refreshNewsInBackground()
+            AppLog.news.info("Finished background news refresh task")
         }
     }
 }

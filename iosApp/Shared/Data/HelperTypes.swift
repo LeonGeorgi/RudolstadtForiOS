@@ -37,11 +37,6 @@ enum LoadingEntity<T> {
     case failure(FailureReason)
 }
 
-enum LoadingResult<T> {
-    case success(T)
-    case failure(FailureReason)
-}
-
 enum FailureReason: String {
     case noConnection
     case apiNotResponding

@@ -65,11 +65,11 @@ struct NewsServiceTests {
 
         let result = await service.refreshNewsIfNecessary()
 
-        guard case .success(let news) = result else {
+        guard result.phase == .ready else {
             Issue.record("Expected fetched news")
             return
         }
-        #expect(news.map(\.id) == [10, 11])
+        #expect(result.items.map(\.id) == [10, 11])
         #expect(apiClient.fetchCallCount == 1)
         #expect(cache.storedNewsIds == [10, 11])
         #expect(settings.oldNews == [10, 11])
@@ -95,11 +95,11 @@ struct NewsServiceTests {
 
         let result = await service.refreshNewsIfNecessary()
 
-        guard case .success(let news) = result else {
+        guard result.phase == .ready else {
             Issue.record("Expected cached news")
             return
         }
-        #expect(news.map(\.id) == [12])
+        #expect(result.items.map(\.id) == [12])
         #expect(
             cache.requestedOlderThanDate
                 == now.addingTimeInterval(-3 * 60)
@@ -183,9 +183,8 @@ struct NewsReliabilityTests {
         }
     }
 
-    private func ids(_ result: LoadingResult<[NewsItem]>) -> [Int]? {
-        if case .success(let items) = result { return items.map(\.id) }
-        return nil
+    private func ids(_ result: NewsState) -> [Int]? {
+        result.phase == .ready ? result.items.map(\.id) : nil
     }
 
     @Test(arguments: [0, 1, 2, 3], [true, false])
@@ -203,8 +202,8 @@ struct NewsReliabilityTests {
         #expect(ids(throttledResult) == [20, 21])
         #expect(context.api.fetchCallCount == 1)
         #expect(context.cache.storeCallCount == 1)
-        #expect(context.service.source == .remote)
-        #expect(context.service.notice == (storageSucceeds ? nil : .storageFailed))
+        #expect(context.service.viewModel.current.source == .remote)
+        #expect(context.service.viewModel.current.notice == (storageSucceeds ? nil : .storageFailed))
         #expect(Set(context.settings.oldNews).isSuperset(of: [98, 20, 21]))
         #expect(context.settings.readNews == [99])
         #expect(context.notifier.attemptedItemIds.isEmpty)
@@ -219,16 +218,16 @@ struct NewsReliabilityTests {
         let result = await context.service.refreshNewsIfNecessary()
         if cacheState < 2 || bundleState < 2 {
             #expect(ids(result) == [10])
-            #expect(context.service.source == (cacheState < 2 ? .cache : .bundle))
+            #expect(context.service.viewModel.current.source == (cacheState < 2 ? .cache : .bundle))
             #expect(
-                context.service.notice == (cacheState < 2 ? .refreshFailed : .bundledAfterFailure))
+                context.service.viewModel.current.notice == (cacheState < 2 ? .refreshFailed : .bundledAfterFailure))
         } else {
-            guard case .failure(.apiNotResponding) = result else {
+            guard result.phase == .failed, result.failure == "apiNotResponding" else {
                 Issue.record("Expected an explicit failure with no usable fallback")
                 return
             }
-            #expect(context.service.source == nil)
-            #expect(context.service.notice == nil)
+            #expect(context.service.viewModel.current.source == nil)
+            #expect(context.service.viewModel.current.notice == nil)
         }
         #expect(context.cache.storeCallCount == 0)
         #expect(context.notifier.attemptedItemIds.isEmpty)
@@ -378,8 +377,8 @@ struct NewsReliabilityTests {
         context.nextAttempt()
         context.api.error = URLError(.notConnectedToInternet)
         #expect(ids(await context.service.refreshNewsIfNecessary()) == [20])
-        #expect(context.service.source == .remote)
-        #expect(context.service.notice == .refreshFailed)
+        #expect(context.service.viewModel.current.source == .remote)
+        #expect(context.service.viewModel.current.notice == .refreshFailed)
     }
 
     @Test
@@ -390,7 +389,7 @@ struct NewsReliabilityTests {
         context.api.newsToReturn = news([2])
         await context.service.refreshNewsInBackground()
         #expect(context.notifier.notifiedItemIds == [2])
-        #expect(context.service.notice == .storageFailed)
+        #expect(context.service.viewModel.current.notice == .storageFailed)
     }
 }
 
@@ -477,8 +476,8 @@ struct NewsNotificationContractTests {
         await store.refreshNewsIfNecessary()
         #expect(store.state === context.service.viewModel.current)
         #expect(store.state.items.map(\.id) == [42])
-        #expect(store.source == .remote)
-        #expect(store.notice == .storageFailed)
+        #expect(store.state.source == .remote)
+        #expect(store.state.notice == .storageFailed)
     }
 
     @Test(arguments: ["de", "en", "fr", "ja"], ["de", "en", "unknown", ""])
@@ -611,8 +610,8 @@ struct NewsNotificationContractTests {
             Issue.record("Missing target must fall back to the news list")
             return
         }
-        #expect(store.source == .remote)
-        #expect(store.notice == nil)
+        #expect(store.state.source == .remote)
+        #expect(store.state.notice == nil)
     }
 
     @Test
@@ -626,8 +625,8 @@ struct NewsNotificationContractTests {
             Issue.record("Missing target should offer the available list even on refresh failure")
             return
         }
-        #expect(store.source == .bundle)
-        #expect(store.notice == .bundledAfterFailure)
+        #expect(store.state.source == .bundle)
+        #expect(store.state.notice == .bundledAfterFailure)
     }
 
     @Test
@@ -697,6 +696,6 @@ extension NewsReliabilityTests {
         )
         #expect(ids(await service.refreshNewsIfNecessary()) == [10])
         #expect(cache.storeCallCount == 0)
-        #expect(service.notice == .refreshFailed)
+        #expect(service.viewModel.current.notice == .refreshFailed)
     }
 }
