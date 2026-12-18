@@ -19,6 +19,9 @@ TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parent.parent
 SHARED = ROOT / 'iosApp/Shared'
 FEATURE_SOURCES = (
+    'Artist/Overview/ArtistCollection.swift',
+    'Artist/Overview/ArtistGridContent.swift',
+    'Artist/Overview/ArtistOverview*.swift',
     'News/NewsList.swift',
     'News/NewsArticle.swift',
     'News/NewsRowContent.swift',

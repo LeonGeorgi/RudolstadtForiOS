@@ -30,14 +30,44 @@ struct ArtistOverviewState {
     mutating func clearFilters() { selectedGroups.removeAll() }
 }
 
-/// Complete collection layout. Entries are already searched, filtered and ordered.
-struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View>: View {
+struct ArtistCollection<Entry: Identifiable, Row: View, Discovery: View>: View {
     let entries: [Entry]
-    let layout: ArtistOverviewLayout
+    @Binding var layout: ArtistOverviewLayout
     @Binding var state: ArtistOverviewState
+    let groups: [ArtistOverviewFilterGroup]
+    var showsNavigation = true
+    let showsDiscovery: Bool
+    let onShowWorldMap: () -> Void
     @ViewBuilder let row: (Entry, Bool) -> Row
+    @ViewBuilder let discovery: () -> Discovery
 
     var body: some View {
+        if showsNavigation { browsableItems } else { items }
+    }
+
+    @ViewBuilder private var browsableItems: some View {
+        let title: LocalizedStringKey = state.favoriteArtistsOnly ? "rated_artists.title" : "artists.title"
+        let content = items
+            .searchable(text: $state.searchText).autocorrectionDisabled(true)
+            .navigationTitle(title)
+            #if os(iOS)
+            .toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(nil, for: .navigationBar)
+            #endif
+        if #available(iOS 26.0, macOS 26.0, *) {
+            content.toolbar {
+                overviewToolbar
+                ToolbarSpacer(.fixed, placement: trailingPlacement)
+                filterControls
+            }
+        } else {
+            content.toolbar {
+                overviewToolbar
+                filterControls
+            }
+        }
+    }
+
+    @ViewBuilder private var items: some View {
         if layout.isGrid {
             ScrollView {
                 if entries.isEmpty {
@@ -77,39 +107,6 @@ struct ArtistOverviewItemsContent<Entry: Identifiable, Row: View>: View {
         let row = emptyMessage.frame(maxWidth: .infinity, minHeight: 240)
             .listRowInsets(.init(top: 20, leading: 24, bottom: 20, trailing: 24))
         if #available(macOS 13.0, *) { row.listRowSeparator(.hidden) } else { row }
-    }
-}
-
-struct ArtistOverviewScreenContent<Entry: Identifiable, Row: View, Discovery: View>: View {
-    let entries: [Entry]
-    @Binding var layout: ArtistOverviewLayout
-    @Binding var state: ArtistOverviewState
-    let groups: [ArtistOverviewFilterGroup]
-    let showsDiscovery: Bool
-    let onShowWorldMap: () -> Void
-    @ViewBuilder let row: (Entry, Bool) -> Row
-    @ViewBuilder let discovery: () -> Discovery
-
-    var body: some View {
-        let title: LocalizedStringKey = state.favoriteArtistsOnly ? "rated_artists.title" : "artists.title"
-        let content = ArtistOverviewItemsContent(entries: entries, layout: layout, state: $state, row: row)
-            .searchable(text: $state.searchText).autocorrectionDisabled(true)
-            .navigationTitle(title)
-            #if os(iOS)
-            .toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(nil, for: .navigationBar)
-            #endif
-        if #available(iOS 26.0, macOS 26.0, *) {
-            content.toolbar {
-                overviewToolbar
-                ToolbarSpacer(.fixed, placement: trailingPlacement)
-                filterControls
-            }
-        } else {
-            content.toolbar {
-                overviewToolbar
-                filterControls
-            }
-        }
     }
 }
 

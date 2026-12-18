@@ -16,7 +16,7 @@ struct ArtistOverviewContentTests {
     func completeScreenBuildsWithoutFestivalStores(layout: ArtistOverviewLayout) {
         let entries = [Entry(id: 1, title: "Prepared artist", subtitle: "Germany")]
         let page = NavigationStack {
-            ArtistOverviewScreenContent(
+            ArtistCollection(
                 entries: entries, layout: .constant(layout), state: .constant(ArtistOverviewState()),
                 groups: [], showsDiscovery: false, onShowWorldMap: {}
             ) { item, grid in
@@ -31,9 +31,10 @@ struct ArtistOverviewContentTests {
 
     @Test(arguments: ArtistOverviewLayout.allCases)
     func emptyCollectionBuildsWithoutRowsOrStores(layout: ArtistOverviewLayout) {
-        let view = ArtistOverviewItemsContent(
-            entries: [Entry](), layout: layout, state: .constant(ArtistOverviewState(favoriteArtistsOnly: true))
-        ) { _, _ in Text("Unexpected row") }
+        let view = ArtistCollection(
+            entries: [Entry](), layout: .constant(layout), state: .constant(ArtistOverviewState(favoriteArtistsOnly: true)),
+            groups: [], showsNavigation: false, showsDiscovery: false, onShowWorldMap: {}
+        ) { _, _ in Text("Unexpected row") } discovery: { EmptyView() }
         let size = UIHostingController(rootView: view.frame(width: 320, height: 600))
             .sizeThatFits(in: CGSize(width: 320, height: 600))
         #expect(size.width == 320)

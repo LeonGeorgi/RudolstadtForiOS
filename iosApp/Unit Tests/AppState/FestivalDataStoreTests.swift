@@ -18,7 +18,7 @@ struct FestivalDataStoreTests {
         let indexCache = ArtistOverviewIndexCache()
         #expect(original.programDetails.artistEvents(id: 1).first?.artist.name == "First name")
         let locale = Locale(identifier: "en_US")
-        #expect(indexCache.index(for: original.artists, locale: locale)
+        #expect(indexCache.index(for: original, locale: locale)
             .matching(favoritesOnly: false, ratings: [:], searchTerm: "First", locale: locale).count == 1)
 
         let replacement = TestFixtures.artist(id: 1, name: "New name")
@@ -26,7 +26,7 @@ struct FestivalDataStoreTests {
         store.festivalData = .success(TestFixtures.festivalData(events: [updatedEvent]))
         let updated = try #require(store.loadedFestivalData)
         #expect(updated.programDetails.artistEvents(id: 1).first?.artist.name == "New name")
-        let index = indexCache.index(for: updated.artists, locale: locale)
+        let index = indexCache.index(for: updated, locale: locale)
         #expect(index.matching(favoritesOnly: false, ratings: [:], searchTerm: "First", locale: locale).isEmpty)
         #expect(index.matching(favoritesOnly: false, ratings: [:], searchTerm: "New", locale: locale).count == 1)
         #expect(original.programDetails.artistEvents(id: 1).first?.artist.name == "First name")
@@ -38,12 +38,13 @@ struct FestivalDataStoreTests {
     @Test
     func artistSearchUsesTheNewLocaleAfterLanguageChanges() {
         let indexCache = ArtistOverviewIndexCache()
-        let artists = [TestFixtures.artist(id: 1, name: "Istanbul")]
+        let data = FestivalData(
+            artists: [TestFixtures.artist(id: 1, name: "Istanbul")], areas: [], stages: [], events: [])
         let english = Locale(identifier: "en_US")
         let turkish = Locale(identifier: "tr_TR")
-        #expect(indexCache.index(for: artists, locale: english)
+        #expect(indexCache.index(for: data, locale: english)
             .matching(favoritesOnly: false, ratings: [:], searchTerm: "ı", locale: english).isEmpty)
-        #expect(indexCache.index(for: artists, locale: turkish)
+        #expect(indexCache.index(for: data, locale: turkish)
             .matching(favoritesOnly: false, ratings: [:], searchTerm: "ı", locale: turkish).count == 1)
     }
 

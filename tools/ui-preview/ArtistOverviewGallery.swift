@@ -104,27 +104,27 @@ private struct ArtistOverviewGalleryScreen: View {
     var body: some View {
         Group {
             if showsNavigation {
-                NavigationStack { screen }
-            } else {
-                ArtistOverviewItemsContent(entries: matches, layout: layout, state: $state) { item, grid in
-                    NavigationLink(value: item.id) { row(item, grid: grid) }.allowsHitTesting(false)
+                NavigationStack {
+                    screen
+                        .navigationDestination(for: Int.self) { id in
+                            Text("Local navigation example").foregroundStyle(.secondary)
+                                .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
+                        }
                 }
+            } else {
+                screen
             }
         }.tint(Color.rudolstadt)
     }
 
     private var screen: some View {
-        ArtistOverviewScreenContent(
+        ArtistCollection(
             entries: matches, layout: $layout, state: $state, groups: groups,
-            showsDiscovery: true, onShowWorldMap: {}
+            showsNavigation: showsNavigation, showsDiscovery: true, onShowWorldMap: {}
         ) { item, grid in
-            NavigationLink(value: item.id) { row(item, grid: grid) }
+            NavigationLink(value: item.id) { row(item, grid: grid) }.allowsHitTesting(showsNavigation)
         } discovery: {
             Button(action: {}) { Label("program.discovery.title", systemImage: "tag") }
-        }
-        .navigationDestination(for: Int.self) { id in
-            Text("Local navigation example").foregroundStyle(.secondary)
-                .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
         }
     }
 

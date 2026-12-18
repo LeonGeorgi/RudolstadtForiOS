@@ -596,7 +596,7 @@ This checklist compares reachable features and platform-specific presentation. â
 
 - [Settings and appearance](../iosApp/Shared/Screens/More/SettingsView.swift)
 - [Map controls and categories](../iosApp/Shared/Screens/Map/MapOverview.swift)
-- [Artist catalog navigation](../iosApp/Shared/Screens/Artist/Overview/ArtistBrowseView.swift)
+- [Artist catalog navigation](../iosApp/Shared/Screens/Artist/Overview/ArtistListView.swift)
 - [Artist catalog rating display](../iosApp/Shared/Screens/Artist/Overview/ArtistCell.swift)
 - [Country-list controls](../iosApp/Shared/Screens/Artist/Overview/ArtistCountryListRouteView.swift)
 - [Globe controls and accessibility](../iosApp/Shared/Screens/Artist/Overview/ArtistWorldMapView.swift)

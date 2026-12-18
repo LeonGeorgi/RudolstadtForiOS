@@ -24,14 +24,14 @@ struct ArtistOverviewIndex {
 }
 
 @MainActor final class ArtistOverviewIndexCache {
-    private var cached: (artists: [Artist], locale: Locale, index: ArtistOverviewIndex)?
+    private var cached: (program: FestivalProgram, locale: Locale, index: ArtistOverviewIndex)?
 
-    func index(for artists: [Artist], locale: Locale) -> ArtistOverviewIndex {
-        if let cached, cached.locale == locale, cached.artists.elementsEqual(artists, by: { $0 === $1 }) {
+    func index(for data: FestivalData, locale: Locale) -> ArtistOverviewIndex {
+        if let cached, cached.locale == locale, cached.program === data.coreProgram {
             return cached.index
         }
-        let index = ArtistOverviewIndex(artists, locale: locale)
-        cached = (artists, locale, index)
+        let index = ArtistOverviewIndex(data.artists, locale: locale)
+        cached = (data.coreProgram, locale, index)
         return index
     }
 }

@@ -89,7 +89,8 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | Ordner | Inhalt |
 | --- | --- |
 | `Appearance/` | Gemeinsame App-Farben, Hex-Farbkonvertierung und Akzentfarben-Umgebung |
-| `Artists/` | Künstlerbilder, Raster, Notizen, Leerzustand sowie komplette Detailseite mit Header, Intro, Links und Listenabschnitten |
+| `Artists/` | Künstlerbilder, Notizen und Detailseite |
+| `Screens/Artist/Overview/` | Künstlerliste und Raster mit Filtern und Leerzuständen |
 | `Details/` | Detail-Header, Überblendung und Tags |
 | `Friends/` | Profil-Badges, Aktivitäten, Gruppen, Profilzeile, Abschnittslabel und Raster der Freundesempfehlungen |
 | `Lists/` | Gemeinsames Zeilenlayout und Sync-Statuszeile |
@@ -185,17 +186,18 @@ Wachstum bei großer Schrift. Das ersetzt kein Laufzeitprofiling mit Instruments
 
 ## Künstlerübersicht
 
-`Artists/ArtistOverviewContent.swift` enthält den vollständigen Seitenaufbau mit
+`Screens/Artist/Overview/ArtistCollection.swift` enthält den vollständigen Seitenaufbau mit
 Suche, Liste, Raster, Leerzuständen und den gemeinsamen Zeilen-/Kachelinhalten.
-`Artists/ArtistOverviewToolbar.swift` enthält die native Toolbar, Layoutauswahl, Favoriten und
+`Screens/Artist/Overview/ArtistOverviewToolbar.swift` enthält die native Toolbar, Layoutauswahl, Favoriten und
 Gruppierungsfilter. App und Galerie verwenden dieselben Views. Das kompakte Raster
 verwendet bei Accessibility-Schrift weiterhin zwei Spalten. Die bestehenden
 Rohwerte der gespeicherten Layout- und Dichte-Einstellungen sind unverändert.
 
-`ArtistBrowseView` hält Suchtext und Filter als lokalen SwiftUI-Zustand und verknüpft
+`ArtistListView` hält Suchtext und Filter als lokalen SwiftUI-Zustand und verknüpft
 die Einträge mit den bestehenden Bildtransitionen. `ArtistOverviewCell` bindet Profil-
 und Freundesstatus pro sichtbarer Zeile an. `ArtistOverviewIndex` verwendet den
-gemeinsamen Kotlin-Index für Filterung und Sortierung. Die Weltkarte und
+gemeinsamen Kotlin-Index für Filterung und Sortierung. Die Liste behält den
+Index, solange Programm und Sprache unverändert sind. Die Weltkarte und
 Programmentdeckung bleiben native Routen.
 
 Die Galerie bietet unter **Screens → Artist overview** 14 Varianten in Hell und
