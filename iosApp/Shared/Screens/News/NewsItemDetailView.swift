@@ -55,14 +55,6 @@ struct NewsItemDetailView: View {
         let links = newsInlineMentions(
             texts: [subtitle, article], artists: mentionedArtists, stages: mentionedStages)
         let videos = youtubePreviews
-        let videoCards =
-            videos.isEmpty
-            ? nil
-            : ForEach(videos) { preview in
-                YouTubePreviewCard(preview: preview, isPlayerLoaded: loadedYouTubeVideoID == preview.id) {
-                    loadedYouTubeVideoID = preview.id
-                }
-            }
         let artistLinks =
             mentionedArtists.isEmpty
             ? nil : ForEach(mentionedArtists) { artist in artistPreviewLink(for: artist).padding(.bottom, 4) }
@@ -76,21 +68,32 @@ struct NewsItemDetailView: View {
                 .padding(.bottom, 2)
             }
 
-        NewsArticleContent(
+        NewsArticle(
             id: newsItem.id, title: newsItem.formattedShortDescription,
-            timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)",
-            subtitle: subtitle.isEmpty
-                ? nil
-                : NewsTextView(
+            timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)", artists: artistLinks, stages: stageLinks
+        ) {
+            if !subtitle.isEmpty {
+                NewsTextView(
                     text: subtitle, mentions: links.filter { $0.textIndex == 0 }, isSubtitle: true,
-                    onInternalLink: handleInlineLink),
-            article: article.isEmpty
-                ? nil
-                : NewsTextView(
+                    onInternalLink: handleInlineLink)
+                    .padding(.bottom, 5)
+            }
+            if !article.isEmpty {
+                NewsTextView(
                     text: article, mentions: links.filter { $0.textIndex == 1 }, isSubtitle: false,
-                    onInternalLink: handleInlineLink), videos: videoCards, artists: artistLinks,
-            stages: stageLinks
-        )
+                    onInternalLink: handleInlineLink)
+            }
+            if !videos.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(videos) { preview in
+                        YouTubePreviewCard(preview: preview, isPlayerLoaded: loadedYouTubeVideoID == preview.id) {
+                            loadedYouTubeVideoID = preview.id
+                        }
+                    }
+                }
+                .padding(.top, 12)
+            }
+        }
         .onAppear { settings.markNewsAsRead(newsItem) }.task(id: mentionTaskKey) { await loadMentionsAsync() }
     }
 

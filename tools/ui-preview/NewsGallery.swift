@@ -70,8 +70,8 @@ private struct NewsListGalleryScreen: View {
     }
 
     private var screen: some View {
-        NewsListScreenContent(state: state, notices: notices, showsNavigation: showsNavigation,
-            isRead: { readIDs.contains($0.id) }, onRefresh: {}, onToggleRead: { item in
+        NewsList(state: state, notices: notices, showsNavigation: showsNavigation,
+            readIDs: readIDs, onRefresh: {}, onToggleRead: { item in
                 if readIDs.contains(item.id) {
                     readIDs.remove(item.id)
                 } else {
@@ -81,14 +81,11 @@ private struct NewsListGalleryScreen: View {
                 if case .ready(let items) = state {
                     readIDs.formUnion(items.map(\.id))
                 }
-            }) { item in
-            NewsListItemLink(id: item.id) {
-                NavigationLink(value: item) {
-                    NewsRowContent(title: item.title, summary: item.summary, timestamp: item.timestamp,
-                                   isRead: readIDs.contains(item.id))
-                }
-                .allowsHitTesting(showsNavigation)
+            }) { item, isRead in
+            NavigationLink(value: item) {
+                NewsRowContent(title: item.title, summary: item.summary, timestamp: item.timestamp, isRead: isRead)
             }
+            .allowsHitTesting(showsNavigation)
         }
     }
 }
@@ -107,15 +104,15 @@ private struct NewsArticleGalleryScreen: View {
     }
 
     private var content: some View {
-        NewsArticleContent(
-            id: example.id, title: example.title, timestamp: example.timestamp,
-            showsNavigation: showsNavigation,
-            subtitle: Text(example.summary).font(.title3.bold()),
-            article: Text(example.article),
-            videos: example.hasRelatedContent ? videoPreview : nil,
+        NewsArticle(
+            id: example.id, title: example.title, timestamp: example.timestamp, showsNavigation: showsNavigation,
             artists: example.hasRelatedContent ? artistLink : nil,
             stages: example.hasRelatedContent ? stageLink : nil
-        )
+        ) {
+            Text(example.summary).font(.title3.bold()).padding(.bottom, 5)
+            Text(example.article)
+            if example.hasRelatedContent { videoPreview.padding(.top, 12) }
+        }
         .navigationDestination(for: String.self) { label in
             Text("Lokales Navigationsbeispiel").foregroundStyle(.secondary).navigationTitle(label)
         }

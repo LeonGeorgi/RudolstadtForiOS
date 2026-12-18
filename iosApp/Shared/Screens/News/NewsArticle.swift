@@ -1,15 +1,13 @@
 import SwiftUI
 
-struct NewsArticleContent<Subtitle: View, Article: View, Videos: View, Artists: View, Stages: View>: View {
+struct NewsArticle<Content: View, Artists: View, Stages: View>: View {
     let id: Int
     let title: String
     let timestamp: String
     var showsNavigation = true
-    let subtitle: Subtitle?
-    let article: Article?
-    let videos: Videos?
     let artists: Artists?
     let stages: Stages?
+    @ViewBuilder let article: () -> Content
 
     var body: some View {
         if showsNavigation {
@@ -31,10 +29,7 @@ struct NewsArticleContent<Subtitle: View, Article: View, Videos: View, Artists: 
 
                 Divider()
 
-                if let subtitle { subtitle.padding(.bottom, 5) }
-                if let article { article }
-
-                if let videos { VStack(alignment: .leading, spacing: 14) { videos }.padding(.top, 12) }
+                article()
 
                 if artists != nil || stages != nil {
                     Divider().padding(.vertical, 8)

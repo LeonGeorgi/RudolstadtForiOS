@@ -1,3 +1,8 @@
+//
+// Created by Leon on 27.02.20.
+// Copyright (c) 2020 Leon Georgi. All rights reserved.
+//
+
 import SwiftUI
 
 struct NewsRowContent: View {

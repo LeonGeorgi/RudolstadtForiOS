@@ -92,9 +92,9 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | `Artists/` | Künstlerbilder, Raster, Notizen, Leerzustand sowie komplette Detailseite mit Header, Intro, Links und Listenabschnitten |
 | `Details/` | Detail-Header, Überblendung und Tags |
 | `Friends/` | Profil-Badges, Aktivitäten, Gruppen, Profilzeile, Abschnittslabel und Raster der Freundesempfehlungen |
-| `Lists/` | Gemeinsames Zeilenlayout, Newszeile und Sync-Statuszeile |
+| `Lists/` | Gemeinsames Zeilenlayout und Sync-Statuszeile |
 | `Media/` | Audio- und Video-Darstellung |
-| `News/` | Meldungsliste und Artikellayout |
+| `Screens/News/` | Meldungsliste, Newszeile und Artikellayout |
 | `Places/` | Gruppierte Ortsliste, Ortszeile, Bühnen-Badge sowie Bühnendetailseite mit Kartenrahmen, Köpfen, Tagesauswahl und Listen |
 | `Program/` | Konzertvorschau für Kontextmenüs |
 | `Ratings/` | Bewertungs-Grafiken, Palette und Bewertungsanzeige |

@@ -7,16 +7,16 @@ enum NewsListDisplayState<Item> {
     case unavailable
 }
 
-struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
+struct NewsList<Item: Identifiable, Row: View>: View where Item.ID == Int {
     let state: NewsListDisplayState<Item>
     var notices: [LocalizedStringKey] = []
     var allowsPullToRefresh = true
     var showsNavigation = true
-    let isRead: (Item) -> Bool
+    let readIDs: Set<Int>
     let onRefresh: () async -> Void
     let onToggleRead: (Item) -> Void
     let onMarkAllRead: () -> Void
-    @ViewBuilder let row: (Item) -> Row
+    @ViewBuilder let row: (Item, Bool) -> Row
 
     @State private var isRefreshing = false
     @State private var isShowingMarkAllReadConfirmation = false
@@ -86,7 +86,7 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
 
     private var hasUnreadItems: Bool {
         guard case .ready(let items) = state else { return false }
-        return items.contains { !isRead($0) }
+        return items.contains { !readIDs.contains($0.id) }
     }
 
     @ViewBuilder private var content: some View {
@@ -117,28 +117,21 @@ struct NewsListScreenContent<Item: Identifiable, Row: View>: View {
     private func list(_ items: [Item]) -> some View {
         List {
             ForEach(items) { item in
-                row(item)
+                let isRead = readIDs.contains(item.id)
+                row(item, isRead)
+                    .buttonStyle(.plain).accessibilityIdentifier("news-\(item.id)")
+                    .listRowInsets(.init(top: 2, leading: 16, bottom: 2, trailing: 16))
+                    .listRowBackground(Color.clear)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         Button {
                             onToggleRead(item)
                         } label: {
-                            Image(systemName: isRead(item) ? "envelope.badge" : "envelope.open")
+                            Image(systemName: isRead ? "envelope.badge" : "envelope.open")
                         }
                         .tint(.blue)
                     }
             }
         }
         .listStyle(.plain)
-    }
-
-}
-
-struct NewsListItemLink<Link: View>: View {
-    let id: Int
-    @ViewBuilder let link: () -> Link
-
-    var body: some View {
-        link().buttonStyle(.plain).accessibilityIdentifier("news-\(id)")
-            .listRowInsets(.init(top: 2, leading: 16, bottom: 2, trailing: 16)).listRowBackground(Color.clear)
     }
 }

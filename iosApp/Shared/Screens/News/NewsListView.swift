@@ -1,24 +1,17 @@
 import SwiftUI
 
 struct NewsListView: View {
-    private let allowsPullToRefresh: Bool
-    private let openingNotice: LocalizedStringKey?
-
+    var allowsPullToRefresh = true
+    var openingNotice: LocalizedStringKey?
     @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject private var newsStore: NewsStore
-
-    init(allowsPullToRefresh: Bool = true, openingNotice: LocalizedStringKey? = nil) {
-        self.allowsPullToRefresh = allowsPullToRefresh
-        self.openingNotice = openingNotice
-    }
 
     private var notices: [LocalizedStringKey] {
         [openingNotice, newsStore.state.notice.map { LocalizedStringKey($0.localizationKey) }].compactMap { $0 }
     }
 
     private var visibleItems: [NewsItem] {
-        guard newsStore.state.phase == .ready else { return [] }
-        return newsStore.state.items.filter(\.isInCurrentLanguage)
+        newsStore.state.items.filter(\.isInCurrentLanguage)
     }
 
     private var displayState: NewsListDisplayState<NewsItem> {
@@ -31,15 +24,37 @@ struct NewsListView: View {
     }
 
     var body: some View {
-        NewsListScreenContent(
-            state: displayState, notices: notices, allowsPullToRefresh: allowsPullToRefresh, isRead: isRead,
+        let readIDs = Set(settings.readNews)
+        NewsList(
+            state: displayState, notices: notices, allowsPullToRefresh: allowsPullToRefresh, readIDs: readIDs,
             onRefresh: { await newsStore.refreshNewsIfNecessary() },
             onToggleRead: { settings.toggleReadState(for: $0) },
-            onMarkAllRead: { settings.markNewsAsRead(visibleItems.filter { !isRead($0) }) }
-        ) { newsItem in NewsItemCell(newsItem: newsItem) }
+            onMarkAllRead: {
+                guard newsStore.state.phase == .ready else { return }
+                let read = Set(settings.readNews)
+                settings.markNewsAsRead(visibleItems.filter { !read.contains($0.id) })
+            }
+        ) { item, isRead in
+            NavigationLink(value: AppNavigationRoute.news(id: item.id)) {
+                NewsRowContent(item: item, isRead: isRead)
+            }
+        }
     }
+}
 
-    private func isRead(_ item: NewsItem) -> Bool { settings.readNews.contains(item.id) }
+private extension NewsRowContent {
+    init(item: NewsItem, isRead: Bool) {
+        let summary = item.formattedLongDescription
+        self.init(
+            title: item.formattedShortDescription, summary: summary.isEmpty ? item.formattedContent : summary,
+            timestamp: "\(item.dateAsString) \(item.timeAsString)", isRead: isRead)
+    }
+}
+
+struct NewsItemCell_Previews: PreviewProvider {
+    static var previews: some View {
+        NewsRowContent(item: .example, isRead: false).padding().background(Color(.systemGroupedBackground))
+    }
 }
 
 struct NewsListView_Previews: PreviewProvider {
