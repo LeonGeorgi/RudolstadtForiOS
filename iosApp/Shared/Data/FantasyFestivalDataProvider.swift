@@ -156,7 +156,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             return url
         }
         let artists = try fixture.artists.map { record in
-            var links = [FestivalLink]()
+            var links = [ProgramLink]()
             for (id, title, value) in [
                 ("website", "Wikipedia", record.sourceURL),
                 ("photo", record.photoCredit, record.photoSourceURL)
@@ -165,9 +165,9 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
                     throw FestivalLoadingError.invalidSnapshot
                 }
                 links.append(
-                    FestivalLink(
-                        id: id, title: bilingual(title, title), destination: url,
-                        openingMode: .externalBrowser))
+                    ProgramLink(
+                        linkID: id, titles: bilingual(title, title), destination: url.absoluteString,
+                        inAppBrowser: false))
             }
             return Artist(
                 id: record.id, name: record.name,

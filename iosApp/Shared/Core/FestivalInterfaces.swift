@@ -101,10 +101,6 @@ struct FestivalFeatures: Sendable {
     var groupings: [ArtistGrouping] { prepared?.groupings ?? [] }
     var hasSummaries: Bool { prepared?.hasSummaries == true }
     var planning: ProgramDistanceCatalog? { prepared?.planning }
-
-    func links(for place: Stage) -> [FestivalLink] {
-        (prepared?.locations.links[place.placeKey] ?? []).compactMap(\.native)
-    }
 }
 
 enum FeatureAvailability<Value: Sendable>: Sendable {
@@ -117,20 +113,6 @@ enum FeatureIssue: Sendable {
     case missingData
     case invalidData
     case loadFailed(any Error)
-}
-
-enum FestivalLinkOpeningMode: Equatable, Sendable {
-    case externalBrowser
-    case inAppBrowser
-}
-
-struct FestivalLink: Identifiable, Sendable {
-    typealias ID = String
-
-    let id: ID
-    let title: LocalizedText
-    let destination: URL
-    let openingMode: FestivalLinkOpeningMode
 }
 
 typealias FestivalInformationPage = ProgramInformation
@@ -208,8 +190,6 @@ extension ProgramContent: @unchecked @retroactive Sendable {
 }
 extension ProgramEditorialContent: @unchecked @retroactive Sendable {
     var articleText: String { article?.displayText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
-
-    var nativeLinks: [FestivalLink] { links.compactMap(\.native) }
 }
 extension ProgramInformationField: @retroactive Identifiable, @unchecked @retroactive Sendable {
     public var id: String { fieldID }
@@ -219,12 +199,12 @@ extension ProgramInformationField: @retroactive Identifiable, @unchecked @retroa
 extension ProgramArtistDetails: @unchecked @retroactive Sendable {
     convenience init(
         descriptions: FestivalContent, thumbnailURL: URL?, imageURL: URL?, countryCodes: [String],
-        links: [FestivalLink], countryDescription: LocalizedText? = nil, keywords: [String: [String]] = [:],
+        links: [ProgramLink], countryDescription: LocalizedText? = nil, keywords: [String: [String]] = [:],
         previewKind: MusicPreviewKind = .automatic, previewURL: String? = nil
     ) {
         self.init(
             descriptions: descriptions, thumbnail: thumbnailURL?.absoluteString,
-            image: imageURL?.absoluteString, countryCodes: countryCodes, links: links.map(\.core),
+            image: imageURL?.absoluteString, countryCodes: countryCodes, links: links,
             countryDescription: countryDescription, keywords: keywords, previewKind: previewKind,
             previewURL: previewURL)
     }
@@ -251,10 +231,8 @@ extension ProgramCategory: @retroactive Identifiable, @unchecked @retroactive Se
     }
 }
 
-typealias FestivalEditionKind = EditionKind
 typealias FestivalUserDataAccess = UserDataAccess
 typealias FestivalUserDataPolicy = UserDataPolicy
-typealias FestivalNotice = ProgramNotice
 typealias FestivalPresentation = ProgramPresentation
 typealias FestivalMetadata = FestivalDefinition
 
@@ -272,7 +250,6 @@ extension FestivalDefinition: @unchecked @retroactive Sendable {
     var name: LocalizedText { names }
     var editionLabel: LocalizedText { editionTitles }
     var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .gmt }
-    var officialLinks: [FestivalLink] { links.compactMap(\.native) }
     var dateRange: DateInterval? {
         guard let start = rangeStart, let end = rangeEnd else { return nil }
         return DateInterval(start: start.date, end: end.date)

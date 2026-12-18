@@ -23,21 +23,13 @@ extension FestivalPlaceID {
     }
 }
 
-extension FestivalLink {
-    var core: ProgramLink {
-        ProgramLink(
-            linkID: id, titles: title, destination: destination.absoluteString,
-            inAppBrowser: openingMode == .inAppBrowser)
-    }
-}
 extension ProgramLink {
-    var native: FestivalLink? {
+    var url: URL? {
         guard let url = URL(string: destination), url.scheme != nil else { return nil }
-        return FestivalLink(
-            id: linkID, title: titles, destination: url,
-            openingMode: inAppBrowser ? .inAppBrowser : .externalBrowser)
+        return url
     }
 }
+
 extension FestivalProgram {
     func sourceInput(festivalID: String = "rudolstadt", curated: Bool = true, cachedAt: Date? = nil) throws
         -> FestivalProgramInput

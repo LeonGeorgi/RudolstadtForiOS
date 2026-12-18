@@ -50,13 +50,7 @@ struct FestivalInformationView: View {
                             ) { Text(place.name.resolved()) }
                         }
                     }
-                    ForEach(page.links.compactMap(\.native)) { link in
-                        if link.openingMode == .inAppBrowser {
-                            NavigationLink(link.title.resolved()) { EmbeddedWebView(url: link.destination) }
-                        } else {
-                            Link(link.title.resolved(), destination: link.destination)
-                        }
-                    }
+                    ForEach(page.links.compactMap(\.detailLink)) { $0.row }
                 }
             } else if let value = page.webURL, let url = URL(string: value) {
                 EmbeddedWebView(url: url)

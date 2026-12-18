@@ -5,9 +5,26 @@
 //  Created by Leon Georgi on 11.06.22.
 //
 
+import RudolstadtCore
 import SwiftUI
 import SafariServices
 import WebKit
+
+extension ProgramLink {
+    var detailLink: DetailLink? {
+        url.map { DetailLink(id: linkID, title: titles.resolved(), destination: $0, inAppBrowser: inAppBrowser) }
+    }
+}
+
+extension DetailLink {
+    @MainActor @ViewBuilder var row: some View {
+        if inAppBrowser {
+            NavigationLink(title) { EmbeddedWebView(url: destination) }
+        } else {
+            Link(title, destination: destination)
+        }
+    }
+}
 
 struct EmbeddedWebView: UIViewRepresentable {
     let url: URL

@@ -29,7 +29,7 @@ extension ProgramArtist: @retroactive Identifiable, @unchecked @retroactive Send
     }
 
     func linkURL(_ id: String) -> URL? {
-        content.links.lazy.filter { $0.linkID == id }.compactMap { $0.native?.destination }.first
+        content.links.lazy.filter { $0.linkID == id }.compactMap(\.url).first
     }
 
     func displayName(locale: Locale = .current) -> String {

@@ -17,8 +17,8 @@ struct AboutView: View {
         List {
             Section {
                 Text("about.app.content")
-                ForEach(dataStore.metadata.officialLinks) { link in
-                    Link(link.title.resolved(), destination: link.destination)
+                ForEach(dataStore.metadata.links.compactMap(\.detailLink)) { link in
+                    Link(link.title, destination: link.destination)
                         .contextMenu {
                             ContextCopyButton(
                                 textToCopy: link.destination.absoluteString, label: "copy.link.title")

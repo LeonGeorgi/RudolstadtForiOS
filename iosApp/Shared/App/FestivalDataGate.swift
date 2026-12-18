@@ -13,7 +13,7 @@ struct FestivalDataGate<Content: View>: View {
             case .loading: FestivalDataLoadingView()
             case .failure(let reason):
                 FestivalDataUnavailableView(
-                    reason: reason, websiteURL: dataStore.metadata.officialLinks.first?.destination
+                    reason: reason, websiteURL: dataStore.metadata.links.lazy.compactMap(\.url).first
                 ) { loadAttempt += 1 }
             case .success(let festivalData):
                 VStack(spacing: 0) {

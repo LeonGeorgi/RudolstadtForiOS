@@ -10,10 +10,11 @@ struct DetailStageBadgeData {
     }
 }
 
-struct DetailExternalLink: Identifiable {
+struct DetailLink: Identifiable {
     let id: String
     let title: String
     let destination: URL
+    var inAppBrowser = false
 }
 
 struct StageDetailScreenData {
@@ -21,7 +22,7 @@ struct StageDetailScreenData {
     var badge: DetailStageBadgeData
     var tags: [Tag] = []
     var description: String?
-    var links: [DetailExternalLink] = []
+    var links: [DetailLink] = []
     var hasLocation = true
     var locationIsApproximate = false
 

@@ -159,16 +159,10 @@ private struct ProgramEditorialSections: View {
             }
         }
 
-        let links = content.nativeLinks
+        let links = content.links.compactMap(\.detailLink)
         if !links.isEmpty {
             Section {
-                ForEach(links) { link in
-                    if link.openingMode == .inAppBrowser {
-                        NavigationLink(link.title.resolved()) { EmbeddedWebView(url: link.destination) }
-                    } else {
-                        Link(link.title.resolved(), destination: link.destination)
-                    }
-                }
+                ForEach(links) { $0.row }
             }
         }
     }
@@ -373,16 +367,16 @@ private struct ProgramEventEditorialContent: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            let links = content.nativeLinks
+            let links = content.links.compactMap(\.detailLink)
             if !links.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(links) { link in
-                        if link.openingMode == .inAppBrowser {
+                        if link.inAppBrowser {
                             NavigationLink {
                                 EmbeddedWebView(url: link.destination)
                             } label: {
                                 HStack {
-                                    Text(link.title.resolved())
+                                    Text(link.title)
                                     Spacer()
                                     Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
@@ -391,7 +385,7 @@ private struct ProgramEventEditorialContent: View {
                             }
                             .foregroundStyle(.primary)
                         } else {
-                            Link(link.title.resolved(), destination: link.destination)
+                            Link(link.title, destination: link.destination)
                                 .frame(minHeight: 44, alignment: .leading)
                         }
                     }

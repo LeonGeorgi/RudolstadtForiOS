@@ -6,6 +6,7 @@ import class RudolstadtCore.EventDetailsFeature
 import class RudolstadtCore.EventDuration
 import class RudolstadtCore.FestivalDays
 import class RudolstadtCore.ProgramContent
+import class RudolstadtCore.ProgramLink
 import class RudolstadtCore.ProgramDay
 import class RudolstadtCore.ProgramRules
 import class RudolstadtCore.ProgramEditorialContent
@@ -260,14 +261,30 @@ struct FestivalAdapterContractTests {
     }
 
     @Test
+    func programLinksRequireASchemeAndPreserveTheBrowserChoice() throws {
+        let invalid = ProgramLink(linkID: "local", titles: [:], destination: "/plan", inAppBrowser: false)
+        #expect(invalid.detailLink == nil)
+        for embedded in [true, false] {
+            let link = ProgramLink(
+                linkID: "info", titles: text("Info"), destination: "https://example.com/plan",
+                inAppBrowser: embedded)
+            let detail = try #require(link.detailLink)
+            #expect(detail.id == "info")
+            #expect(detail.title == "Info")
+            #expect(detail.destination.absoluteString == link.destination)
+            #expect(detail.inAppBrowser == embedded)
+        }
+    }
+
+    @Test
     func preparingProgramRetainsLocalizedContentTagsAndLinkedArtist() throws {
         let fixture = try fixture()
-        let link = FestivalLink(id: "music", title: text("Musique"),
-            destination: try #require(URL(string: "https://example.com/artist")), openingMode: .externalBrowser)
-        let summary = ArtistSummary(text: "Résumé", language: "fr", aiGenerated: false, sourceURL: link.destination.absoluteString)
+        let url = try #require(URL(string: "https://example.com/artist"))
+        let link = ProgramLink(linkID: "music", titles: text("Musique"), destination: url.absoluteString, inAppBrowser: false)
+        let summary = ArtistSummary(text: "Résumé", language: "fr", aiGenerated: false, sourceURL: url.absoluteString)
         let artist = Artist(id: 1, name: "Artist", details: ArtistDetails(
                 descriptions: FestivalContent(texts: text("Description"), html: false),
-            thumbnailURL: link.destination, imageURL: link.destination, countryCodes: ["FR"], links: [link],
+            thumbnailURL: url, imageURL: url, countryCodes: ["FR"], links: [link],
             countryDescription: text("France"), keywords: ["fr": ["folk"]], previewKind: .disabled),
             groupIDs: ["custom": ["folk"]], summaries: [summary])
         let tag = Tag(id: "opening-workshop", title: text("Atelier"), showsOnTimeline: false)
@@ -280,11 +297,11 @@ struct FestivalAdapterContractTests {
         let event = try #require(again.events.first)
 
         #expect(event.artist.formattedDescription(locale: Locale(identifier: "fr")) == "Description")
-        #expect(event.artist.content.links.compactMap(\.native).map(\.destination) == [link.destination])
+        #expect(event.artist.content.links.compactMap(\.detailLink).map(\.destination) == [url])
         #expect(event.artist.summary(locale: Locale(identifier: "fr")) == "Résumé")
         #expect(event.artist.keywordLabels(locale: Locale(identifier: "fr")) == ["folk"])
         #expect(event.artist.groups == ["custom": ["folk"]])
-        #expect(event.artist.thumbImageUrl == link.destination)
+        #expect(event.artist.thumbImageUrl == url)
         #expect(event.tags.map(\.id) == ["opening-workshop"])
         #expect(event.tag?.showsOnTimeline == false)
         #expect(event.assignedDay?.localDate == DateComponents(year: 2027, month: 1, day: 1))

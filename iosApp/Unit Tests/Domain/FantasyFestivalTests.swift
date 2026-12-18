@@ -102,7 +102,7 @@ struct FantasyFestivalTests {
             thumbnailHashes.insert(SHA256.hash(data: thumbnailData).description)
             #expect(UIImage(data: imageData) != nil)
             #expect(UIImage(data: thumbnailData) != nil)
-            #expect(artist.content.links.compactMap(\.native).contains { $0.id == "photo" && $0.destination.host == "commons.wikimedia.org" })
+            #expect(artist.content.links.compactMap(\.detailLink).contains { $0.id == "photo" && $0.destination.host == "commons.wikimedia.org" })
         }
         #expect(imageHashes.count == 150)
         #expect(thumbnailHashes.count == 150)
