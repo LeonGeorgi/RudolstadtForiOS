@@ -68,7 +68,7 @@ private struct FriendsTogetherGalleryScreen: View {
                              fillColor: colors[index]),
                 activity: index.isMultiple(of: 2) ? .savedEvent : .rating(value: 3, iconName: "heart.fill"))
         }
-        return RecommendationCard(title: item.title) {
+        return RecommendationCard(title: item.title, placement: .grid) {
             RecommendationArtwork(upperColors: [item.color, .black], lowerColors: [.black, item.color]) {
                 ArtistPlaceholderImage(fullImage: true)
             }

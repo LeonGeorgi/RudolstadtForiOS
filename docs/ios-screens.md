@@ -343,7 +343,7 @@ This checklist compares reachable features and platform-specific presentation. �
 | 27. Friend's shared profile | Shows | Ratings and alternative markers | ✅ | ✅ | — |
 | 27. Friend's shared profile | Actions | Open a full list and browse events by day or browse rated artists | ✅ | ✅ | — |
 | 27. Friend's shared profile | Navigation | Saved event → concert or highlighted artist. Rating → artist | ✅ | ✅ | The event destination follows the edition and concert detail preference. |
-| 28. Recommendations from friends — full list | Shows | Recommended artists, artwork and contributing friends | ✅ | ✅ | [iOS](../iosApp/Shared/Screens/Friends/FriendsRecommendationsSection.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendsComponents.kt) |
+| 28. Recommendations from friends — full list | Shows | Recommended artists, artwork and contributing friends | ✅ | ✅ | [iOS](../iosApp/Shared/Screens/Friends/FriendsRecommendations.swift) · [Android](../androidApp/src/main/kotlin/de/leongeorgi/rudolstadt/android/FriendsComponents.kt) |
 | 28. Recommendations from friends — full list | Shows | Recommendation reason | ✅ | ✅ | Friend rating or a saved performance with day and time when available. |
 | 28. Recommendations from friends — full list | Shows | Empty state | ✅ | ✅ | — |
 | 28. Recommendations from friends — full list | Navigation | Recommendation → artist, with relevant performance highlighted when available | ✅ | ✅ | — |

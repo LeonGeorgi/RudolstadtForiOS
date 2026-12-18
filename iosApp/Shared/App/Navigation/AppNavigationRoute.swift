@@ -83,7 +83,7 @@ struct AppNavigationDestination: View {
                     LiveFirebaseFriendDetail(uid: uid, section: section)
                 }
             }
-        case .friendRecommendations: FriendsTogetherListView()
+        case .friendRecommendations: FriendsRecommendations(placement: .grid)
         #endif
         }
     }

@@ -23,6 +23,7 @@ FEATURE_SOURCES = (
     'Artist/Overview/ArtistCollection.swift',
     'Artist/Overview/ArtistGridContent.swift',
     'Artist/Overview/ArtistOverview*.swift',
+    'Friends/Recommendations/*.swift',
     'Location/LocationList.swift',
     'News/NewsList.swift',
     'News/NewsArticle.swift',

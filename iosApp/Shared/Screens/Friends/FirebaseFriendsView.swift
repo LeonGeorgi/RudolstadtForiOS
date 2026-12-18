@@ -319,7 +319,7 @@ struct FirebaseFriendsView: View {
     private var friendsOverview: some View {
         List {
             friendsFeedback
-            FriendsRecommendationsSection().friendsShelfMargins()
+            FriendsRecommendations(placement: .carousel).friendsShelfMargins()
             Section {
                 NavigationLink(value: AppNavigationRoute.firebaseAllFriends) {
                     FriendSectionLinkLabel(title: Text("firebase.friends.title"))

@@ -93,7 +93,7 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | `Screens/Artist/Detail/Layout/` | Künstlerdetailseite einschließlich Notizen und Medienlinks |
 | `Screens/Artist/Overview/` | Künstlerliste und Raster mit Filtern und Leerzuständen |
 | `Details/` | Detail-Header, Überblendung und Tags |
-| `Friends/` | Profil-Badges, Aktivitäten, Gruppen, Profilzeile, Abschnittslabel und Raster der Freundesempfehlungen |
+| `Friends/` | Profil-Badges, Gruppen, Profilzeile und Abschnittslabel |
 | `Lists/` | Gemeinsames Zeilenlayout und Sync-Statuszeile |
 | `Media/` | Audio- und Video-Darstellung |
 | `Screens/News/` | Meldungsliste, Newszeile und Artikellayout |
@@ -102,13 +102,9 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | `Screens/Stage/` | Bühnendetailseite mit Kartenrahmen, Köpfen, Tagesauswahl und Listen |
 | `Program/` | Konzertvorschau für Kontextmenüs |
 | `Ratings/` | Bewertungs-Grafiken, Palette und Bewertungsanzeige |
-| `Recommendations/` | Empfehlungskarten, Artwork und kompletter Empfehlungsbereich |
+| `Screens/Friends/Recommendations/` | Empfehlungen als Karussell und Raster mit gemeinsamen Karten, Bildern und Aktivitäten |
 | `Schedule/` | Zeit-Badge und Merken-Symbol |
 | `Screens/Schedule/` | Tagesauswahl, Konzertliste, Zeitraster, Konzertkacheln und persönlicher Plan |
-
-Der App-Adapter steht separat in
-`iosApp/Shared/Screens/Friends/FriendsRecommendationsSection.swift`.
-`FriendsInsightRows.swift` enthält die übrigen Freunde-Zeilen und Kartenadapter.
 
 ## Enthaltene Bereiche
 
@@ -167,7 +163,7 @@ und Wiedergabe bleiben in den App-Adaptern. Die schreibgeschützte Bewertung zei
 dieselbe Anzeige wie die App; eine Bewertungspalette wird dort nicht geöffnet.
 
 
-## Pilot für einen vollständigen Bereich
+## Freundesempfehlungen
 
 `FriendRecommendationsContent` setzt Header, Leerzustand und Karussell zusammen.
 Es erhält eine vorbereitete Liste identifizierbarer Einträge, einen Leertext und
@@ -175,12 +171,11 @@ View-Builder für den Header sowie die Karten. Diese Builder erlauben dem
 App-Adapter, echte `NavigationLink`s, Bildladen und Bildübergänge beizubehalten;
 die Bibliothek kennt weder Festivalmodelle noch Navigationsrouten.
 
-`FriendsRecommendationsSection` in `Screens/Friends/FriendsRecommendationsSection.swift` bereitet die
-Empfehlungen aus dem bestehenden `FriendRecommendationContext` vor. Der
-Firebase-Screen bindet nur noch diesen Adapter ein. Die Breitenmessung liegt als
-lokaler Darstellungszustand im Karussell; sie schreibt nicht mehr in den Zustand
-der gesamten Freunde-Seite. Die Berechnung selbst bleibt unverändert, ohne
-zusätzlichen Cache oder parallele Kopie des Nutzerzustands.
+`Screens/Friends/FriendsRecommendations.swift` verwendet `FriendDiscovery`
+für Karussell und Raster und setzt das Navigationsziel mit Bildübergang einmal
+pro Empfehlung. `RecommendationCard` teilt sich Bild und Aktivitäten in beiden
+Ansichten. Die Anordnung des Titels und der Schatten hängen vom Layout ab.
+Die Breitenmessung bleibt lokal im Karussell.
 
 Die Galerie baut denselben Bereich mit einfachen lokalen Einträgen und inerten
 Buttons auf. Die gezielten `FriendRecommendationsContentTests` prüfen den Aufbau

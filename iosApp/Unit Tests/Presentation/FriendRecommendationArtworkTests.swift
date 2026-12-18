@@ -86,7 +86,7 @@ struct FriendRecommendationArtworkTests {
     @Test(arguments: [1, 2])
     func previewTileUsesOneBadgeRowAndGrowsForAccessibilityText(contributionCount: Int) throws {
         let recommendation = try artworkRecommendation(contributionCount)
-        let tile = FriendArtistRecommendationTile(recommendation: recommendation)
+        let tile = FriendArtistRecommendationCard(recommendation: recommendation, placement: .carousel)
             .environmentObject(TestFixtures.userSettings())
         let proposal = CGSize(width: 240, height: 2_000)
         let regular = UIHostingController(rootView: tile.dynamicTypeSize(.large))
@@ -162,7 +162,7 @@ struct FriendRecommendationGridTests {
         contributionCount: Int, name: String = "Duo Ruut", dynamicTypeSize: DynamicTypeSize = .large
     ) throws -> CGSize {
         let recommendation = try artworkRecommendation(contributionCount, name: name)
-        let tile = FriendArtistRecommendationCard(recommendation: recommendation)
+        let tile = FriendArtistRecommendationCard(recommendation: recommendation, placement: .grid)
             .environmentObject(TestFixtures.userSettings())
             .dynamicTypeSize(dynamicTypeSize)
         return UIHostingController(rootView: tile).sizeThatFits(
@@ -210,7 +210,7 @@ struct FriendRecommendationsContentTests {
             emptyMessage: Text("Noch keine passenden Empfehlungen von deinen Freunden.")) {
             FriendSectionLinkLabel(title: Text("Empfehlungen von Freunden"))
         } tile: { item in
-            RecommendationTile(title: item.title) {
+            RecommendationCard(title: item.title, placement: .carousel) {
                 Color.indigo
             } activity: {
                 Text("MA").font(.caption).foregroundStyle(.white).frame(height: 24)

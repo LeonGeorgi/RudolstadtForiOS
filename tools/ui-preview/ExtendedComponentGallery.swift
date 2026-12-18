@@ -119,14 +119,10 @@ enum ExtendedComponentGallery {
                         let title = row == 0 ? "Marla Moya" : "La Vespa Cougourdon Ourchestra mit Gästen"
                         VStack(alignment: .leading, spacing: 10) {
                             caption("\(width) pt · \(row == 0 ? 1 : 7) Aktivitäten")
-                            if tile {
-                                RecommendationTile(title: title) { artwork(index) } activity: {
-                                    activityRow(row == 0 ? 1 : 7, dark: dark)
-                                }
-                            } else {
-                                RecommendationCard(title: title) { artwork(index) } activity: {
-                                    activityRow(row == 0 ? 1 : 7, dark: dark)
-                                }
+                            RecommendationCard(title: title, placement: tile ? .carousel : .grid) {
+                                artwork(index)
+                            } activity: {
+                                activityRow(row == 0 ? 1 : 7, dark: dark)
                             }
                         }.frame(width: CGFloat(width))
                     }

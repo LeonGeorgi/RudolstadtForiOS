@@ -49,7 +49,7 @@ enum FriendRecommendationsGallery {
             }.buttonStyle(.plain)
         } tile: { item in
             Button {} label: {
-                RecommendationTile(title: item.title) {
+                RecommendationCard(title: item.title, placement: .carousel) {
                     RecommendationArtwork(upperColors: [.orange, .brown, .indigo], lowerColors: [.brown, .indigo]) {
                         ArtistPlaceholderImage(fullImage: true)
                     }
