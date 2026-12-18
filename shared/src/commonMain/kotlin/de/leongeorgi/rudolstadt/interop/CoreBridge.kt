@@ -1,11 +1,9 @@
 package de.leongeorgi.rudolstadt.interop
 
 import de.leongeorgi.rudolstadt.festival.BrowseTaxonomyEntry
-import de.leongeorgi.rudolstadt.festival.BundledSources
 import de.leongeorgi.rudolstadt.festival.CachedFestivalProgram
 import de.leongeorgi.rudolstadt.festival.FestivalProgram
 import de.leongeorgi.rudolstadt.festival.ProgramExtras
-import de.leongeorgi.rudolstadt.festival.ProgramResult
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayload
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
 import de.leongeorgi.rudolstadt.festival.RudolstadtRecords
@@ -20,14 +18,6 @@ class CoreBridge {
         encodeDefaults = true
         allowSpecialFloatingPointValues = true
     }
-
-    @Throws(Exception::class)
-    fun convertArchive(sourceJSON: String, year: Int, fold: (String) -> String): ProgramResult =
-        BundledSources(fold).archive(sourceJSON, year)
-
-    @Throws(Exception::class)
-    fun convertLudwigsburg(sourceJSON: String, fold: (String) -> String): ProgramResult =
-        BundledSources(fold).ludwigsburg(sourceJSON)
 
     fun emptyProgramExtras(): ProgramExtras = ProgramExtras.empty()
 
@@ -53,13 +43,6 @@ class CoreBridge {
         stages: RudolstadtRecords,
         tags: RudolstadtRecords,
     ): RudolstadtPayload = RudolstadtPayloads.assemble(areas, artists, events, stages, tags)
-
-    @Throws(Exception::class)
-    fun validateRudolstadtYear(payload: RudolstadtPayload, year: Int) {
-        require(!RudolstadtPayloads.hasForeignEventDates(payload, year)) {
-            "Program belongs to a different year"
-        }
-    }
 
     @Throws(Exception::class)
     fun programFromRudolstadtPayload(

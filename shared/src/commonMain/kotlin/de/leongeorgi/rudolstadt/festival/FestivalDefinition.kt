@@ -21,6 +21,12 @@ enum class EditionKind {
     EXPERIMENTAL,
 }
 
+enum class ProgramFormat {
+    RUDOLSTADT_API,
+    RUDOLSTADT_ARCHIVE,
+    STREET_MUSIC,
+}
+
 enum class UserDataAccess {
     UNSUPPORTED,
     READ_ONLY,
@@ -65,6 +71,7 @@ data class FestivalDefinition(
     val presentation: ProgramPresentation = ProgramPresentation(null, null),
     val rangeStart: Double? = null,
     val rangeEnd: Double? = null,
+    val programFormat: ProgramFormat? = null,
 ) {
     val timeZoneID = programRules.zone
     val defaultLanguage = programRules.defaultLanguage
@@ -72,7 +79,19 @@ data class FestivalDefinition(
     val archive = editionKind == EditionKind.ARCHIVE
     val experimental = editionKind == EditionKind.EXPERIMENTAL
     val isRudolstadt = festival.festivalID == "rudolstadt"
-    val live = isRudolstadt && !archive
+    val live = programFormat == ProgramFormat.RUDOLSTADT_API
+    val programResources: List<String>
+        get() {
+            val year = festival.editionID
+            return when (programFormat) {
+                ProgramFormat.RUDOLSTADT_API -> listOf("${year}_rudolstadt_data")
+                ProgramFormat.RUDOLSTADT_ARCHIVE ->
+                    listOf("${year}_archive", "${year}_rudolstadt_data")
+                ProgramFormat.STREET_MUSIC -> listOf("${festival.festivalID}_$year")
+                null -> emptyList()
+            }
+        }
+
     val supportsFirebaseFriends = isRudolstadt
     val friendsEdition = "${festival.festivalID}-${festival.editionID}"
     val editable = userDataPolicy.savedEvents == UserDataAccess.EDITABLE
@@ -135,6 +154,8 @@ object FestivalDefinitions {
                 if (archive)
                     warning("archive", "Archiv · Rudolstadt $year", "Archive · Rudolstadt $year")
                 else emptyList(),
+            programFormat =
+                if (archive) ProgramFormat.RUDOLSTADT_ARCHIVE else ProgramFormat.RUDOLSTADT_API,
             userDataPolicy =
                 UserDataPolicy(
                     artistNotes = if (archive) UserDataAccess.READ_ONLY else UserDataAccess.EDITABLE
@@ -149,12 +170,14 @@ object FestivalDefinitions {
                 "en" to "Ludwigsburg Street Music Festival",
             ),
             EditionKind.EXPERIMENTAL,
-            ProgramRules(
-                boundaryHour = 0,
-                includesAreas = false,
-                includesAdmission = false,
-                automaticPlanning = false,
-            ),
+            programFormat = ProgramFormat.STREET_MUSIC,
+            programRules =
+                ProgramRules(
+                    boundaryHour = 0,
+                    includesAreas = false,
+                    includesAdmission = false,
+                    automaticPlanning = false,
+                ),
             links =
                 listOf(
                     ProgramLink(

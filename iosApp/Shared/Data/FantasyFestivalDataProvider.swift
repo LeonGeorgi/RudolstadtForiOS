@@ -32,7 +32,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             editionTitles: bilingual("2027 · Debug", "2027 · Debug"),
             presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"),
             rangeStart: KotlinDouble(value: start.timeIntervalSince1970),
-            rangeEnd: KotlinDouble(value: end.timeIntervalSince1970))
+            rangeEnd: KotlinDouble(value: end.timeIntervalSince1970), programFormat: nil)
         return FestivalEdition(
             metadata: metadata, source: provider,
             informationPages: [

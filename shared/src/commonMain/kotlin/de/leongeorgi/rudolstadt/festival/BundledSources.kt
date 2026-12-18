@@ -17,7 +17,16 @@ class BundledSources(private val fold: (String) -> String) {
         return values
     }
 
-    fun archive(source: String, year: Int): ProgramResult =
+    @Throws(Exception::class)
+    fun decode(edition: FestivalDefinition, source: String): ProgramResult =
+        when (edition.programFormat) {
+            ProgramFormat.RUDOLSTADT_ARCHIVE -> archive(source, edition.festival.editionID.toInt())
+            ProgramFormat.STREET_MUSIC -> streetMusic(source, edition)
+            ProgramFormat.RUDOLSTADT_API,
+            null -> ProgramResult(error = "invalidData")
+        }
+
+    internal fun archive(source: String, year: Int): ProgramResult =
         try {
             val root = Json.parseToJsonElement(source).jsonObject
             if ("schemaVersion" !in root) archiveBackup(root, year)
@@ -122,22 +131,26 @@ class BundledSources(private val fold: (String) -> String) {
         return ProgramResult(program)
     }
 
-    fun ludwigsburg(source: String): ProgramResult =
+    private fun streetMusic(source: String, edition: FestivalDefinition): ProgramResult =
         try {
+            val year = edition.festival.editionID.toInt()
             val root = Json.parseToJsonElement(source).jsonObject
             require(
                 root.int("schemaVersion") == 1 &&
-                    root.string("festivalID") == "ludwigsburg-2026" &&
-                    root.int("year") == 2026 &&
-                    root.string("timeZone") == "Europe/Berlin" &&
+                    root.string("festivalID") == "${edition.festival.festivalID}-$year" &&
+                    root.int("year") == year &&
+                    root.string("timeZone") == edition.timeZoneID &&
                     (root.int("omittedRecordCount") ?: -1) >= 0
             )
             val stages = records(root, "stages")
             val stageIDs = stages.map { it.long("id")!! }.toSet()
             val plan = json.decodeFromString<SitePlan>(root.getValue("sitePlan").toString())
-            require(plan.valid(stageIDs) && plan.locations.mapNotNull { it.stageID }.toSet() == stageIDs)
-            val areas = listOf(ProgramArea(1, mapOf("de" to "Festivalgelände", "en" to "Festival grounds")))
-            val builder = ProgramBuilder(2026, fold, areas, sitePlan = plan)
+            require(
+                plan.valid(stageIDs) && plan.locations.mapNotNull { it.stageID }.toSet() == stageIDs
+            )
+            val areas =
+                listOf(ProgramArea(1, mapOf("de" to "Festivalgelände", "en" to "Festival grounds")))
+            val builder = ProgramBuilder(year, fold, areas, sitePlan = plan)
             records(root, "artists").forEach {
                 require(!it.string("name").isNullOrEmpty())
                 builder.addArtist(
@@ -172,10 +185,13 @@ class BundledSources(private val fold: (String) -> String) {
                             FestivalTime.parse(
                                 it.string("start").orEmpty(),
                                 "yyyy-MM-dd'T'HH:mm",
-                                "Europe/Berlin",
+                                edition.timeZoneID,
                             )
                         )
-                    require(duration in 1..1440 && FestivalTime.local(start, "Europe/Berlin").year == 2026)
+                    require(
+                        duration in 1..1440 &&
+                            FestivalTime.local(start, edition.timeZoneID).year == year
+                    )
                     builder.event(it.long("id")!!, artist, stage, start, duration = duration)
                 }
             require(events.isNotEmpty())

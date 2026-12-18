@@ -73,8 +73,7 @@ final class DataLoader: FestivalDataCaching {
                 guard mode == .allowConversion else { return .notFound }
                 let apiData = try KotlinCore.bridge.decodeRudolstadtPayload(
                     sourceJSON: sourceJSONString(source))
-                try KotlinCore.bridge.validateRudolstadtYear(
-                    payload: apiData, year: Int32(FestivalConfiguration.year))
+                try apiData.requireYear(year: Int32(FestivalConfiguration.year))
                 program = try convertFestivalSourceToProgram(apiData: apiData, extraData: extraData)
                 storeConvertedProgram(program, source: source, extraData: extraData)
             }
@@ -136,14 +135,13 @@ final class DataLoader: FestivalDataCaching {
     func loadBundledFestivalDataBackup(extraData: ExtraDataCollection) -> FileLoadingResult<
         FestivalProgramInput
     > {
-        guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_rudolstadt_data") else {
+        guard let url = FestivalMetadata.companion.current.bundledProgramURL else {
             return .notFound
         }
         do {
             let payload = try KotlinCore.bridge.decodeRudolstadtPayload(
                 sourceJSON: String(contentsOf: url, encoding: .utf8))
-            try KotlinCore.bridge.validateRudolstadtYear(
-                payload: payload, year: Int32(FestivalConfiguration.year))
+            try payload.requireYear(year: Int32(FestivalConfiguration.year))
             return .loaded(
                 try convertFestivalSourceToProgram(apiData: payload, extraData: extraData).sourceInput())
         } catch {
@@ -156,7 +154,7 @@ final class DataLoader: FestivalDataCaching {
         readNews(at: cacheFileURL(for: "news.json"), stale: isFileStale(fileName: "news.json"))
     }
     func loadBundledNewsBackup() -> FileLoadingResult<[NewsItem]> {
-        guard let url = bundledJSONURL(resourceName: "\(DataStore.year)_news") else { return .notFound }
+        guard let url = Self.bundledJSONURL(resourceName: "\(DataStore.year)_news") else { return .notFound }
         return readNews(at: url, stale: false)
     }
     private func readNews(at url: URL, stale: Bool) -> FileLoadingResult<[NewsItem]> {
@@ -219,7 +217,7 @@ final class DataLoader: FestivalDataCaching {
         } catch { return nil }
     }
 
-    private func bundledJSONURL(resourceName: String) -> URL? {
+    static func bundledJSONURL(resourceName: String) -> URL? {
         Bundle.main.url(forResource: resourceName, withExtension: "json")
             ?? Bundle.main.url(
                 forResource: resourceName, withExtension: "json", subdirectory: "FestivalBackup")

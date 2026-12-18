@@ -2,7 +2,9 @@ package de.leongeorgi.rudolstadt
 
 import de.leongeorgi.rudolstadt.festival.BundledSources
 import de.leongeorgi.rudolstadt.festival.CountryParser
+import de.leongeorgi.rudolstadt.festival.FestivalDefinition
 import de.leongeorgi.rudolstadt.festival.FestivalDefinitions
+import de.leongeorgi.rudolstadt.festival.FestivalIdentity
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
 import de.leongeorgi.rudolstadt.festival.RudolstadtSource
 import java.text.Normalizer
@@ -27,7 +29,7 @@ class BundledProgramTests {
                     ?.use { it.readText() }
                     ?: resource("FestivalBackup/${year}_rudolstadt_data.json")
             val expected = Json.parseToJsonElement(source).jsonObject
-            val result = sources.archive(source, year)
+            val result = sources.decode(FestivalDefinitions.rudolstadt(year, true), source)
             assertNull(result.error, "Archive $year")
             val program = assertNotNull(result.program)
             assertEquals(expected.getValue("events").jsonArray.size, program.events.size)
@@ -53,7 +55,11 @@ class BundledProgramTests {
 
     @Test
     fun ludwigsburgRetainsStable64BitEventIDsAndPublishedDurations() {
-        val result = sources.ludwigsburg(resource("FestivalBackup/ludwigsburg_2026.json"))
+        val result =
+            sources.decode(
+                FestivalDefinitions.ludwigsburg,
+                resource("FestivalBackup/ludwigsburg_2026.json"),
+            )
         assertNull(result.error)
         val program = assertNotNull(result.program)
         assertEquals(37, program.artists.size)
@@ -61,6 +67,26 @@ class BundledProgramTests {
         assertTrue(program.events.any { it.eventID > Int.MAX_VALUE })
         assertTrue(program.events.all { (it.confirmedDuration?.minutes ?: 0) > 0 })
         assertEquals(136107827955517L, program.events.first().eventID)
+    }
+
+    @Test
+    fun sourceSelectionAndValidationFollowTheRegisteredFestival() {
+        val original = FestivalDefinitions.ludwigsburg
+        val other = original.copy(festival = FestivalIdentity("another", "2026"))
+        val source = resource("FestivalBackup/ludwigsburg_2026.json")
+        assertEquals(listOf("another_2026"), other.programResources)
+        assertEquals("invalidData", sources.decode(other, source).error)
+        assertNotNull(
+            sources.decode(other, source.replace("ludwigsburg-2026", "another-2026")).program
+        )
+        val custom = other.copy(programFormat = null)
+        assertTrue(custom.programResources.isEmpty())
+        assertNull(sources.decode(custom, source).program)
+        assertEquals(listOf("2027_rudolstadt_data"), FestivalDefinition.current.programResources)
+        assertEquals(
+            listOf("2026_archive", "2026_rudolstadt_data"),
+            FestivalDefinition.all.first { it.archive }.programResources,
+        )
     }
 
     @Test

@@ -9,10 +9,16 @@ steht im [Projektüberblick](../README.md).
 
 ## Festival integrations
 
-`iosApp/Shared/Data/FestivalEdition.swift` combines metadata, the program source
-and the loading lifecycle for one edition. Register it in `FestivalRegistry.catalog`
-to make it selectable throughout the app. `AppServices` and `DataStore` accept
-the same edition directly. Tests can supply a source with a fixed program.
+Register selectable editions in the shared `FestivalDefinition.all` list.
+Both apps use its order, the assigned `programFormat` and the resource names in
+`programResources`. The native loaders look up the first available JSON file.
+A corrupt file stops loading. The next candidate is used only if a file is missing.
+`BundledSources` decodes archive and street music snapshots. The current
+Rudolstadt API backup uses the same validation and extras as a live response.
+
+On Apple, `FestivalRegistry.catalog` adapts this list to `FestivalEdition` and
+adds the debug-only fantasy festival. `AppServices` and `DataStore` accept
+an edition directly. Tests can supply a source with a fixed program.
 The edition kind determines bundle provenance. Only a regular edition with a
 refreshable provider can read the live cache or download updates.
 
@@ -219,7 +225,7 @@ available; schedule filters and map preferences are scoped to each festival and 
 News and travel information are not offered in the archive.
 Screenshot mode always selects the current festival.
 
-`BundledFestival.archive` loads immutable `FestivalBackup/<year>_archive.json`
+The Rudolstadt archive loader reads immutable `FestivalBackup/<year>_archive.json`
 snapshots or the original `<year>_rudolstadt_data.json` API backup. The 2026 archive
 uses that existing backup unchanged, without current curated artist metadata.
 The loaders validate schema, year, IDs and dates before publishing a program.
@@ -256,8 +262,9 @@ python3 scripts/data/import_festival_archive.py /path/to/apk/assets shared/src/c
 ## Experimental Ludwigsburg integration
 
 Settings → Festival offers **Straßenmusikfestival Ludwigsburg** with **2026** as
-its festival year. `BundledFestival.ludwigsburg` reads an independent bundled
-snapshot: 37 artists, 11 stages and 219 performances on 20–21 June 2026, including
+its festival year. The `STREET_MUSIC` format checks the festival ID, year
+and time zone against the registered edition. Its independent snapshot contains
+37 artists, 11 stages and 219 performances on 20–21 June 2026, including
 published durations, German descriptions, country metadata and remote image URLs.
 This is a saved program, with no live refresh. Images still require network access.
 The award concert is omitted because the downloaded timetable has conflicting
@@ -279,7 +286,7 @@ geographic map and the original plan. Face painting, photo booth and the ambiguo
 combined Rathaus/Mathilde parking reference have no geographic pin. Approximate
 stage positions do not qualify events for automatic route planning.
 
-To disable the experiment, remove its edition from `FestivalRegistry.catalog`.
+To disable the experiment, remove its edition from `FestivalDefinition.all`.
 Existing selections fall back to the catalog default; personal data is retained.
 Full removal additionally deletes the provider, snapshot, site-plan PDF and their
 Xcode membership, along with the registration-specific convenience identity. The general selection identity, persistence namespace, published event

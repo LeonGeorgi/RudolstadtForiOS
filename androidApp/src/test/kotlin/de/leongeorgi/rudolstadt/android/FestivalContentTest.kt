@@ -37,6 +37,33 @@ class FestivalContentTest {
             .replace(".2026", ".${Edition.current.year}")
 
     @Test
+    fun onlyMissingProgramsFallBackToTheNextRegisteredFile() {
+        val requested = mutableListOf<String>()
+        val missing =
+            FestivalContentLoader(
+                resource = {
+                    requested += it
+                    null
+                }
+            )
+        assertThrows(IllegalArgumentException::class.java) { missing.bundled(Edition.current) }
+        assertEquals(listOf("FestivalBackup/2027_rudolstadt_data.json"), requested)
+
+        val archive = Edition.all.single { it.archive && it.year == 2026 }
+        requested.clear()
+        val damaged =
+            FestivalContentLoader(
+                resource = {
+                    requested += it
+                    if (it.endsWith("_archive.json")) "{}" else optionalResourceText(it)
+                }
+            )
+        assertThrows(IllegalArgumentException::class.java) { damaged.bundled(archive) }
+        assertEquals(listOf("FestivalBackup/2026_archive.json"), requested)
+        assertEquals(310, loader.bundled(archive).events.size)
+    }
+
+    @Test
     fun everyBundledEditionLoadsRealResourcesAndRetainsItsIdentity() {
         Edition.all
             .filterNot { it.live }

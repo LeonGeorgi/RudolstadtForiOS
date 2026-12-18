@@ -54,34 +54,20 @@ internal class FestivalContentLoader(
         requireNotNull(resource(name)) { "Missing resource: $name" }
 
     fun bundled(edition: Edition): FestivalContent {
-        val sources = BundledSources(::foldText)
         val source =
-            when {
-                edition.experimental ->
-                    requireNotNull(
-                        sources.ludwigsburg(
-                                requireResource("FestivalBackup/ludwigsburg_2026.json")
-                            )
-                            .program
-                    )
-                edition.archive ->
-                    requireNotNull(
-                        sources.archive(
-                                resource("FestivalBackup/${edition.year}_archive.json")
-                                    ?: requireResource(
-                                        "FestivalBackup/${edition.year}_rudolstadt_data.json"
-                                    ),
-                                edition.year,
-                            )
-                            .program
-                    )
-                else ->
-                    return remote(
-                        edition,
-                        requireResource("FestivalBackup/${edition.year}_rudolstadt_data.json"),
-                    )
+            requireNotNull(
+                edition.programResources.firstNotNullOfOrNull {
+                    resource("FestivalBackup/$it.json")
+                }
+            ) {
+                "Missing program for ${edition.key}"
             }
-        return prepare(edition, source)
+        if (edition.live) return remote(edition, source)
+        val result = BundledSources(::foldText).decode(edition, source)
+        return prepare(
+            edition,
+            requireNotNull(result.program) { "Invalid program: ${result.error}" },
+        )
     }
 
     fun remote(edition: Edition, payload: String) =
@@ -89,9 +75,7 @@ internal class FestivalContentLoader(
 
     fun remote(edition: Edition, payload: RudolstadtPayload): FestivalContent {
         val extra = Json.parseToJsonElement(requireResource("extra_data.json")).jsonObject
-        require(!RudolstadtPayloads.hasForeignEventDates(payload, edition.year)) {
-            "Program belongs to a different year"
-        }
+        payload.requireYear(edition.year)
         return prepare(edition, RudolstadtSource(edition.year, ::foldText).convert(payload, extra))
     }
 

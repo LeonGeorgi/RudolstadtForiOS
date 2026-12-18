@@ -31,8 +31,8 @@ ViewModels und Controller erben die typisierte Zustandsbeobachtung von
 Die Controller für Konten und Profile teilen die Behandlung von Abbrüchen
 und Fehlern an der Transportgrenze in `FriendsTransport.kt`.
 Apple ruft die typisierten Fach-APIs direkt auf. `interop.CoreBridge` bündelt
-den Import und die Validierung der Programmquellen sowie das Lesen und Schreiben
-des normalisierten Caches. Fachcode importiert keine Interop-Klassen.
+den Import der API-Antworten sowie das Lesen und Schreiben des normalisierten Caches.
+Der Jahrgang wird direkt am `RudolstadtPayload` geprüft. Fachcode importiert keine Interop-Klassen.
 Ein zusätzliches Gradle-Modul wird erst bei einer echten
 unabhängigen Build- oder Abhängigkeitsgrenze benötigt.
 
@@ -191,10 +191,15 @@ ausschließlich noch getestete Swift-Projektor ist entfernt.
 Metadaten, Inhalte, Künstlerdetails, Gruppen und Kategorien sind ebenfalls
 Typaliase gemeinsamer Werte. `ProgramArtistIndex` filtert und sortiert Künstler.
 `FriendDiscovery` wertet die Auftritte und die aktuellen Profilangaben aus.
-Die Plattformen liefern die Anzeigenamen und bei Bedarf die Sortierregeln.
+`ProgramDetailCatalog.friendProfile` ordnet gespeicherte Konzerte und Bewertungen
+den Programmobjekten zu. `FriendProfileContent` liefert die vier Profilabschnitte
+und berechnet die empfohlenen Bewertungen erst bei Bedarf. Die Plattformen
+bestimmen die Reihenfolge und liefern die Namen für die Sortierung.
 
 Beide Apps verwenden `FestivalDefinition` direkt für Metadaten, Ausgabenart, Links
-und Schreibrechte. Ihre `programRules` legen Tagesgrenzen, Sprache, Bereiche,
+und Schreibrechte. Die [gemeinsame Registrierung](../festival-data.md#festival-integrations)
+legt auch Programmformat und Reihenfolge der gebündelten Dateien fest.
+Die `programRules` legen Tagesgrenzen, Sprache, Bereiche,
 Eintritt und automatische Planung fest.
 `RudolstadtContent` besitzt die Zusatzorte und Informationsdefinitionen.
 Die gemeinsame Bibliothek benötigt für diese Aufgaben

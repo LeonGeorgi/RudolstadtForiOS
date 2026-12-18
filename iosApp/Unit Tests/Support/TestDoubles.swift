@@ -2,6 +2,13 @@ import RudolstadtCore
 import Foundation
 @testable import Rudolstadt
 
+extension BundledFestival {
+    static func archive(_ year: Int32) -> Self {
+        Self(definition: FestivalDefinitions.shared.rudolstadt(year: year, archive: true))
+    }
+    static let ludwigsburg = Self(definition: FestivalDefinitions.shared.ludwigsburg)
+}
+
 final class FestivalProfilePersistenceSpy: FestivalProfilePersisting, @unchecked Sendable {
     private let lock = NSLock()
     private let loadedCache: FestivalProfileCache?

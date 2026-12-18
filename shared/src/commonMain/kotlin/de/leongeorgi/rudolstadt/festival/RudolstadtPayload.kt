@@ -10,6 +10,13 @@ internal constructor(
 )
 
 class RudolstadtPayload internal constructor(internal val root: JsonObject) {
+    @Throws(IllegalArgumentException::class)
+    fun requireYear(year: Int) {
+        require(!RudolstadtPayloads.hasForeignEventDates(this, year)) {
+            "Program belongs to a different year"
+        }
+    }
+
     val sourceJSON: String by lazy { root.toString() }
 
     val omittedRecordCount: Int

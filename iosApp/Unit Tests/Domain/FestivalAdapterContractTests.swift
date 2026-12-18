@@ -15,6 +15,19 @@ import class RudolstadtCore.ProgramEditorialContent
 @MainActor
 struct FestivalAdapterContractTests {
     @Test
+    func nativeCatalogUsesSharedEditionOrderAndBackupPriority() {
+        let definitions = FestivalMetadata.companion
+        let registered = FestivalRegistry.catalog.editions.prefix(definitions.all.count)
+        #expect(registered.map(\.identity) == definitions.all.map(\.identity))
+        #expect(FestivalEdition.current.identity == definitions.current.identity)
+        let backups = registered.filter { $0.isArchive }.map { $0.metadata.bundledProgramURL?.lastPathComponent }
+        #expect(backups == [
+            "2026_rudolstadt_data.json", "2025_archive.json", "2024_archive.json",
+            "2023_archive.json", "2022_archive.json", "2019_archive.json"
+        ])
+    }
+
+    @Test
     func archiveIgnoresLiveCacheAndRefreshEvenWithARefreshableProvider() async throws {
         let raw = TestFixtures.festivalData(events: [])
         let adapter = FestivalRegistry.rudolstadt(
@@ -476,7 +489,7 @@ struct FestivalAdapterContractTests {
             links: [], notices: [],
             userDataPolicy: FestivalUserDataPolicy(savedEvents: .editable, artistRatings: .editable, artistNotes: .readOnly),
             editionTitles: text("Winter"), presentation: FestivalPresentation(logo: nil, accentColorHex: nil),
-            rangeStart: nil, rangeEnd: nil)
+            rangeStart: nil, rangeEnd: nil, programFormat: nil)
         let artist = TestFixtures.artist(id: 1, name: "Artist")
         let stage = Stage(id: .text("courtyard"), name: text("Cour"), reference: "C")
         var event = Event(id: 1, startDate: start, knownDate: start, stage: stage, artist: artist, durationMinutes: 25,

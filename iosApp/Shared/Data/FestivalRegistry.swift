@@ -1,7 +1,6 @@
 import Foundation
 import RudolstadtCore
 
-/// The only registration point for bundled festival integrations.
 enum FestivalRegistry {
     static let legacyProfileNamespaces = [
         FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"): "ludwigsburg-2026"
@@ -10,9 +9,8 @@ enum FestivalRegistry {
     @MainActor static func makeProfileStore(metadata: FestivalMetadata, defaults: UserDefaults)
         -> FestivalProfileStore
     {
-        let isRudolstadt = metadata.identity.festivalID == FestivalEdition.current.identity.festivalID
         if metadata.identity == FestivalEdition.current.identity
-            || (isRudolstadt && metadata.editionKind == .archive)
+            || (metadata.isRudolstadt && metadata.archive)
         {
             return FestivalProfileStore(
                 userDefaults: defaults,
@@ -42,19 +40,13 @@ enum FestivalRegistry {
     }
 
     static let catalog: FestivalCatalog = {
-        let current = rudolstadt(
-            year: FestivalConfiguration.year,
-            source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
-        let archiveYears = FestivalDefinitions.shared.archiveYears.map(\.intValue)
-        let archives = archiveYears.map {
-            rudolstadt(year: $0, source: BundledFestival.archive($0), archive: true)
-        }
-        var editions = [current] + archives + [FestivalEdition.ludwigsburg2026]
+        let definitions = FestivalMetadata.companion
+        var editions = definitions.all.map { edition($0) }
         #if DEBUG
         editions.append(FantasyFestivalDataProvider.makeEdition())
         #endif
         do {
-            return try FestivalCatalog(editions: editions, defaultIdentity: current.identity)
+            return try FestivalCatalog(editions: editions, defaultIdentity: definitions.current.identity)
         } catch { preconditionFailure("Invalid festival registration: \(error)") }
     }()
 
@@ -63,7 +55,26 @@ enum FestivalRegistry {
         includesSupplementaryInformation: Bool = true
     ) -> FestivalEdition {
         let definition = FestivalDefinitions.shared.rudolstadt(year: Int32(year), archive: archive)
-        let includeExtras = !archive && includesSupplementaryInformation
+        return edition(
+            definition, source: source, includesSupplementaryInformation: includesSupplementaryInformation)
+    }
+
+    static func edition(
+        _ definition: FestivalMetadata, source customSource: (any FestivalDataProviding)? = nil,
+        includesSupplementaryInformation: Bool = true
+    ) -> FestivalEdition {
+        let source: any FestivalDataProviding
+        if let customSource {
+            source = customSource
+        } else if definition.live {
+            source = RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache())
+        } else {
+            source = BundledFestival(definition: definition)
+        }
+        guard definition.isRudolstadt, let year = Int(definition.festival.editionID) else {
+            return FestivalEdition(metadata: definition, source: source, informationPages: [])
+        }
+        let includeExtras = definition.live && includesSupplementaryInformation
         return FestivalEdition(
             metadata: definition, publicLinks: RudolstadtPublicLinks(year: year), source: source,
             informationPages: includeExtras ? RudolstadtContent.shared.information(localize: localized) : [],
@@ -93,9 +104,7 @@ struct RudolstadtPublicLinks: Sendable {
 
 extension FestivalEdition {
     static let current = FestivalRegistry.catalog.defaultEdition
-    static let ludwigsburg2026 = FestivalEdition(
-        metadata: FestivalDefinitions.shared.ludwigsburg, source: BundledFestival.ludwigsburg,
-        informationPages: [])
+    static let ludwigsburg2026 = FestivalRegistry.edition(FestivalDefinitions.shared.ludwigsburg)
 
     init?(id: String) {
         let matches = Self.availableEditions.filter { $0.id == id || $0.legacySelectionID == id }
@@ -113,7 +122,5 @@ extension FestivalEdition {
     }
 
     var usesLiveServices: Bool { self == .current }
-    var supportsFirebaseFriends: Bool {
-        usesLiveServices || (identity.festivalID == Self.current.identity.festivalID && isArchive)
-    }
+    var supportsFirebaseFriends: Bool { usesLiveServices || (isArchive && metadata.supportsFirebaseFriends) }
 }
