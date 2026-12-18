@@ -45,9 +45,7 @@ enum ArtistDetailGallery {
                                   showsSpotify: name == "complete")
             let content = page(fixture, hero: hero, columns: columns, width: width, dark: dark)
                 .frame(width: width, height: height)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, typeSize)
-                .environment(\.locale, Locale(identifier: "de_DE"))
+                .galleryEnvironment(dark: dark, typeSize: typeSize)
             return ComponentGalleryPage(name: "artist-detail-\(name)-\(mode)",
                 title: "Artist details · \(title) · \(mode)", size: CGSize(width: width, height: height),
                 content: AnyView(content), usesHostingView: true)

@@ -34,9 +34,7 @@ struct TabPreviewContent: View {
         }
         .padding(.top, 16)
         .frame(width: fixture.width, height: fixture.height, alignment: .topLeading)
-        .environment(\.colorScheme, fixture.dark ? .dark : .light)
-        .environment(\.dynamicTypeSize, fixture.largeText ? .accessibility2 : .large)
-        .environment(\.locale, Locale(identifier: "de_DE"))
+        .galleryEnvironment(dark: fixture.dark, typeSize: fixture.largeText ? .accessibility2 : .large)
         .tint(accentColor)
     }
 }

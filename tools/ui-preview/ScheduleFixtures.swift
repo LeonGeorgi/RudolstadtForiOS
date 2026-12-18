@@ -100,9 +100,7 @@ struct TileSheet: View {
         .padding(16)
         .frame(width: width, height: height, alignment: .topLeading)
         .background(dark ? Color.black : Color.white)
-        .environment(\.colorScheme, dark ? .dark : .light)
-        .environment(\.locale, Locale(identifier: "de_DE"))
-        .environment(\.dynamicTypeSize, .large)
+        .galleryEnvironment(dark: dark, typeSize: .large)
     }
 }
 

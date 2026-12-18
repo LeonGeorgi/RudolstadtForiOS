@@ -28,9 +28,7 @@ enum FriendRecommendationsGallery {
             .padding(.vertical, 20)
             .frame(width: width, height: count == 0 ? 220 : 470, alignment: .topLeading)
             .background(dark ? Color(white: 0.08) : Color(white: 0.95))
-            .environment(\.colorScheme, dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, typeSize)
-            .environment(\.locale, Locale(identifier: "de_DE"))
+            .galleryEnvironment(dark: dark, typeSize: typeSize)
             return ComponentGalleryPage(name: "friends-recommendations-\(name)-\(mode)",
                 title: "Recommendations section · \(title) · \(mode)",
                 size: CGSize(width: width, height: count == 0 ? 220 : 470), content: AnyView(content), usesHostingView: true)

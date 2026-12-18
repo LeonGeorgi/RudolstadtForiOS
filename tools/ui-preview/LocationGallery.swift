@@ -12,9 +12,7 @@ enum LocationGallery {
         ]
         return variants.map { variant in
             let content = LocationGalleryScreen(showsPlan: variant.showsPlan, query: variant.query)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, variant.largeText ? .accessibility2 : .large)
-                .environment(\.locale, Locale(identifier: "de_DE"))
+                .galleryEnvironment(dark: dark, typeSize: variant.largeText ? .accessibility2 : .large)
             return ComponentGalleryPage(
                 name: "locations-\(variant.name)-\(mode)", title: "Locations · \(variant.title) · \(mode)",
                 size: CGSize(width: 390, height: variant.largeText ? 960 : 844),
@@ -65,15 +63,11 @@ private struct LocationGalleryScreen: View {
             }
             .allowsHitTesting(showsNavigation)
         }
-        if showsNavigation {
-            NavigationStack {
-                screen.navigationDestination(for: Int.self) { id in
-                    let allPlaces = Self.sections.flatMap(\.entries) + Self.ungrouped
-                    previewDestination(title: allPlaces.first { $0.id == id }?.title ?? "Ort")
-                }
+        screen.galleryNavigation(showsNavigation) { screen in
+            screen.navigationDestination(for: Int.self) { id in
+                let allPlaces = Self.sections.flatMap(\.entries) + Self.ungrouped
+                previewDestination(title: allPlaces.first { $0.id == id }?.title ?? "Ort")
             }
-        } else {
-            screen
         }
     }
 

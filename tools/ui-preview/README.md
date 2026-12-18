@@ -63,6 +63,9 @@ Buildsperre. Die Ausgabe unter `artifacts/` ist in Git ignoriert.
   direkt oder über kleine Adapter für Modelle, Formatierung, Berechtigungen,
   Einstellungen und Aktionen. Beispielsweise ergänzt `ScheduleTimelineEventCell`
   Navigation, Kontextmenü und die vollständige VoiceOver-Beschreibung.
+- `GalleryPresentation.swift` setzt Farbschema, Schriftgröße und Sprache der
+  Beispiele. Die Einzelansicht erhält den nativen Navigationsstapel, der
+  Vergleich zeigt die Inhalte ohne verschachtelte Navigationsleisten.
 - `ScheduleFixtures.swift`: feste Beispieldaten für die Galerie. Die Beispiel-
   Farbwerte sind festgehaltene Palettenwerte; die Daten- und Farbaufbereitung der
   App wird hier nicht ausgeführt.
@@ -75,7 +78,7 @@ Buildsperre. Die Ausgabe unter `artifacts/` ist in Git ignoriert.
   Empfehlungsbereich wird in einer außerhalb des sichtbaren Bildschirms liegenden
   `NSHostingView` gerendert, damit das echte Lazy-Karussell seinen Inhalt aufbaut.
   Fenster und Host existieren nur während der Aufnahme und werden danach geschlossen.
-- `render.py`: baut nur Komponenten und Galerie, bereitet deren echte
+- `render.py`: baut die Galerie aus Komponenten und ausgewählten Feature-Dateien, bereitet deren echte
   Grafikressourcen vor und erzeugt den HTML-Index. Es extrahiert oder verändert
   keinen App-Quellcode.
 

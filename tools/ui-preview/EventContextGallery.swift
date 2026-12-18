@@ -31,9 +31,7 @@ enum EventContextGallery {
             }
             .frame(width: size.width, height: size.height)
             .background(dark ? .black : .white)
-            .environment(\.colorScheme, dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, typeSize)
-            .environment(\.locale, Locale(identifier: "de_DE"))
+            .galleryEnvironment(dark: dark, typeSize: typeSize)
 
             return ComponentGalleryPage(
                 name: "event-context-\(name)-\(appearance)",

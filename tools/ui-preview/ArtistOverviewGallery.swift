@@ -47,9 +47,7 @@ enum ArtistOverviewGallery {
             default: break
             }
             let content = ArtistOverviewGalleryScreen(fixture: fixture)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, name.hasPrefix("accessibility") ? .accessibility2 : .large)
-                .environment(\.locale, Locale(identifier: "en"))
+                .galleryEnvironment(dark: dark, typeSize: name.hasPrefix("accessibility") ? .accessibility2 : .large, locale: "en")
             return ComponentGalleryPage(name: "artist-overview-\(name)-\(mode)",
                 title: "Artist overview · \(title) · \(mode)", size: CGSize(width: width, height: height),
                 content: AnyView(content), usesHostingView: true)
@@ -102,19 +100,13 @@ private struct ArtistOverviewGalleryScreen: View {
             .init(id: "stage", title: "Stage"), .init(id: "dance", title: "Dance"), .init(id: "workshop", title: "Workshop")])]
 
     var body: some View {
-        Group {
-            if showsNavigation {
-                NavigationStack {
-                    screen
-                        .navigationDestination(for: Int.self) { id in
-                            Text("Local navigation example").foregroundStyle(.secondary)
-                                .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
-                        }
-                }
-            } else {
-                screen
+        screen.galleryNavigation(showsNavigation) { screen in
+            screen.navigationDestination(for: Int.self) { id in
+                Text("Local navigation example").foregroundStyle(.secondary)
+                    .navigationTitle(examples.first(where: { $0.id == id })?.title ?? "Artist")
             }
-        }.tint(Color.rudolstadt)
+        }
+        .tint(Color.rudolstadt)
     }
 
     private var screen: some View {

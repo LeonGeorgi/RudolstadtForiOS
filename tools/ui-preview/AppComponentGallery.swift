@@ -38,9 +38,7 @@ enum AppComponentGallery {
             .padding(20)
             .frame(width: width, height: height, alignment: .topLeading)
             .background(dark ? Color.black : Color.white)
-            .environment(\.colorScheme, dark ? .dark : .light)
-            .environment(\.locale, Locale(identifier: "de_DE"))
-            .environment(\.dynamicTypeSize, typeSize)
+            .galleryEnvironment(dark: dark, typeSize: typeSize)
         return ComponentGalleryPage(name: name, title: title, size: .init(width: width, height: height),
                                     content: AnyView(view))
     }

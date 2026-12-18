@@ -57,15 +57,11 @@ private struct NewsListGalleryScreen: View {
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
     var body: some View {
-        if showsNavigation {
-            NavigationStack {
-                screen.navigationDestination(for: NewsExample.self) { example in
-                    NewsArticleGalleryScreen(example: example, wrapsInNavigation: false)
-                        .onAppear { readIDs.insert(example.id) }
-                }
+        screen.galleryNavigation(showsNavigation) { screen in
+            screen.navigationDestination(for: NewsExample.self) { example in
+                NewsArticleGalleryScreen(example: example, wrapsInNavigation: false)
+                    .onAppear { readIDs.insert(example.id) }
             }
-        } else {
-            screen
         }
     }
 
@@ -96,11 +92,7 @@ private struct NewsArticleGalleryScreen: View {
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
     var body: some View {
-        if wrapsInNavigation && showsNavigation {
-            NavigationStack { content }
-        } else {
-            content
-        }
+        content.galleryNavigation(wrapsInNavigation && showsNavigation) { $0 }
     }
 
     private var content: some View {

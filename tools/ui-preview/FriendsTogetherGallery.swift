@@ -11,9 +11,7 @@ enum FriendsTogetherGallery {
         ]
         return variants.map { name, title, items, typeSize, height in
             let content = FriendsTogetherGalleryScreen(items: items)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, typeSize)
-                .environment(\.locale, Locale(identifier: "de"))
+                .galleryEnvironment(dark: dark, typeSize: typeSize, locale: "de")
             return ComponentGalleryPage(name: "friends-together-\(name)-\(mode)",
                 title: "Friends recommendations · \(title) · \(mode)", size: CGSize(width: 390, height: height),
                 content: AnyView(content), usesHostingView: true)
@@ -40,12 +38,15 @@ private struct FriendsTogetherGalleryScreen: View {
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
     var body: some View {
-        if #available(macOS 13.0, *), showsNavigation {
-            NavigationStack {
-                FriendRecommendationListContent(items: items) { item in
-                    NavigationLink(value: item.id) { card(item) }
-                }
-                .navigationTitle("friends.recommendations.title")
+        FriendRecommendationListContent(items: items) { item in
+            if showsNavigation {
+                NavigationLink(value: item.id) { card(item) }
+            } else {
+                card(item)
+            }
+        }
+        .galleryNavigation(showsNavigation) { grid in
+            grid.navigationTitle("friends.recommendations.title")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -53,9 +54,6 @@ private struct FriendsTogetherGalleryScreen: View {
                     Text("Local navigation example")
                         .navigationTitle(items.first { $0.id == id }?.title ?? "")
                 }
-            }
-        } else {
-            FriendRecommendationListContent(items: items) { item in card(item) }
         }
     }
 

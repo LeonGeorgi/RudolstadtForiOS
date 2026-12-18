@@ -19,9 +19,7 @@ enum ScheduleGallery {
         ]
         return variants.map { variant in
             let content = ScheduleGalleryScreen(showsDayTabs: variant.tabs, startsEmpty: variant.empty)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, variant.largeText ? .accessibility2 : .large)
-                .environment(\.locale, Locale(identifier: "de_DE"))
+                .galleryEnvironment(dark: dark, typeSize: variant.largeText ? .accessibility2 : .large)
             return ComponentGalleryPage(name: "program-schedule-\(variant.name)-\(appearance)",
                 title: "Schedule · \(variant.title) · \(appearance)", size: CGSize(width: 390, height: 844),
                 content: AnyView(content), usesHostingView: true)
@@ -62,31 +60,19 @@ private struct ScheduleGalleryScreen: View {
     ]
 
     var body: some View {
-        Group {
-            if showsNavigation {
-                if #available(iOS 16.0, macOS 13.0, *) {
-                    NavigationStack { screen }
-                } else {
-                    NavigationView { screen }
+        list.galleryNavigation(showsNavigation) { list in
+            list.modifier(ScheduleNavigation(
+                days: days, selectedDay: $selectedDay, isPersonalPlan: false, showsDayTabs: showsDayTabs,
+                displayControl: ScheduleDisplayControl(showsTimeline: false) {}
+            ) {
+                Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
+            } filterControl: {
+                ScheduleFilterControl(isActive: savedOnly) {
+                    Toggle("schedule.type.saved", isOn: $savedOnly)
                 }
-            } else {
-                list
-            }
+            })
         }
         .tint(accent)
-    }
-
-    private var screen: some View {
-        list.modifier(ScheduleNavigation(
-            days: days, selectedDay: $selectedDay, isPersonalPlan: false, showsDayTabs: showsDayTabs,
-            displayControl: ScheduleDisplayControl(showsTimeline: false) {}
-        ) {
-            Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
-        } filterControl: {
-            ScheduleFilterControl(isActive: savedOnly) {
-                Toggle("schedule.type.saved", isOn: $savedOnly)
-            }
-        })
     }
 
     private var list: some View {

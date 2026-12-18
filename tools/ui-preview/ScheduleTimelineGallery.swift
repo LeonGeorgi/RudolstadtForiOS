@@ -56,21 +56,15 @@ private struct ScheduleTimelineGalleryScreen: View {
     }
 
     var body: some View {
-        Group {
-            if showsNavigation {
-                NavigationStack {
-                    dayContent.modifier(ScheduleNavigation(
-                        days: days, selectedDay: pickerSelection, isPersonalPlan: false, showsDayTabs: true,
-                        displayControl: ScheduleDisplayControl(showsTimeline: true) {}
-                    ) {
-                        Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
-                    } filterControl: {
-                        ScheduleFilterControl(isActive: false) { Text("schedule.type.all") }
-                    })
-                }
-            } else {
-                dayContent
-            }
+        dayContent.galleryNavigation(showsNavigation) { dayContent in
+            dayContent.modifier(ScheduleNavigation(
+                days: days, selectedDay: pickerSelection, isPersonalPlan: false, showsDayTabs: true,
+                displayControl: ScheduleDisplayControl(showsTimeline: true) {}
+            ) {
+                Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
+            } filterControl: {
+                ScheduleFilterControl(isActive: false) { Text("schedule.type.all") }
+            })
         }
         .tint(.rudolstadt)
         .alert("schedule.endtimes.notice", isPresented: $showsEndTimeInformation) {

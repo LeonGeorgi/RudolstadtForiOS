@@ -12,3 +12,21 @@ extension EnvironmentValues {
         set { self[GalleryShowsNavigationKey.self] = newValue }
     }
 }
+
+extension View {
+    func galleryEnvironment(dark: Bool, typeSize: DynamicTypeSize, locale: String = "de_DE") -> some View {
+        environment(\.colorScheme, dark ? .dark : .light)
+            .environment(\.dynamicTypeSize, typeSize)
+            .environment(\.locale, Locale(identifier: locale))
+    }
+
+    @ViewBuilder func galleryNavigation<Screen: View>(
+        _ enabled: Bool, @ViewBuilder configure: (Self) -> Screen
+    ) -> some View {
+        if enabled {
+            NavigationStack { configure(self) }
+        } else {
+            self
+        }
+    }
+}

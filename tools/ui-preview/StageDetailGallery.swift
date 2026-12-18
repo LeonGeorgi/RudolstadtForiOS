@@ -58,9 +58,7 @@ enum StageDetailGallery {
             }
             let content = StageGalleryContent(data: data, accessibility: name == "accessibility", dark: dark)
                 .frame(width: width, height: height)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, name == "accessibility" ? .accessibility2 : .large)
-                .environment(\.locale, Locale(identifier: "de_DE"))
+                .galleryEnvironment(dark: dark, typeSize: name == "accessibility" ? .accessibility2 : .large)
             return ComponentGalleryPage(name: "stage-detail-\(name)-\(mode)",
                 title: "Stage details · \(title) · \(mode)", size: CGSize(width: width, height: height),
                 content: AnyView(content), usesHostingView: true)

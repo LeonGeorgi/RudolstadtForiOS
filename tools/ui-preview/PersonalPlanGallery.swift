@@ -12,9 +12,7 @@ enum PersonalPlanGallery {
         ]
         return examples.map { name, title, day, textSize in
             let screen = PersonalPlanGalleryScreen(selectedDay: day)
-                .environment(\.colorScheme, dark ? .dark : .light)
-                .environment(\.dynamicTypeSize, textSize)
-                .environment(\.locale, Locale(identifier: "de_DE"))
+                .galleryEnvironment(dark: dark, typeSize: textSize)
             return ComponentGalleryPage(name: "personal-plan-\(name)-\(appearance)",
                 title: "Personal plan · \(title) · \(appearance)", size: CGSize(width: 390, height: 844),
                 content: AnyView(screen), usesHostingView: true)
@@ -42,28 +40,16 @@ private struct PersonalPlanGalleryScreen: View {
     }
 
     var body: some View {
-        Group {
-            if showsNavigation {
-                if #available(macOS 13.0, *) {
-                    NavigationStack { screen }
-                } else {
-                    NavigationView { screen }
-                }
-            } else {
-                timeline
-            }
+        timeline.galleryNavigation(showsNavigation) { timeline in
+            timeline.modifier(ScheduleNavigation(
+                days: days, selectedDay: $selectedDay, isPersonalPlan: true, showsDayTabs: false
+            ) {
+                EmptyView()
+            } filterControl: {
+                PersonalPlanRecommendationsButton(isOn: $showsRecommendations)
+            })
         }
         .tint(accent)
-    }
-
-    private var screen: some View {
-        timeline.modifier(ScheduleNavigation(
-            days: days, selectedDay: $selectedDay, isPersonalPlan: true, showsDayTabs: false
-        ) {
-            EmptyView()
-        } filterControl: {
-            PersonalPlanRecommendationsButton(isOn: $showsRecommendations)
-        })
     }
 
     private var timeline: some View {
