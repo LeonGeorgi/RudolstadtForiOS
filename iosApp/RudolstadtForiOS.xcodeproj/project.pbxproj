@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1ACD2AD1177B68294EF2BA2F /* Shared/Data/FestivalSourceAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalSourceAdapter.swift */; };
+		1ACD2AD1177B68294EF2BA2F /* Shared/Data/FestivalEdition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalEdition.swift */; };
 		2B59811E9A4186FB002BFF6C /* Shared/Core/FestivalInterfaceUtilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEAAB47D3D8E82F6B770A81 /* Shared/Core/FestivalInterfaceUtilities.swift */; };
 		32A11008167D61F884FC47D3 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 32A112FBB6E762F9793E8E60 /* Localizable.strings */; };
 		32A110C0A5FA7EA77076DEA5 /* ScheduleEventCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A115F47BCFC96F1A0F8673 /* ScheduleEventCell.swift */; };
@@ -235,7 +235,7 @@
 		B14400812FE50001004F9471 /* WatchSnapshotImportPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400802FE50001004F9471 /* WatchSnapshotImportPipeline.swift */; };
 		B14400822FE50001004F9471 /* WatchSnapshotImportPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14400802FE50001004F9471 /* WatchSnapshotImportPipeline.swift */; };
 		B20000012FC00001004F9471 /* LazyPager in Frameworks */ = {isa = PBXBuildFile; productRef = B20000022FC00001004F9471 /* LazyPager */; };
-		BB8CCA7397DC69E59F9B242D /* Shared/Data/FestivalSourceAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalSourceAdapter.swift */; };
+		BB8CCA7397DC69E59F9B242D /* Shared/Data/FestivalEdition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalEdition.swift */; };
 		C10000012FD00001004F9471 /* FestivalProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000052FD00001004F9471 /* FestivalProfileStore.swift */; };
 		C10000022FD00001004F9471 /* FestivalProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000052FD00001004F9471 /* FestivalProfileStore.swift */; };
 		C10000032FD00001004F9471 /* SyncStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000062FD00001004F9471 /* SyncStatusView.swift */; };
@@ -602,7 +602,7 @@
 		B144000F2FE50001004F9471 /* Rudolstadt Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Rudolstadt Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B14400102FE50001004F9471 /* Rudolstadt Watch Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Rudolstadt Watch Widget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B14400802FE50001004F9471 /* WatchSnapshotImportPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotImportPipeline.swift; sourceTree = "<group>"; };
-		B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalSourceAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Data/FestivalSourceAdapter.swift; sourceTree = SOURCE_ROOT; };
+		B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalEdition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Data/FestivalEdition.swift; sourceTree = SOURCE_ROOT; };
 		C10000052FD00001004F9471 /* FestivalProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalProfileStore.swift; sourceTree = "<group>"; };
 		C10000062FD00001004F9471 /* SyncStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusView.swift; sourceTree = "<group>"; };
 		C10000072FD00001004F9471 /* iOS/iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iOS/iOS.entitlements; sourceTree = "<group>"; };
@@ -959,7 +959,7 @@
 				3551CC8328043E8D004F9471 /* DataStore.swift */,
 				7741C627008D880FD3664853 /* Shared/Data/FestivalRegistry.swift */,
 				FCFA00010000000000000003 /* Shared/Data/FantasyFestivalDataProvider.swift */,
-				B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalSourceAdapter.swift */,
+				B592B9CA3F6953CCF8CDEB9E /* Shared/Data/FestivalEdition.swift */,
 				2616A060C2AB6AE75EE270BA /* Shared/Data/FestivalFeatureCatalogs.swift */,
 				CA1000010000000000000003 /* Shared/Core/KotlinCore.swift */,
 				EEEAAB47D3D8E82F6B770A81 /* Shared/Core/FestivalInterfaceUtilities.swift */,
@@ -1851,7 +1851,7 @@
 				CA1000010000000000000001 /* Shared/Core/KotlinCore.swift in Sources */,
 				AAD60BE1817D9630736C96FB /* Shared/Data/FestivalRegistry.swift in Sources */,
 				FCFA00010000000000000001 /* Shared/Data/FantasyFestivalDataProvider.swift in Sources */,
-				BB8CCA7397DC69E59F9B242D /* Shared/Data/FestivalSourceAdapter.swift in Sources */,
+				BB8CCA7397DC69E59F9B242D /* Shared/Data/FestivalEdition.swift in Sources */,
 				910F0EA92A9E2ABAC2AACFD5 /* Shared/Data/FestivalFeatureCatalogs.swift in Sources */,
 				D7C4102E4F7AA73E8A661BDE /* Shared/Core/FestivalInterfaceUtilities.swift in Sources */,
 				58BADFACD019D7FA0E3BD68E /* Shared/Core/FestivalInterfaces.swift in Sources */,
@@ -1999,7 +1999,7 @@
 				CA1000010000000000000002 /* Shared/Core/KotlinCore.swift in Sources */,
 				CE1943E67FA6C6288E07DFAE /* Shared/Data/FestivalRegistry.swift in Sources */,
 				FCFA00010000000000000002 /* Shared/Data/FantasyFestivalDataProvider.swift in Sources */,
-				1ACD2AD1177B68294EF2BA2F /* Shared/Data/FestivalSourceAdapter.swift in Sources */,
+				1ACD2AD1177B68294EF2BA2F /* Shared/Data/FestivalEdition.swift in Sources */,
 				948BF27EADC2EFB7ACE879AA /* Shared/Data/FestivalFeatureCatalogs.swift in Sources */,
 				2B59811E9A4186FB002BFF6C /* Shared/Core/FestivalInterfaceUtilities.swift in Sources */,
 				628EAAD811BB924349901559 /* Shared/Core/FestivalInterfaces.swift in Sources */,

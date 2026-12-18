@@ -11,10 +11,10 @@ struct FantasyFestivalTests {
     func registrationIsRestrictedToDebug() {
         let identity = FestivalIdentity(festivalID: "fantasy", editionID: "2027")
         #if DEBUG
-        #expect(FestivalRegistry.catalog.adapter(for: identity) != nil)
+        #expect(FestivalRegistry.catalog.edition(for: identity) != nil)
         #expect(FestivalEdition.availableEditions.contains { $0.identity == identity })
         #else
-        #expect(FestivalRegistry.catalog.adapter(for: identity) == nil)
+        #expect(FestivalRegistry.catalog.edition(for: identity) == nil)
         #expect(!FestivalEdition.availableEditions.contains { $0.identity == identity })
         #expect(Bundle.main.url(forResource: "program", withExtension: "json", subdirectory: "FantasyFestival") == nil)
         #endif
@@ -23,7 +23,7 @@ struct FantasyFestivalTests {
     #if DEBUG
     @Test(arguments: [30, 150])
     func manyFavoriteArtistsProduceSeveralRecommendationsPerDay(favoriteCount: Int) async throws {
-        let program = try #require(try await FantasyFestivalDataProvider.makeAdapter().loadBundledProgram())
+        let program = try #require(try await FantasyFestivalDataProvider.makeEdition().loadBundledProgram())
         let favorites = program.artists.prefix(favoriteCount)
         let ratings = Dictionary(uniqueKeysWithValues: favorites.map { ($0.id, 2) })
         let firstStart = try #require(program.events.compactMap(\.startDate).min())
@@ -52,7 +52,7 @@ struct FantasyFestivalTests {
 
     @Test
     func completeProgramCoversFourDaysAndRetainsMidnightConcerts() async throws {
-        let adapter = FantasyFestivalDataProvider.makeAdapter()
+        let adapter = FantasyFestivalDataProvider.makeEdition()
         let program = try #require(try await adapter.loadBundledProgram())
         #expect(program.identity == FantasyFestivalDataProvider.identity)
         #expect(program.provenance?.source == .bundledExperiment)
@@ -82,13 +82,13 @@ struct FantasyFestivalTests {
         #expect(program.artists.contains { ($0.content.descriptions.texts["de"]?.count ?? 0) > 3000 })
         #expect(program.artists.contains { ($0.content.descriptions.texts["en"]?.count ?? 0) > 3000 })
         #expect(program.artists.contains { $0.name == "Michael Jackson" })
-        #expect(adapter.news == nil)
+        #expect(!DataStore(userSettings: TestFixtures.userSettings(), edition: adapter, loadInitialData: false).hasNews)
         #expect(adapter.publicLinks == nil)
     }
 
     @Test
     func eachActHasAnOfflinePhotoWithUniqueContentsAndAttribution() async throws {
-        let program = try #require(try await FantasyFestivalDataProvider.makeAdapter().loadBundledProgram())
+        let program = try #require(try await FantasyFestivalDataProvider.makeEdition().loadBundledProgram())
         var imageHashes = Set<String>()
         var thumbnailHashes = Set<String>()
         for artist in program.artists {
@@ -116,7 +116,7 @@ struct FantasyFestivalTests {
     @Test
     func personalStateIsIsolatedAndRestoresAfterSwitchingFestivals() async throws {
         let defaults = TestFixtures.isolatedUserDefaults()
-        let adapter = FantasyFestivalDataProvider.makeAdapter()
+        let adapter = FantasyFestivalDataProvider.makeEdition()
         let program = try #require(try await adapter.loadBundledProgram())
         let artist = try #require(program.artists.first)
         let event = try #require(program.events.first)

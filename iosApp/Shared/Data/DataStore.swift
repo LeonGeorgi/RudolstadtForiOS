@@ -26,14 +26,13 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
     @Published private(set) var festivalDataFallbackStatus: FestivalDataFallbackStatus?
     let newsStore: NewsStore
     let recommendationStore = RecommendationStore()
-    var edition: FestivalEdition { adapter.edition }
-    let adapter: any FestivalAdapter
+    let edition: FestivalEdition
     let festivalProfileStore: FestivalProfileStore
     nonisolated static let year = FestivalConfiguration.year
     var onWatchSnapshotInputsChange: (() -> Void)?
     private var downloadTask: Task<FestivalData, Error>?
 
-    var metadata: FestivalMetadata { adapter.metadata }
+    var metadata: FestivalMetadata { edition.metadata }
     var features: FestivalFeatures { loadedFestivalData?.features ?? FestivalFeatures() }
     var hasNews: Bool { newsStore.isSupported }
     var supportsAutomaticPlanning: Bool { features.planning != nil }
@@ -46,13 +45,12 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
         festivalProfileStore: FestivalProfileStore? = nil, userSettings: UserSettings? = nil,
         newsService: NewsService? = nil, edition: FestivalEdition = .current, loadInitialData: Bool = true
     ) {
-        guard let adapter = edition.adapter else { preconditionFailure("Unregistered festival") }
-        self.adapter = adapter
+        self.edition = edition
         self.festivalProfileStore =
             festivalProfileStore
             ?? FestivalRegistry.makeProfileStore(
-                metadata: adapter.metadata, defaults: userSettings?.userDefaults ?? .standard)
-        let declared = adapter.metadata.userDataPolicy
+                metadata: edition.metadata, defaults: userSettings?.userDefaults ?? .standard)
+        let declared = edition.metadata.userDataPolicy
         precondition(
             declared.savedEvents != .readOnly
                 || self.festivalProfileStore.userDataPolicy.savedEvents != .editable)
@@ -62,14 +60,14 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
         precondition(
             declared.artistNotes != .readOnly
                 || self.festivalProfileStore.userDataPolicy.artistNotes != .editable)
-        self.newsStore = NewsStore(service: newsService ?? adapter.news)
+        self.newsStore = NewsStore(service: newsService)
         guard loadInitialData else { return }
         if ScreenshotRuntime.isEnabled {
             loadBundledScreenshotData()
             return
         }
         do {
-            if let cached = try adapter.loadInitialCachedProgram() {
+            if let cached = try edition.loadInitialCachedProgram() {
                 try install(cached)
                 launchState = .restoredCache
                 lastActive = .now
@@ -91,13 +89,13 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
 
     private func loadProgram(token: Int64) async {
         downloadTask?.cancel()
-        guard adapter.canRefresh else {
+        guard edition.canRefresh else {
             await loadBundle(token: token)
             if isCurrent(token), loadedFestivalData == nil { festivalData = .failure(.couldNotLoadFromFile) }
             return
         }
         do {
-            if let cached = try await adapter.loadCachedProgram() {
+            if let cached = try await edition.loadCachedProgram() {
                 guard isCurrent(token) else { return }
                 try install(cached)
                 if cached.provenance?.source == .cache { return }
@@ -107,8 +105,8 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
             AppLog.data.error("Cannot restore program cache: \(error.localizedDescription)")
         }
         guard isCurrent(token) else { return }
-        let adapter = self.adapter
-        let task = Task { try await adapter.refresh() }
+        let edition = self.edition
+        let task = Task { try await edition.refresh() }
         downloadTask = task
         defer { if generation.isCurrent(token: token) { downloadTask = nil } }
         do {
@@ -146,7 +144,7 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
 
     private func loadBundle(token: Int64) async {
         do {
-            guard let data = try await adapter.loadBundledProgram(), isCurrent(token) else { return }
+            guard let data = try await edition.loadBundledProgram(), isCurrent(token) else { return }
             try install(data)
         } catch {
             guard isCurrent(token) else { return }
@@ -167,7 +165,7 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
         downloadTask?.cancel()
         downloadTask = nil
         do {
-            try await adapter.deleteCache()
+            try await edition.deleteCache()
             guard generation.isCurrent(token: token) else { return true }
             if launchState == .restoredCache { launchState = .initial }
             objectWillChange.send()
@@ -192,7 +190,7 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
         }
         let needsProgram =
             loadedFestivalData == nil
-            || (adapter.canRefresh
+            || (edition.canRefresh
                 && (isFestivalDataCacheStale || now.timeIntervalSince(lastActive ?? .distantPast) >= 20))
         await refreshSchedule(reloadProgram: needsProgram, now: now)
         guard !Task.isCancelled, !ScreenshotRuntime.isEnabled else { return }
@@ -223,7 +221,7 @@ extension StringProtocol { func nilIfEmpty() -> Self? { isEmpty ? nil : self } }
 
     private func loadBundledScreenshotData() {
         do {
-            guard let data = try adapter.loadScreenshotProgram(at: ScreenshotRuntime.referenceDate) else {
+            guard let data = try edition.loadScreenshotProgram(at: ScreenshotRuntime.referenceDate) else {
                 throw FestivalLoadingError.unavailable
             }
             try install(data)

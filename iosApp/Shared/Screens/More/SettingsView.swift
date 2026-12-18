@@ -39,21 +39,22 @@ struct SettingsView: View {
             set: { festivalID in
                 let current = settings.festivalEdition.identity
                 guard festivalID != current.festivalID,
-                    let edition = Self.editionOptions.selectingFestival(
-                        festivalID: festivalID, currentEditionID: current.editionID)
+                    let identity = Self.editionOptions.selectingFestival(
+                        festivalID: festivalID, currentEditionID: current.editionID),
+                    let edition = FestivalEdition(coreIdentity: identity)
                 else { return }
-                settings.festivalEdition = FestivalEdition(coreIdentity: edition)
+                settings.festivalEdition = edition
             })
     }
 
     private var festivalSettings: some View {
         let selected = settings.festivalEdition
         let editions = Self.editionOptions.editions(festivalID: selected.identity.festivalID)
-            .map(FestivalEdition.init(coreIdentity:))
+            .compactMap(FestivalEdition.init(coreIdentity:))
 
         return Section {
             Picker("settings.festival", selection: festivalSelection) {
-                ForEach(Self.editionOptions.festivals.map(FestivalEdition.init(coreIdentity:))) { festival in
+                ForEach(Self.editionOptions.festivals.compactMap(FestivalEdition.init(coreIdentity:))) { festival in
                     Text(verbatim: festival.metadata.name.resolved()).tag(festival.identity.festivalID)
                 }
             }
@@ -124,7 +125,7 @@ struct SettingsView: View {
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) { Label("settings.language", systemImage: "globe") }
             }
-            if SettingsFeatureFlags.showsCacheManagementActions && dataStore.adapter.canRefresh {
+            if SettingsFeatureFlags.showsCacheManagementActions && dataStore.edition.canRefresh {
                 Button(role: .destructive) {
                     isShowingClearCacheAlert = true
                 } label: {
@@ -226,9 +227,9 @@ struct SettingsView: View {
 }
 
 private extension FestivalEdition {
-    init(coreIdentity: RudolstadtCore.FestivalIdentity) {
-        self.init(
-            identity: FestivalIdentity(festivalID: coreIdentity.festivalID, editionID: coreIdentity.editionID)
-        )
+    init?(coreIdentity: RudolstadtCore.FestivalIdentity) {
+        let id = FestivalIdentity(festivalID: coreIdentity.festivalID, editionID: coreIdentity.editionID)
+        guard let edition = FestivalRegistry.catalog.edition(for: id) else { return nil }
+        self = edition
     }
 }

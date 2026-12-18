@@ -92,7 +92,14 @@ extension FestivalProgramInput {
     }
 }
 
-extension FestivalSourceAdapter {
+extension FestivalEdition {
+    static func archive(_ year: Int) -> FestivalEdition {
+        guard let edition = FestivalEdition(year: year), edition.isArchive else {
+            preconditionFailure("Missing archive fixture for \(year)")
+        }
+        return edition
+    }
+
     func prepare(_ fixture: FestivalData, source: FestivalDataSource) throws -> FestivalData {
         try prepare(FestivalProgramInput(fixture: fixture), source: source)
     }

@@ -98,7 +98,7 @@ struct UserPreferencesStoreTests {
         let settings = UserSettings(userDefaults: defaults)
 
         #expect(settings.festivalEdition == .current)
-        settings.festivalEdition = FestivalEdition(identity: FestivalIdentity(festivalID: "removed", editionID: "2021"))
+        settings.festivalEdition = FestivalRegistry.rudolstadt(year: 2021, source: FestivalDataProviderStub(), archive: true)
         #expect(settings.festivalEdition == .current)
         settings.festivalEdition = .archive(2024)
 

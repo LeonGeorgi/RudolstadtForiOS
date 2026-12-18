@@ -3,16 +3,29 @@ import Foundation
 import PDFKit
 import RudolstadtCore
 
-/// Loads and prepares the same program values consumed by the app.
-struct FestivalSourceAdapter: FestivalAdapter {
+struct FestivalEdition: Sendable, Hashable, Identifiable {
     let metadata: FestivalMetadata
-    var news: NewsService?
-    var publicLinks: (any FestivalPublicLinksProviding)?
+    var publicLinks: RudolstadtPublicLinks?
     let source: any FestivalDataProviding
     let informationPages: [FestivalInformationPage]
     var eventTagPresentation = FestivalEventTagPresentation(
         discoveryOrder: nil, hiddenTimelineNames: [], titleOverrides: [:], introductions: [:])
     var supplementaryPlaces: [FestivalSupplementaryPlace] = []
+
+    var identity: FestivalIdentity { metadata.identity }
+    var id: String { identity.storageKey }
+    var legacySelectionID: String { "\(identity.festivalID)-\(identity.editionID)" }
+    static let availableEditions = FestivalRegistry.catalog.editions
+
+    var year: Int {
+        Int(identity.editionID) ?? metadata.dateRange.map {
+            metadata.calendar.component(.year, from: $0.start)
+        } ?? 0
+    }
+    var isArchive: Bool { metadata.editionKind == .archive }
+    var isExperimental: Bool { metadata.editionKind == .experimental }
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.identity == rhs.identity }
+    func hash(into hasher: inout Hasher) { hasher.combine(identity) }
 
     private var liveSource: (any RefreshableFestivalDataProviding)? {
         guard metadata.editionKind == .regular else { return nil }

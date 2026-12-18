@@ -50,25 +50,22 @@ enum FestivalRegistry {
         let archives = archiveYears.map {
             rudolstadt(year: $0, source: RudolstadtArchiveDataProvider(year: $0), archive: true)
         }
-        let definition = FestivalDefinitions.shared.ludwigsburg
-        let ludwigsburg = FestivalSourceAdapter(
-            metadata: definition, source: LudwigsburgFestivalDataProvider(), informationPages: [])
-        var adapters: [any FestivalAdapter] = [current] + archives + [ludwigsburg]
+        var editions = [current] + archives + [FestivalEdition.ludwigsburg2026]
         #if DEBUG
-        adapters.append(FantasyFestivalDataProvider.makeAdapter())
+        editions.append(FantasyFestivalDataProvider.makeEdition())
         #endif
         do {
-            return try FestivalCatalog(adapters: adapters, defaultIdentity: current.metadata.identity)
+            return try FestivalCatalog(editions: editions, defaultIdentity: current.identity)
         } catch { preconditionFailure("Invalid festival registration: \(error)") }
     }()
 
     static func rudolstadt(
         year: Int, source: any FestivalDataProviding, archive: Bool,
         includesSupplementaryInformation: Bool = true
-    ) -> FestivalSourceAdapter {
+    ) -> FestivalEdition {
         let definition = FestivalDefinitions.shared.rudolstadt(year: Int32(year), archive: archive)
         let includeExtras = !archive && includesSupplementaryInformation
-        return FestivalSourceAdapter(
+        return FestivalEdition(
             metadata: definition, publicLinks: RudolstadtPublicLinks(year: year), source: source,
             informationPages: includeExtras ? RudolstadtContent.shared.information(localize: localized) : [],
             eventTagPresentation: RudolstadtContent.shared.eventTags(),
@@ -81,7 +78,7 @@ enum FestivalRegistry {
     }
 }
 
-struct RudolstadtPublicLinks: FestivalPublicLinksProviding {
+struct RudolstadtPublicLinks: Sendable {
     let year: Int
     func url(for destination: FestivalDestination) -> URL? {
         if case .artist(let id, let eventID) = destination {
@@ -95,14 +92,27 @@ struct RudolstadtPublicLinks: FestivalPublicLinksProviding {
     }
 }
 
-// Compatibility names for saved selection and the existing Rudolstadt sync composition.
 extension FestivalEdition {
-    static let current = FestivalRegistry.catalog.defaultAdapter.edition
+    static let current = FestivalRegistry.catalog.defaultEdition
     static let ludwigsburg2026 = FestivalEdition(
-        identity: FestivalIdentity(festivalID: "ludwigsburg", editionID: "2026"))
-    static func archive(_ year: Int) -> FestivalEdition {
-        FestivalEdition(identity: FestivalIdentity(festivalID: "rudolstadt", editionID: String(year)))
+        metadata: FestivalDefinitions.shared.ludwigsburg, source: LudwigsburgFestivalDataProvider(),
+        informationPages: [])
+
+    init?(id: String) {
+        let matches = Self.availableEditions.filter { $0.id == id || $0.legacySelectionID == id }
+        guard matches.count == 1, let value = matches.first else { return nil }
+        self = value
     }
+    init?(year: Int) {
+        // Legacy selection stored only a year; it always referred to Rudolstadt.
+        guard
+            let value = Self.availableEditions.first(where: {
+                $0.identity.festivalID == Self.current.identity.festivalID && $0.year == year
+            })
+        else { return nil }
+        self = value
+    }
+
     var usesLiveServices: Bool { self == .current }
     var supportsFirebaseFriends: Bool {
         usesLiveServices || (identity.festivalID == Self.current.identity.festivalID && isArchive)

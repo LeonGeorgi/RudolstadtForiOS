@@ -10,7 +10,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
 
     init(bundle: Bundle = .main) { self.bundle = bundle }
 
-    static func makeAdapter() -> FestivalSourceAdapter {
+    static func makeEdition() -> FestivalEdition {
         let provider = Self()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = FestivalConfiguration.timeZone
@@ -33,7 +33,7 @@ struct FantasyFestivalDataProvider: FestivalDataProviding {
             presentation: FestivalPresentation(logo: nil, accentColorHex: "#9A35C9"),
             rangeStart: KotlinDouble(value: start.timeIntervalSince1970),
             rangeEnd: KotlinDouble(value: end.timeIntervalSince1970))
-        return FestivalSourceAdapter(
+        return FestivalEdition(
             metadata: metadata, source: provider,
             informationPages: [
                 FestivalInformationPage(

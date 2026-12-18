@@ -90,15 +90,14 @@ enum NotificationPromptState: Int {
         var selectedFestivalIdentity: Data
 
     private lazy var selectedEdition: FestivalEdition = {
-        let stored = try? JSONDecoder().decode(FestivalIdentity.self, from: selectedFestivalIdentity)
-        let legacy =
-            selectedFestivalEditionID.isEmpty
-            ? (userDefaults.object(forKey: "festival/selectedYear/v1") == nil
-                ? nil : FestivalEdition(year: selectedFestivalYear)?.identity)
-            : FestivalEdition(id: selectedFestivalEditionID)?.identity
-        let registered = Set(FestivalEdition.availableEditions.map(\.identity))
-        return [stored, legacy].compactMap { $0 }.first(where: registered.contains)
-            .map(FestivalEdition.init(identity:)) ?? .current
+        if let id = try? JSONDecoder().decode(FestivalIdentity.self, from: selectedFestivalIdentity),
+            let edition = FestivalRegistry.catalog.edition(for: id)
+        { return edition }
+        if !selectedFestivalEditionID.isEmpty {
+            return FestivalEdition(id: selectedFestivalEditionID) ?? .current
+        }
+        guard userDefaults.object(forKey: "festival/selectedYear/v1") != nil else { return .current }
+        return FestivalEdition(year: selectedFestivalYear) ?? .current
     }()
     var festivalEdition: FestivalEdition {
         get { selectedEdition }

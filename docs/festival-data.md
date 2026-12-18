@@ -9,13 +9,10 @@ steht im [Projektüberblick](../README.md).
 
 ## Festival integrations
 
-`iosApp/Shared/Core/FestivalInterfaces.swift` defines the neutral `FestivalAdapter`
-contract. A registered adapter provides metadata, a complete `FestivalData` program,
-its cache/bundle/refresh lifecycle, and optional independent services.
-`iosApp/Shared/Data/FestivalRegistry.swift` is the composition and registration point.
-Add an adapter to its catalog to make an edition selectable throughout the app.
-Each edition carries the adapter that supplies its metadata and program. For
-explicit injection, pass the adapter to AppServices or its edition to DataStore.
+`iosApp/Shared/Data/FestivalEdition.swift` combines metadata, the program source
+and the loading lifecycle for one edition. Register it in `FestivalRegistry.catalog`
+to make it selectable throughout the app. `AppServices` and `DataStore` accept
+the same edition directly. Tests can supply a source with a fixed program.
 The edition kind determines bundle provenance. Only a regular edition with a
 refreshable provider can read the live cache or download updates.
 
@@ -50,10 +47,10 @@ converted program. It writes the download first and only then updates the
 derived file. A failed conversion cache write leaves the original usable.
 Launch reads only a valid converted program. Later reads can rebuild it from
 the original file without changing the download date used for freshness.
-`FestivalSourceAdapter` runs the shared preparation and constructs `FestivalData`
+`FestivalEdition` runs the shared preparation and constructs `FestivalData`
 once, with metadata, provenance, and the native features. Apple derives discovery
 tags in order of first use in the sorted events. The store validates the edition
-before publishing. Adapters supplying their own programs can bind missing calendar
+before publishing. Supplied snapshots can bind missing calendar
 and language context explicitly. Deleting the on-disk cache leaves the visible
 program and its provenance intact. A pending refresh cannot
 restore the deleted cache or replace the visible program after deletion.
@@ -61,7 +58,7 @@ Invalid optional map data cannot replace the whole program with an error. Remote
 explicit. News loads independently and routes include both festival and edition.
 Local saved-event, rating and note permissions can differ independently.
 
-`FestivalSourceAdapter` adds edition-specific days, capabilities and provenance
+`FestivalEdition` adds edition-specific days, capabilities and provenance
 to the source's program without translating entities into another representation.
 `FestivalDataProviding` reads a bundled program and optional browse taxonomy.
 Only `RefreshableFestivalDataProviding` handles caches, downloads and curated artist
@@ -282,7 +279,7 @@ geographic map and the original plan. Face painting, photo booth and the ambiguo
 combined Rathaus/Mathilde parking reference have no geographic pin. Approximate
 stage positions do not qualify events for automatic route planning.
 
-To disable the experiment, remove its adapter from `FestivalRegistry.catalog`.
+To disable the experiment, remove its edition from `FestivalRegistry.catalog`.
 Existing selections fall back to the catalog default; personal data is retained.
 Full removal additionally deletes the provider, snapshot, site-plan PDF and their
 Xcode membership, along with the registration-specific convenience identity. The general selection identity, persistence namespace, published event

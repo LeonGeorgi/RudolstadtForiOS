@@ -13,7 +13,7 @@ import SwiftUI
 
     init(
         userSettings: UserSettings? = nil, festivalProfileStore: FestivalProfileStore? = nil,
-        festivalAdapter: (any FestivalAdapter)? = nil
+        edition: FestivalEdition? = nil
     ) {
         let userSettings = userSettings ?? UserSettings()
         if ScreenshotRuntime.isEnabled { ScreenshotRuntime.configure(userSettings: userSettings) }
@@ -29,11 +29,11 @@ import SwiftUI
             resolvedProfileStore =
                 festivalProfileStore ?? FestivalProfileStore(userDefaults: userSettings.userDefaults)
         }
-        let newsService = festivalAdapter?.news ?? NewsService(userSettings: userSettings)
+        let newsService = NewsService(userSettings: userSettings)
         let dataStore = DataStore(
             festivalProfileStore: resolvedProfileStore, userSettings: userSettings,
-            newsService: festivalAdapter == nil ? newsService : nil,
-            edition: festivalAdapter?.edition ?? .current)
+            newsService: edition == nil ? newsService : nil,
+            edition: edition ?? .current)
         if ScreenshotRuntime.isEnabled {
             ScreenshotRuntime.configure(profile: resolvedProfileStore, dataStore: dataStore)
         }

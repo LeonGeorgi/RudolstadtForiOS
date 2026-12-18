@@ -67,10 +67,10 @@ private struct FestivalRootView: View {
         .onChange(of: edition, initial: true) { _, edition in services.selectFriendsEdition(edition) }
         #endif
         .onChange(of: newsNavigation.requestedRoute, initial: true) { _, route in
-            guard let route, let adapter = FestivalRegistry.catalog.adapter(for: route.identity) else {
+            guard let route, let edition = FestivalRegistry.catalog.edition(for: route.identity) else {
                 return
             }
-            settings.festivalEdition = adapter.edition
+            settings.festivalEdition = edition
             pendingFestivalRoute = route
         }
         .onOpenURL { url in receiveArtistLink(url) }
@@ -88,11 +88,11 @@ private struct FestivalRootView: View {
             return
         }
         #endif
-        for adapter in FestivalRegistry.catalog.adapters {
-            if let destination = adapter.publicLinks?.destination(for: url) {
-                settings.festivalEdition = adapter.edition
+        for edition in FestivalEdition.availableEditions {
+            if let destination = edition.publicLinks?.destination(for: url) {
+                settings.festivalEdition = edition
                 pendingFestivalRoute = FestivalRoute(
-                    identity: adapter.metadata.identity, destination: destination)
+                    identity: edition.identity, destination: destination)
                 return
             }
         }
