@@ -1,6 +1,5 @@
+import RudolstadtCore
 import SwiftUI
-
-enum FriendProfileSection: String, Hashable { case shared, discoveries, saved, ratings }
 
 enum AppNavigationRoute: Hashable {
     case festival(FestivalDestination)
@@ -119,10 +118,14 @@ struct AppNavigationDestination: View {
         }
     }
 
-    @ViewBuilder private func artistWorldMapDestination() -> some View {
-        ArtistMapScreenView(
-            artists: festivalData.artists.filter { artist in !artist.hiddenFromArtistList },
-            navigationTitleKey: "artists.title", navigate: navigate)
+    private func artistWorldMapDestination() -> some View {
+        var counts: [String: Int] = [:]
+        for artist in festivalData.artists where !artist.hiddenFromArtistList {
+            for code in artist.countryCodes { counts[code, default: 0] += 1 }
+        }
+        return ArtistWorldMapView(artistCountsByCountryCode: counts, navigate: navigate)
+            .navigationTitle("artists.title").navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar).toolbarBackground(.visible, for: .tabBar)
     }
 
     @ViewBuilder private func artistDestination(

@@ -27,8 +27,7 @@ struct SharedFestivalProfileDetailView: View {
     }
 
     var body: some View {
-        let content = FriendProfileContent(
-            profile: profile, festivalData: festivalData, own: currentProfile.state)
+        let content = festivalData.friendProfile(profile, own: currentProfile.state)
         Group { if let section { fullList(section, content: content) } else { overview(content) } }
             .navigationTitle(section.map(title(for:)) ?? profile.badge.displayName)
             .navigationBarTitleDisplayMode(.inline)
@@ -109,7 +108,7 @@ struct SharedFestivalProfileDetailView: View {
                 FriendSectionLinkLabel(title: Text(title(for: section)))
             }
             .buttonStyle(.plain).accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("friend-profile-\(section.rawValue)").padding(.horizontal, 20)
+            .accessibilityIdentifier("friend-profile-\(section.name.lowercased())").padding(.horizontal, 20)
 
             content()
         }
@@ -201,36 +200,30 @@ struct SharedFestivalProfileDetailView: View {
     }
 
     private func fullList(_ section: FriendProfileSection, content: FriendProfileContent) -> some View {
-        List {
+        let events = content.eventsIn(section: section)
+        let ratings = content.ratingsIn(section: section)
+        return List {
+            if events.isEmpty && ratings.isEmpty {
+                Text(emptyListMessage(for: section)).foregroundStyle(.secondary)
+            }
+            ForEach(eventGroups(events)) { group in
+                Section {
+                    ForEach(group.events) { event in eventListRow(event).listRowInsets(fullListRowInsets) }
+                } header: {
+                    if let day = group.day, let event = group.events.first {
+                        Text(formatDay(day, for: event, template: "EEEE d MMMM")).textCase(nil)
+                    } else {
+                        Text("event.date.unknown").textCase(nil)
+                    }
+                }
+            }
             if section == .ratings {
-                if content.ratings.isEmpty {
-                    Text("friends.detail.artist_ratings.empty").foregroundStyle(.secondary)
-                }
-                artistRatingRows(content.ratings)
-            } else {
-                let events = content.events(in: section)
-                let includesRatings = section == .discoveries && !content.discoveryRatings.isEmpty
-                if events.isEmpty && !includesRatings {
-                    Text(emptyEventListMessage(for: section)).foregroundStyle(.secondary)
-                }
-                ForEach(eventGroups(events)) { group in
-                    Section {
-                        ForEach(group.events) { event in eventListRow(event).listRowInsets(fullListRowInsets)
-                        }
-                    } header: {
-                        if let day = group.day, let event = group.events.first {
-                            Text(formatDay(day, for: event, template: "EEEE d MMMM")).textCase(nil)
-                        } else {
-                            Text("event.date.unknown").textCase(nil)
-                        }
-                    }
-                }
-                if includesRatings {
-                    Section {
-                        artistRatingRows(content.discoveryRatings)
-                    } header: {
-                        Text("friends.detail.artist_ratings.section").textCase(nil)
-                    }
+                artistRatingRows(ratings)
+            } else if !ratings.isEmpty {
+                Section {
+                    artistRatingRows(ratings)
+                } header: {
+                    Text("friends.detail.artist_ratings.section").textCase(nil)
                 }
             }
         }
@@ -251,11 +244,12 @@ struct SharedFestivalProfileDetailView: View {
         return EdgeInsets(top: vertical, leading: 16, bottom: vertical, trailing: 16)
     }
 
-    private func emptyEventListMessage(for section: FriendProfileSection) -> LocalizedStringKey {
+    private func emptyListMessage(for section: FriendProfileSection) -> LocalizedStringKey {
         switch section {
         case .shared: "friends.detail.shared.empty"
         case .discoveries: "friends.detail.discoveries.empty"
-        case .saved, .ratings: "friends.detail.saved_events.empty"
+        case .ratings: "friends.detail.artist_ratings.empty"
+        default: "friends.detail.saved_events.empty"
         }
     }
 
@@ -289,7 +283,7 @@ struct SharedFestivalProfileDetailView: View {
         case .shared: return friendsLocalizedString("friends.detail.shared")
         case .discoveries: key = "friends.detail.discoveries"
         case .saved: key = "friends.detail.saved_by"
-        case .ratings: key = "friends.detail.ratings_by"
+        default: key = "friends.detail.ratings_by"
         }
         return String.localizedStringWithFormat(friendsLocalizedString(key), profile.badge.displayName)
     }
@@ -326,42 +320,11 @@ private struct SavedEventDayGroup: Identifiable {
 
 extension FriendProfileRating: @retroactive Identifiable { public var id: Int { artist.id } }
 
-extension FriendProfileContent {
-    convenience init(profile: SharedFestivalProfile, festivalData: FestivalData, own: ProfileState) {
-        guard Int(profile.year) == festivalData.festivalYear else {
-            self.init(saved: [], ratings: [], own: own, recommendations: [])
-            return
-        }
-        let savedIDs = Set(profile.saved.map(\.intValue))
-        let saved = festivalData.events.filter { savedIDs.contains($0.id) }.sorted(by: Event.precedes)
-        let preferences = Dictionary(
-            profile.preferences.map { ($0.artistID, $0) }, uniquingKeysWith: { _, latest in latest })
-        let ratings = festivalData.artists
-            .compactMap { artist -> FriendProfileRating? in
-                guard let preference = preferences[artist.artistID], preference.rating != 0 else {
-                    return nil
-                }
-                return FriendProfileRating(artist: artist, preference: preference)
-            }
-            .sorted {
-                $0.artist.formattedName.localizedCaseInsensitiveCompare($1.artist.formattedName)
-                    == .orderedAscending
-            }
-        let recommendations =
-            ratings.isEmpty
-            ? []
-            : FriendDiscovery(artists: ratings.map(\.artist), events: festivalData.events)
-                .recommendations(friendProfiles: [profile], own: own)
-        self.init(saved: saved, ratings: ratings, own: own, recommendations: recommendations)
-    }
-
-    func events(in section: FriendProfileSection) -> [Event] {
-        switch section {
-        case .shared: shared
-        case .discoveries: discoveries
-        case .saved: saved
-        case .ratings: []
-        }
+extension FestivalData {
+    func friendProfile(_ profile: SharedFestivalProfile, own: ProfileState) -> FriendProfileContent {
+        programDetails.friendProfile(
+            profile: profile, own: own, order: .program, artistName: { $0.formattedName },
+            collation: KotlinCore.localizedCollation)
     }
 }
 #endif

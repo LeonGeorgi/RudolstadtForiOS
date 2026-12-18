@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import de.leongeorgi.rudolstadt.discovery.FriendProfileSection
 import de.leongeorgi.rudolstadt.profile.*
 
 private enum class FriendsPage {

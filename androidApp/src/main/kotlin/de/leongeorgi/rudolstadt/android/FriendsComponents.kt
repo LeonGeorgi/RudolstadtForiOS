@@ -40,6 +40,7 @@ import de.leongeorgi.rudolstadt.android.data.year
 import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.ProgramArtist
 import de.leongeorgi.rudolstadt.festival.ProgramOccurrence
+import de.leongeorgi.rudolstadt.presentation.FriendProfileOrder
 import de.leongeorgi.rudolstadt.profile.*
 
 @Composable
@@ -287,13 +288,6 @@ internal fun FriendQRCode(value: String, modifier: Modifier = Modifier) {
     }
 }
 
-internal enum class FriendProfileSection {
-    SHARED,
-    DISCOVERIES,
-    SAVED,
-    RATINGS,
-}
-
 @Composable
 internal fun friendProfileSectionTitle(section: FriendProfileSection, name: String): String =
     when (section) {
@@ -333,38 +327,17 @@ internal fun FriendDetail(
 
     val name = connection?.name ?: visibleProfile.badgeName ?: visibleProfile.title
     val own = app.state.profile
-    val saved =
-        remember(visibleProfile.saved, app.content) {
-            visibleProfile.saved
-                .mapNotNull(app.content.events::get)
-                .sortedWith(
-                    compareBy<ProgramOccurrence> {
-                            it.startTimestamp ?: it.knownDateTimestamp ?: Double.POSITIVE_INFINITY
-                        }
-                        .thenBy { it.eventID }
-                )
-        }
-    val ratings =
-        remember(visibleProfile.preferences, app.content) {
-            visibleProfile.preferences
-                .mapNotNull { preference ->
-                    if (preference.rating == 0) return@mapNotNull null
-                    app.content.artists[preference.artistID]?.let {
-                        FriendProfileRating(it, preference)
-                    }
-                }
-                .sortedBy { foldText(it.artist.name) }
-        }
-    val recommended =
-        if (section == null || section == FriendProfileSection.DISCOVERIES) {
-            rememberFriendRecommendations(remember(visibleProfile) { listOf(visibleProfile) })
-        } else {
-            emptyList()
-        }
     val content =
-        remember(saved, ratings, own.saved, recommended) {
-            FriendProfileContent(saved, ratings, own, recommended)
+        remember(visibleProfile, app.content, own.saved, own.ratings) {
+            app.content.details.friendProfile(
+                visibleProfile,
+                own,
+                FriendProfileOrder.PROFILE,
+                { foldText(it.name) },
+            )
         }
+    val saved = content.saved
+    val ratings = content.ratings
 
     val listState = if (section == null) overviewState else key(section) { rememberLazyListState() }
     LazyColumn(
@@ -409,19 +382,8 @@ internal fun FriendDetail(
                 item { FriendProfileCarousel(emptyList(), ratings) }
             }
         } else {
-            val sectionEvents =
-                when (section) {
-                    FriendProfileSection.SHARED -> content.shared
-                    FriendProfileSection.DISCOVERIES -> content.discoveries
-                    FriendProfileSection.SAVED -> saved
-                    FriendProfileSection.RATINGS -> emptyList()
-                }
-            val sectionRatings =
-                when (section) {
-                    FriendProfileSection.DISCOVERIES -> content.discoveryRatings
-                    FriendProfileSection.RATINGS -> ratings
-                    else -> emptyList()
-                }
+            val sectionEvents = content.eventsIn(section)
+            val sectionRatings = content.ratingsIn(section)
             if (sectionEvents.isEmpty() && sectionRatings.isEmpty()) {
                 item {
                     Text(stringResource(R.string.friends_profile_empty), Modifier.padding(16.dp))

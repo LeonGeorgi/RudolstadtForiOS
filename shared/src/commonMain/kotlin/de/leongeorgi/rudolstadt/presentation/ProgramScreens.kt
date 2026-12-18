@@ -1,8 +1,10 @@
 package de.leongeorgi.rudolstadt.presentation
 
-import de.leongeorgi.rudolstadt.discovery.ProgramSimilarityCatalog
+import de.leongeorgi.rudolstadt.discovery.*
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
+import de.leongeorgi.rudolstadt.profile.ProfileState
+import de.leongeorgi.rudolstadt.profile.SharedProfile
 import kotlinx.datetime.*
 
 data class TimelineColumn(val place: ProgramPlace, val events: List<ProgramOccurrence>)
@@ -87,6 +89,11 @@ data class PlaceDayEvents(val dayID: String, val events: List<ProgramOccurrence>
 
 data class NearbyPlace(val place: ProgramPlace, val transfer: Transfer)
 
+enum class FriendProfileOrder {
+    PROGRAM,
+    PROFILE,
+}
+
 /** Retained with a program snapshot; indexes are built on first use, not at app startup. */
 class ProgramDetailCatalog(
     private val program: FestivalProgram,
@@ -120,6 +127,60 @@ class ProgramDetailCatalog(
 
     fun similarArtists(id: Long, limit: Int): List<ProgramArtist> =
         similarities?.matchingArtists(id, artistsByID, limit).orEmpty()
+
+    fun friendProfile(
+        profile: SharedProfile,
+        own: ProfileState,
+        order: FriendProfileOrder,
+        artistName: (ProgramArtist) -> String,
+        collation: TextCollation? = null,
+    ): FriendProfileContent {
+        if (profile.year != program.year)
+            return FriendProfileContent(emptyList(), emptyList(), own) { emptyList() }
+        // Program order resolves repeated IDs once (last rating wins). Profile order preserves
+        // entries.
+        val saved: List<ProgramOccurrence>
+        val ratings: List<FriendProfileRating>
+        if (order == FriendProfileOrder.PROGRAM) {
+            val ids = profile.saved.toSet()
+            saved = program.events.filter { it.eventID in ids }.sortedWith(ProgramSchedule.order)
+            val preferences = profile.preferences.associateBy { it.artistID }
+            ratings =
+                program.artists.mapNotNull { artist ->
+                    preferences[artist.artistID]?.let { FriendProfileRating(artist, it) }
+                }
+        } else {
+            saved =
+                profile.saved
+                    .mapNotNull(eventsByID::get)
+                    .sortedWith(
+                        compareBy<ProgramOccurrence> {
+                                it.startTimestamp
+                                    ?: it.knownDateTimestamp
+                                    ?: Double.POSITIVE_INFINITY
+                            }
+                            .thenBy { it.eventID }
+                    )
+            ratings =
+                profile.preferences.mapNotNull { rating ->
+                    artistsByID[rating.artistID]?.let { FriendProfileRating(it, rating) }
+                }
+        }
+        val sorted =
+            ratings
+                .filter { it.preference.rating != 0 }
+                .sortedWith { a, b ->
+                    val left = artistName(a.artist)
+                    val right = artistName(b.artist)
+                    collation?.compare(left, right) ?: left.compareTo(right)
+                }
+        return FriendProfileContent(saved, sorted, own) {
+            FriendDiscovery(sorted.map { it.artist }, program.events) {
+                    if (order == FriendProfileOrder.PROGRAM) artistName(it) else it.name
+                }
+                .recommendations(listOf(profile), own, collation)
+        }
+    }
 
     fun conflicts(id: Long, saved: Set<Long>): List<ArtistEventConflicts> {
         val artistEvents = artistEvents(id)

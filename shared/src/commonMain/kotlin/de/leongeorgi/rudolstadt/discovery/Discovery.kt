@@ -39,16 +39,23 @@ internal constructor(
 
 class FriendProfileRating(val artist: ProgramArtist, val preference: ArtistPreference)
 
+enum class FriendProfileSection {
+    SHARED,
+    DISCOVERIES,
+    SAVED,
+    RATINGS,
+}
+
 // Keep each client's chronological and localized display order when splitting the profile.
-class FriendProfileContent(
+class FriendProfileContent
+internal constructor(
     val saved: List<ProgramOccurrence>,
     val ratings: List<FriendProfileRating>,
     own: ProfileState,
-    recommendations: List<FriendRecommendation>,
+    recommendations: () -> List<FriendRecommendation>,
 ) {
     val shared: List<ProgramOccurrence>
     val discoveries: List<ProgramOccurrence>
-    val discoveryRatings: List<FriendProfileRating>
     val hasDiscoveries: Boolean
         get() = discoveries.isNotEmpty() || discoveryRatings.isNotEmpty()
 
@@ -56,9 +63,28 @@ class FriendProfileContent(
         val (common, newEvents) = saved.partition { it.eventID in own.saved }
         shared = common
         discoveries = newEvents
-        val withConcert = newEvents.mapTo(mutableSetOf()) { it.artist.artistID }
+    }
+
+    fun eventsIn(section: FriendProfileSection) =
+        when (section) {
+            FriendProfileSection.SHARED -> shared
+            FriendProfileSection.DISCOVERIES -> discoveries
+            FriendProfileSection.SAVED -> saved
+            FriendProfileSection.RATINGS -> emptyList()
+        }
+
+    fun ratingsIn(section: FriendProfileSection) =
+        when (section) {
+            FriendProfileSection.DISCOVERIES -> discoveryRatings
+            FriendProfileSection.RATINGS -> ratings
+            else -> emptyList()
+        }
+
+    val discoveryRatings: List<FriendProfileRating> by lazy {
+        if (ratings.isEmpty()) return@lazy emptyList()
+        val withConcert = discoveries.mapTo(mutableSetOf()) { it.artist.artistID }
         val byArtist = ratings.associateBy { it.artist.artistID }
-        discoveryRatings = recommendations.mapNotNull { recommendation ->
+        recommendations().mapNotNull { recommendation ->
             val id = recommendation.artist.artistID
             if (id in withConcert || recommendation.contributions.none { it.preference != null })
                 null

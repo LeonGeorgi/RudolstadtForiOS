@@ -173,12 +173,53 @@ class ScreenProjectionTests {
                 listOf(unknown, common, first),
                 listOf(FriendProfileRating(unknown.artist, rating)),
                 own,
-                recommendations,
-            )
+            ) {
+                recommendations
+            }
         assertEquals(listOf(common), content.shared)
         assertEquals(listOf(unknown, first), content.discoveries)
         assertTrue(content.discoveryRatings.isEmpty())
         assertTrue(content.hasDiscoveries)
+    }
+
+    @Test
+    fun friendProfilePreservesEachSourceOrderAndRejectsAnotherYear() {
+        val first = event(1, "2026-07-04T19:00")
+        val unknown = event(2, null)
+        val catalog = details(listOf(first, unknown))
+        val friend =
+            SharedProfile(
+                "id",
+                "Ada",
+                null,
+                null,
+                0.0,
+                2026,
+                listOf(1, 2, 2, 999),
+                listOf(
+                    ArtistPreference(1, -1),
+                    ArtistPreference(1, 3),
+                    ArtistPreference(2, 0),
+                    ArtistPreference(999, 3),
+                ),
+            )
+        fun content(order: FriendProfileOrder, source: SharedProfile = friend) =
+            catalog.friendProfile(source, ProfileState(), order, { it.name })
+        val program = content(FriendProfileOrder.PROGRAM)
+        assertEquals(listOf(first, unknown), program.saved)
+        assertEquals(listOf(3), program.ratings.map { it.preference.rating })
+        assertEquals(program.saved, program.eventsIn(FriendProfileSection.SAVED))
+        assertEquals(program.ratings, program.ratingsIn(FriendProfileSection.RATINGS))
+        assertTrue(program.ratingsIn(FriendProfileSection.SHARED).isEmpty())
+        assertTrue(program.eventsIn(FriendProfileSection.RATINGS).isEmpty())
+        assertTrue(program.ratingsIn(FriendProfileSection.DISCOVERIES).isEmpty())
+        val original = content(FriendProfileOrder.PROFILE)
+        assertEquals(listOf(unknown, unknown, first), original.saved)
+        assertEquals(listOf(-1, 3), original.ratings.map { it.preference.rating })
+        for (order in FriendProfileOrder.entries) {
+            val other = content(order, friend.copy(year = 2025))
+            assertTrue(other.saved.isEmpty() && other.ratings.isEmpty() && !other.hasDiscoveries)
+        }
     }
 
     @Test

@@ -17,8 +17,8 @@
             let program = TestFixtures.festivalData(events: [third, second, first])
             let friend = TestFixtures.sharedFestivalProfile(savedEventIDs: [third.id, second.id, first.id, 9999])
 
-            let content = FriendProfileContent(
-                profile: friend, festivalData: program, own: TestFixtures.profileState(saved: [second.id]))
+            let content = program.friendProfile(
+                friend, own: TestFixtures.profileState(saved: [second.id]))
 
             #expect(content.shared.map(\.id) == [second.id])
             #expect(content.discoveries.map(\.id) == [first.id, third.id])
@@ -46,9 +46,8 @@
             let friend = TestFixtures.sharedFestivalProfile(
                 savedEventIDs: [friendSavedEvent.id], artistPreferences: preferences)
 
-            let content = FriendProfileContent(
-                profile: friend, festivalData: TestFixtures.festivalData(events: events),
-                own: TestFixtures.profileState(saved: [ownSavedEvent.id], ratings: [previouslyRated.id: -1]))
+            let content = TestFixtures.festivalData(events: events).friendProfile(
+                friend, own: TestFixtures.profileState(saved: [ownSavedEvent.id], ratings: [previouslyRated.id: -1]))
 
             #expect(content.discoveryRatings.map(\.id) == [discoverable.id])
             #expect(content.discoveries.map(\.id) == [friendSavedEvent.id])
@@ -64,8 +63,8 @@
                 artistPreferences: [.init(artistID: event.artist.id, rating: 3, iconName: nil)],
                 festivalYear: program.festivalYear - 1)
 
-            let content = FriendProfileContent(
-                profile: friend, festivalData: program, own: TestFixtures.profileState(saved: [event.id]))
+            let content = program.friendProfile(
+                friend, own: TestFixtures.profileState(saved: [event.id]))
 
             #expect(content.saved.isEmpty)
             #expect(content.ratings.isEmpty)
