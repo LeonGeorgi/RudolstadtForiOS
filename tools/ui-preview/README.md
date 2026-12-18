@@ -103,7 +103,7 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | `Places/` | Bühnen-Badge für Zeitplan, Ortsliste und Detailseite |
 | `Screens/Location/` | Gruppierte Ortsliste mit Suche und Lageplan |
 | `Screens/Stage/` | Bühnendetailseite mit Kartenrahmen, Köpfen, Tagesauswahl und Listen |
-| `Program/` | Konzertvorschau für Kontextmenüs |
+| `Program/` | Konzertzeile für Zeitplan und Bühne sowie Vorschau für Kontextmenüs |
 | `Ratings/` | Bewertungs-Grafiken, Palette und Bewertungsanzeige |
 | `Screens/Friends/Recommendations/` | Empfehlungen als Karussell und Raster mit gemeinsamen Karten, Bildern und Aktivitäten |
 | `Schedule/` | Zeit-Badge und Merken-Symbol |
@@ -195,7 +195,7 @@ verwendet bei Accessibility-Schrift weiterhin zwei Spalten. Die bestehenden
 Rohwerte der gespeicherten Layout- und Dichte-Einstellungen sind unverändert.
 
 `ArtistListView` hält Suchtext und Filter als lokalen SwiftUI-Zustand und verknüpft
-die Einträge mit den bestehenden Bildtransitionen. `ArtistOverviewCell` bindet Profil-
+die Einträge mit den bestehenden Bildtransitionen. `ArtistOverviewLink` bindet Profil-
 und Freundesstatus pro sichtbarer Zeile an. `ArtistOverviewIndex` verwendet den
 gemeinsamen Kotlin-Index für Filterung und Sortierung. Die Liste behält den
 Index, solange Programm und Sprache unverändert sind. Die Weltkarte und

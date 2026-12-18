@@ -21,12 +21,7 @@ struct ArtistListView: View {
             showsDiscovery: festivalData.tags.contains(where: \.isDiscoverable),
             onShowWorldMap: { navigate(.artistWorldMap) }
         ) { artist, grid in
-            let transition = grid ? ArtistImageTransition(id: artist.id, namespace: imageTransitionNamespace) : nil
-            NavigationLink(
-                value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil, imageTransition: transition)
-            ) {
-                ArtistOverviewCell(artist: artist, imageTransition: transition)
-            }
+            ArtistOverviewLink(artist: artist, grid: grid, namespace: imageTransitionNamespace)
         } discovery: {
             NavigationLink(value: AppNavigationRoute.programDiscovery(tagID: nil)) {
                 Label("program.discovery.title", systemImage: "tag")

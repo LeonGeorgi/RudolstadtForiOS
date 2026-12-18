@@ -37,48 +37,6 @@ struct StageDetailEventRow<Content: View>: View {
     }
 }
 
-struct StageEventRowContent<Artwork: View, Accessories: View>: View {
-    let artistName: String
-    let time: String
-    let tag: String?
-    @ViewBuilder let artwork: () -> Artwork
-    @ViewBuilder let accessories: () -> Accessories
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        FestivalListRow {
-            artwork()
-        } content: {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: FestivalListRowStyle.twoLineSpacing) {
-                    timeLabel;
-                    tagLabel
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    timeLabel;
-                    tagLabel
-                }
-            }
-            FestivalListRowTitle(artistName, lineLimit: 1)
-        } accessories: {
-            accessories()
-        }
-    }
-
-    private var timeLabel: some View {
-        Text(time).font(FestivalListRowStyle.timeFont).monospacedDigit()
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1).layoutPriority(1)
-    }
-
-    @ViewBuilder private var tagLabel: some View {
-        if let tag {
-            Text(tag).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        }
-    }
-}
-
 struct StageNearbyRow<Badge: View>: View {
     let title: String
     let walkTimeAndDistance: String

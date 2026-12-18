@@ -30,7 +30,6 @@ FEATURE_SOURCES = (
     'News/NewsRowContent.swift',
     'Schedule/Timeline/*.swift',
     'Schedule/PersonalPlan/*.swift',
-    'Schedule/ScheduleEventRowContent.swift',
     'Schedule/ScheduleListContent.swift',
     'Schedule/ScheduleNavigation.swift',
     'Stage/StageDetailHeaders.swift',

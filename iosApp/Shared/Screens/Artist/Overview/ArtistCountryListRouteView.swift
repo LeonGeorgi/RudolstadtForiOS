@@ -8,8 +8,6 @@ struct ArtistCountryListRouteView: View {
 
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var settings: UserSettings
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
     @StateObject private var overlayLoader = GeoJSONCountryOverlayLoader.detailPreviewShared
     @Namespace private var imageTransitionNamespace
     @State private var layout: ArtistPresentationMode = .grid
@@ -59,19 +57,7 @@ struct ArtistCountryListRouteView: View {
                         countryPreview
 
                         ArtistGrid(density: settings.artistGridDensity) {
-                            ForEach(artists) { artist in
-                                let imageTransition = ArtistImageTransition(
-                                    id: artist.id, namespace: imageTransitionNamespace)
-                                artistLink(artist, imageTransition: imageTransition) {
-                                    ArtistGridCell(
-                                        artist: artist, imageTransition: imageTransition,
-                                        artistRating: profile.rating(for: artist.id),
-                                        artistIconName: profile.iconName(forArtistID: artist.id),
-                                        friendRatingSummary: friends.friendArtistRatingSummary(for: artist.id)
-                                    )
-                                }
-                                .buttonStyle(.plain).accessibilityIdentifier("country-artist-\(artist.id)")
-                            }
+                            artistLinks(artists).buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, ArtistGridLayout.horizontalPadding).padding(.top, 12)
@@ -81,40 +67,18 @@ struct ArtistCountryListRouteView: View {
                 List {
                     if showsCountryPreview { countryPreview.listRowSeparator(.hidden) }
 
-                    ForEach(artists) { artist in
-                        artistLink(artist) {
-                            ArtistCell(
-                                artist: artist, artistRating: profile.rating(for: artist.id),
-                                artistIconName: profile.iconName(forArtistID: artist.id),
-                                friendRatingSummary: friends.friendArtistRatingSummary(for: artist.id))
-                        }
-                        .accessibilityIdentifier("country-artist-\(artist.id)")
-                    }
+                    artistLinks(artists)
                 }
                 .listStyle(.plain)
             }
         }
     }
 
-    @ViewBuilder private func artistLink<Label: View>(
-        _ artist: Artist, imageTransition: ArtistImageTransition? = nil, @ViewBuilder label: () -> Label
-    ) -> some View {
-        #if os(iOS)
-        // The grid must stay in the navigation stack for the zoom back to its image.
-        let selectArtist = imageTransition == nil ? onSelectArtist : nil
-        #else
-        let selectArtist = onSelectArtist
-        #endif
-        if let selectArtist {
-            Button {
-                selectArtist(.artist(id: artist.id, highlightedEventId: nil))
-            } label: {
-                label()
-            }
-        } else {
-            NavigationLink(
-                value: AppNavigationRoute.artist(
-                    id: artist.id, highlightedEventId: nil, imageTransition: imageTransition), label: label)
+    private func artistLinks(_ artists: [Artist]) -> some View {
+        ForEach(artists) { artist in
+            ArtistOverviewLink(
+                artist: artist, grid: layout == .grid, namespace: imageTransitionNamespace, onSelect: onSelectArtist)
+                .accessibilityIdentifier("country-artist-\(artist.id)")
         }
     }
 

@@ -120,15 +120,8 @@ struct StageDetailView: View {
     private func eventLabel(_ context: EventContext) -> some View {
         let event = context.event
         return StageDetailEventRow(isHighlighted: highlightedEventId == event.id) {
-            StageEventRowContent(
-                artistName: event.artist.formattedName, time: event.timeAsString,
-                tag: event.tag?.localizedName.uppercased()
-            ) {
-                ArtistListRowImage(artist: event.artist)
-            } accessories: {
-                EventAccessories(context: context)
-            }
-            .accessibilityIdentifier("event-\(event.id)")
+            ConcertRow(context: context, showsStage: false)
+                .accessibilityIdentifier("event-\(event.id)")
         }
         .eventContextMenu(context)
     }

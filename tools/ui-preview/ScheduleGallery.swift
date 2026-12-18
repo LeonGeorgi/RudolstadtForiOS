@@ -78,7 +78,7 @@ private struct ScheduleGalleryScreen: View {
     private var list: some View {
         let shown = concerts.filter { $0.day == selectedDay && (!savedOnly || $0.isSaved) }
         return ScheduleListContent(dated: shown, undated: [], isSaved: \.isSaved) { concert in
-            ScheduleEventRowContent(time: concert.time, title: concert.title, stage: concert.stage, tag: concert.tag) {
+            ConcertRow(time: concert.time, title: concert.title, stage: concert.stage, tag: concert.tag) {
                 ArtistPlaceholderImage()
                     .frame(width: FestivalListRowStyle.imageWidth, height: FestivalListRowStyle.imageHeight)
                     .clipShape(RoundedRectangle(cornerRadius: FestivalListRowStyle.imageCornerRadius))

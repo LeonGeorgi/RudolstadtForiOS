@@ -21,7 +21,7 @@ struct StageDetailContentTests {
         } eventLink: { event in
             Button(action: {}) {
                 StageDetailEventRow(isHighlighted: false) {
-                    StageEventRowContent(artistName: event.label, time: "18:30", tag: nil) {
+                    ConcertRow(time: "18:30", title: event.label, tag: nil) {
                         Color.blue.frame(width: 56, height: 49)
                     } accessories: { EventSavedControlLabel(isSaved: true) }
                 }
@@ -55,11 +55,11 @@ struct StageDetailContentTests {
         #expect(accessible.width <= 320)
     }
 
-    @Test
-    func concertRowKeepsLongTextInsideCompactWidth() {
-        let row = StageEventRowContent(
-            artistName: "La Vespa Cougourdon Ourchestra with special guests",
-            time: "18:30", tag: "A long prepared workshop label") {
+    @Test(arguments: [false, true])
+    func concertRowKeepsLongTextInsideCompactWidth(showsStage: Bool) {
+        let row = ConcertRow(
+            time: "18:30", title: "La Vespa Cougourdon Ourchestra with special guests",
+            stage: showsStage ? "An unusually long stage name" : nil, tag: "A long prepared workshop label") {
             Color.blue.frame(width: 56, height: 49)
         } accessories: { EventSavedControlLabel(isSaved: true) }
         let regular = measure(row)

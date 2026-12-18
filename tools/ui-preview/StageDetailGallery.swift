@@ -125,7 +125,7 @@ private struct StageGalleryContent: View {
                 } eventLink: { event in
                     Button(action: {}) {
                         StageDetailEventRow(isHighlighted: event.isHighlighted) {
-                            StageEventRowContent(artistName: event.artistName, time: event.time, tag: event.tag) {
+                            ConcertRow(time: event.time, title: event.artistName, tag: event.tag) {
                                 ArtistPlaceholderImage().frame(width: 56, height: 49)
                                     .clipShape(RoundedRectangle(cornerRadius: 8))
                             } accessories: {
