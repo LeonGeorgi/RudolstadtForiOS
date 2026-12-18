@@ -1,15 +1,5 @@
 import SwiftUI
 
-struct DetailStageBadgeData {
-    var code: String?
-    var systemImage = "mappin"
-    var color: Color
-
-    func view(size: CGFloat) -> StageNumberBadge {
-        StageNumberBadge(code: code, systemImage: systemImage, backgroundColor: color, size: size)
-    }
-}
-
 struct DetailLink: Identifiable {
     let id: String
     let title: String
@@ -49,22 +39,7 @@ struct StageDetailScreenLabels {
     var date = Text("Date")
 }
 
-private struct StageDetailScreenTags: View {
-    let tags: [StageDetailScreenData.Tag]
-    let appearance: DetailTag.Appearance
-
-    var body: some View {
-        if !tags.isEmpty {
-            DetailTags {
-                ForEach(tags) { tag in
-                    DetailTag(title: tag.title, systemImage: tag.systemImage, appearance: appearance)
-                }
-            }
-        }
-    }
-}
-
-struct StageDetailScreenContent<
+struct StageDetailLayout<
     Map: View, EventItem: Identifiable, NearbyItem: Identifiable, EventLink: View, NearbyLink: View
 >: View {
     let data: StageDetailScreenData
@@ -106,7 +81,7 @@ struct StageDetailScreenContent<
                     title: data.title, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
                     attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
                     preview: map
-                ) { StageDetailScreenTags(tags: data.tags, appearance: .overImage) }
+                ) { tags(.overImage) }
             }
             .buttonStyle(.plain).accessibilityLabel(labels.map).accessibilityIdentifier("stage-map-preview")
             .padding(.top, usesEdgeToEdgeHero ? 0 : 16)
@@ -129,7 +104,7 @@ struct StageDetailScreenContent<
         } else if !usesEdgeToEdgeHero || data.hasLocationInfo || data.locationIsApproximate {
             VStack(spacing: 10) {
                 if !usesEdgeToEdgeHero {
-                    StageDetailScreenTags(tags: data.tags, appearance: .inline)
+                    tags(.inline)
                     HStack(alignment: .center, spacing: 12) {
                         data.badge.view(size: 40)
                         Text(data.title).font(.system(size: 32, weight: .bold, design: .rounded)).lineLimit(3)
@@ -148,24 +123,45 @@ struct StageDetailScreenContent<
         }
     }
 
-    private var eventsSection: some View {
-        StageDetailEventsSection(days: days, selectedDay: $selectedDay, pickerLabel: labels.date) {
-            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                VStack(spacing: 0) {
-                    eventLink(event).buttonStyle(.plain).padding(.horizontal, -16)
-                        .accessibilityIdentifier("stage-event-\(event.id)")
-                    if index < events.count - 1 { StageDetailEventSeparator() }
+    @ViewBuilder private func tags(_ appearance: DetailTag.Appearance) -> some View {
+        if !data.tags.isEmpty {
+            DetailTags {
+                ForEach(data.tags) { tag in
+                    DetailTag(title: tag.title, systemImage: tag.systemImage, appearance: appearance)
                 }
             }
         }
     }
 
-    private var nearbySection: some View {
-        StageNearbySection(title: labels.nearby) {
-            ForEach(Array(nearby.enumerated()), id: \.element.id) { index, place in
-                nearbyLink(place).buttonStyle(.plain).accessibilityIdentifier("stage-nearby-\(place.id)")
-                if index < nearby.count - 1 { Divider().padding(.leading, 42) }
+    private var eventsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StageDayPicker(days: days, selectedDay: $selectedDay, pickerLabel: labels.date)
+            LazyVStack(spacing: 0) {
+                ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                    VStack(spacing: 0) {
+                        eventLink(event).buttonStyle(.plain).padding(.horizontal, -16)
+                            .accessibilityIdentifier("stage-event-\(event.id)")
+                        if index < events.count - 1 {
+                            Divider().padding(.leading, 16 + FestivalListRowStyle.imageWidth + FestivalListRowStyle.columnSpacing)
+                        }
+                    }
+                }
             }
         }
+        .padding(.horizontal, 16)
+    }
+
+    private var nearbySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            labels.nearby.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(nearby.enumerated()), id: \.element.id) { index, place in
+                    nearbyLink(place).buttonStyle(.plain).accessibilityIdentifier("stage-nearby-\(place.id)")
+                    if index < nearby.count - 1 { Divider().padding(.leading, 42) }
+                }
+            }
+        }
+        .padding(16)
     }
 }

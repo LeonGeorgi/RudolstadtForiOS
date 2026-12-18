@@ -96,7 +96,9 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | `Lists/` | Gemeinsames Zeilenlayout und Sync-Statuszeile |
 | `Media/` | Audio- und Video-Darstellung |
 | `Screens/News/` | Meldungsliste, Newszeile und Artikellayout |
-| `Places/` | Gruppierte Ortsliste, Ortszeile, Bühnen-Badge sowie Bühnendetailseite mit Kartenrahmen, Köpfen, Tagesauswahl und Listen |
+| `Places/` | Bühnen-Badge für Zeitplan, Ortsliste und Detailseite |
+| `Screens/Location/` | Gruppierte Ortsliste mit Suche und Lageplan |
+| `Screens/Stage/` | Bühnendetailseite mit Kartenrahmen, Köpfen, Tagesauswahl und Listen |
 | `Program/` | Konzertvorschau für Kontextmenüs |
 | `Ratings/` | Bewertungs-Grafiken, Palette und Bewertungsanzeige |
 | `Recommendations/` | Empfehlungskarten, Artwork und kompletter Empfehlungsbereich |
@@ -273,10 +275,10 @@ Interaktionen auf iOS und Instruments-Profiling bleiben separate Prüfungen.
 
 ## Bühnendetailseite
 
-`Places/StageDetailScreenContent` setzt die vollständige Seite aus Kartenbereich,
+`Screens/Stage/StageDetailLayout.swift` setzt die vollständige Seite aus Kartenbereich,
 normalem Kopf oder Sheet-Kopf, Ortsinfos, Tagesauswahl, Konzertzeilen und nahen
 Bühnen zusammen. Die Daten stehen in `StageDetailScreenData` und vorbereiteten
-Zeilenwerten. `StageDetailContent`, `StageDetailHeaders`, `StageDetailMap` und
+Zeilenwerten. `StageDetailHeaders`, `StageDetailMap` und
 `StageDetailSections` enthalten die Layoutbausteine. App und Galerie verwenden
 denselben Seitenaufbau einschließlich Zeilenschleifen, Abständen und Controls.
 

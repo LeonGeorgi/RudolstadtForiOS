@@ -65,7 +65,7 @@ struct StageDetailView: View {
         let days = catalog.placeDays(id: stage.placeKey).sorted { $0.dayID < $1.dayID }
         let selected = days.first { $0.dayID == selectedDay.wrappedValue }
         let nearby = showsNearbyStages ? catalog.nearby(id: stage.placeKey) : []
-        StageDetailScreenContent(
+        StageDetailLayout(
             data: data, showsMap: showsMap, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
             isPresentedInMapSheet: isPresentedInMapSheet, attributionInset: Layout.mapAttributionInset,
             isTitleVisible: isStageTitleVisible,

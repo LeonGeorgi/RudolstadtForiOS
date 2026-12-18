@@ -49,18 +49,13 @@ private struct LocationGalleryScreen: View {
     ]
 
     let showsPlan: Bool
-    @State private var searchText: String
+    let query: String
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
-    init(showsPlan: Bool, query: String) {
-        self.showsPlan = showsPlan
-        _searchText = State(initialValue: query)
-    }
-
     var body: some View {
-        let screen = LocationListContent(
-            sections: visibleSections, ungrouped: matches(in: Self.ungrouped),
-            sitePlanLink: showsPlan ? planLink : nil, searchText: $searchText
+        let screen = LocationList(
+            filter: filter, sitePlanLink: showsPlan ? planLink : nil,
+            showsNavigation: showsNavigation, searchText: query
         ) { place in
             NavigationLink(value: place.id) {
                 LocationListRowContent(title: place.title, note: place.note) {
@@ -78,31 +73,27 @@ private struct LocationGalleryScreen: View {
                 }
             }
         } else {
-            screen.list
+            screen
         }
     }
 
-    private var visibleSections: [LocationListSection<Place>] {
-        Self.sections.compactMap { section in
-            let entries = matches(in: section.entries)
-            guard !entries.isEmpty else { return nil }
-            return LocationListSection(id: section.id, title: section.title, entries: entries)
+    private func filter(_ query: String) -> (sections: [LocationListSection<Place>], ungrouped: [Place]) {
+        func matches(_ place: Place) -> Bool {
+            query.isEmpty || [place.title, place.note, place.code].compactMap { $0 }
+                .contains { $0.localizedStandardContains(query) }
         }
-    }
-
-    private func matches(in places: [Place]) -> [Place] {
-        guard !searchText.isEmpty else { return places }
-        return places.filter { place in
-            [place.title, place.note, place.code].compactMap { $0 }
-                .contains { $0.localizedStandardContains(searchText) }
+        let sections = Self.sections.compactMap { section -> LocationListSection<Place>? in
+            let entries = section.entries.filter(matches)
+            return entries.isEmpty ? nil : LocationListSection(id: section.id, title: section.title, entries: entries)
         }
+        return (sections, Self.ungrouped.filter(matches))
     }
 
     private var planLink: some View {
         NavigationLink {
             previewDestination(title: "Offizieller Lageplan")
         } label: {
-            LocationSitePlanLabel(title: "Offizieller Lageplan")
+            Label("Offizieller Lageplan", systemImage: "map")
         }
         .allowsHitTesting(showsNavigation)
     }

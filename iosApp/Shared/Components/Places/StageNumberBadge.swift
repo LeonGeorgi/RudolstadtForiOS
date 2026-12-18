@@ -51,3 +51,13 @@ struct PlaceSymbol: View {
             .frame(width: circleDiameter * 0.54, height: circleDiameter * 0.54)
     }
 }
+
+struct DetailStageBadgeData {
+    var code: String?
+    var systemImage = "mappin"
+    var color: Color
+
+    func view(size: CGFloat) -> StageNumberBadge {
+        StageNumberBadge(code: code, systemImage: systemImage, backgroundColor: color, size: size)
+    }
+}

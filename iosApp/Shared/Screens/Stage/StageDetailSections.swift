@@ -5,34 +5,23 @@ struct StageDetailDay: Identifiable {
     let label: String
 }
 
-struct StageDetailEventsSection<Rows: View>: View {
+struct StageDayPicker: View {
     let days: [StageDetailDay]
     @Binding var selectedDay: String
     let pickerLabel: Text
-    @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if days.count > 1 {
-                Picker(selection: $selectedDay) {
-                    ForEach(days) { day in Text(day.label).tag(day.id) }
-                } label: {
-                    pickerLabel
-                }
-                .pickerStyle(.segmented)
-            } else if let day = days.first, !day.id.isEmpty {
-                Text(day.label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        if days.count > 1 {
+            Picker(selection: $selectedDay) {
+                ForEach(days) { day in Text(day.label).tag(day.id) }
+            } label: {
+                pickerLabel
             }
-            if !days.isEmpty { LazyVStack(spacing: 0) { rows() } }
+            .pickerStyle(.segmented)
+        } else if let day = days.first, !day.id.isEmpty {
+            Text(day.label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-    }
-}
-
-struct StageDetailEventSeparator: View {
-    var body: some View {
-        Divider().padding(.leading, 16 + FestivalListRowStyle.imageWidth + FestivalListRowStyle.columnSpacing)
     }
 }
 
@@ -87,20 +76,6 @@ struct StageEventRowContent<Artwork: View, Accessories: View>: View {
             Text(tag).font(FestivalListRowStyle.tagFont).foregroundStyle(.secondary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
-    }
-}
-
-struct StageNearbySection<Rows: View>: View {
-    let title: Text
-    @ViewBuilder let rows: () -> Rows
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            title.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) { rows() }
-        }
-        .padding(16)
     }
 }
 

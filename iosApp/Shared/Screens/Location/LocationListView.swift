@@ -80,29 +80,17 @@ struct LocationListView: View {
                 guard let right = second.stage.reference else { return true }
                 return left.compare(right, options: .numeric) == .orderedAscending
             }
-        LocationSearchList(
-            contents: LocationListContents(
-                entries: entries, sections: sections, sortsSectionsByFirstPlace: usesAreas),
-            plan: data.features.sitePlan.value)
-    }
-}
-
-private struct LocationSearchList: View {
-    let contents: LocationListContents
-    let plan: SitePlanDocument?
-    @State private var searchTerm = ""
-
-    var body: some View {
-        let result = contents.filtered(by: searchTerm)
-        LocationListContent(
-            sections: result.sections, ungrouped: result.ungrouped,
-            sitePlanLink: plan.map { document in
+        let contents = LocationListContents(
+            entries: entries, sections: sections, sortsSectionsByFirstPlace: usesAreas)
+        LocationList(
+            filter: contents.filtered,
+            sitePlanLink: data.features.sitePlan.value.map { document in
                 NavigationLink {
                     FestivalOriginalPlanView(document: document)
                 } label: {
-                    LocationSitePlanLabel(title: document.title.resolved())
+                    Label(document.title.resolved(), systemImage: "map")
                 }
-            }, searchText: $searchTerm
+            }
         ) { entry in
             NavigationLink(value: entry.id) {
                 LocationListRowContent(title: entry.title, note: entry.note) {

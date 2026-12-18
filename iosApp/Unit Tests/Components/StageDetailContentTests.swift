@@ -12,7 +12,7 @@ struct StageDetailContentTests {
             badge: .init(code: "3", color: .stageType1),
             tags: [.init(id: "area", title: "Prepared area", systemImage: "map")],
             description: "Prepared location information.")
-        let page = StageDetailScreenContent(data: data, usesEdgeToEdgeHero: hero,
+        let page = StageDetailLayout(data: data, usesEdgeToEdgeHero: hero,
             days: [.init(id: "fr", label: "Friday")], selectedDay: .constant("fr"),
             events: [StageDetailDay(id: "1", label: "Prepared artist")],
             nearby: [StageDetailDay(id: "next", label: "Nearby stage")],

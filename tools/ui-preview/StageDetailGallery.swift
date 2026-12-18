@@ -115,7 +115,7 @@ private struct StageGalleryContent: View {
                 StageDetailCompactTitle(data: screenData).padding(12)
                 Divider()
             }
-            StageDetailScreenContent(data: screenData, labels: .init(
+            StageDetailLayout(data: screenData, labels: .init(
                 unknownLocation: Text("Standort unbekannt"), approximateLocation: Text("Ungefährer Standort"),
                 approximateInformation: Text("Die Koordinaten sind ungefähr."), locationInformation: Text("Ortsinformationen"),
                 map: Text("Karte"), nearby: Text("Bühnen in der Nähe"), date: Text("Datum")),

@@ -25,10 +25,11 @@ struct TabPreviewContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(fixture.title).font(.headline).padding(.horizontal, 16)
-            StageDetailEventsSection(days: [
+            StageDayPicker(days: [
                 .init(id: "do", label: "Do"), .init(id: "fr", label: "Fr"),
                 .init(id: "sa", label: "Sa"), .init(id: "so", label: "So"),
-            ], selectedDay: $selectedDay, pickerLabel: Text("Datum")) { EmptyView() }
+            ], selectedDay: $selectedDay, pickerLabel: Text("Datum"))
+            .padding(.horizontal, 16)
             Spacer(minLength: 0)
         }
         .padding(.top, 16)

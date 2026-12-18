@@ -22,6 +22,7 @@ FEATURE_SOURCES = (
     'Artist/Overview/ArtistCollection.swift',
     'Artist/Overview/ArtistGridContent.swift',
     'Artist/Overview/ArtistOverview*.swift',
+    'Location/LocationList.swift',
     'News/NewsList.swift',
     'News/NewsArticle.swift',
     'News/NewsRowContent.swift',
@@ -30,6 +31,10 @@ FEATURE_SOURCES = (
     'Schedule/ScheduleEventRowContent.swift',
     'Schedule/ScheduleListContent.swift',
     'Schedule/ScheduleNavigation.swift',
+    'Stage/StageDetailHeaders.swift',
+    'Stage/StageDetailLayout.swift',
+    'Stage/StageDetailMap.swift',
+    'Stage/StageDetailSections.swift',
 )
 ASSETS = ROOT / 'iosApp/Shared/Assets.xcassets'
 COLORS = ROOT / 'iosApp/Shared/Colors.xcassets'
