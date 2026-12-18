@@ -140,6 +140,16 @@ class PresentationTests {
         assertFalse(ProfileMutation.UpdateBadge("Test", 0.5).permitted(readOnly, true))
     }
 
+    @Test
+    fun friendRatingsKeepTheFirstBadgeWhenAnArtistOccursTwice() {
+        val badge = ArtistPreference(7, 0, "star")
+        val friend = SharedProfile("a", "A", null, null, 30.0, 2026, emptyList(), listOf(badge))
+        assertNull(friend.ratingFor(7))
+        assertNull(friend.copy(preferences = listOf(badge, ArtistPreference(8, 2))).ratingFor(7))
+        val duplicate = friend.copy(preferences = listOf(badge, ArtistPreference(7, 2)))
+        assertSame(badge, duplicate.ratingFor(7))
+    }
+
     private fun message(id: Long, language: String = "de") =
         NewsMessage(id, language, "", "", "Title", "", "")
 

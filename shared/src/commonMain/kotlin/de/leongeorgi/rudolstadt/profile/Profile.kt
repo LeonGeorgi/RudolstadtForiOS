@@ -123,8 +123,11 @@ data class SharedProfile(
 ) {
     fun saves(eventID: Long) = eventID in saved
 
-    fun ratingFor(artistID: Long): ArtistPreference? =
-        preferences.firstOrNull { it.artistID == artistID && it.rating != 0 }
+    fun ratingFor(artistID: Long): ArtistPreference? {
+        if (preferences.none { it.artistID == artistID && it.rating != 0 }) return null
+        // For duplicate artist IDs the first preference supplies the displayed badge.
+        return preferences.first { it.artistID == artistID }
+    }
 
     fun ordered() = copy(saved = saved.sorted(), preferences = preferences.sortedBy { it.artistID })
 }
