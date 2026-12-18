@@ -49,26 +49,6 @@ struct StageDetailScreenLabels {
     var date = Text("Date")
 }
 
-struct StageDetailScreenMap<Preview: View>: View {
-    let data: StageDetailScreenData
-    let labels: StageDetailScreenLabels
-    let usesEdgeToEdgeHero: Bool
-    let attributionInset: CGFloat
-    let onTitleVisibilityChange: (Bool) -> Void
-    let onOpenMap: () -> Void
-    @ViewBuilder let preview: (CGFloat) -> Preview
-
-    var body: some View {
-        StageDetailMapButton(label: labels.map, action: onOpenMap) {
-            StageDetailMap(
-                title: data.title, usesEdgeToEdgeHero: usesEdgeToEdgeHero, attributionInset: attributionInset,
-                onTitleVisibilityChange: onTitleVisibilityChange, preview: preview
-            ) { StageDetailScreenTags(tags: data.tags, appearance: .overImage) }
-        }
-        .accessibilityIdentifier("stage-map-preview")
-    }
-}
-
 private struct StageDetailScreenTags: View {
     let tags: [StageDetailScreenData.Tag]
     let appearance: DetailTag.Appearance
@@ -95,7 +75,6 @@ struct StageDetailScreenContent<
     var attributionInset: CGFloat = 0
     var initiallyExpandedInformation = false
     var isTitleVisible = true
-    let hasEvents: Bool
     let days: [StageDetailDay]
     @Binding var selectedDay: String
     let events: [EventItem]
@@ -105,14 +84,13 @@ struct StageDetailScreenContent<
     @ViewBuilder let map: (CGFloat) -> Map
     @ViewBuilder let eventLink: (EventItem) -> EventLink
     @ViewBuilder let nearbyLink: (NearbyItem) -> NearbyLink
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 mapSection
                 headerSection
-                if hasEvents { eventsSection.padding(.top, isPresentedInMapSheet ? 12 : 18) }
+                if !days.isEmpty { eventsSection.padding(.top, isPresentedInMapSheet ? 12 : 18) }
                 if !nearby.isEmpty { nearbySection.padding(.top, 20) }
             }
             .padding(.bottom, 28)
@@ -123,11 +101,14 @@ struct StageDetailScreenContent<
 
     @ViewBuilder private var mapSection: some View {
         if showsMap && data.hasLocation {
-            StageDetailScreenMap(
-                data: data, labels: labels, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
-                attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
-                onOpenMap: onOpenMap, preview: map
-            )
+            Button(action: onOpenMap) {
+                StageDetailMap(
+                    title: data.title, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+                    attributionInset: attributionInset, onTitleVisibilityChange: onTitleVisibilityChange,
+                    preview: map
+                ) { StageDetailScreenTags(tags: data.tags, appearance: .overImage) }
+            }
+            .buttonStyle(.plain).accessibilityLabel(labels.map).accessibilityIdentifier("stage-map-preview")
             .padding(.top, usesEdgeToEdgeHero ? 0 : 16)
         } else if !data.hasLocation {
             Label {
@@ -142,26 +123,27 @@ struct StageDetailScreenContent<
     @ViewBuilder private var headerSection: some View {
         if isPresentedInMapSheet {
             StageDetailSheetHeader(
-                title: data.title, metadata: data.metadata,
-                usesCompactHeader: !dynamicTypeSize.isAccessibilitySize,
-                approximateLocationLabel: data.locationIsApproximate ? labels.approximateLocation : nil,
-                hasLocationInfo: data.hasLocationInfo, hasEvents: hasEvents,
-                locationInfoLabel: labels.locationInformation,
-                onTitleVisibilityChange: onTitleVisibilityChange, badge: { data.badge.view(size: 40) },
-                info: { information(approximate: false) }, showsLocationInfo: initiallyExpandedInformation
-            )
+                data: data, labels: labels, hasEvents: !days.isEmpty,
+                onTitleVisibilityChange: onTitleVisibilityChange, showsLocationInfo: initiallyExpandedInformation)
             .padding(.horizontal, 16).padding(.top, 8)
         } else if !usesEdgeToEdgeHero || data.hasLocationInfo || data.locationIsApproximate {
-            StageDetailHeader(
-                title: data.title, showsInlineIdentity: !usesEdgeToEdgeHero,
-                onTitleVisibilityChange: onTitleVisibilityChange
-            ) {
-                data.badge.view(size: 40)
-            } tags: {
-                StageDetailScreenTags(tags: data.tags, appearance: .inline)
-            } info: {
-                information(approximate: data.locationIsApproximate)
+            VStack(spacing: 10) {
+                if !usesEdgeToEdgeHero {
+                    StageDetailScreenTags(tags: data.tags, appearance: .inline)
+                    HStack(alignment: .center, spacing: 12) {
+                        data.badge.view(size: 40)
+                        Text(data.title).font(.system(size: 32, weight: .bold, design: .rounded)).lineLimit(3)
+                            .minimumScaleFactor(0.78)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .onDetailTitleVisibilityChange(onTitleVisibilityChange)
+                }
+                StageLocationInfo(
+                    data: data, approximateLocationLabel: data.locationIsApproximate ? labels.approximateInformation : nil
+                )
+                .multilineTextAlignment(.leading)
             }
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 16).padding(.top, usesEdgeToEdgeHero ? 16 : 20)
         }
     }
@@ -185,12 +167,5 @@ struct StageDetailScreenContent<
                 if index < nearby.count - 1 { Divider().padding(.leading, 42) }
             }
         }
-    }
-
-    private func information(approximate: Bool) -> some View {
-        StageLocationInfo(
-            description: data.description,
-            approximateLocationLabel: approximate ? labels.approximateInformation : nil
-        ) { ForEach(data.links) { link in Link(link.title, destination: link.destination) } }
     }
 }

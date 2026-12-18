@@ -13,7 +13,7 @@ struct StageDetailContentTests {
             tags: [.init(id: "area", title: "Prepared area", systemImage: "map")],
             description: "Prepared location information.")
         let page = StageDetailScreenContent(data: data, usesEdgeToEdgeHero: hero,
-            hasEvents: true, days: [.init(id: "fr", label: "Friday")], selectedDay: .constant("fr"),
+            days: [.init(id: "fr", label: "Friday")], selectedDay: .constant("fr"),
             events: [StageDetailDay(id: "1", label: "Prepared artist")],
             nearby: [StageDetailDay(id: "next", label: "Nearby stage")],
             onTitleVisibilityChange: { _ in }, onOpenMap: {}) { _ in
@@ -79,11 +79,12 @@ struct StageDetailContentTests {
     }
 
     private func sheetHeader(hasEvents: Bool, expanded: Bool) -> some View {
-        StageDetailSheetHeader(title: "Prepared stage", metadata: nil, usesCompactHeader: true,
-            approximateLocationLabel: nil, hasLocationInfo: true, hasEvents: hasEvents,
-            locationInfoLabel: Text("Location information"), onTitleVisibilityChange: { _ in },
-            badge: { badge }, info: { Text("Prepared information").frame(height: 160) },
-            showsLocationInfo: expanded)
+        let data = StageDetailScreenData(
+            title: "Prepared stage", badge: .init(code: "3", color: .stageType1),
+            description: String(repeating: "Prepared information about the stage. ", count: 12))
+        return StageDetailSheetHeader(
+            data: data, labels: .init(), hasEvents: hasEvents,
+            onTitleVisibilityChange: { _ in }, showsLocationInfo: expanded)
     }
 
     private func measure<V: View>(_ view: V) -> CGSize {

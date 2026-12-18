@@ -1,15 +1,5 @@
 import SwiftUI
 
-struct StageDetailMapButton<Preview: View>: View {
-    let label: Text
-    let action: () -> Void
-    @ViewBuilder let preview: () -> Preview
-
-    var body: some View {
-        Button(action: action, label: preview).buttonStyle(.plain).accessibilityLabel(label)
-    }
-}
-
 /// Scroll geometry stays inside this view; only title visibility is sent back to the screen.
 struct StageDetailMap<Preview: View, Tags: View>: View {
     let title: String

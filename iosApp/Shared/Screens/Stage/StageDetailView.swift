@@ -14,24 +14,6 @@ struct StageDetailView: View {
     var navigate: ((AppNavigationRoute) -> Void)? = nil
     var programDaySelection: Binding<String>? = nil
 
-    @Environment(\.festivalData) private var festivalData
-
-    var body: some View {
-        let events = Dictionary(
-            uniqueKeysWithValues: festivalData.programDetails.placeDays(id: stage.id.coreID)
-                .map { ($0.dayID, $0.events) })
-        let distances =
-            showsNearbyStages
-            ? festivalData.programDetails.nearby(id: stage.id.coreID)
-                .map { StageDistance(stage: $0.place, transfer: $0.transfer) } : []
-        StageDetailAdapter(
-            stage: stage, highlightedEventId: highlightedEventId, showsMap: showsMap, navigate: navigate,
-            programDaySelection: programDaySelection, eventsByDay: events, days: events.keys.sorted(),
-            stageDistances: distances)
-    }
-}
-
-private struct StageDetailAdapter: View {
     private enum Layout {
         #if os(iOS)
         static let mapAttributionInset = StageMapPreview.attributionInset
@@ -41,25 +23,19 @@ private struct StageDetailAdapter: View {
         #endif
     }
 
-    fileprivate static let distanceFormatter: MeasurementFormatter = {
+    private static let distanceFormatter: MeasurementFormatter = {
         let formatter = MeasurementFormatter()
         formatter.unitOptions = .providedUnit
         formatter.unitStyle = .short
         return formatter
     }()
-    fileprivate static let walkTimeFormatter: DateComponentsFormatter = {
+    private static let walkTimeFormatter: DateComponentsFormatter = {
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = [.minute]
         formatter.maximumUnitCount = 1
         formatter.unitsStyle = .short
         return formatter
     }()
-
-    let stage: Stage
-    let highlightedEventId: Int?
-    var showsMap = true
-    var navigate: ((AppNavigationRoute) -> Void)? = nil
-    var programDaySelection: Binding<String>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -75,11 +51,6 @@ private struct StageDetailAdapter: View {
     @State private var localSelectedDay = ""
     @State private var isShowingInteractiveMap = false
 
-    let eventsByDay: [String: [Event]]
-    let days: [String]
-    let stageDistances: [StageDistance]
-    private var hasEvents: Bool { !eventsByDay.isEmpty }
-
     private var usesEdgeToEdgeHero: Bool { showsMap && stage.hasLocation && hero.usesEdgeToEdgeHero }
 
     private var navigationBarBackgroundVisibility: Visibility {
@@ -91,13 +62,17 @@ private struct StageDetailAdapter: View {
     private var usesCompactHeader: Bool { isPresentedInMapSheet && !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        let selectedEvents = eventsByDay[selectedDay.wrappedValue] ?? []
+        let data = screenData
+        let catalog = festivalData.programDetails
+        let days = catalog.placeDays(id: stage.placeKey).sorted { $0.dayID < $1.dayID }
+        let selected = days.first { $0.dayID == selectedDay.wrappedValue }
+        let nearby = showsNearbyStages ? catalog.nearby(id: stage.placeKey) : []
         StageDetailScreenContent(
-            data: screenData, showsMap: showsMap, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
+            data: data, showsMap: showsMap, usesEdgeToEdgeHero: usesEdgeToEdgeHero,
             isPresentedInMapSheet: isPresentedInMapSheet, attributionInset: Layout.mapAttributionInset,
-            isTitleVisible: isStageTitleVisible, hasEvents: hasEvents,
-            days: days.map { StageDetailDay(id: $0, label: dayLabel($0)) }, selectedDay: selectedDay,
-            events: selectedEvents, nearby: stageDistances,
+            isTitleVisible: isStageTitleVisible,
+            days: days.map { StageDetailDay(id: $0.dayID, label: dayLabel($0.dayID)) },
+            selectedDay: selectedDay, events: selected?.events ?? [], nearby: nearby,
             onTitleVisibilityChange: { isStageTitleVisible = $0 },
             onOpenMap: { isShowingInteractiveMap = true }
         ) { offset in
@@ -107,11 +82,12 @@ private struct StageDetailAdapter: View {
                 route: festivalData.eventDestination(
                     event, alwaysShowDetails: settings.alwaysShowEventDetails)
             ) { eventLabel(event) }
-        } nearbyLink: { place in
-            navigationLink(route: .stage(id: place.stage.id, highlightedEventId: nil)) {
+        } nearbyLink: { neighbor in
+            let place = neighbor.place
+            navigationLink(route: .stage(id: place.id, highlightedEventId: nil)) {
                 StageNearbyRow(
-                    title: place.stage.localizedName, walkTimeAndDistance: place.walkTimeAndDistanceText
-                ) { badgeData(place.stage).view(size: 30) }
+                    title: place.localizedName, walkTimeAndDistance: walkTimeAndDistance(neighbor.transfer)
+                ) { badgeData(place).view(size: 30) }
             }
         }
         .navigationTitle(usesCompactHeader || !isStageTitleVisible ? stage.localizedName : "")
@@ -120,9 +96,7 @@ private struct StageDetailAdapter: View {
         .toolbar {
             if usesCompactHeader {
                 ToolbarItem(placement: .principal) {
-                    StageDetailCompactTitle(title: stage.localizedName, metadata: sheetMetadata) {
-                        StageNumber(stage: stage, size: 28)
-                    }
+                    StageDetailCompactTitle(data: data)
                 }
             }
             if stage.hasLocation {
@@ -137,7 +111,7 @@ private struct StageDetailAdapter: View {
             }
         }
         .onAppear {
-            if eventsByDay[selectedDay.wrappedValue] == nil {
+            if !days.contains(where: { $0.dayID == selectedDay.wrappedValue }) {
                 selectedDay.wrappedValue = initialSelectedDay()
             }
         }
@@ -148,7 +122,7 @@ private struct StageDetailAdapter: View {
     }
 
     private func eventLabel(_ event: Event) -> some View {
-        let state = contextState(event)
+        let state = EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
         return StageDetailEventRow(isHighlighted: highlightedEventId == event.id) {
             StageEventRowContent(
                 artistName: event.artist.formattedName, time: event.timeAsString,
@@ -165,7 +139,7 @@ private struct StageDetailAdapter: View {
 
     private func initialSelectedDay() -> String {
         festivalData.programDetails.initialPlaceDay(
-            id: stage.id.coreID, highlighted: highlightedEventId.map { KotlinLong(value: Int64($0)) },
+            id: stage.placeKey, highlighted: highlightedEventId.map { KotlinLong(value: Int64($0)) },
             days: festivalData.days.map(\.date), now: Date.now.timeIntervalSince1970)
     }
 
@@ -188,12 +162,6 @@ private struct StageDetailAdapter: View {
             description: stage.localizedDescription,
             links: festivalData.features.prepared?.locations.links[stage.placeKey]?.compactMap(\.detailLink) ?? [],
             hasLocation: stage.hasLocation, locationIsApproximate: stage.locationIsApproximate)
-    }
-
-    private var sheetMetadata: String? { screenData.metadata }
-
-    private func contextState(_ event: Event) -> EventContextPreviewState {
-        EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
     }
 
     private func dayLabel(_ day: String) -> String {
@@ -224,23 +192,17 @@ private struct StageDetailAdapter: View {
         }
     }
 
+    private func walkTimeAndDistance(_ transfer: Transfer) -> String {
+        let distance = Self.distanceFormatter.string(
+            from: Measurement(value: transfer.distanceInMeters, unit: UnitLength.meters))
+        let seconds = TimeInterval(transfer.walkingMinutes) * 60
+        let time = Self.walkTimeFormatter.string(from: seconds) ?? "\(transfer.walkingMinutes) min"
+        return "\(time) · \(distance)"
+    }
 }
 
-private struct StageDistance: Identifiable {
-    let stage: Stage
-    let transfer: Transfer
-
-    var id: FestivalPlaceID { stage.id }
-
-    var walkTimeAndDistanceText: String {
-        let distanceString = StageDetailAdapter.distanceFormatter.string(
-            from: Measurement(value: transfer.distanceInMeters, unit: UnitLength.meters))
-        let estimatedSeconds = TimeInterval(transfer.walkingMinutes) * 60
-        let timeString =
-            StageDetailAdapter.walkTimeFormatter.string(from: estimatedSeconds)
-            ?? "\(transfer.walkingMinutes) min"
-        return "\(timeString) · \(distanceString)"
-    }
+extension NearbyPlace: @retroactive Identifiable {
+    public var id: FestivalPlaceID { place.id }
 }
 
 #if DEBUG

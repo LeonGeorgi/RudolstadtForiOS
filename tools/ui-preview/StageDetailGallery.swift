@@ -86,7 +86,8 @@ private struct StageGalleryContent: View {
             hasLocation: data.hasLocation, locationIsApproximate: data.approximate)
     }
     private var days: [StageDetailDay] {
-        data.singleDay ? [.init(id: "fr", label: "Freitag, 3. Juli")] : [
+        guard data.eventCount > 0 else { return [] }
+        return data.singleDay ? [.init(id: "fr", label: "Freitag, 3. Juli")] : [
             .init(id: "do", label: "Do"), .init(id: "fr", label: "Fr"),
             .init(id: "sa", label: "Sa"), .init(id: "so", label: "So")]
     }
@@ -111,9 +112,7 @@ private struct StageGalleryContent: View {
     var body: some View {
         VStack(spacing: 0) {
             if compactHeader {
-                StageDetailCompactTitle(title: screenData.title, metadata: screenData.metadata) {
-                    screenData.badge.view(size: 28)
-                }.padding(12)
+                StageDetailCompactTitle(data: screenData).padding(12)
                 Divider()
             }
             StageDetailScreenContent(data: screenData, labels: .init(
@@ -122,7 +121,7 @@ private struct StageGalleryContent: View {
                 map: Text("Karte"), nearby: Text("Bühnen in der Nähe"), date: Text("Datum")),
                 showsMap: data.showsMap, usesEdgeToEdgeHero: data.hero, isPresentedInMapSheet: data.sheet,
                 attributionInset: 22, initiallyExpandedInformation: data.expanded,
-                hasEvents: data.eventCount > 0, days: days, selectedDay: $selectedDay, events: events, nearby: nearby,
+                days: days, selectedDay: $selectedDay, events: events, nearby: nearby,
                 onTitleVisibilityChange: { _ in }, onOpenMap: {}) { _ in
                     StageMapPreviewSurface(state: data.mapState) { schematicMap }
                 } eventLink: { event in

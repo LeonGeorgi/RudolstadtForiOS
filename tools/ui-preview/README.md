@@ -274,13 +274,11 @@ Zeilenwerten. `StageDetailContent`, `StageDetailHeaders`, `StageDetailMap` und
 `StageDetailSections` enthalten die Layoutbausteine. App und Galerie verwenden
 denselben Seitenaufbau einschließlich Zeilenschleifen, Abständen und Controls.
 
-`Screens/Stage/StageDetailView.swift` bleibt mit seinem `StageDetailAdapter` für
-Festivaldaten, Tagesinitialisierung und externe Tages-Bindings, Routen, Tipps,
-Karten-Sheets, Freundesstatus und Konzertaktionen zuständig. Die vorhandenen
-Abstands- und Gehzeitformatierungen bleiben dort. Der Renderer liefert die
-fertigen Labels; der Adapter ergänzt echte Navigation, Bilder, Accessories und
-Kontextmenüs. Die Galerie liefert ausschließlich lokale Beispieldaten und eine
-schematische Karte.
+`Screens/Stage/StageDetailView.swift` verwendet die Tagesgruppen und benachbarten
+Bühnen aus dem Programmkatalog direkt. Die View verbindet Tagesauswahl, Routen,
+Karten-Sheets, Freundesstatus und Konzertaktionen mit den Komponenten und
+formatiert Abstände und Gehzeiten. Die Galerie liefert lokale Beispieldaten
+und eine schematische Karte.
 
 Der Aufklappzustand der Ortsinfos liegt lokal im gemeinsamen Sheet-Kopf.
 Scrollgeometrie wird im Kartenbaustein gelesen; sie schreibt nicht fortlaufend
