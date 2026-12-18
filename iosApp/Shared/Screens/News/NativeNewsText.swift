@@ -44,15 +44,8 @@ final class NewsUIKitTextView: UITextView {
             guard let attachment = value as? NewsInlineAttachment else { return }
             let imageChanged = attachment.imageURL.map { renderedImages[$0] != imageIDs[$0] } ?? false
             let previewChanged = attachment.previewURL.map { renderedPreviews[$0] != previews[$0] } ?? false
-            guard imageChanged || previewChanged, let render = attachment.renderImage else { return }
-            attachment.image = render(images, previews)
-            if let url = attachment.previewURL {
-                let preview = previews[url]
-                attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
-                attachment.accessibilityLabel =
-                    (preview?.title ?? attachment.displayLabel ?? url) + ", "
-                    + (preview?.domain ?? NewsLinkPreviews.shared.domain(url: url))
-            }
+            guard imageChanged || previewChanged, let update = attachment.update else { return }
+            update(attachment, images, previews)
             updates.append(range)
         }
         renderedImages = imageIDs

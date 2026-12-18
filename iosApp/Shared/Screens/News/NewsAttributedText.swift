@@ -23,7 +23,7 @@ final class NewsInlineAttachment: NSTextAttachment {
     let displayLabel: String?
     var imageURL: URL?
     var previewURL: String?
-    var renderImage: (@MainActor ([URL: PlatformImage], [String: NewsLinkPreview]) -> PlatformImage?)?
+    var update: (@MainActor (NewsInlineAttachment, [URL: PlatformImage], [String: NewsLinkPreview]) -> Void)?
 
     init(destination: URL, displayLabel: String? = nil) {
         self.destination = destination
@@ -80,8 +80,9 @@ final class NewsInlineAttachment: NSTextAttachment {
             attachment.bounds = CGRect(x: 0, y: (font.capHeight - size) / 2, width: size + gap, height: size)
             if let artist = mention.artist {
                 attachment.imageURL = artist.thumbImageUrl ?? artist.fullImageUrl
-                attachment.renderImage = { images, _ in
-                    newsInlineIcon(mention, images: images, size: size, gap: gap, colorScheme: colorScheme)
+                attachment.update = { attachment, images, _ in
+                    attachment.image = newsInlineIcon(
+                        mention, images: images, size: size, gap: gap, colorScheme: colorScheme)
                 }
             }
             let prefix = NSMutableAttributedString(attachment: attachment)
@@ -100,34 +101,31 @@ final class NewsInlineAttachment: NSTextAttachment {
     }
     for (range, url) in webLinks.reversed() {
         let displayed = result.attributedSubstring(from: range).string
-        let email = NewsMailLinks.shared.address(url: url.absoluteString)
-        guard
-            let label = email ?? NewsWebLinks.shared.label(url: url.absoluteString, displayedText: displayed)
-        else { continue }
         let attachment: NewsInlineAttachment
-        if email == nil {
-            let preview = previews[url.absoluteString]
-            attachment = newsPreviewAttachment(
-                url: url, preview: preview, fallback: label,
-                image: preview?.imageURL.flatMap(URL.init(string:))
-                    .flatMap { images[$0] ?? cachedRemoteImage(for: $0) }, font: font, accent: accent,
-                colorScheme: colorScheme, maxWidth: maxWidth)
-            attachment.previewURL = url.absoluteString
-            attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
-            attachment.renderImage = { images, previews in
-                let preview = previews[url.absoluteString]
-                let image = preview?.imageURL.flatMap(URL.init(string:))
-                    .flatMap { images[$0] ?? cachedRemoteImage(for: $0) }
-                return newsPreviewAttachment(
-                    url: url, preview: preview, fallback: label, image: image, font: font, accent: accent,
-                    colorScheme: colorScheme, maxWidth: maxWidth
-                )
-                .image
-            }
+        if let email = NewsMailLinks.shared.address(url: url.absoluteString) {
+            attachment = newsEmailAttachment(
+                url: url, label: email, font: font, accent: accent, colorScheme: colorScheme, maxWidth: maxWidth)
         } else {
-            attachment = newsWebAttachment(
-                url: url, label: label, font: font, accent: accent, colorScheme: colorScheme,
-                maxWidth: maxWidth, isEmail: email != nil)
+            let key = url.absoluteString
+            guard let label = NewsWebLinks.shared.label(url: key, displayedText: displayed) else { continue }
+            let size = CGSize(width: max(1, maxWidth), height: 92 * (font.pointSize / 17))
+            attachment = NewsInlineAttachment(destination: url, displayLabel: previews[key]?.title ?? label)
+            attachment.previewURL = key
+            attachment.bounds = CGRect(origin: CGPoint(x: 0, y: font.descender), size: size)
+            attachment.update = { attachment, images, previews in
+                let preview = previews[key]
+                let domain = preview?.domain ?? NewsLinkPreviews.shared.domain(url: key)
+                attachment.imageURL = preview?.imageURL.flatMap(URL.init(string:))
+                attachment.image = newsPreviewImage(
+                    title: preview?.title ?? label, domain: domain,
+                    image: attachment.imageURL.flatMap { images[$0] ?? cachedRemoteImage(for: $0) },
+                    font: font, accent: accent, colorScheme: colorScheme, size: size)
+                #if os(iOS)
+                attachment.accessibilityLabel = (preview?.title ?? attachment.displayLabel ?? key) + ", " + domain
+                attachment.accessibilityValue = key
+                #endif
+            }
+            attachment.update?(attachment, images, previews)
         }
         let chip = NSMutableAttributedString(attachment: attachment)
         chip.addAttributes(
@@ -137,9 +135,20 @@ final class NewsInlineAttachment: NSTextAttachment {
     return result
 }
 
-@MainActor private func newsWebAttachment(
-    url: URL, label: String, font: NewsFont, accent: NewsColor, colorScheme: ColorScheme, maxWidth: CGFloat,
-    isEmail: Bool
+@MainActor private func newsImage(size: CGSize, draw: @escaping (CGContext) -> Void) -> PlatformImage {
+    #if os(iOS)
+    return UIGraphicsImageRenderer(size: size).image { draw($0.cgContext) }
+    #else
+    return NSImage(size: size, flipped: false) { _ in
+        guard let context = NSGraphicsContext.current?.cgContext else { return false }
+        draw(context)
+        return true
+    }
+    #endif
+}
+
+@MainActor private func newsEmailAttachment(
+    url: URL, label: String, font: NewsFont, accent: NewsColor, colorScheme: ColorScheme, maxWidth: CGFloat
 ) -> NewsInlineAttachment {
     let scale = font.pointSize / 17
     let chipFont = NewsFont.systemFont(ofSize: font.pointSize * 0.76, weight: .medium)
@@ -155,47 +164,35 @@ final class NewsInlineAttachment: NSTextAttachment {
         .font: chipFont, .foregroundColor: tint, .paragraphStyle: paragraph
     ]
     let measured = (label as NSString).size(withAttributes: attributes)
-    let iconSpace: CGFloat = isEmail ? 22 * scale : 0
+    let iconSpace = 22 * scale
     let size = CGSize(
         width: min(max(maxWidth, 1), ceil(measured.width + 16 * scale + iconSpace)),
         height: ceil(max(measured.height + 6 * scale, 26 * scale)))
-    let draw: (CGContext) -> Void = { context in
+    let image = newsImage(size: size) { context in
         context.addPath(
             CGPath(
                 roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 6 * scale,
                 cornerHeight: 6 * scale, transform: nil))
         context.setFillColor(tint.withAlphaComponent(colorScheme == .dark ? 0.22 : 0.12).cgColor)
         context.fillPath()
-        if isEmail {
-            let iconRect = CGRect(
-                x: 8 * scale, y: (size.height - 16 * scale) / 2, width: 16 * scale, height: 16 * scale)
-            #if os(iOS)
-            if let icon = UIImage(systemName: "envelope")?.withTintColor(tint, renderingMode: .alwaysOriginal)
-            {
-                icon.draw(in: newsAspectFitRect(imageSize: icon.size, target: iconRect))
-            }
-            #else
-            ("✉︎" as NSString)
-                .draw(
-                    in: iconRect,
-                    withAttributes: [.font: NewsFont.systemFont(ofSize: 16 * scale), .foregroundColor: tint])
-            #endif
+        let iconRect = CGRect(
+            x: 8 * scale, y: (size.height - 16 * scale) / 2, width: 16 * scale, height: 16 * scale)
+        #if os(iOS)
+        if let icon = UIImage(systemName: "envelope")?.withTintColor(tint, renderingMode: .alwaysOriginal)
+        {
+            icon.draw(in: newsImageRect(.fit, imageSize: icon.size, target: iconRect))
         }
+        #else
+        ("✉︎" as NSString)
+            .draw(
+                in: iconRect,
+                withAttributes: [.font: NewsFont.systemFont(ofSize: 16 * scale), .foregroundColor: tint])
+        #endif
         let textRect = CGRect(
             x: 8 * scale + iconSpace, y: (size.height - measured.height) / 2,
             width: max(0, size.width - 16 * scale - iconSpace), height: measured.height)
         (label as NSString).draw(in: textRect, withAttributes: attributes)
     }
-    let image: PlatformImage
-    #if os(iOS)
-    image = UIGraphicsImageRenderer(size: size).image { draw($0.cgContext) }
-    #else
-    image = NSImage(size: size, flipped: false) { _ in
-        guard let context = NSGraphicsContext.current?.cgContext else { return false }
-        draw(context)
-        return true
-    }
-    #endif
     let attachment = NewsInlineAttachment(destination: url, displayLabel: label)
     attachment.image = image
     attachment.bounds = CGRect(
@@ -207,35 +204,24 @@ final class NewsInlineAttachment: NSTextAttachment {
     return attachment
 }
 
-func newsAspectFillRect(imageSize: CGSize, target: CGRect) -> CGRect {
+func newsImageRect(_ mode: ContentMode, imageSize: CGSize, target: CGRect) -> CGRect {
     guard imageSize.width > 0, imageSize.height > 0 else { return target }
-    let factor = max(target.width / imageSize.width, target.height / imageSize.height)
+    let x = target.width / imageSize.width
+    let y = target.height / imageSize.height
+    let factor = mode == .fit ? min(x, y) : max(x, y)
     let size = CGSize(width: imageSize.width * factor, height: imageSize.height * factor)
     return CGRect(
-        x: target.midX - size.width / 2, y: target.midY - size.height / 2, width: size.width,
-        height: size.height)
+        origin: CGPoint(x: target.midX - size.width / 2, y: target.midY - size.height / 2), size: size)
 }
 
-func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
-    guard imageSize.width > 0, imageSize.height > 0 else { return target }
-    let factor = min(target.width / imageSize.width, target.height / imageSize.height)
-    let size = CGSize(width: imageSize.width * factor, height: imageSize.height * factor)
-    return CGRect(
-        x: target.midX - size.width / 2, y: target.midY - size.height / 2, width: size.width,
-        height: size.height)
-}
-
-@MainActor private func newsPreviewAttachment(
-    url: URL, preview: NewsLinkPreview?, fallback: String, image: PlatformImage?, font: NewsFont,
-    accent: NewsColor, colorScheme: ColorScheme, maxWidth: CGFloat
-) -> NewsInlineAttachment {
+@MainActor private func newsPreviewImage(
+    title: String, domain: String, image: PlatformImage?, font: NewsFont,
+    accent: NewsColor, colorScheme: ColorScheme, size: CGSize
+) -> PlatformImage {
     let scale = font.pointSize / 17
-    let size = CGSize(width: max(1, maxWidth), height: 92 * scale)
     let padding = min(10 * scale, size.width / 10)
     let side = min(72 * scale, size.width * 0.28)
     let thumbnail = CGRect(x: padding, y: (size.height - side) / 2, width: side, height: side)
-    let title = preview?.title ?? fallback
-    let domain = preview?.domain ?? NewsLinkPreviews.shared.domain(url: url.absoluteString)
     #if os(iOS)
     let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
     let tint = accent.resolvedColor(with: traits)
@@ -252,7 +238,7 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
     let domainFont = NewsFont.systemFont(ofSize: 12 * scale)
     let titleParagraph = NSMutableParagraphStyle()
     titleParagraph.lineBreakMode = .byWordWrapping
-    let draw: (CGContext) -> Void = { context in
+    return newsImage(size: size) { context in
         context.addPath(
             CGPath(
                 roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 12 * scale,
@@ -266,7 +252,7 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
         context.setFillColor(tint.withAlphaComponent(0.12).cgColor)
         context.fill(thumbnail)
         if let image {
-            image.draw(in: newsAspectFillRect(imageSize: image.size, target: thumbnail))
+            image.draw(in: newsImageRect(.fill, imageSize: image.size, target: thumbnail))
         } else {
             let glyph = "↗" as NSString
             let attributes: [NSAttributedString.Key: Any] = [
@@ -302,24 +288,6 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
                 withAttributes: [.font: domainFont, .foregroundColor: domainColor, .paragraphStyle: paragraph]
             )
     }
-    let bitmap: PlatformImage
-    #if os(iOS)
-    bitmap = UIGraphicsImageRenderer(size: size).image { draw($0.cgContext) }
-    #else
-    bitmap = NSImage(size: size, flipped: false) { _ in
-        guard let context = NSGraphicsContext.current?.cgContext else { return false }
-        draw(context)
-        return true
-    }
-    #endif
-    let attachment = NewsInlineAttachment(destination: url, displayLabel: title)
-    attachment.image = bitmap
-    attachment.bounds = CGRect(x: 0, y: font.descender, width: size.width, height: size.height)
-    #if os(iOS)
-    attachment.accessibilityLabel = title + ", " + domain
-    attachment.accessibilityValue = url.absoluteString
-    #endif
-    return attachment
 }
 
 @MainActor private func newsInlineIcon(
@@ -330,7 +298,7 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
     guard mention.artist != nil || stageCode?.isEmpty == false else { return nil }
     let canvas = CGSize(width: size + gap, height: size)
     let rect = CGRect(x: 0, y: 0, width: size, height: size)
-    let draw: (CGContext) -> Void = { context in
+    return newsImage(size: canvas) { context in
         context.saveGState()
         defer { context.restoreGState() }
         if let artist = mention.artist {
@@ -341,11 +309,7 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
                 url.flatMap { images[$0] ?? cachedRemoteImage(for: $0) }
                 ?? (url == nil ? PlatformImage(named: "placeholder_thumb") : nil)
             if let image, image.size.width > 0, image.size.height > 0 {
-                let factor = max(size / image.size.width, size / image.size.height)
-                let width = image.size.width * factor
-                let height = image.size.height * factor
-                image.draw(
-                    in: CGRect(x: (size - width) / 2, y: (size - height) / 2, width: width, height: height))
+                image.draw(in: newsImageRect(.fill, imageSize: image.size, target: rect))
             } else {
                 context.setFillColor(NewsColor.gray.withAlphaComponent(0.12).cgColor)
                 context.fill(rect)
@@ -373,13 +337,4 @@ func newsAspectFitRect(imageSize: CGSize, target: CGRect) -> CGRect {
                 withAttributes: attributes)
         }
     }
-    #if os(iOS)
-    return UIGraphicsImageRenderer(size: canvas).image { draw($0.cgContext) }
-    #else
-    return NSImage(size: canvas, flipped: false) { _ in
-        guard let context = NSGraphicsContext.current?.cgContext else { return false }
-        draw(context)
-        return true
-    }
-    #endif
 }
