@@ -558,8 +558,6 @@ private fun ArtistDetailEvent(
 ) =
     ConcertActionBox(event, highlighted = highlighted, fromArtist = true) { actions ->
         val app = LocalApp.current
-        val saved = event.eventID in app.state.profile.saved
-        val saveLabel = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
         Row(
             modifier
                 .fillMaxWidth()
@@ -607,10 +605,7 @@ private fun ArtistDetailEvent(
                     }
                 }
             }
-            if (app.state.edition.editable)
-                ConcertBookmarkButton(event.eventID, saved, Modifier.size(48.dp))
-            else if (saved)
-                Icon(Icons.Default.Bookmark, saveLabel, tint = MaterialTheme.colorScheme.primary)
+            ConcertBookmark(event.eventID, BookmarkPlacement.ARTIST, Modifier.size(48.dp))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 null,

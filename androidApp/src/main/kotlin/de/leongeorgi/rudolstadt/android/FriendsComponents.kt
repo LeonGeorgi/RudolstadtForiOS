@@ -12,9 +12,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
@@ -482,7 +479,6 @@ private fun LazyListScope.friendConcertRows(
 ) {
     itemsIndexed(events, key = { _, event -> "$keyPrefix-${event.eventID}" }) { index, event ->
         val app = LocalApp.current
-        val saved = event.eventID in app.state.profile.saved
         SegmentedListItem(
             onClick = { app.event(event.eventID) },
             modifier = friendProfileRowPadding(index),
@@ -498,16 +494,7 @@ private fun LazyListScope.friendConcertRows(
                         .joinToString(" · ")
                 )
             },
-            trailingContent = {
-                if (app.state.edition.editable) {
-                    ConcertBookmarkButton(event.eventID, saved)
-                } else {
-                    Icon(
-                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        stringResource(if (saved) R.string.unsave_event else R.string.save_event),
-                    )
-                }
-            },
+            trailingContent = { ConcertBookmark(event.eventID, BookmarkPlacement.FRIEND) },
         ) {
             Text(event.artist.name)
         }

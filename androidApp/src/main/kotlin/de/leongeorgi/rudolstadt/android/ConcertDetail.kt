@@ -7,8 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,22 +36,7 @@ internal fun ConcertDetailScreen(id: Long?) {
     Page(
         stringResource(R.string.concert_details),
         actions = {
-            if (event != null) {
-                val saved = event.eventID in app.state.profile.saved
-                val saveLabel =
-                    stringResource(if (saved) R.string.unsave_event else R.string.save_event)
-                if (app.state.edition.editable)
-                    IconToggleButton(
-                        checked = saved,
-                        onCheckedChange = { app.model.saveEvent(event.eventID) },
-                    ) {
-                        Icon(
-                            if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            saveLabel,
-                        )
-                    }
-                else if (saved) Icon(Icons.Default.Bookmark, stringResource(R.string.saved))
-            }
+            if (event != null) ConcertBookmark(event.eventID, BookmarkPlacement.TOOLBAR)
         },
     ) { modifier ->
         LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp)) {

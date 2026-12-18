@@ -179,7 +179,6 @@ internal fun EventRow(
     onClick: (() -> Unit)? = null,
 ) {
     val app = LocalApp.current
-    val saved = event.eventID in app.state.profile.saved
     val isStageProgram = showArtist && !showStage
     val hasArtistRating =
         showArtist && (app.state.profile.ratings[event.artist.artistID] ?: 0).coerceIn(-1, 3) != 0
@@ -289,9 +288,7 @@ internal fun EventRow(
                         style = MaterialTheme.typography.titleSmall,
                     )
             },
-            trailingContent = {
-                if (app.state.edition.editable) ConcertBookmarkButton(event.eventID, saved)
-            },
+            trailingContent = { ConcertBookmark(event.eventID, BookmarkPlacement.PROGRAM) },
         )
     }
 }

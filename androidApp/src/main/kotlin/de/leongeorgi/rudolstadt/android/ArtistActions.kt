@@ -190,17 +190,41 @@ internal fun NoteEditor(artist: ProgramArtist, dismiss: () -> Unit) {
         )
 }
 
+internal enum class BookmarkPlacement {
+    PROGRAM,
+    ARTIST,
+    FRIEND,
+    TOOLBAR,
+}
+
 @Composable
-internal fun ConcertBookmarkButton(eventID: Long, saved: Boolean, modifier: Modifier = Modifier) {
+internal fun ConcertBookmark(
+    eventID: Long,
+    placement: BookmarkPlacement,
+    modifier: Modifier = Modifier,
+) {
     val app = LocalApp.current
-    IconToggleButton(saved, { app.model.saveEvent(eventID) }, modifier) {
-        Icon(
-            if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-            stringResource(if (saved) R.string.unsave_event else R.string.save_event),
-            tint =
-                if (saved) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val saved = eventID in app.state.profile.saved
+    val icon = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder
+    val label = stringResource(if (saved) R.string.unsave_event else R.string.save_event)
+    if (app.state.edition.editable) {
+        IconToggleButton(saved, { app.model.saveEvent(eventID) }, modifier) {
+            val tint =
+                when {
+                    placement == BookmarkPlacement.TOOLBAR -> LocalContentColor.current
+                    saved -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Icon(icon, label, tint = tint)
+        }
+    } else {
+        when (placement) {
+            BookmarkPlacement.PROGRAM -> Unit
+            BookmarkPlacement.ARTIST ->
+                if (saved) Icon(icon, label, tint = MaterialTheme.colorScheme.primary)
+            BookmarkPlacement.FRIEND -> Icon(icon, label)
+            BookmarkPlacement.TOOLBAR -> if (saved) Icon(icon, stringResource(R.string.saved))
+        }
     }
 }
 
