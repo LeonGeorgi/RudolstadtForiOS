@@ -6,21 +6,8 @@ enum ArtistDetailLinkLayout {
     static let spacing: CGFloat = 8
 }
 
-struct ArtistDetailLinkIcon: View {
-    let icon: Image
-    let scale: CGFloat
-
-    var body: some View {
-        icon.renderingMode(.template).resizable().scaledToFit()
-            .frame(width: ArtistDetailLinkLayout.iconSize, height: ArtistDetailLinkLayout.iconSize)
-            .scaleEffect(scale)
-            .frame(width: ArtistDetailLinkLayout.buttonSize, height: ArtistDetailLinkLayout.buttonSize)
-            .contentShape(Circle())
-    }
-}
-
-/// Complete app control, including its theme and platform button treatment.
-struct ArtistDetailLinkButton: View {
+struct ArtistDetailLinkButton: View, Identifiable {
+    let id: String
     let label: Text
     let icon: Image
     var scale: CGFloat = 1
@@ -30,51 +17,37 @@ struct ArtistDetailLinkButton: View {
     @Environment(\.artistDetailTheme) private var theme
 
     var body: some View {
-        Button(action: action) { ArtistDetailLinkIcon(icon: icon, scale: scale) }
-            #if os(macOS)
+        let size = ArtistDetailLinkLayout.buttonSize
+        let iconSize = ArtistDetailLinkLayout.iconSize
+        let button = Button(action: action) {
+            icon.renderingMode(.template).resizable().scaledToFit()
+                .frame(width: iconSize, height: iconSize).scaleEffect(scale)
+                .frame(width: size, height: size).contentShape(Circle())
+        }
+        #if os(macOS)
         .buttonStyle(.plain)
-            #endif
-            .accessibilityLabel(label)
-            .modifier(
-                ArtistDetailLinkButtonStyle(
-                    backgroundColor: theme.actionSurface, foregroundColor: accentColor))
+        #endif
+        .accessibilityLabel(label).frame(width: size, height: size)
+
+        Group {
+            if #available(iOS 17.0, macOS 14.0, *) {
+                button.buttonBorderShape(.circle)
+            } else {
+                button
+            }
+        }
+        .background(theme.actionSurface, in: Circle()).foregroundStyle(accentColor)
     }
 }
 
-private struct ArtistDetailLinkButtonStyle: ViewModifier {
-    let backgroundColor: Color
-    let foregroundColor: Color
-
-    func body(content: Content) -> some View {
-        shaped(
-            content.frame(width: ArtistDetailLinkLayout.buttonSize, height: ArtistDetailLinkLayout.buttonSize)
-        )
-        .background(backgroundColor, in: Circle()).foregroundStyle(foregroundColor)
-    }
-
-    @ViewBuilder private func shaped<Label: View>(_ label: Label) -> some View {
-        if #available(iOS 17.0, macOS 14.0, *) { label.buttonBorderShape(.circle) } else { label }
-    }
-
-}
-
-struct ArtistDetailLinkData: Identifiable {
-    let id: String
-    let label: Text
-    let icon: Image
-    var scale: CGFloat = 1
-}
-
-/// Shared ordering and controls; the adapter resolves destinations and owns playback.
 struct ArtistDetailLinksPanel<Preview: View>: View {
     let hasLinks: Bool
     let showsPreview: Bool
-    let appleMusic: ArtistDetailLinkData?
-    let links: [ArtistDetailLinkData]
+    let appleMusic: ArtistDetailLinkButton?
+    let links: [ArtistDetailLinkButton]
     let attribution: Text
     let topPadding: CGFloat
     @ViewBuilder let preview: () -> Preview
-    let onOpenLink: (String) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var hasMusicButtons: Bool { showsPreview || appleMusic != nil }
@@ -82,11 +55,11 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
     private var musicButtons: some View {
         HStack(spacing: ArtistDetailLinkLayout.spacing) {
             if showsPreview { preview().fixedSize(horizontal: true, vertical: false) }
-            if let appleMusic { button(appleMusic) }
+            appleMusic
         }
     }
 
-    private var linkButtons: some View { ForEach(links) { button($0) } }
+    private var linkButtons: some View { ForEach(links) { $0 } }
 
     private var stackedButtons: some View {
         VStack(alignment: .leading, spacing: ArtistDetailLinkLayout.spacing) {
@@ -127,9 +100,5 @@ struct ArtistDetailLinksPanel<Preview: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2).padding(.top, topPadding)
         }
-    }
-
-    private func button(_ link: ArtistDetailLinkData) -> some View {
-        ArtistDetailLinkButton(label: link.label, icon: link.icon, scale: link.scale) { onOpenLink(link.id) }
     }
 }

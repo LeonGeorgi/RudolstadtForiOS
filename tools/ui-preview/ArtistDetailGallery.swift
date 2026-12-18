@@ -71,7 +71,7 @@ enum ArtistDetailGallery {
     private static func page(_ data: Fixture, hero: Bool, columns: Bool, width: CGFloat, dark: Bool) -> some View {
         let theme = ArtistDetailTheme.fallback(for: dark ? .dark : .light)
         let margin: CGFloat = width > 700 && !columns ? 24 : 16
-        return ArtistDetailScreenContent(
+        return ArtistDetailLayout(
             title: data.title, summary: data.summary, note: data.note,
             countries: data.countries, description: data.description,
             usesEdgeToEdgeHero: hero, allowsColumns: columns, horizontalMargin: margin,
@@ -123,18 +123,18 @@ enum ArtistDetailGallery {
     }
 
     private static func links(_ data: Fixture, topPadding: CGFloat) -> some View {
-        let music = ArtistDetailLinkData(id: "appleMusic", label: Text("Apple Music"), icon: Image(systemName: "music.note"))
-        var buttons: [ArtistDetailLinkData] = [
-            .init(id: "website", label: Text("Website"), icon: Image(systemName: "globe")),
-            .init(id: "facebook", label: Text("Facebook"), icon: Image("facebook"), scale: 1.15),
-            .init(id: "instagram", label: Text("Instagram"), icon: Image("instagram")),
+        let music = ArtistDetailLinkButton(id: "appleMusic", label: Text("Apple Music"), icon: Image(systemName: "music.note"), action: {})
+        var buttons: [ArtistDetailLinkButton] = [
+            .init(id: "website", label: Text("Website"), icon: Image(systemName: "globe"), action: {}),
+            .init(id: "facebook", label: Text("Facebook"), icon: Image("facebook"), scale: 1.15, action: {}),
+            .init(id: "instagram", label: Text("Instagram"), icon: Image("instagram"), action: {}),
         ]
-        if data.showsSpotify { buttons.append(.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15)) }
+        if data.showsSpotify { buttons.append(.init(id: "spotify", label: Text("Spotify"), icon: Image("spotify"), scale: 1.15, action: {})) }
         return ArtistDetailLinksPanel(hasLinks: data.showsLinks, showsPreview: true, appleMusic: music,
             links: buttons, attribution: Text("Bereitgestellt von Apple Music"), topPadding: topPadding) {
             AudioPreviewButton(isPlaying: false, isLoading: false, progress: 0.4,
                 label: Text("Vorschau abspielen"), value: Text("12 von 30 Sekunden"), action: {})
-        } onOpenLink: { _ in }
+        }
     }
 
     private static func events(_ data: Fixture, margin: CGFloat) -> some View {

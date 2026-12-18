@@ -3,20 +3,20 @@ import SwiftUI
 struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: View {
     let title: String
     let onTitleVisibilityChange: (Bool) -> Void
-    @ViewBuilder let image: () -> ImageContent
-    @ViewBuilder let tags: () -> Tags
-    @ViewBuilder let rating: () -> Rating
+    let image: ImageContent
+    let tags: Tags
+    let rating: Rating
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
             VStack(alignment: .leading, spacing: 16) {
-                image()
+                image
 
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center, spacing: 8) {
-                        tags()
+                        tags
 
                         Text(title).font(dynamicTypeSize.isAccessibilitySize ? .title2.bold() : .title.bold())
                             .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
@@ -29,7 +29,7 @@ struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: V
                     )
                     .layoutPriority(1)
 
-                    rating()
+                    rating
                 }
                 .padding(.top, 4)
             }
@@ -37,7 +37,7 @@ struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: V
     }
 }
 
-extension ArtistDetailScreenContent {
+extension ArtistDetailLayout {
     var profileColumn: some View {
         VStack(alignment: .leading, spacing: 12) {
             artwork(.column).frame(minHeight: 96, idealHeight: 96, maxHeight: 240).frame(maxWidth: .infinity)

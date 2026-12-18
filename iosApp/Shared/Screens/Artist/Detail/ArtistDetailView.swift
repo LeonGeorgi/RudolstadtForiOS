@@ -107,7 +107,7 @@ struct ArtistDetailView: View {
     var body: some View {
         let events = artistEvents
         let similarArtists = festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
-        ArtistDetailScreenContent(
+        ArtistDetailLayout(
             title: artist.formattedName,
             summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
             note: artistNote, isMetadataAvailable: artist.isMetadataAvailable,

@@ -8,7 +8,7 @@ import UIKit
 struct ArtistDetailContentTests {
     @Test(arguments: [false, true])
     func entirePageBuildsWithoutFestivalStores(hero: Bool) {
-        let page = ArtistDetailScreenContent(
+        let page = ArtistDetailLayout(
             title: "Prepared artist", summary: "Prepared summary", note: "A read-only note",
             countries: [.init(name: "Germany")], description: "Prepared description",
             usesEdgeToEdgeHero: hero, allowsColumns: !hero, onTitleVisibilityChange: { _ in }
@@ -64,13 +64,10 @@ struct ArtistDetailContentTests {
     @Test
     func longInlineIdentityGrowsWithAccessibilityText() {
         let view = ArtistDetailInlineHeader(
-            title: "A very long artist name with special guests", onTitleVisibilityChange: { _ in }) {
-            Color.blue.aspectRatio(8.0 / 7.0, contentMode: .fit)
-        } tags: {
-            DetailTags { DetailTag(title: "Deutschland", systemImage: "globe", appearance: .inline) }
-        } rating: {
-            RatingTriggerControlLabel(rating: 3, positiveIcon: "heart.fill", alternativeIcon: nil)
-        }
+            title: "A very long artist name with special guests", onTitleVisibilityChange: { _ in },
+            image: Color.blue.aspectRatio(8.0 / 7.0, contentMode: .fit),
+            tags: DetailTags { DetailTag(title: "Deutschland", systemImage: "globe", appearance: .inline) },
+            rating: RatingTriggerControlLabel(rating: 3, positiveIcon: "heart.fill", alternativeIcon: nil))
         let regular = measure(view)
         let accessible = measure(view.dynamicTypeSize(.accessibility5))
         #expect(accessible.height > regular.height)
@@ -128,11 +125,11 @@ struct ArtistDetailContentTests {
 
     private func links(visible: Bool) -> some View {
         ArtistDetailLinksPanel(hasLinks: visible, showsPreview: true, appleMusic: nil,
-            links: [.init(id: "website", label: Text("Website"), icon: Image(systemName: "globe"))],
+            links: [.init(id: "website", label: Text("Website"), icon: Image(systemName: "globe"), action: {})],
             attribution: Text("Apple Music"), topPadding: 20) {
             AudioPreviewButton(isPlaying: false, isLoading: false, progress: 0.4,
                 label: Text("Play preview"), value: Text("12 of 30 seconds"), action: {})
-        } onOpenLink: { _ in }
+        }
     }
 
     private func measure<V: View>(_ view: V) -> CGSize {

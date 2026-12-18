@@ -6,39 +6,7 @@ struct LocalizedArtistCountry: Identifiable, Equatable {
     var id: String { name }
 }
 
-struct ArtistDetailCountryTags: View {
-    let countries: [LocalizedArtistCountry]
-    let appearance: DetailTag.Appearance
-    var onCountrySelected: ((String) -> Void)? = nil
-
-    var body: some View {
-        if !countries.isEmpty {
-            DetailTags {
-                ForEach(countries) { country in
-                    if let code = country.countryCode, let onCountrySelected {
-                        Button {
-                            onCountrySelected(code)
-                        } label: {
-                            tag(country.name, showsDisclosure: true).frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        tag(country.name)
-                    }
-                }
-            }
-        }
-    }
-
-    private func tag(_ name: String, showsDisclosure: Bool = false) -> some View {
-        DetailTag(
-            title: name, systemImage: "globe.europe.africa.fill", appearance: appearance,
-            showsDisclosure: showsDisclosure)
-    }
-}
-
-struct ArtistDetailScreenContent<Artwork: View, Rating: View, Program: View, Related: View>: View {
+struct ArtistDetailLayout<Artwork: View, Rating: View, Program: View, Related: View>: View {
     let title: String
     var summary: String?
     var note: String?
@@ -104,14 +72,8 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Program: View, Rel
                         LazyVStack(alignment: .leading, spacing: 0) {
                             if showsInlineIdentity {
                                 ArtistDetailInlineHeader(
-                                    title: title, onTitleVisibilityChange: onTitleVisibilityChange
-                                ) {
-                                    artwork(.inset)
-                                } tags: {
-                                    tags(.inline)
-                                } rating: {
-                                    rating(false)
-                                }
+                                    title: title, onTitleVisibilityChange: onTitleVisibilityChange,
+                                    image: artwork(.inset), tags: tags(.inline), rating: rating(false))
                             }
                             ArtistDetailIntroContent(
                                 summary: summary, note: note,
@@ -125,10 +87,10 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Program: View, Rel
                     column {
                         VStack(spacing: 0) {
                             ArtistDescriptionBlock(description: description)
-                                .padding(.top, dynamicTypeSize.isAccessibilitySize ? 28 : 24)
+                                .padding(.top, sectionSpacing + 4)
                             related(sectionSpacing)
                         }
-                        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 24 : 20)
+                        .padding(.bottom, sectionSpacing)
                     }
                 }
             }
@@ -143,8 +105,25 @@ struct ArtistDetailScreenContent<Artwork: View, Rating: View, Program: View, Rel
         .modifier(DetailTopScrollEdgeEffect(isHidden: showsHero && isTitleVisible))
     }
 
-    func tags(_ appearance: DetailTag.Appearance) -> some View {
-        ArtistDetailCountryTags(
-            countries: countries, appearance: appearance, onCountrySelected: onCountrySelected)
+    @ViewBuilder func tags(_ appearance: DetailTag.Appearance) -> some View {
+        if !countries.isEmpty {
+            DetailTags {
+                ForEach(countries) { country in
+                    let name = country.name
+                    if let code = country.countryCode, let onCountrySelected {
+                        Button {
+                            onCountrySelected(code)
+                        } label: {
+                            DetailTag(title: name, systemImage: "globe.europe.africa.fill",
+                                      appearance: appearance, showsDisclosure: true)
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        DetailTag(title: name, systemImage: "globe.europe.africa.fill", appearance: appearance)
+                    }
+                }
+            }
+        }
     }
 }

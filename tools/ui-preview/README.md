@@ -89,7 +89,8 @@ Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 | Ordner | Inhalt |
 | --- | --- |
 | `Appearance/` | Gemeinsame App-Farben, Hex-Farbkonvertierung und Akzentfarben-Umgebung |
-| `Artists/` | Künstlerbilder, Notizen und Detailseite |
+| `Artists/` | Geteilte Bildzustände und Platzhalter |
+| `Screens/Artist/Detail/Layout/` | Künstlerdetailseite einschließlich Notizen und Medienlinks |
 | `Screens/Artist/Overview/` | Künstlerliste und Raster mit Filtern und Leerzuständen |
 | `Details/` | Detail-Header, Überblendung und Tags |
 | `Friends/` | Profil-Badges, Aktivitäten, Gruppen, Profilzeile, Abschnittslabel und Raster der Freundesempfehlungen |
@@ -230,7 +231,7 @@ bleiben eine separate Interaktionsprüfung.
 
 ## Künstlerdetailseite
 
-`Artists/ArtistDetailScreenContent.swift` ist die vollständige gemeinsame
+`Screens/Artist/Detail/Layout/ArtistDetailLayout.swift` ist die vollständige gemeinsame
 Darstellung für App und Galerie. Sie erhält vorbereitete Anzeigewerte direkt.
 Eine optionale Bearbeitungsaktion bestimmt, ob die Notiz bearbeitet werden kann.
 Der Screen setzt Hero, Profil, Länder-Tags, Inline-Kopf, Zusammenfassung und
@@ -242,7 +243,8 @@ und Link-Buttons (`ArtistDetailLinksPanel`).
 
 `Screens/Artist/Detail/ArtistDetailView.swift` bereitet lokalisierte Daten und
 Zugriffsrechte vor und verbindet Bildladen, Rating-Popover, Notiz-Tipps und
-Mediencontroller mit den gemeinsamen Views. Die Empfehlungen und
+Mediencontroller mit den gemeinsamen Views. Jeder Link-Button erhält seine eigene
+Aktion für die Ziel-App oder den Browser. Die Empfehlungen und
 `ArtistEventsBlock` bauen die `NavigationLink`s direkt aus den jeweiligen
 Künstlern und Auftritten. Die Galerie
 verwendet stattdessen lokale Beispiele und inaktive Aktionen. Notizeditor,
