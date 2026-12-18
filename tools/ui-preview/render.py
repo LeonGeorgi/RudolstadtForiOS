@@ -17,7 +17,14 @@ import time
 
 TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parent.parent
-COMPONENTS = ROOT / 'iosApp/Shared/Components'
+SHARED = ROOT / 'iosApp/Shared'
+FEATURE_SOURCES = (
+    'Schedule/Timeline/*.swift',
+    'Schedule/PersonalPlan/*.swift',
+    'Schedule/ScheduleEventRowContent.swift',
+    'Schedule/ScheduleListContent.swift',
+    'Schedule/ScheduleScreenContent.swift',
+)
 ASSETS = ROOT / 'iosApp/Shared/Assets.xcassets'
 COLORS = ROOT / 'iosApp/Shared/Colors.xcassets'
 BUILD = Path('/tmp') / f'RudolstadtUIComponents-{os.getuid()}'
@@ -30,6 +37,16 @@ IMAGE_SETS = [f'rating-heart-{number}.imageset' for number in (1, 2, 3)] + [
 ]
 FONTS = ['PatrickHand-Regular.ttf']
 COLOR_SETS = sorted(path.name for path in COLORS.glob('*.colorset'))
+
+
+def app_sources():
+    sources = sorted((SHARED / 'Components').rglob('*.swift'))
+    for pattern in FEATURE_SOURCES:
+        matches = sorted((SHARED / 'Screens').glob(pattern))
+        if not matches:
+            raise FileNotFoundError(f'Missing gallery source: {pattern}')
+        sources.extend(matches)
+    return sources
 
 
 def run(arguments, *, log_path=None):
@@ -90,7 +107,7 @@ def prepare_assets():
 
 
 def compile_components():
-    sources = sorted(COMPONENTS.rglob('*.swift')) + sorted(TOOL.rglob('*.swift'))
+    sources = app_sources() + sorted(TOOL.glob('*.swift'))
     sdk = run(['xcrun', '--sdk', 'macosx', '--show-sdk-path']).strip()
     version = run(['xcrun', 'swiftc', '--version'])
     target = f'{platform.machine()}-apple-macosx13.0'

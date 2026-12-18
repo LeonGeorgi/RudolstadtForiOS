@@ -112,6 +112,18 @@ wenn er bereits veraltet ist. Aktualisierungen laufen anschließend bei sichtbar
 Programm. Der erste Start mit einem alten Rohdaten-Cache erzeugt den abgeleiteten
 Cache einmalig über den bestehenden Ladepfad.
 
+## SwiftUI-Ansichten und Galerie
+
+Ein Feature in `iosApp/Shared/Screens` besitzt seine Bildschirmstruktur, seinen
+lokalen Zustand und die zugehörigen Layouts. Es darf auf App-Daten, Navigation
+und Kotlin-Typen zugreifen. Xcode übernimmt die Ordnerstruktur für iOS und
+macOS. Nur für iOS verfügbare Dateien stehen in den macOS-Target-Ausnahmen.
+
+`Shared/Components` enthält wiederverwendbare SwiftUI-Bausteine. Die
+[Galerie](../../tools/ui-preview/README.md#aufbau) kann ausgewählte
+Feature-Dateien zusätzlich mit Beispieldaten kompilieren. Eine eigenständig
+kompilierbare Variante jedes Screens ist dafür keine Voraussetzung.
+
 ## ViewModels und App-State
 
 `presentation` besitzt den veränderlichen Anwendungszustand als unveränderliche

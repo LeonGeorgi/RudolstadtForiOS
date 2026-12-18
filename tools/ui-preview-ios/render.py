@@ -20,7 +20,7 @@ from capture_host import capture
 TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parent.parent
 sys.path.insert(0, str(TOOL.parent / 'ui-preview'))
-from render import IMAGE_SETS, FONTS, COLOR_SETS, ASSETS, COLORS, digest, write_index
+from render import IMAGE_SETS, FONTS, COLOR_SETS, ASSETS, COLORS, SHARED, app_sources, digest, write_index
 
 PROJECT = TOOL / 'ComponentPreviewHost/ComponentPreviewHost.xcodeproj'
 SOURCES = TOOL / 'ComponentPreviewHost/ComponentPreviewHost'
@@ -63,7 +63,7 @@ def prepare():
     linked = SOURCES / 'LinkedSources'
     wanted = set()
     for directory, files in [
-        (ROOT / 'iosApp/Shared/Components', sorted((ROOT / 'iosApp/Shared/Components').rglob('*.swift'))),
+        (SHARED, app_sources()),
         (TOOL.parent / 'ui-preview', sorted((TOOL.parent / 'ui-preview').glob('*.swift'))),
     ]:
         for source in files:

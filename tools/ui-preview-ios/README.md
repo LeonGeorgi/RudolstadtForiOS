@@ -199,14 +199,14 @@ Einzelmessungen, keine allgemeine Geschwindigkeitszusage.
   abgeschlossenen Export. Der geschützte App-Container wird nicht ausgelesen.
 - `../ui-preview/`: gemeinsamer Beispielkatalog. Die Galerie-Dateien und
   `ScheduleFixtures.swift` gehören zum Werkzeug, nicht zur Festival-App.
-- `iosApp/Shared/Components/`: die unveränderten Original-Komponenten der App.
+- `app_sources()` in `../ui-preview/render.py` liefert die gemeinsamen Komponenten
+  und ausgewählte SwiftUI-Dateien aus den Features für beide Galerie-Hosts.
 
-Neue Komponenten werden weiterhin in `iosApp/Shared/Components/` implementiert
-und mit `ComponentGalleryPage` in der gemeinsamen Galerie registriert. Der
-nächste Aufruf entdeckt neue Swift-Dateien automatisch. Es gibt keine zweite
-Liste von iOS-Fixtures und keine kopierten Implementierungen. Die vier früheren
-Tab-Beispiele liegen jetzt als `TabGallery.swift` ebenfalls im gemeinsamen
-Katalog. Der zusätzliche Namenspräfix dient direkt als Filter.
+Neue Ansichten entstehen beim jeweiligen Feature in `iosApp/Shared/Screens/`.
+Wiederverwendbare Elemente in `iosApp/Shared/Components/` werden automatisch
+eingebunden. Für ein neues Beispiel die benötigten Feature-Dateien in
+`FEATURE_SOURCES` aufnehmen und die Beispieldaten als `ComponentGalleryPage`
+registrieren. Screens mit App-Abhängigkeiten können direkt in der App bleiben.
 
 Die Ressourcenliste `IMAGE_SETS` und `FONTS` in `../ui-preview/render.py` gilt
 für beide Renderer. Benötigte Bilder/Schriften dort ergänzen. Farbsets werden

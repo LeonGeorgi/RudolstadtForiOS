@@ -10,7 +10,8 @@ als echte iOS-App auf dem Mac, mit interaktiver Bereichsauswahl oder PNG-Export:
 ```
 
 Die Galerie rendert die echten SwiftUI-Komponenten direkt auf dem Mac. App und
-Renderer kompilieren dieselben Dateien aus `iosApp/Shared/Components/`.
+Renderer verwenden dieselben SwiftUI-Dateien aus `Components` und den Features in
+`iosApp/Shared/Screens/`.
 Beispieldaten und die Anordnung der Ansichten liegen ausschließlich hier im
 Entwicklungswerkzeug. Der Renderer benötigt macOS 13+, Python 3 und Xcode mit
 installierten Command Line Tools.
@@ -80,8 +81,10 @@ Buildsperre. Die Ausgabe unter `artifacts/` ist in Git ignoriert.
 
 ## Quellcode-Ordner
 
-Die gemeinsame Darstellung unter `iosApp/Shared/Components/` ist nach UI-Bereichen
-geordnet. Die Dateien werden von App und Galerie rekursiv eingebunden.
+Die Galerie übernimmt `iosApp/Shared/Components/` rekursiv. Für die Darstellung
+eines Features bindet `app_sources()` in `render.py` zusätzlich die ausgewählten
+Originaldateien unter `Screens/` ein. Beide Hosts nutzen dieselbe Auswahl.
+Beispieldaten und die Umgebung für die Galerie gehören ins Werkzeug.
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -96,7 +99,8 @@ geordnet. Die Dateien werden von App und Galerie rekursiv eingebunden.
 | `Program/` | Konzertvorschau für Kontextmenüs |
 | `Ratings/` | Bewertungs-Grafiken, Palette und Bewertungsanzeige |
 | `Recommendations/` | Empfehlungskarten, Artwork und kompletter Empfehlungsbereich |
-| `Schedule/` | Programmbildschirm mit Tagesauswahl und Toolbar, Konzertliste, Zeitraster, Konzertkacheln, persönlicher Plan, Zeit-Badge und Merken-Symbol |
+| `Schedule/` | Zeit-Badge und Merken-Symbol |
+| `Screens/Schedule/` | Tagesauswahl, Konzertliste, Zeitraster, Konzertkacheln und persönlicher Plan |
 
 Der App-Adapter steht separat in
 `iosApp/Shared/Screens/Friends/FriendsRecommendationsSection.swift`.
