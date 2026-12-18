@@ -23,6 +23,14 @@ enum PersonalPlanGallery {
 }
 
 private struct PersonalPlanGalleryScreen: View {
+    private struct Concert: PersonalPlanConcert {
+        let id: Int
+        let title: String
+        let stage: String
+        let time: String
+        let isSaved: Bool
+    }
+
     @State private var selectedDay: String?
     @State private var showsRecommendations = true
     @State private var savedConcerts: Set<Int> = [1, 3, 4, 5, 6, 7]
@@ -66,8 +74,7 @@ private struct PersonalPlanGalleryScreen: View {
         return PersonalPlanTimelineContent(
             entries: entries,
             unknownTime: selectedDay == "sa" && includes(unknownTime) ? [unknownTime] : [],
-            unknownDate: selectedDay == "sa" && includes(unknownDate) ? [unknownDate] : [],
-            openRoute: { _, _ in }
+            unknownDate: selectedDay == "sa" && includes(unknownDate) ? [unknownDate] : []
         ) { concert in
             PersonalPlanConcertCard(concert: concert) {
                 PlanConcertContent(title: concert.title, stage: concert.stage, isSaved: concert.isSaved,
@@ -97,13 +104,13 @@ private struct PersonalPlanGalleryScreen: View {
         .init(id: "so", shortLabel: "So", label: "Sonntag, 5. Juli"),
     ]
 
-    private var entries: [PersonalPlanTimelineEntry] {
+    private var entries: [PersonalPlanTimelineEntry<Concert>] {
         switch selectedDay {
         case "fr":
             let first = concert(1, "Marla Moya", stage: "Bühne Markt", time: "17:00")
             let second = concert(2, "Makatumbe", stage: "Neumarkt", time: "18:30")
             let third = concert(3, "Duo Ruut", stage: "Heinepark", time: "20:30")
-            var entries: [PersonalPlanTimelineEntry] = []
+            var entries: [PersonalPlanTimelineEntry<Concert>] = []
             if includes(first) { entries.append(.init(concert: first)) }
             if includes(second) {
                 let route = entries.isEmpty ? nil : walk(
@@ -130,16 +137,16 @@ private struct PersonalPlanGalleryScreen: View {
         }
     }
 
-    private func includes(_ concert: PersonalPlanConcert) -> Bool {
+    private func includes(_ concert: Concert) -> Bool {
         showsRecommendations || concert.isSaved
     }
 
-    private func concert(_ id: Int, _ title: String, stage: String, time: String) -> PersonalPlanConcert {
-        PersonalPlanConcert(id: id, title: title, stage: stage, time: time, isSaved: savedConcerts.contains(id))
+    private func concert(_ id: Int, _ title: String, stage: String, time: String) -> Concert {
+        Concert(id: id, title: title, stage: stage, time: time, isSaved: savedConcerts.contains(id))
     }
 
     private func walk(from: String, to: String, departure: String, duration: String) -> PersonalPlanWalk {
         PersonalPlanWalk(departureTime: departure, duration: duration,
-            routes: [.init(id: 0, title: "Fußweg von \(from) nach \(to)", isAvailable: true)])
+            routes: [.init(id: 0, title: "Fußweg von \(from) nach \(to)", open: {})])
     }
 }

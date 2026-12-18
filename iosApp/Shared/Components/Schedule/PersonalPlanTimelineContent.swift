@@ -1,18 +1,15 @@
 import SwiftUI
 
-struct PersonalPlanConcert: Identifiable {
-    let id: Int
-    let title: String
-    let stage: String
-    let time: String
-    let isSaved: Bool
+protocol PersonalPlanConcert: Identifiable where ID == Int {
+    var time: String { get }
+    var isSaved: Bool { get }
 }
 
 struct PersonalPlanWalk {
     struct Route: Identifiable {
         let id: Int
         let title: String
-        let isAvailable: Bool
+        let open: (() -> Void)?
     }
 
     let departureTime: String?
@@ -20,8 +17,8 @@ struct PersonalPlanWalk {
     let routes: [Route]
 }
 
-struct PersonalPlanTimelineEntry: Identifiable {
-    let concert: PersonalPlanConcert
+struct PersonalPlanTimelineEntry<Item: PersonalPlanConcert>: Identifiable {
+    let concert: Item
     var hasBreakBefore = false
     var walk: PersonalPlanWalk? = nil
     var conflictDescription: String? = nil
@@ -29,19 +26,18 @@ struct PersonalPlanTimelineEntry: Identifiable {
     var id: Int { concert.id }
 }
 
-struct PersonalPlanTimelineContent<Concert: View>: View {
-    let entries: [PersonalPlanTimelineEntry]
-    let unknownTime: [PersonalPlanConcert]
-    let unknownDate: [PersonalPlanConcert]
-    let openRoute: (PersonalPlanTimelineEntry.ID, PersonalPlanWalk.Route.ID) -> Void
-    @ViewBuilder let concert: (PersonalPlanConcert) -> Concert
+struct PersonalPlanTimelineContent<Item: PersonalPlanConcert, Concert: View>: View {
+    let entries: [PersonalPlanTimelineEntry<Item>]
+    let unknownTime: [Item]
+    let unknownDate: [Item]
+    @ViewBuilder let concert: (Item) -> Concert
 
     @Environment(\.festivalAccentColor) private var accent
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .callout) private var timeWidth = 48.0
 
-    private var concertsBySection: [[PersonalPlanConcert]] {
+    private var concertsBySection: [[Item]] {
         [entries.map(\.concert), unknownTime, unknownDate]
     }
 
@@ -90,7 +86,7 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
         }
     }
 
-    private func scheduledConcert(_ entry: PersonalPlanTimelineEntry) -> some View {
+    private func scheduledConcert(_ entry: PersonalPlanTimelineEntry<Item>) -> some View {
         let conflict = entry.conflictDescription
         return VStack(spacing: 0) {
             timelineRow(
@@ -132,7 +128,7 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
             isConcert: isConcert, isPause: isPause, content: content)
     }
 
-    @ViewBuilder private func unplacedSection(_ concerts: [PersonalPlanConcert], title: LocalizedStringKey)
+    @ViewBuilder private func unplacedSection(_ concerts: [Item], title: LocalizedStringKey)
         -> some View
     {
         if !concerts.isEmpty {
@@ -143,21 +139,21 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
         }
     }
 
-    private func routeControl(_ routes: [PersonalPlanWalk.Route], entryID: PersonalPlanTimelineEntry.ID)
+    private func routeControl(_ routes: [PersonalPlanWalk.Route], entryID: Int)
         -> some View
     {
         Group {
             if routes.count == 1, let route = routes.first {
                 Button {
-                    openRoute(entryID, route.id)
+                    route.open?()
                 } label: {
                     routeIcon
                 }
-                .disabled(!route.isAvailable).accessibilityLabel(route.title)
+                .disabled(route.open == nil).accessibilityLabel(route.title)
             } else if !routes.isEmpty {
                 Menu {
                     ForEach(routes) { route in
-                        Button(route.title) { openRoute(entryID, route.id) }.disabled(!route.isAvailable)
+                        Button(route.title) { route.open?() }.disabled(route.open == nil)
                     }
                 } label: {
                     routeIcon
@@ -196,8 +192,8 @@ struct PersonalPlanTimelineContent<Concert: View>: View {
     }
 }
 
-struct PersonalPlanConcertCard<Label: View, Bookmark: View>: View {
-    let concert: PersonalPlanConcert
+struct PersonalPlanConcertCard<Item: PersonalPlanConcert, Label: View, Bookmark: View>: View {
+    let concert: Item
     @ViewBuilder let label: () -> Label
     @ViewBuilder let bookmark: () -> Bookmark
 

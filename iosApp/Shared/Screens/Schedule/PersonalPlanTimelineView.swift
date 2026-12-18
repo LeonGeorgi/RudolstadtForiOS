@@ -2,6 +2,11 @@ import MapKit
 import RudolstadtCore
 import SwiftUI
 
+extension EventContext: PersonalPlanConcert {
+    var id: Int { event.id }
+    var time: String { event.timeAsString }
+}
+
 struct PersonalPlanTimelineView: View {
     let events: [Event]
     let unknownTime: [Event]
@@ -9,37 +14,20 @@ struct PersonalPlanTimelineView: View {
 
     @Environment(\.festivalData) private var festivalData
     @Environment(\.locale) private var locale
-    @EnvironmentObject private var profile: FestivalProfileStore
+    @Environment(\.festivalAccentColor) private var accent
+    private var eventContext = EventContextReader()
 
     var body: some View {
         let entries = PlanDayTimeline.shared.entries(
             events: events, transfer: festivalData.coreWalkingTransfers)
-        let eventsByID = Dictionary(
-            (entries.map(\.event) + unknownTime + unknownDate).map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first })
         PersonalPlanTimelineContent(
-            entries: entries.map(entryPresentation), unknownTime: unknownTime.map(concertPresentation),
-            unknownDate: unknownDate.map(concertPresentation),
-            openRoute: { eventID, routeID in
-                guard let entry = entries.first(where: { $0.event.id == eventID }),
-                    entry.incomingWalks.indices.contains(routeID)
-                else { return }
-                openRoute(entry.incomingWalks[routeID])
-            }
-        ) { concert in
-            if let event = eventsByID[concert.id] { PlanConcertLink(event: event, concert: concert) }
-        }
+            entries: entries.map(entryPresentation), unknownTime: unknownTime.map { eventContext($0) },
+            unknownDate: unknownDate.map { eventContext($0) }, concert: concertCard)
     }
 
-    private func concertPresentation(_ event: Event) -> PersonalPlanConcert {
-        PersonalPlanConcert(
-            id: event.id, title: event.artist.formattedName, stage: event.stage.localizedName,
-            time: event.timeAsString, isSaved: profile.isEventSaved(event.id))
-    }
-
-    private func entryPresentation(_ entry: PlanTimelineEntry) -> PersonalPlanTimelineEntry {
+    private func entryPresentation(_ entry: PlanTimelineEntry) -> PersonalPlanTimelineEntry<EventContext> {
         PersonalPlanTimelineEntry(
-            concert: concertPresentation(entry.event), hasBreakBefore: entry.hasDashedConnectorBefore,
+            concert: eventContext(entry.event), hasBreakBefore: entry.hasDashedConnectorBefore,
             walk: entry.incomingWalks.isEmpty ? nil : walkPresentation(entry),
             conflictDescription: entry.hasConflict ? conflictDescription(entry) : nil)
     }
@@ -61,7 +49,8 @@ struct PersonalPlanTimelineView: View {
             routes: entry.incomingWalks.enumerated()
                 .map { index, walk in
                     PersonalPlanWalk.Route(
-                        id: index, title: routeTitle(walk), isAvailable: canOpenRoute(walk))
+                        id: index, title: routeTitle(walk),
+                        open: walk.from.hasLocation && walk.to.hasLocation ? { Self.openRoute(walk) } : nil)
                 })
     }
 
@@ -92,12 +81,7 @@ struct PersonalPlanTimelineView: View {
             walk.from.localizedName, walk.to.localizedName)
     }
 
-    private func canOpenRoute(_ walk: PlanTimelineWalk) -> Bool {
-        walk.from.hasLocation && walk.to.hasLocation
-    }
-
-    private func openRoute(_ walk: PlanTimelineWalk) {
-        guard canOpenRoute(walk) else { return }
+    private static func openRoute(_ walk: PlanTimelineWalk) {
         let items = [walk.from, walk.to]
             .map { stage in
                 let item = MKMapItem(
@@ -111,31 +95,26 @@ struct PersonalPlanTimelineView: View {
             with: items,
             launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
-}
 
-private struct PlanConcertLink: View {
-    let event: Event
-    let concert: PersonalPlanConcert
-    private var eventContext = EventContextReader()
-    @Environment(\.festivalAccentColor) private var accent
-
-    var body: some View {
-        let context = eventContext(event)
-        PersonalPlanConcertCard(concert: concert) {
+    private func concertCard(_ context: EventContext) -> some View {
+        let event = context.event
+        let title = event.artist.formattedName
+        let stage = event.stage.localizedName
+        return PersonalPlanConcertCard(concert: context) {
             NavigationLink(value: context.destination) {
                 PlanConcertContent(
-                    title: concert.title, stage: concert.stage, isSaved: concert.isSaved, accent: accent,
+                    title: title, stage: stage, isSaved: context.isSaved, accent: accent,
                     suggestionLabel: Text("schedule.plan.suggestion")
                 ) { ArtistImageView(artist: event.artist, fullImage: false, loadingStyle: .quiet) }
             }
-            .buttonStyle(.plain).accessibilityLabel("\(concert.time), \(concert.title), \(concert.stage)")
+            .buttonStyle(.plain).accessibilityLabel("\(context.time), \(title), \(stage)")
             .accessibilityValue(
-                concert.isSaved ? Text("event.saved.value.saved") : Text("schedule.plan.recommended")
+                context.isSaved ? Text("event.saved.value.saved") : Text("schedule.plan.recommended")
             )
-            .accessibilityIdentifier("personal-plan-event-\(concert.id)")
+            .accessibilityIdentifier("personal-plan-event-\(context.id)")
             .eventContextMenu(context)
         } bookmark: {
-            EventSavedIcon(event: event, isSaved: concert.isSaved, foregroundColor: .primary)
+            EventSavedIcon(event: event, isSaved: context.isSaved, foregroundColor: .primary)
         }
     }
 }
