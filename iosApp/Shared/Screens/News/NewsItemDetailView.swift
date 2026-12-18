@@ -14,8 +14,7 @@ struct NewsItemDetailView: View {
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject var settings: UserSettings
 
-    @State private var mentionedArtists: [Artist] = []
-    @State private var mentionedStages: [Stage] = []
+    @State private var mentions = ProgramMentionResult(artists: [], places: [])
     @State private var loadedYouTubeVideoID: String?
 
     private var normalizedNewsText: String {
@@ -28,40 +27,30 @@ struct NewsItemDetailView: View {
         "\(newsItem.id)-\(festivalData.artists.count)-\(festivalData.stages.count)"
     }
 
-    private var displayedLongDescription: String {
-        collapseExcessiveBlankLines(newsItem.formattedLongDescription)
-    }
-
-    private var displayedContent: String { collapseExcessiveBlankLines(newsItem.formattedContent) }
-
-    private var youtubePreviews: [YouTubePreview] {
+    private func youtubePreviews(in texts: [String]) -> [(id: String, url: URL)] {
         var seen = Set<String>()
-
-        return detectedURLs(in: [
-            newsItem.formattedShortDescription, displayedLongDescription, displayedContent
-        ])
-        .compactMap { url in
-            guard let videoID = extractYouTubeVideoID(from: url), seen.insert(videoID).inserted else {
-                return nil
+        return detectedURLs(in: texts)
+            .compactMap { url in
+                guard let id = extractYouTubeVideoID(from: url), seen.insert(id).inserted else { return nil }
+                return (id, url)
             }
-
-            return YouTubePreview(videoID: videoID, videoURL: url)
-        }
     }
 
     var body: some View {
-        let subtitle = displayedLongDescription
-        let article = displayedContent
-        let links = newsInlineMentions(
-            texts: [subtitle, article], artists: mentionedArtists, stages: mentionedStages)
-        let videos = youtubePreviews
+        let article = NewsTextSection.article(
+            subtitle: collapseExcessiveBlankLines(newsItem.formattedLongDescription),
+            body: collapseExcessiveBlankLines(newsItem.formattedContent),
+            artists: mentions.artists, stages: mentions.places)
+        let videos = youtubePreviews(in: [
+            newsItem.formattedShortDescription, article.subtitle.string, article.body.string
+        ])
         let artistLinks =
-            mentionedArtists.isEmpty
-            ? nil : ForEach(mentionedArtists) { artist in artistPreviewLink(for: artist).padding(.bottom, 4) }
+            mentions.artists.isEmpty
+            ? nil : ForEach(mentions.artists) { artist in artistPreviewLink(for: artist).padding(.bottom, 4) }
         let stageLinks =
-            mentionedStages.isEmpty
+            mentions.places.isEmpty
             ? nil
-            : ForEach(mentionedStages) { stage in
+            : ForEach(mentions.places) { stage in
                 NavigationLink(value: AppNavigationRoute.stage(id: stage.id, highlightedEventId: nil)) {
                     Text(stage.localizedName)
                 }
@@ -70,58 +59,38 @@ struct NewsItemDetailView: View {
 
         NewsArticle(
             id: newsItem.id, title: newsItem.formattedShortDescription,
-            timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)", artists: artistLinks, stages: stageLinks
+            timestamp: "\(newsItem.dateAsString) \(newsItem.timeAsString)", artists: artistLinks,
+            stages: stageLinks
         ) {
-            if !subtitle.isEmpty {
-                NewsTextView(
-                    text: subtitle, mentions: links.filter { $0.textIndex == 0 }, isSubtitle: true,
-                    onInternalLink: handleInlineLink)
+            if !article.subtitle.string.isEmpty {
+                NewsTextView(text: article.subtitle, isSubtitle: true, navigate: navigate)
                     .padding(.bottom, 5)
             }
-            if !article.isEmpty {
-                NewsTextView(
-                    text: article, mentions: links.filter { $0.textIndex == 1 }, isSubtitle: false,
-                    onInternalLink: handleInlineLink)
+            if !article.body.string.isEmpty {
+                NewsTextView(text: article.body, isSubtitle: false, navigate: navigate)
             }
             if !videos.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
-                    ForEach(videos) { preview in
-                        YouTubePreviewCard(preview: preview, isPlayerLoaded: loadedYouTubeVideoID == preview.id) {
-                            loadedYouTubeVideoID = preview.id
-                        }
+                    ForEach(videos, id: \.id) { video in
+                        YouTubeVideoView(
+                            videoID: video.id, videoURL: video.url, cornerRadius: 22,
+                            isPlayerLoaded: loadedYouTubeVideoID == video.id,
+                            loadPlayer: { loadedYouTubeVideoID = video.id }
+                        )
+                        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
                     }
                 }
                 .padding(.top, 12)
             }
         }
-        .onAppear { settings.markNewsAsRead(newsItem) }.task(id: mentionTaskKey) { await loadMentionsAsync() }
-    }
-
-    private func handleInlineLink(_ url: URL) -> Bool {
-        if let artist = mentionedArtists.first(where: { inlineArtistLinkURL(for: $0) == url }) {
-            navigate?(.artist(id: artist.id, highlightedEventId: nil))
-            return true
-        }
-        if let stage = mentionedStages.first(where: { inlineStageLinkURL(for: $0) == url }) {
-            navigate?(.stage(id: stage.id, highlightedEventId: nil))
-            return true
-        }
-        return false
-    }
-
-    private func loadMentionsAsync() async {
-        let normalizedText = normalizedNewsText
-
-        let result = ProgramMentions.shared.find(
-            normalizedText: normalizedText, artists: festivalData.artists, places: festivalData.stages,
-            normalizedArtistName: { normalizeForNewsMentionMatch($0.formattedName) },
-            normalizedPlaceName: { normalizeForNewsMentionMatch($0.localizedName) })
-
-        if Task.isCancelled { return }
-
-        await MainActor.run {
-            mentionedArtists = result.artists
-            mentionedStages = result.places
+        .onAppear { settings.markNewsAsRead(newsItem) }
+        .task(id: mentionTaskKey) {
+            let result = ProgramMentions.shared.find(
+                normalizedText: normalizedNewsText, artists: festivalData.artists,
+                places: festivalData.stages,
+                normalizedArtistName: { normalizeForNewsMentionMatch($0.formattedName) },
+                normalizedPlaceName: { normalizeForNewsMentionMatch($0.localizedName) })
+            if !Task.isCancelled { mentions = result }
         }
     }
 
@@ -152,27 +121,6 @@ struct NewsItemDetailView: View {
 
     private func collapseExcessiveBlankLines(_ text: String) -> String {
         text.replacingOccurrences(of: "(\\n\\s*){3,}", with: "\n\n", options: .regularExpression)
-    }
-}
-
-private struct YouTubePreview: Identifiable {
-    let videoID: String
-    let videoURL: URL
-
-    var id: String { videoID }
-}
-
-private struct YouTubePreviewCard: View {
-    let preview: YouTubePreview
-    let isPlayerLoaded: Bool
-    let loadPlayer: () -> Void
-
-    var body: some View {
-        YouTubeVideoView(
-            videoID: preview.videoID, videoURL: preview.videoURL, cornerRadius: 22,
-            isPlayerLoaded: isPlayerLoaded, loadPlayer: loadPlayer
-        )
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
     }
 }
 

@@ -18,20 +18,6 @@ func normalizeForNewsMentionMatch(_ text: String) -> String {
     TextSearch.shared.normalizedMention(value: normalize(string: text))
 }
 
-func newsInlineMentions(texts: [String], artists: [Artist], stages: [Stage]) -> [ProgramInlineMention] {
-    let occupied = texts.map { text in
-        detectedLinkRanges(in: text)
-            .map { range in
-                let native = NSRange(range, in: text)
-                return TextMentionRange(
-                    start: Int32(native.location), endExclusive: Int32(NSMaxRange(native)))
-            }
-    }
-    return ProgramMentions.shared.inline(
-        texts: texts, artists: artists, places: stages, occupiedRanges: occupied, fold: foldNewsMention,
-        placeName: { $0.localizedName })
-}
-
 func inlineStageLinkURL(for stage: Stage) -> URL? {
     var components = URLComponents()
     components.scheme = "rudolstadt"
@@ -42,25 +28,60 @@ func inlineStageLinkURL(for stage: Stage) -> URL? {
 
 func inlineArtistLinkURL(for artist: Artist) -> URL { URL(string: "rudolstadt://artist/\(artist.id)")! }
 
-private func detectedLinkRanges(in text: String) -> [Range<String.Index>] {
-    detectedNewsLinks(in: text).compactMap { Range($0.range, in: text) }
-}
-
-func detectedNewsLinks(in text: String) -> [(range: NSRange, url: URL)] {
-    var links: [(range: NSRange, url: URL)] = NewsTextLinks.shared.find(text: text)
-        .compactMap { link in
-            guard let url = URL(string: link.url) else { return nil }
-            return (link.range.nsRange, url)
-        }
-    let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-    let range = NSRange(text.startIndex..<text.endIndex, in: text)
-
-    for match in detector?.matches(in: text, options: [], range: range) ?? [] {
-        if let url = match.url,
-            !links.contains(where: { NSIntersectionRange($0.range, match.range).length > 0 })
-        {
-            links.append((match.range, url))
-        }
+struct NewsTextSection: Equatable {
+    struct Link: Equatable {
+        let range: NSRange
+        let url: URL
+        var mention: ProgramInlineMention?
     }
-    return links.sorted { $0.range.location < $1.range.location }
+
+    let string: String
+    private(set) var links: [Link]
+
+    func mention(for url: URL) -> ProgramInlineMention? {
+        links.first { $0.url == url && $0.mention != nil }?.mention
+    }
+
+    init(_ text: String) {
+        string = text
+        var links = NewsTextLinks.shared.find(text: text)
+            .compactMap { link -> Link? in
+                guard let url = URL(string: link.url) else { return nil }
+                return Link(range: link.range.nsRange, url: url)
+            }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        for match in Self.detector?.matches(in: text, range: range) ?? [] {
+            if let url = match.url,
+                !links.contains(where: { NSIntersectionRange($0.range, match.range).length > 0 })
+            {
+                links.append(Link(range: match.range, url: url))
+            }
+        }
+        self.links = links
+    }
+
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
+    static func article(subtitle: String = "", body: String, artists: [Artist], stages: [Stage])
+        -> (subtitle: Self, body: Self)
+    {
+        var sections = [Self(subtitle), Self(body)]
+        let occupied = sections.map { section in
+            section.links.map {
+                TextMentionRange(start: Int32($0.range.location), endExclusive: Int32(NSMaxRange($0.range)))
+            }
+        }
+        let mentions = ProgramMentions.shared.inline(
+            texts: [subtitle, body], artists: artists, places: stages, occupiedRanges: occupied,
+            fold: foldNewsMention,
+            placeName: { $0.localizedName })
+        for mention in mentions {
+            guard
+                let url = mention.artist.map(inlineArtistLinkURL) ?? mention.place.flatMap(inlineStageLinkURL)
+            else { continue }
+            let link = Link(range: mention.range.nsRange, url: url, mention: mention)
+            sections[Int(mention.textIndex)].links.append(link)
+        }
+        return (sections[0], sections[1])
+    }
 }

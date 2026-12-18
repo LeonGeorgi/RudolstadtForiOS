@@ -9,8 +9,7 @@ import RudolstadtCore
 import SwiftUI
 
 struct NativeNewsText {
-    let text: String
-    let mentions: [ProgramInlineMention]
+    let text: NewsTextSection
     let images: [URL: PlatformImage]
     let isSubtitle: Bool
     let colorScheme: ColorScheme
@@ -21,8 +20,7 @@ struct NativeNewsText {
 
 #if os(iOS)
 fileprivate struct NewsTextRenderInput: Equatable {
-    let text: String
-    let mentions: [ProgramInlineMention]
+    let text: NewsTextSection
     let isSubtitle: Bool
     let font: UIFont
     let accent: UIColor
@@ -90,7 +88,7 @@ extension NativeNewsText: UIViewRepresentable {
             font = UIFont(descriptor: descriptor, size: font.pointSize)
         }
         let input = NewsTextRenderInput(
-            text: text, mentions: mentions, isSubtitle: isSubtitle, font: font, accent: view.tintColor,
+            text: text, isSubtitle: isSubtitle, font: font, accent: view.tintColor,
             colorScheme: colorScheme, width: width)
         guard view.renderInput != input else {
             view.updateAttachments(images: images, previews: previews)
@@ -99,7 +97,7 @@ extension NativeNewsText: UIViewRepresentable {
         view.renderInput = input
         view.linkTextAttributes = [.foregroundColor: view.tintColor as Any]
         view.attributedText = newsAttributedText(
-            text, mentions: mentions, images: images, isSubtitle: isSubtitle, font: font,
+            text, images: images, isSubtitle: isSubtitle, font: font,
             accent: view.tintColor, colorScheme: colorScheme, maxWidth: width, previews: previews)
         view.accessibilityIdentifier = isSubtitle ? "news-inline-subtitle" : "news-inline-content"
         view.invalidateIntrinsicContentSize()
@@ -154,11 +152,11 @@ extension NewsUIKitTextView: UITextViewDelegate {
             return .init(preview: nil, menu: UIMenu(title: title, children: actions))
         }
 
-        for mention in renderInput?.mentions ?? [] {
-            if let artist = mention.artist, inlineArtistLinkURL(for: artist) == url {
+        if let mention = renderInput?.text.mention(for: url) {
+            if let artist = mention.artist {
                 return menu(artist.formattedName, open: "news.open_artist", icon: "theatermasks.fill")
             }
-            if let place = mention.place, inlineStageLinkURL(for: place) == url {
+            if let place = mention.place {
                 return menu(place.localizedName, open: "news.open_stage", icon: "mappin")
             }
         }
@@ -197,7 +195,7 @@ extension NativeNewsText: NSViewRepresentable {
         view.textStorage?
             .setAttributedString(
                 newsAttributedText(
-                    text, mentions: mentions, images: images, isSubtitle: isSubtitle, font: font,
+                    text, images: images, isSubtitle: isSubtitle, font: font,
                     accent: accent, colorScheme: colorScheme,
                     maxWidth: view.bounds.width > 0 ? view.bounds.width : 260, previews: previews))
         view.invalidateIntrinsicContentSize()

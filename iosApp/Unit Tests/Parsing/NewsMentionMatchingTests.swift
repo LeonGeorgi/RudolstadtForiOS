@@ -7,19 +7,50 @@ import Nuke
 
 struct NewsMentionMatchingTests {
     @Test @MainActor
+    func linksKeepTheirTargetsAcrossSubtitleAndBodyWithMixedAttachments() throws {
+        let artist = TestFixtures.artist(id: 42, name: "Band")
+        let stage = TestFixtures.stage(id: 8, stageNumber: 8, germanName: "Park", englishName: "Park")
+        let web = "https://example.com/Band"
+        let article = NewsTextSection.article(
+            subtitle: "🎶 " + web + " – Band", body: "Band: mail@example.com im Park. " + web,
+            artists: [artist], stages: [stage])
+        func rendered(_ section: NewsTextSection, subtitle: Bool) -> NSAttributedString {
+            newsAttributedText(section, isSubtitle: subtitle, font: .systemFont(ofSize: 17),
+                               accent: .systemBlue, colorScheme: .light)
+        }
+        func target(_ text: NSAttributedString, _ word: String) throws -> URL? {
+            let range = (text.string as NSString).range(of: word)
+            try #require(range.location != NSNotFound)
+            return text.attribute(.link, at: range.location, effectiveRange: nil) as? URL
+        }
+
+        let subtitle = rendered(article.subtitle, subtitle: true)
+        let body = rendered(article.body, subtitle: false)
+        #expect(try target(subtitle, "Band") == inlineArtistLinkURL(for: artist))
+        #expect(try target(body, "Band") == nil)
+        #expect(try target(body, "Park") == inlineStageLinkURL(for: stage))
+        var targets: [String] = []
+        body.enumerateAttribute(.attachment, in: NSRange(location: 0, length: body.length)) { value, _, _ in
+            if let link = value as? NewsInlineAttachment { targets.append(link.destination.absoluteString) }
+        }
+        let stageURL = try #require(inlineStageLinkURL(for: stage))
+        #expect(targets == ["mailto:mail@example.com", stageURL.absoluteString, web])
+    }
+
+    @Test @MainActor
     func imageAndMetadataUpdatesKeepTheArticleAttachmentsSelectionAndSize() throws {
         let artist = TestFixtures.artist(id: 42, name: "Band")
         let imageURL = try #require(artist.thumbImageUrl)
         let link = "https://example.com/news"
         let article = "Band\nMore information\n" + link + "\nEnd of article"
-        let mentions = newsInlineMentions(texts: [article], artists: [artist], stages: [])
+        let linked = NewsTextSection.article(body: article, artists: [artist], stages: []).body
         let view = NewsUIKitTextView(frame: .zero, textContainer: nil)
         #expect(view.textLayoutManager != nil)
         view.isScrollEnabled = false
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
         view.frame.size.width = 320
-        view.attributedText = newsAttributedText(article, mentions: mentions, isSubtitle: false,
+        view.attributedText = newsAttributedText(linked, isSubtitle: false,
                                                 font: .systemFont(ofSize: 17), accent: .systemPurple,
                                                 colorScheme: .light, maxWidth: 320)
         let initialText = view.attributedText.string
@@ -60,7 +91,7 @@ struct NewsMentionMatchingTests {
     @Test @MainActor
     func previewCardHasAnImageAndALinkBeforeMetadataArrives() throws {
         let url = try #require(URL(string: "https://example.com/news"))
-        let rich = newsAttributedText(url.absoluteString, mentions: [], isSubtitle: false,
+        let rich = newsAttributedText(NewsTextSection(url.absoluteString), isSubtitle: false,
                                       font: .systemFont(ofSize: 17), accent: .systemPurple,
                                       colorScheme: .dark, maxWidth: 320)
         let attachment = try #require(rich.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment)
@@ -73,13 +104,13 @@ struct NewsMentionMatchingTests {
         let artist = TestFixtures.artist(id: 42, name: "Band")
         let url = try #require(artist.thumbImageUrl)
         let text = "Live: Band."
-        let mentions = newsInlineMentions(texts: [text], artists: [artist], stages: [])
+        let linked = NewsTextSection.article(body: text, artists: [artist], stages: []).body
         let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { context in
             UIColor.red.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
         }
         func render(_ images: [URL: UIImage]) throws -> NewsInlineAttachment {
-            let rich = newsAttributedText(text, mentions: mentions, images: images, isSubtitle: false,
+            let rich = newsAttributedText(linked, images: images, isSubtitle: false,
                                           font: .systemFont(ofSize: 17), accent: .systemPurple, colorScheme: .light)
             return try #require(rich.attribute(.attachment, at: 6, effectiveRange: nil) as? NewsInlineAttachment)
         }
@@ -100,7 +131,7 @@ struct NewsMentionMatchingTests {
         for fontSize: CGFloat in [17, 34] {
             for width: CGFloat in [180, 320] {
                 let bounds = [[:], [url: empty], [url: loaded]].map { previews in
-                    let text = newsAttributedText(url, mentions: [], isSubtitle: false, font: .systemFont(ofSize: fontSize),
+                    let text = newsAttributedText(NewsTextSection(url), isSubtitle: false, font: .systemFont(ofSize: fontSize),
                                                  accent: .systemPurple, colorScheme: .dark, maxWidth: width, previews: previews)
                     let attachment = text.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment
                     #expect(attachment?.image != nil)
@@ -138,7 +169,7 @@ struct NewsMentionMatchingTests {
     func emailBadgesRetainCompositionUrlAndExposeOnlyTheAddressForCopying() {
         let full = "mailto:band%2Blive%40example.com?subject=Festival"
         let text = "Kontakt: music27@rudolstadt-festival.de."
-        let rich = newsAttributedText(text, mentions: [], isSubtitle: false,
+        let rich = newsAttributedText(NewsTextSection(text), isSubtitle: false,
                                      font: .systemFont(ofSize: 17), accent: .systemPurple, colorScheme: .light)
         var chip: NewsInlineAttachment?
         rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
@@ -147,7 +178,7 @@ struct NewsMentionMatchingTests {
         #expect(chip?.displayLabel == "music27@rudolstadt-festival.de")
         #expect(chip?.destination.scheme == "mailto")
         #expect(NewsMailLinks.shared.address(url: full) == "band+live@example.com")
-        let explicit = newsAttributedText(full, mentions: [], isSubtitle: false,
+        let explicit = newsAttributedText(NewsTextSection(full), isSubtitle: false,
                                          font: .systemFont(ofSize: 17), accent: .systemPurple, colorScheme: .light)
         #expect((explicit.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment)?.destination.absoluteString == full)
         #expect(rich.string == "Kontakt: \u{FFFC}.")
@@ -158,7 +189,7 @@ struct NewsMentionMatchingTests {
     func previewCardsRemainVisibleWithoutMetadataAndAlwaysCropImagesToFill() {
         let full = "https://example.com/story"
         let empty = NewsLinkPreview(url: full, domain: "example.com", title: nil, imageURL: nil, fetchedAtMillis: 0, fetched: false)
-        let rich = newsAttributedText(full, mentions: [], isSubtitle: false,
+        let rich = newsAttributedText(NewsTextSection(full), isSubtitle: false,
                                      font: .systemFont(ofSize: 17), accent: .systemBlue, colorScheme: .dark,
                                      maxWidth: 320, previews: [full: empty])
         let card = rich.attribute(.attachment, at: 0, effectiveRange: nil) as? NewsInlineAttachment
@@ -179,8 +210,8 @@ struct NewsMentionMatchingTests {
         let artist = TestFixtures.artist(id: 42, name: "Band")
         let stage = TestFixtures.stage(id: 8, stageNumber: 8, germanName: "Lutherkirche", englishName: "Lutherkirche")
         let text = "Band und Lutherkirche. https://example.com/Band"
-        let mentions = newsInlineMentions(texts: [text], artists: [artist], stages: [stage])
-        let rich = newsAttributedText(text, mentions: mentions, isSubtitle: false,
+        let linked = NewsTextSection.article(body: text, artists: [artist], stages: [stage]).body
+        let rich = newsAttributedText(linked, isSubtitle: false,
                                      font: .systemFont(ofSize: 17), accent: .systemBlue, colorScheme: .light)
         #expect(rich.string.replacingOccurrences(of: "\u{FFFC}", with: "")
             .replacingOccurrences(of: "\u{2060}", with: "") == "Band und Lutherkirche. ")
@@ -210,7 +241,8 @@ struct NewsMentionMatchingTests {
     @Test @MainActor
     func webBadgesKeepFullUrlsAndFitNarrowWidthsWithLargeText() {
         let full = "https://www.example.com/very/long/path?language=de#tickets"
-        let rich = newsAttributedText("Mehr: \(full).", mentions: [], isSubtitle: false,
+        let text = "Mehr: \(full)."
+        let rich = newsAttributedText(NewsTextSection(text), isSubtitle: false,
                                      font: .systemFont(ofSize: 34), accent: .systemBlue, colorScheme: .dark, maxWidth: 100)
         var chip: NewsInlineAttachment?
         rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, range, _ in
@@ -230,8 +262,8 @@ struct NewsMentionMatchingTests {
         let artist = TestFixtures.artist(id: 42, name: "Band")
         let stage = TestFixtures.stage(id: 9, germanName: "Park", englishName: "Park")
         let text = "Band im Park"
-        let mentions = newsInlineMentions(texts: [text], artists: [artist], stages: [stage])
-        let rich = newsAttributedText(text, mentions: mentions, isSubtitle: false,
+        let linked = NewsTextSection.article(body: text, artists: [artist], stages: [stage]).body
+        let rich = newsAttributedText(linked, isSubtitle: false,
                                      font: .systemFont(ofSize: 34), accent: .systemBlue, colorScheme: .dark)
         let attachment = rich.attribute(.attachment, at: 0, effectiveRange: nil) as? NSTextAttachment
         #expect(attachment?.bounds.height == 36)

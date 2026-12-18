@@ -9,10 +9,9 @@ import RudolstadtCore
 import SwiftUI
 
 struct NewsTextView: View {
-    let text: String
-    let mentions: [ProgramInlineMention]
+    let text: NewsTextSection
     let isSubtitle: Bool
-    let onInternalLink: (URL) -> Bool
+    let navigate: ((AppNavigationRoute) -> Void)?
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -22,29 +21,29 @@ struct NewsTextView: View {
     @State private var images: [URL: PlatformImage] = [:]
     @State private var previews: [String: NewsLinkPreview] = [:]
 
-    private var webURLs: [URL] {
-        Array(
-            Set(
-                detectedNewsLinks(in: text).map(\.url)
-                    .filter { NewsLinkPreviews.shared.requestURL(url: $0.absoluteString) != nil })
-        )
-        .sorted { $0.absoluteString < $1.absoluteString }
-    }
-
-    private var imageURLs: [URL] {
-        Array(
-            Set(
-                mentions.compactMap { $0.artist?.thumbImageUrl ?? $0.artist?.fullImageUrl }
-                    + previews.values.compactMap { $0.imageURL.flatMap(URL.init(string:)) })
-        )
-        .sorted { $0.absoluteString < $1.absoluteString }
-    }
-
     var body: some View {
+        let webURLs = Set(
+            text.links.lazy.filter { $0.mention == nil }.map(\.url)
+                .filter {
+                    NewsLinkPreviews.shared.requestURL(url: $0.absoluteString) != nil
+                })
+        let imageURLs = Set(
+            text.links.compactMap { link in
+                link.mention?.artist?.thumbImageUrl ?? link.mention?.artist?.fullImageUrl
+            } + previews.values.compactMap { $0.imageURL.flatMap(URL.init(string:)) })
         NativeNewsText(
-            text: text, mentions: mentions, images: images, isSubtitle: isSubtitle, colorScheme: colorScheme,
+            text: text, images: images, isSubtitle: isSubtitle, colorScheme: colorScheme,
             dynamicTypeSize: dynamicTypeSize, previews: previews
-        ) { url in if !onInternalLink(url) { openURL(url) } }
+        ) { url in
+            let mention = text.mention(for: url)
+            if let artist = mention?.artist {
+                navigate?(.artist(id: artist.id, highlightedEventId: nil))
+            } else if let stage = mention?.place {
+                navigate?(.stage(id: stage.id, highlightedEventId: nil))
+            } else {
+                openURL(url)
+            }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: webURLs) {
             await withTaskGroup(of: (String, NewsLinkPreview?).self) { group in
@@ -70,7 +69,8 @@ struct NewsTextView: View {
             }
         }
         .task(id: imageURLs) {
-            for url in imageURLs where images[url] == nil {
+            for url in imageURLs.sorted(by: { $0.absoluteString < $1.absoluteString })
+            where images[url] == nil {
                 do {
                     guard
                         let request = displayImageRequest(

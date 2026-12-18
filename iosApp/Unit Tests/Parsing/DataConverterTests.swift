@@ -7,8 +7,8 @@ import Testing
 struct DataConverterTests {
     @MainActor
     private func newsLinkURLs(_ text: String, artists: [Artist]) -> [URL] {
-        let mentions = newsInlineMentions(texts: [text], artists: artists, stages: [])
-        let rich = newsAttributedText(text, mentions: mentions, isSubtitle: false,
+        let linked = NewsTextSection.article(body: text, artists: artists, stages: []).body
+        let rich = newsAttributedText(linked, isSubtitle: false,
                                       font: .systemFont(ofSize: 17), accent: .systemBlue, colorScheme: .light)
         var urls: [URL] = []
         rich.enumerateAttribute(.link, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
