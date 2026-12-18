@@ -13,7 +13,7 @@ private func artistDetailConcertData(_ event: Event, conflicts: [Event], highlig
     -> ArtistDetailConcertData
 {
     ArtistDetailConcertData(
-        id: event.id, stage: event.stage.localizedName,
+        stage: event.stage.localizedName,
         weekday: event.startDate == nil && event.knownDate == nil ? nil : event.shortWeekDay,
         time: event.startDate == nil ? nil : event.timeAsString,
         timeAccessibilityLabel: Text("\(event.shortWeekDay) \(event.timeAsString)"),
@@ -35,56 +35,48 @@ struct ArtistEventsBlock: View {
     @EnvironmentObject private var friends: FriendProfilesStore
     @EnvironmentObject private var settings: UserSettings
 
-    private func intersectingEventsByArtistEvent(_ artistEvents: [Event]) -> [Int: [Event]] {
-        Dictionary(
-            uniqueKeysWithValues: festivalData.programDetails
-                .conflicts(id: artistEvents.first?.artist.artistID ?? 0, saved: profile.state.saved)
-                .map { (Int($0.eventID), $0.events) })
-    }
-
-    var body: some View { if !artistEvents.isEmpty { eventsContent } }
-
-    private var eventsContent: some View {
-        let intersectionsByEventID = intersectingEventsByArtistEvent(artistEvents)
-
-        let events = Dictionary(uniqueKeysWithValues: artistEvents.map { ($0.id, $0) })
-        return ArtistDetailConcertsContent(
-            events: artistEvents.map {
-                artistDetailConcertData(
-                    $0, conflicts: intersectionsByEventID[$0.id] ?? [],
-                    highlighted: highlightedEventId == $0.id)
-            }, horizontalHighlightBleed: horizontalHighlightBleed
-        ) { id in
-            if let event = events[id] {
-                let profiles = contextState(event).friendProfilesWhoSavedEvent
-                if !profiles.isEmpty {
-                    FriendSavedEventBadges(eventID: id, profiles: profiles, style: .plainInline)
-                        .frame(minWidth: 24, minHeight: 24, alignment: .center)
+    var body: some View {
+        if let first = artistEvents.first {
+            let conflicts = festivalData.programDetails
+                .conflicts(id: first.artist.artistID, saved: profile.state.saved)
+            let conflictsByID = Dictionary(uniqueKeysWithValues: conflicts.map { (Int($0.eventID), $0.events) })
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(artistEvents) { event in
+                    row(event, conflicts: conflictsByID[event.id] ?? []).id(event.id)
                 }
             }
-        } link: { id, label in
-            if let event = events[id] {
-                NavigationLink(value: route(event)) {
-                    label.eventContextMenu(event: event, state: contextState(event)) {
-                        ForEach(intersectionsByEventID[id] ?? []) { conflict in
-                            Button {
-                                navigate?(.artist(for: conflict))
-                            } label: {
-                                Label(conflict.artist.formattedName, systemImage: "exclamationmark.circle")
-                            }
+        }
+    }
+
+    private func row(_ event: Event, conflicts: [Event]) -> some View {
+        let state = EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
+        let destination = route(event)
+        return ArtistDetailConcertRow(
+            data: artistDetailConcertData(event, conflicts: conflicts, highlighted: highlightedEventId == event.id),
+            horizontalHighlightBleed: horizontalHighlightBleed, showsDivider: event.id != artistEvents.last?.id
+        ) {
+            let profiles = state.friendProfilesWhoSavedEvent
+            if !profiles.isEmpty {
+                FriendSavedEventBadges(eventID: event.id, profiles: profiles, style: .plainInline)
+                    .frame(minWidth: 24, minHeight: 24, alignment: .center)
+            }
+        } link: { label in
+            NavigationLink(value: destination) {
+                label.eventContextMenu(event: event, state: state) {
+                    ForEach(conflicts) { conflict in
+                        Button {
+                            navigate?(.artist(for: conflict))
+                        } label: {
+                            Label(conflict.artist.formattedName, systemImage: "exclamationmark.circle")
                         }
                     }
                 }
             }
-        } savedControl: { id in
-            if let event = events[id] { EventSavedIcon(event: event, isSaved: profile.isEventSaved(id)) }
-        } chevron: { id, label in
-            if let event = events[id] { NavigationLink(value: route(event)) { label } }
+        } savedControl: {
+            EventSavedIcon(event: event, isSaved: profile.isEventSaved(event.id))
+        } chevron: { label in
+            NavigationLink(value: destination) { label }
         }
-    }
-
-    private func contextState(_ event: Event) -> EventContextPreviewState {
-        EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
     }
 
     private func route(_ event: Event) -> AppNavigationRoute {

@@ -86,13 +86,27 @@ struct ArtistDetailView: View {
         return events.first(where: { $0.id == highlightedEventId })?.id
     }
 
-    private var similarArtists: [Artist] {
-        festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
+    private func recommendations(_ artists: [Artist]) -> some View {
+        ArtistDetailSimilarSection(title: Text("artist.similar-artists")) {
+            ForEach(artists) { artist in
+                NavigationLink(value: AppNavigationRoute.artist(id: artist.id, highlightedEventId: nil)) {
+                    ArtistDetailSimilarLabel(
+                        title: artist.formattedName,
+                        countries: localizedArtistCountryDescription(
+                            rawValue: artist.countries, countryCodes: artist.countryCodes, locale: locale),
+                        artwork: ArtistListRowImage(artist: artist, loadingStyle: .quiet),
+                        rating: ArtistRatingListSlot(
+                            rating: profile.rating(for: artist.id), iconName: profile.iconName(forArtistID: artist.id),
+                            reservesSpace: false))
+                }
+                .accessibilityIdentifier("similar-artist-\(artist.id)")
+            }
+        }
     }
 
     var body: some View {
         let events = artistEvents
-        let similarArtists = similarArtists
+        let similarArtists = festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
         ArtistDetailScreenContent(
             title: artist.formattedName,
             summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
@@ -124,7 +138,7 @@ struct ArtistDetailView: View {
             }
         } related: { spacing in
             if !similarArtists.isEmpty {
-                ArtistSimilarArtistsBlock(artists: similarArtists).padding(.top, spacing)
+                recommendations(similarArtists).padding(.top, spacing)
             }
         }
         #if os(iOS)

@@ -18,19 +18,23 @@ struct ArtistDetailContentTests {
             RatingTriggerControlLabel(rating: 2, positiveIcon: "heart.fill", alternativeIcon: nil)
         } program: { spacing in
             links(visible: true)
-            ArtistDetailConcertsContent(events: [.init(id: 1, stage: "Prepared stage", weekday: "Fr", time: "18:30")],
-                horizontalHighlightBleed: 16) { _ in EmptyView() }
-                link: { _, label in Button(action: {}) { label } }
-                savedControl: { _ in EventSavedControlLabel(isSaved: true) }
-                chevron: { _, label in Button(action: {}) { label } }
+            ArtistDetailConcertRow(
+                data: .init(stage: "Prepared stage", weekday: "Fr", time: "18:30"),
+                horizontalHighlightBleed: 16, showsDivider: false
+            ) { EmptyView() }
+                link: { label in Button(action: {}) { label } }
+                savedControl: { EventSavedControlLabel(isSaved: true) }
+                chevron: { label in Button(action: {}) { label } }
                 .padding(.top, spacing)
             Color.gray.frame(height: 100).padding(.top, spacing)
         } related: { spacing in
-            ArtistDetailSimilarArtistsContent(title: Text("Similar artists"),
-                artists: [.init(id: 2, title: "Prepared similar artist")]) { _ in Color.blue.frame(width: 56, height: 49) }
-                rating: { _ in EmptyView() }
-                link: { _, label in Button(action: {}) { label } }
-                .padding(.top, spacing)
+            ArtistDetailSimilarSection(title: Text("Similar artists")) {
+                Button(action: {}) {
+                    ArtistDetailSimilarLabel(title: "Prepared similar artist",
+                        artwork: Color.blue.frame(width: 56, height: 49), rating: EmptyView())
+                }
+            }
+            .padding(.top, spacing)
         }
         let size = UIHostingController(rootView: page).sizeThatFits(in: CGSize(width: 390, height: 844))
         #expect(abs(size.width - 390) < 1)
@@ -75,7 +79,7 @@ struct ArtistDetailContentTests {
 
     @Test
     func concertWithMissingTimeAndConflictsSupportsAccessibility() {
-        let row = ArtistDetailConcertLabel(data: .init(id: 1, stage: "A long prepared concert stage",
+        let row = ArtistDetailConcertLabel(data: .init(stage: "A long prepared concert stage",
             tag: "WORKSHOP", unknownTime: "Time to be announced", conflicts: ["Overlaps with another concert"]),
             timeBadgeSize: 52) { EventSavedControlLabel(isSaved: true) }
         let regular = measure(row)

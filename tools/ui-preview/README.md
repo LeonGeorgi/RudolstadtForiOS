@@ -228,15 +228,15 @@ Eine optionale Bearbeitungsaktion bestimmt, ob die Notiz bearbeitet werden kann.
 Der Screen setzt Hero, Profil, Länder-Tags, Inline-Kopf, Zusammenfassung und
 Notiz zusammen. Programm und Empfehlungen liefern ihre Abschnitte bei Bedarf
 im Abstand für die aktuelle Schriftgröße. App und Galerie verwenden
-auch dieselben kompletten Konzertzeilen (`ArtistDetailConcertsContent`), ähnlichen
-Künstler (`ArtistDetailSimilarArtistsContent`), Videoabschnitte und Link-Buttons
-(`ArtistDetailLinksPanel`). Die Galerie baut diese Zeilen nicht separat nach.
+dieselben Konzertzeilen (`ArtistDetailConcertRow`), Empfehlungen
+(`ArtistDetailSimilarSection` und `ArtistDetailSimilarLabel`), Videoabschnitte
+und Link-Buttons (`ArtistDetailLinksPanel`).
 
-`Screens/Artist/Detail/ArtistDetailView.swift` bleibt der App-Adapter. Er bereitet
-lokalisierte Daten und Zugriffsrechte vor und verbindet Bildladen, Rating-Popover,
-Notiz-Tipps und Mediencontroller mit den gemeinsamen Views. `ArtistEventsBlock`
-und `ArtistSimilarArtistsBlock` liefern vorbereitete Zeilendaten und dekorieren
-die vom Renderer gelieferten Labels mit echten `NavigationLink`s. Die Galerie
+`Screens/Artist/Detail/ArtistDetailView.swift` bereitet lokalisierte Daten und
+Zugriffsrechte vor und verbindet Bildladen, Rating-Popover, Notiz-Tipps und
+Mediencontroller mit den gemeinsamen Views. Die Empfehlungen und
+`ArtistEventsBlock` bauen die `NavigationLink`s direkt aus den jeweiligen
+Künstlern und Auftritten. Die Galerie
 verwendet stattdessen lokale Beispiele und inaktive Aktionen. Notizeditor,
 Speichern, Bildvergrößerung, Browser, Freigaben und Medien-Lebensdauer bleiben in
 der App. Der Konfliktkontext kommt weiterhin aus den bestehenden Diensten.

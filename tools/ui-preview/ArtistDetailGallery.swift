@@ -93,14 +93,18 @@ enum ArtistDetailGallery {
             }
         } related: { spacing in
             if !data.similarArtists.isEmpty {
-                ArtistDetailSimilarArtistsContent(title: Text("Ähnliche Künstler"),
-                    artists: data.similarArtists.enumerated().map {
-                        .init(id: $0.offset, title: $0.element, countries: "Deutschland")
-                    }) { _ in
-                    ArtistPlaceholderImage().frame(width: 56, height: 49).clipShape(RoundedRectangle(cornerRadius: 8))
-                } rating: { _ in EmptyView() }
-                    link: { _, label in Button(action: {}) { label } }
-                    .padding(.top, spacing)
+                ArtistDetailSimilarSection(title: Text("Ähnliche Künstler")) {
+                    ForEach(data.similarArtists, id: \.self) { name in
+                        Button(action: {}) {
+                            ArtistDetailSimilarLabel(
+                                title: name, countries: "Deutschland",
+                                artwork: ArtistPlaceholderImage().frame(width: 56, height: 49)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8)),
+                                rating: EmptyView())
+                        }
+                    }
+                }
+                .padding(.top, spacing)
             }
         }
         .environment(\.artistDetailTheme, theme)
@@ -134,12 +138,18 @@ enum ArtistDetailGallery {
     }
 
     private static func events(_ data: Fixture, margin: CGFloat) -> some View {
-        ArtistDetailConcertsContent(events: data.events.map {
-            .init(id: $0.id, stage: $0.stage, weekday: $0.day, time: $0.time, isHighlighted: $0.isHighlighted)
-        }, horizontalHighlightBleed: margin) { _ in EmptyView() }
-            link: { _, label in Button(action: {}) { label } }
-            savedControl: { id in
-                EventSavedControlLabel(isSaved: data.events.first(where: { $0.id == id })?.isSaved == true)
-            } chevron: { _, label in Button(action: {}) { label } }
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(data.events) { event in
+                ArtistDetailConcertRow(
+                    data: .init(stage: event.stage, weekday: event.day, time: event.time,
+                                isHighlighted: event.isHighlighted),
+                    horizontalHighlightBleed: margin, showsDivider: event.id != data.events.last?.id
+                ) { EmptyView() }
+                    link: { label in Button(action: {}) { label } }
+                    savedControl: { EventSavedControlLabel(isSaved: event.isSaved) }
+                    chevron: { label in Button(action: {}) { label } }
+                    .id(event.id)
+            }
+        }
     }
 }

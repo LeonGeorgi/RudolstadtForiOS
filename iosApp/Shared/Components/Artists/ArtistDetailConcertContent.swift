@@ -1,7 +1,6 @@
 import SwiftUI
 
-struct ArtistDetailConcertData: Identifiable {
-    let id: Int
+struct ArtistDetailConcertData {
     let stage: String
     var weekday: String?
     var time: String?
@@ -58,54 +57,47 @@ struct ArtistDetailConcertLabel<Friends: View>: View {
     }
 }
 
-/// Native links decorate labels supplied here; they never rebuild the row layout.
-struct ArtistDetailConcertsContent<Friends: View, LabelLink: View, Saved: View, ChevronLink: View>: View {
-    let events: [ArtistDetailConcertData]
+struct ArtistDetailConcertRow<Friends: View, LabelLink: View, Saved: View, ChevronLink: View>: View {
+    let data: ArtistDetailConcertData
     let horizontalHighlightBleed: CGFloat
-    @ViewBuilder let friends: (Int) -> Friends
-    @ViewBuilder let link: (Int, ArtistDetailConcertLabel<Friends>) -> LabelLink
-    @ViewBuilder let savedControl: (Int) -> Saved
-    @ViewBuilder let chevron: (Int, ArtistDetailConcertChevron) -> ChevronLink
+    let showsDivider: Bool
+    @ViewBuilder let friends: () -> Friends
+    @ViewBuilder let link: (ArtistDetailConcertLabel<Friends>) -> LabelLink
+    @ViewBuilder let savedControl: () -> Saved
+    @ViewBuilder let chevron: (ArtistDetailConcertChevron) -> ChevronLink
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.artistDetailTheme) private var theme
     private var badgeSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 0 : 48 }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                ArtistDetailEventRow(
-                    isHighlighted: event.isHighlighted, horizontalHighlightBleed: horizontalHighlightBleed,
-                    highlightColor: .rudolstadt, separatorColor: theme.separator, timeBadgeSize: badgeSize,
-                    showsDivider: index < events.count - 1
-                ) {
-                    HStack(spacing: 0) {
-                        link(
-                            event.id,
-                            ArtistDetailConcertLabel(data: event, timeBadgeSize: badgeSize) {
-                                friends(event.id)
-                            }
-                        )
-                        .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        savedControl(event.id)
-                        chevron(event.id, ArtistDetailConcertChevron()).buttonStyle(.plain)
-                            .accessibilityHidden(true)
-                    }
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                link(ArtistDetailConcertLabel(data: data, timeBadgeSize: badgeSize, friends: friends))
+                    .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                savedControl()
+                chevron(ArtistDetailConcertChevron()).buttonStyle(.plain).accessibilityHidden(true)
+            }
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 10 : 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if data.isHighlighted {
+                    Color.rudolstadt.opacity(0.10).padding(.horizontal, -horizontalHighlightBleed)
                 }
-                .id(event.id)
+            }
+            .accessibilityAddTraits(data.isHighlighted ? .isSelected : [])
+
+            if showsDivider {
+                Divider().overlay(theme.separator)
+                    .padding(.leading, badgeSize > 0 ? badgeSize + FestivalListRowStyle.columnSpacing : 0)
             }
         }
     }
 }
 
-struct ArtistDetailSimilarData: Identifiable {
-    let id: Int
+struct ArtistDetailSimilarLabel<Artwork: View, Rating: View>: View {
     let title: String
     var countries: String?
-}
-
-struct ArtistDetailSimilarLabel<Artwork: View, Rating: View>: View {
-    let artist: ArtistDetailSimilarData
     let artwork: Artwork
     let rating: Rating
 
@@ -113,8 +105,8 @@ struct ArtistDetailSimilarLabel<Artwork: View, Rating: View>: View {
         FestivalListRow {
             artwork
         } content: {
-            FestivalListRowTitle(artist.title)
-            if let countries = artist.countries {
+            FestivalListRowTitle(title)
+            if let countries {
                 Text(countries).font(.subheadline).foregroundStyle(.secondary)
             }
         } accessories: {
@@ -126,23 +118,14 @@ struct ArtistDetailSimilarLabel<Artwork: View, Rating: View>: View {
     }
 }
 
-struct ArtistDetailSimilarArtistsContent<Artwork: View, Rating: View, Link: View>: View {
+struct ArtistDetailSimilarSection<Rows: View>: View {
     let title: Text
-    let artists: [ArtistDetailSimilarData]
-    @ViewBuilder let artwork: (Int) -> Artwork
-    @ViewBuilder let rating: (Int) -> Rating
-    @ViewBuilder let link: (Int, ArtistDetailSimilarLabel<Artwork, Rating>) -> Link
+    @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        ArtistDetailSimilarSection(title: title) {
-            ForEach(artists) { artist in
-                link(
-                    artist.id,
-                    ArtistDetailSimilarLabel(
-                        artist: artist, artwork: artwork(artist.id), rating: rating(artist.id))
-                )
-                .buttonStyle(.plain).accessibilityIdentifier("similar-artist-\(artist.id)")
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            title.font(.title2.bold()).accessibilityHeading(.h2)
+            rows().buttonStyle(.plain)
         }
     }
 }
@@ -152,7 +135,7 @@ struct ArtistDetailVideoSection<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ArtistDetailSectionLabel(title: title)
+            title.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             content()
         }
     }
