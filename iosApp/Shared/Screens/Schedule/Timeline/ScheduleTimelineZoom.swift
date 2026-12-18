@@ -100,11 +100,15 @@ struct ScheduleTimelineHorizontalLayout {
     let timeWidth: CGFloat
     let columnSpacing: CGFloat
 
+    func columnX(_ index: Int, width: CGFloat) -> CGFloat {
+        timeWidth + columnSpacing + CGFloat(index) * (width + columnSpacing)
+    }
+
     func visibleColumnIndices(in bounds: CGRect?, columnWidth: CGFloat) -> [Int] {
         (0..<stageCount)
             .filter { index in
                 guard let bounds else { return true }
-                let x = timeWidth + columnSpacing + CGFloat(index) * (columnWidth + columnSpacing)
+                let x = columnX(index, width: columnWidth)
                 return x < bounds.maxX && x + columnWidth > bounds.minX
             }
     }
@@ -148,38 +152,30 @@ struct ScheduleTimelineZoomUpdate: Equatable {
 }
 
 struct ScheduleTimelineZoomSession {
-    let baseHeightPerHour: CGFloat
-    let baseColumnWidth: CGFloat
-    let anchorHoursFromTimelineTop: CGFloat
-    let anchorBaseContentX: CGFloat
-    let baseContentSize: CGSize
-    let containerSize: CGSize
-    let timelineFixedTop: CGFloat
-    let baseAnchorY: CGFloat
-    let verticalLayout: ScheduleTimelineDayLayout?
-    let horizontalLayout: ScheduleTimelineHorizontalLayout
-    let horizontalContentExtraWidth: CGFloat
+    private let baseHeightPerHour: CGFloat
+    private let baseColumnWidth: CGFloat
+    private let anchor: CGPoint
+    private let containerSize: CGSize
+    private let verticalLayout: ScheduleTimelineDayLayout
+    private let horizontalLayout: ScheduleTimelineHorizontalLayout
+    private let extraWidth: CGFloat
 
     init(
-        baseHeightPerHour: CGFloat, baseColumnWidth: CGFloat, contentOffset: CGPoint, contentSize: CGSize,
-        containerSize: CGSize, anchorViewportPoint: CGPoint, timelineFixedTop: CGFloat,
-        horizontalLayout: ScheduleTimelineHorizontalLayout, verticalLayout: ScheduleTimelineDayLayout? = nil
+        baseHeightPerHour: CGFloat, baseColumnWidth: CGFloat, contentOffset: CGPoint, contentWidth: CGFloat,
+        containerSize: CGSize, anchorViewportPoint: CGPoint, horizontalLayout: ScheduleTimelineHorizontalLayout,
+        verticalLayout: ScheduleTimelineDayLayout
     ) {
         self.baseHeightPerHour = baseHeightPerHour
         self.baseColumnWidth = baseColumnWidth
-        self.anchorBaseContentX = contentOffset.x + anchorViewportPoint.x
-        self.baseContentSize = contentSize
-        self.containerSize = containerSize
-        self.timelineFixedTop = timelineFixedTop
-        self.baseAnchorY = contentOffset.y + anchorViewportPoint.y
         self.verticalLayout = verticalLayout
         self.horizontalLayout = horizontalLayout
-        self.horizontalContentExtraWidth = max(
-            contentSize.width
-                - horizontalLayout.contentWidth(
-                    columnWidth: baseColumnWidth, minimumWidth: containerSize.width), 0)
-        self.anchorHoursFromTimelineTop =
-            (contentOffset.y + anchorViewportPoint.y - timelineFixedTop) / baseHeightPerHour
+        let viewport = CGSize(width: max(containerSize.width, 1), height: max(containerSize.height, 1))
+        self.containerSize = viewport
+        anchor = CGPoint(
+            x: max(contentOffset.x, 0) + min(max(anchorViewportPoint.x, 0), viewport.width),
+            y: max(contentOffset.y, 0) + min(max(anchorViewportPoint.y, 0), viewport.height))
+        let width = horizontalLayout.contentWidth(columnWidth: baseColumnWidth, minimumWidth: viewport.width)
+        extraWidth = max(contentWidth - width, 0)
     }
 
     func update(for magnification: ScheduleTimelineZoomMagnification, anchorViewportPoint: CGPoint)
@@ -191,29 +187,16 @@ struct ScheduleTimelineZoomSession {
         let columnWidth = min(
             max(baseColumnWidth * magnification.horizontal, ScheduleTimelineZoom.minimumColumnWidth),
             ScheduleTimelineZoom.maximumColumnWidth)
-        let verticalScale = heightPerHour / baseHeightPerHour
-        let scalableContentHeight = max(baseContentSize.height - timelineFixedTop, 0)
-        let contentHeight =
-            verticalLayout?.contentHeight(heightPerHour: heightPerHour)
-            ?? (timelineFixedTop + scalableContentHeight * verticalScale)
-        let contentWidth =
-            horizontalLayout.contentWidth(columnWidth: columnWidth, minimumWidth: containerSize.width)
-            + horizontalContentExtraWidth
-        let maximumHorizontalOffset = max(contentWidth - containerSize.width, 0)
-        let maximumVerticalOffset = max(contentHeight - containerSize.height, 0)
-        let anchorContentX = horizontalLayout.rescaledContentX(
-            anchorBaseContentX, from: baseColumnWidth, to: columnWidth)
-        let proposedHorizontalOffset = anchorContentX - anchorViewportPoint.x
-        let anchorContentY =
-            verticalLayout?.rescaledY(baseAnchorY, from: baseHeightPerHour, to: heightPerHour)
-            ?? (timelineFixedTop + anchorHoursFromTimelineTop * heightPerHour)
-        let proposedVerticalOffset = anchorContentY - anchorViewportPoint.y
-        let horizontalOffset = min(max(proposedHorizontalOffset, 0), maximumHorizontalOffset)
-        let verticalOffset = min(max(proposedVerticalOffset, 0), maximumVerticalOffset)
-
+        let width = horizontalLayout.contentWidth(columnWidth: columnWidth, minimumWidth: containerSize.width)
+            + extraWidth
+        let height = verticalLayout.contentHeight(heightPerHour: heightPerHour)
+        let x = horizontalLayout.rescaledContentX(anchor.x, from: baseColumnWidth, to: columnWidth)
+        let y = verticalLayout.rescaledY(anchor.y, from: baseHeightPerHour, to: heightPerHour)
+        let offset = CGPoint(
+            x: min(max(x - anchorViewportPoint.x, 0), max(width - containerSize.width, 0)),
+            y: min(max(y - anchorViewportPoint.y, 0), max(height - containerSize.height, 0)))
         return ScheduleTimelineZoomUpdate(
-            heightPerHour: heightPerHour, columnWidth: columnWidth,
-            contentOffset: CGPoint(x: horizontalOffset, y: verticalOffset))
+            heightPerHour: heightPerHour, columnWidth: columnWidth, contentOffset: offset)
     }
 }
 

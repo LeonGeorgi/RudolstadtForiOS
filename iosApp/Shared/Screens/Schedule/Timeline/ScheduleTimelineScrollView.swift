@@ -7,28 +7,23 @@ import Combine
 
 #if os(iOS)
 @Observable final class ScheduleTimelineScrollState {
-    private(set) var contentOffset: CGPoint = .zero
-    private(set) var contentSize: CGSize = .zero
-    private(set) var containerSize: CGSize = .zero
+    private(set) var metrics = ScheduleTimelineScrollMetrics()
     private(set) var renderBounds: CGRect = .null
 
     private(set) var horizontalOffset: CGFloat = 0
     private(set) var topOverscroll: CGFloat = 0
 
-    var bottomOverscroll: CGFloat {
-        max(contentOffset.y - max(contentSize.height - containerSize.height, 0), 0)
-    }
+    var bottomOverscroll: CGFloat { max(metrics.contentOffset.y - metrics.maximumVerticalOffset, 0) }
 
-    func update(contentOffset: CGPoint, contentSize: CGSize, containerSize: CGSize) {
+    func update(_ metrics: ScheduleTimelineScrollMetrics) {
+        self.metrics = metrics
+        let contentOffset = metrics.contentOffset
         let renderBounds = ScheduleTimelineViewport.renderBounds(
-            for: CGRect(origin: contentOffset, size: containerSize), retaining: self.renderBounds)
+            for: CGRect(origin: contentOffset, size: metrics.containerSize), retaining: self.renderBounds)
         if self.renderBounds != renderBounds { self.renderBounds = renderBounds }
         let topOverscroll = min(contentOffset.y, 0)
         if self.topOverscroll != topOverscroll { self.topOverscroll = topOverscroll }
         if horizontalOffset != -contentOffset.x { horizontalOffset = -contentOffset.x }
-        if self.contentOffset != contentOffset { self.contentOffset = contentOffset }
-        if self.contentSize != contentSize { self.contentSize = contentSize }
-        if self.containerSize != containerSize { self.containerSize = containerSize }
     }
 }
 #else
@@ -73,7 +68,7 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
             .defaultScrollAnchor(initialAtEnd ? .bottomLeading : .topLeading, for: .initialOffset)
             .onScrollPhaseChange { old, new, context in
                 if old == .interacting {
-                    updateDayPull(context.geometry)
+                    updateDayPull(ScheduleTimelineScrollMetrics(geometry: context.geometry))
                     let direction = dayPull.end()
                     if zoomGestureSession == nil, new == .idle || new == .decelerating, let direction {
                         onDayPull(direction)
@@ -88,14 +83,8 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
             .onScrollGeometryChange(for: ScheduleTimelineScrollMetrics.self) { geometry in
                 ScheduleTimelineScrollMetrics(geometry: geometry)
             } action: { _, metrics in
-                scrollState.update(
-                    contentOffset: metrics.contentOffset, contentSize: metrics.contentSize,
-                    containerSize: metrics.containerSize)
-                if zoomGestureSession == nil {
-                    dayPull.update(
-                        offset: metrics.contentOffset.y, maximumOffset: metrics.maximumVerticalOffset,
-                        hasPreviousDay: previousDayLabel != nil, hasNextDay: nextDayLabel != nil)
-                }
+                scrollState.update(metrics)
+                updateDayPull(metrics)
             }
             .scrollDisabled(zoomGestureSession != nil).simultaneousGesture(spatialEventGesture)
             .toolbar {
@@ -165,7 +154,8 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
         zoomFrameScheduler.cancel()
         zoomGestureSession = nil
         dayPull.cancel()
-        let anchor = CGPoint(x: scrollState.containerSize.width / 2, y: scrollState.containerSize.height / 2)
+        let size = scrollState.metrics.containerSize
+        let anchor = CGPoint(x: size.width / 2, y: size.height / 2)
         let session = makeZoomSession(anchorViewportPoint: anchor)
         applyZoom(
             magnification: ScheduleTimelineZoomMagnification(
@@ -178,12 +168,11 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
     }
 
     #if os(iOS)
-    private func updateDayPull(_ geometry: ScrollGeometry) {
+    private func updateDayPull(_ metrics: ScheduleTimelineScrollMetrics) {
         guard zoomGestureSession == nil else {
             dayPull.cancel()
             return
         }
-        let metrics = ScheduleTimelineScrollMetrics(geometry: geometry)
         dayPull.update(
             offset: metrics.contentOffset.y, maximumOffset: metrics.maximumVerticalOffset,
             hasPreviousDay: previousDayLabel != nil, hasNextDay: nextDayLabel != nil)
@@ -237,7 +226,7 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
     ) {
         let update = session.update(for: magnification, anchorViewportPoint: centroid)
         let current = ScheduleTimelineZoomUpdate(
-            heightPerHour: heightPerHour, columnWidth: columnWidth, contentOffset: scrollState.contentOffset)
+            heightPerHour: heightPerHour, columnWidth: columnWidth, contentOffset: scrollState.metrics.contentOffset)
         guard zoomFrameScheduler.shouldApply(update, relativeTo: current) else { return }
 
         var transaction = Transaction(animation: nil)
@@ -250,22 +239,11 @@ struct ScheduleTimelineScrollView<Content: View, PullContent: View>: View {
     }
 
     private func makeZoomSession(anchorViewportPoint: CGPoint) -> ScheduleTimelineZoomSession {
-        let containerWidth = max(scrollState.containerSize.width, 1)
-        let containerHeight = max(scrollState.containerSize.height, 1)
-        let containerSize = CGSize(width: containerWidth, height: containerHeight)
-        let contentSize = CGSize(
-            width: max(scrollState.contentSize.width, containerWidth),
-            height: max(scrollState.contentSize.height, containerHeight))
-        let clampedAnchorPoint = CGPoint(
-            x: min(max(anchorViewportPoint.x, 0), containerSize.width),
-            y: min(max(anchorViewportPoint.y, 0), containerSize.height))
-        let contentOffset = CGPoint(
-            x: max(scrollState.contentOffset.x, 0), y: max(scrollState.contentOffset.y, 0))
-
+        let metrics = scrollState.metrics
         return ScheduleTimelineZoomSession(
-            baseHeightPerHour: heightPerHour, baseColumnWidth: columnWidth, contentOffset: contentOffset,
-            contentSize: contentSize, containerSize: containerSize, anchorViewportPoint: clampedAnchorPoint,
-            timelineFixedTop: 0, horizontalLayout: horizontalLayout, verticalLayout: dayLayout)
+            baseHeightPerHour: heightPerHour, baseColumnWidth: columnWidth, contentOffset: metrics.contentOffset,
+            contentWidth: metrics.contentSize.width, containerSize: metrics.containerSize,
+            anchorViewportPoint: anchorViewportPoint, horizontalLayout: horizontalLayout, verticalLayout: dayLayout)
     }
     #endif
 }
@@ -284,6 +262,12 @@ struct ScheduleTimelineScrollMetrics: Equatable {
     var maximumVerticalOffset: CGFloat {
         // SwiftUI's containerSize already excludes its content insets.
         max(contentSize.height - containerSize.height, 0)
+    }
+
+    init() {
+        contentOffset = .zero
+        contentSize = .zero
+        containerSize = .zero
     }
 
     init(geometry: ScrollGeometry) {

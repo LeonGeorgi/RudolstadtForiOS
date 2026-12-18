@@ -187,7 +187,7 @@ private struct VisibleStageColumns<Stage: Identifiable, Entry: Identifiable, Con
     let columns: TimelineColumns<Stage, Entry>
     let scrollState: ScheduleTimelineScrollState
     let topInset: CGFloat
-    @ViewBuilder let content: (Int, ScheduleTimelineStageColumn<Stage, Entry>, CGRect?) -> Content
+    @ViewBuilder let content: (CGFloat, ScheduleTimelineStageColumn<Stage, Entry>, CGRect?) -> Content
 
     private var renderBounds: CGRect? {
         #if os(iOS)
@@ -202,8 +202,8 @@ private struct VisibleStageColumns<Stage: Identifiable, Entry: Identifiable, Con
     var body: some View {
         let bounds = renderBounds
         let visible = columns.layout.visibleColumnIndices(in: bounds, columnWidth: columns.width)
-            .map { (index: $0, stage: columns.stages[$0]) }
-        ForEach(visible, id: \.stage.id) { column in content(column.index, column.stage, bounds) }
+            .map { (x: columns.layout.columnX($0, width: columns.width), stage: columns.stages[$0]) }
+        ForEach(visible, id: \.stage.id) { column in content(column.x, column.stage, bounds) }
     }
 }
 
@@ -223,17 +223,14 @@ private struct ScheduleTimelineStageBar<Stage: Identifiable, Entry: Identifiable
         ZStack(alignment: .topLeading) {
             Color.timelineBackground
             columns.separators.allowsHitTesting(false)
-            VisibleStageColumns(columns: columns, scrollState: scrollState, topInset: 0) { index, stage, _ in
+            VisibleStageColumns(columns: columns, scrollState: scrollState, topInset: 0) { x, stage, _ in
                 stageHeader(
                     stage.stage,
                     ScheduleTimelineStageHeading(
                         title: stage.title, badge: stage.badge, width: columns.width, height: height)
                 )
                 .frame(width: columns.width, height: height)
-                .position(
-                    x: timeWidth + columnSpacing + CGFloat(index) * columns.pitch + columns.width / 2,
-                    y: height / 2
-                )
+                .position(x: x + columns.width / 2, y: height / 2)
                 .transition(.opacity)
             }
         }
@@ -285,11 +282,10 @@ private struct ScheduleTimelineDayBody<Stage: Identifiable, Entry: Identifiable,
         return ZStack(alignment: .topLeading) {
             VisibleStageColumns(
                 columns: columns, scrollState: scrollState, topInset: timelineStageHeaderHeight
-            ) { index, stage, bounds in
+            ) { x, stage, bounds in
                 ForEach(stage.events) { event in
                     let frame = event.frame(
-                        columnIndex: index, columnWidth: columns.width, timeWidth: timeWidth,
-                        columnSpacing: columnSpacing, heightPerHour: heightPerHour)
+                        columnX: x, columnWidth: columns.width, heightPerHour: heightPerHour)
                     if bounds?.intersects(frame) != false {
                         eventTile(event.presentation, frame.width, frame.height - 2).padding(.vertical, 1)
                             .position(x: frame.midX, y: frame.midY)

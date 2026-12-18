@@ -259,11 +259,12 @@ struct ScheduleTimelineZoomTests {
             baseHeightPerHour: 60,
             baseColumnWidth: 70,
             contentOffset: contentOffset,
-            contentSize: CGSize(width: 1_000, height: 1_200),
+            contentWidth: 1_000,
             containerSize: CGSize(width: 390, height: 700),
             anchorViewportPoint: CGPoint(x: 100, y: anchorViewportY),
-            timelineFixedTop: 65,
-            horizontalLayout: makeHorizontalLayout()
+            horizontalLayout: makeHorizontalLayout(),
+            verticalLayout: ScheduleTimelineDayLayout(
+                hours: (1_200 - 65) / 60.0, headerHeight: 65, viewportHeight: 700)
         )
     }
 
@@ -559,9 +560,9 @@ extension ScheduleTimelineZoomTests {
         let session = ScheduleTimelineZoomSession(
             baseHeightPerHour: 60, baseColumnWidth: 70,
             contentOffset: CGPoint(x: 0, y: 50),
-            contentSize: CGSize(width: 400, height: 660),
+            contentWidth: 400,
             containerSize: CGSize(width: 400, height: 600),
-            anchorViewportPoint: CGPoint(x: 100, y: 250), timelineFixedTop: 0,
+            anchorViewportPoint: CGPoint(x: 100, y: 250),
             horizontalLayout: ScheduleTimelineHorizontalLayout(
                 stageCount: 4, timeWidth: 55, columnSpacing: 5),
             verticalLayout: day)
@@ -596,10 +597,10 @@ struct ScheduleTimelineEventPresentationTests {
         #expect(column.events.map(\.id) == [first.id, second.id])
         let firstPlacement = try #require(column.events.first)
         let secondPlacement = try #require(column.events.last)
+        let layout = ScheduleTimelineHorizontalLayout(stageCount: 3, timeWidth: 55, columnSpacing: 5)
         func frame(_ event: ScheduleTimelinePositionedEvent) -> CGRect {
             event.frame(
-                columnIndex: 2, columnWidth: 105, timeWidth: 55,
-                columnSpacing: 5, heightPerHour: CGFloat(heightPerHour))
+                columnX: layout.columnX(2, width: 105), columnWidth: 105, heightPerHour: CGFloat(heightPerHour))
         }
         #expect(frame(firstPlacement) == CGRect(
             x: 280, y: 1.25 * heightPerHour, width: 105, height: 0.75 * heightPerHour))

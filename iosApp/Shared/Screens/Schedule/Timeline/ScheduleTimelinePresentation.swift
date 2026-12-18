@@ -26,12 +26,9 @@ struct ScheduleTimelineEventSlot<Entry: Identifiable>: Identifiable {
 
     var id: Entry.ID { presentation.id }
 
-    func frame(
-        columnIndex: Int, columnWidth: CGFloat, timeWidth: CGFloat, columnSpacing: CGFloat,
-        heightPerHour: CGFloat
-    ) -> CGRect {
+    func frame(columnX: CGFloat, columnWidth: CGFloat, heightPerHour: CGFloat) -> CGRect {
         CGRect(
-            x: timeWidth + columnSpacing + CGFloat(columnIndex) * (columnWidth + columnSpacing),
+            x: columnX,
             y: startHours * heightPerHour, width: columnWidth,
             height: CGFloat(durationMinutes) / 60 * heightPerHour)
     }
