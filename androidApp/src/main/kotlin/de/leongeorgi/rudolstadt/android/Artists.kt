@@ -241,7 +241,7 @@ internal fun ArtistsScreen() {
                                 ArtistBrowseHeader(artists.size, searchText.isEmpty())
                             }
                         }
-                        items(artists, key = { it.artistID }) { ArtistRow(it) }
+                        artistRows(artists)
                     }
             }
         }
@@ -406,18 +406,15 @@ private fun ArtistTile(artist: ProgramArtist) {
     if (rate) RatingSheet(artist) { rate = false }
 }
 
+internal fun LazyListScope.artistRows(artists: List<ProgramArtist>) {
+    items(artists, key = { it.artistID }) { ArtistRow(it) }
+}
+
 @Composable
 internal fun CountryScreen(code: String) {
-    val app = LocalApp.current
-    val artists =
-        remember(app.content, code) {
-            app.content.program.artists.filter {
-                !it.hiddenFromArtistList &&
-                    it.content.countryCodes.any { c -> CountryParser.alpha2(c) == code }
-            }
-        }
+    val artists = LocalApp.current.content.artistsByCountry[code].orEmpty()
     Page(countryName(code, language)) { modifier ->
-        LazyColumn(modifier) { items(artists, key = { it.artistID }) { ArtistRow(it) } }
+        LazyColumn(modifier) { artistRows(artists) }
     }
 }
 
@@ -436,7 +433,7 @@ internal fun GenreScreen(id: String) {
             app.content.index.matching(false, app.state.profile.ratings, "", mapOf("genre" to id))
         }
     Page(title) { modifier ->
-        LazyColumn(modifier) { items(artists, key = { it.artistID }) { ArtistRow(it) } }
+        LazyColumn(modifier) { artistRows(artists) }
     }
 }
 

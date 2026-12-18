@@ -23,6 +23,16 @@ internal data class FestivalContent(
 
     val index = ProgramArtistIndex(program.artists, ::foldText)
     val artists = program.artists.associateBy { it.artistID }
+    val artistsByCountry by lazy {
+        program.artists
+            .filterNot { it.hiddenFromArtistList }
+            .flatMap { artist ->
+                artist.content.countryCodes.mapNotNull(CountryParser::alpha2).distinct().map {
+                    it to artist
+                }
+            }
+            .groupBy({ it.first }, { it.second })
+    }
     val events = program.events.associateBy { it.eventID }
     val places = program.places.associateBy { it.placeKey }
     val days

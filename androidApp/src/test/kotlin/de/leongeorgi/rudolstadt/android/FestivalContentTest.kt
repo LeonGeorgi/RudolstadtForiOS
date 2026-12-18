@@ -3,6 +3,7 @@ package de.leongeorgi.rudolstadt.android
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStoreFactory
 import de.leongeorgi.rudolstadt.android.data.*
+import de.leongeorgi.rudolstadt.festival.CountryParser
 import de.leongeorgi.rudolstadt.festival.RudolstadtPayloads
 import de.leongeorgi.rudolstadt.planning.ProgramRecommendations
 import de.leongeorgi.rudolstadt.profile.*
@@ -42,6 +43,18 @@ class FestivalContentTest {
             .forEach { edition ->
                 val content = loader.bundled(edition)
                 assertEquals(edition.year, content.program.year)
+                val visible = content.program.artists.filterNot { it.hiddenFromArtistList }
+                val codes =
+                    visible.flatMap { it.content.countryCodes }.mapNotNull(CountryParser::alpha2)
+                assertEquals(codes.toSet(), content.artistsByCountry.keys)
+                for ((country, artists) in content.artistsByCountry) {
+                    assertEquals(
+                        visible.filter { artist ->
+                            artist.content.countryCodes.any { CountryParser.alpha2(it) == country }
+                        },
+                        artists,
+                    )
+                }
                 assertTrue(
                     "Missing artists for ${edition.key}",
                     content.index.matching(false, emptyMap(), "", emptyMap()).isNotEmpty(),

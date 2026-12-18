@@ -24,16 +24,8 @@ import org.maplibre.geojson.FeatureCollection
 @Composable
 internal fun WorldScreen() {
     val app = LocalApp.current
-    val counts =
-        remember(app.content) {
-            app.content.program.artists
-                .filter { !it.hiddenFromArtistList }
-                .flatMap { a ->
-                    a.content.countryCodes.mapNotNull(CountryParser::alpha2).distinct()
-                }
-                .groupingBy { it }
-                .eachCount()
-        }
+    val byCountry = app.content.artistsByCountry
+    val counts = remember(byCountry) { byCountry.mapValues { it.value.size } }
     val data by
         produceState<FeatureCollection?>(null, counts) {
             value =
@@ -60,14 +52,7 @@ internal fun WorldScreen() {
     var selectedCountry by rememberSaveable { mutableStateOf<String?>(null) }
     val artists =
         remember(app.content, selectedCountry) {
-            app.content.program.artists
-                .filter { artist ->
-                    !artist.hiddenFromArtistList &&
-                        artist.content.countryCodes.any {
-                            CountryParser.alpha2(it) == selectedCountry
-                        }
-                }
-                .sortedBy { foldText(it.name) }
+            byCountry[selectedCountry].orEmpty().sortedBy { foldText(it.name) }
         }
     BackHandler(enabled = selectedCountry != null) { selectedCountry = null }
     Page(stringResource(R.string.world_title)) { modifier ->
@@ -128,7 +113,7 @@ internal fun WorldScreen() {
                                     modifier = Modifier.clickable { selectedCountry = code },
                                 )
                             }
-                        } else items(artists, key = { it.artistID }) { ArtistRow(it) }
+                        } else artistRows(artists)
                     }
                 }
             }
