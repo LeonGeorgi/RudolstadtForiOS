@@ -131,7 +131,7 @@ extension NewsState: @unchecked @retroactive Sendable {}
     private let userSettings: UserSettings
     private let notifier: NewsNotifying
     private let calendar: Calendar
-    private let locale: Locale
+    private let language: String
     private let now: () -> Date
 
     init(
@@ -144,7 +144,7 @@ extension NewsState: @unchecked @retroactive Sendable {}
         self.userSettings = userSettings
         self.notifier = notifier
         self.calendar = calendar
-        self.locale = locale
+        self.language = locale.appLanguageCodeIdentifier == "de" ? "de" : "en"
         self.now = now
     }
 
@@ -163,7 +163,7 @@ extension NewsState: @unchecked @retroactive Sendable {}
         switch dataLoader.loadNewsFromFile() {
         case .loaded(let items), .stale(let items):
             viewModel.cached(items: items)
-            initializeBaseline()
+            _ = userSettings.newsHistory.initialize(items: viewModel.current.items)
             return viewModel.current.items
         case .notFound, .unparsable: return nil
         }
@@ -180,7 +180,9 @@ extension NewsState: @unchecked @retroactive Sendable {}
 
     func refreshNewsIfNecessary() async -> NewsState {
         let result = await refreshNews(inBackground: false)
-        if !Task.isCancelled, result.phase == .ready { remember(result.items.map(\.id)) }
+        if !Task.isCancelled, result.phase == .ready {
+            userSettings.newsHistory.remember(ids: KotlinCore.ids(result.items.map(\.id)))
+        }
         return result
     }
 
@@ -225,12 +227,10 @@ extension NewsState: @unchecked @retroactive Sendable {}
         do {
             let apiNews = try await apiClient.fetchNews()
             try Task.checkCancellation()
-            let history = userSettings.newsHistory.current
             let stored = dataLoader.storeAPINewsToFile(news: apiNews, fileName: "news.json")
             let delivery = viewModel.downloadedRecords(
                 records: apiNews, stored: stored, history: userSettings.newsHistory,
-                language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en")
-            if history !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
+                language: language)
             await notifyAboutNewItems(delivery.notifications)
             return viewModel.current
         } catch {
@@ -249,44 +249,30 @@ extension NewsState: @unchecked @retroactive Sendable {}
             switch dataLoader.loadBundledNewsBackup() {
             case .loaded(let items), .stale(let items):
                 viewModel.bundled(items: items)
-                initializeBaseline()
+                _ = userSettings.newsHistory.initialize(items: viewModel.current.items)
             case .notFound, .unparsable: break
             }
         }
         return viewModel.current
     }
 
-    private func initializeBaseline() {
-        let old = userSettings.newsHistory.current
-        _ = userSettings.newsHistory.initialize(items: viewModel.current.items)
-        if old !== userSettings.newsHistory.current { userSettings.persistNewsHistory() }
-    }
-
-    private func remember(_ ids: [Int]) {
-        let old = userSettings.newsHistory.current.known
-        userSettings.newsHistory.remember(ids: KotlinCore.ids(ids))
-        if old != userSettings.newsHistory.current.known { userSettings.persistNewsHistory() }
-    }
-
     private func notifyAboutNewItems(_ items: [NewsItem]) async {
         for item in items {
             guard !Task.isCancelled else { return }
-            if !userSettings.newsHistory.notificationEligible(
-                item: item, language: locale.appLanguageCodeIdentifier == "de" ? "de" : "en",
-                foreground: viewModel.foregroundRequested)
+            if userSettings.newsHistory.notificationEligible(
+                item: item, language: language, foreground: viewModel.foregroundRequested)
             {
-                remember([item.id])
-                continue
+                do {
+                    try await notifier.notifyUser(of: item)
+                } catch {
+                    AppLog.news.error(
+                        "Failed to notify user about news item \(item.id): \(error.localizedDescription, privacy: .public)"
+                    )
+                    continue
+                }
             }
-            do {
-                try await notifier.notifyUser(of: item)
-                // Successful system handoff counts even if cancellation arrived during it.
-                remember([item.id])
-            } catch {
-                AppLog.news.error(
-                    "Failed to notify user about news item \(item.id): \(error.localizedDescription, privacy: .public)"
-                )
-            }
+            // Successful system handoff counts even if cancellation arrived during it.
+            userSettings.newsHistory.remember(ids: KotlinCore.ids([item.id]))
         }
     }
 }

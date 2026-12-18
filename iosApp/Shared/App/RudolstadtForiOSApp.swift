@@ -57,12 +57,9 @@ private struct FestivalRootView: View {
     var body: some View {
         FestivalDataGate {
             RootTabView(
-                refreshOnForeground: services.refreshOnForeground, pendingFestivalRoute: pendingFestivalRoute,
-                onFestivalRouteHandled: { route in
-                    if pendingFestivalRoute == route { pendingFestivalRoute = nil }
-                    newsNavigation.clearRequestedRoute(route)
-                }, pendingFriendsLink: pendingFriendsLink,
-                onFriendsLinkHandled: { pendingFriendsLink = false })
+                refreshOnForeground: services.refreshOnForeground,
+                pendingFestivalRoute: $pendingFestivalRoute, pendingFriendsLink: $pendingFriendsLink,
+                onFestivalRouteHandled: newsNavigation.clearRequestedRoute)
         }
         .appEnvironment(services, edition: edition).id(edition)
         #if os(iOS)

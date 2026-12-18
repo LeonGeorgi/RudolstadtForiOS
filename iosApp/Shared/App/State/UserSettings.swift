@@ -52,14 +52,14 @@ enum NotificationPromptState: Int {
         storedValue = { $0.rawValue }
     }
 
-    @available(*, unavailable, message: "Use this property wrapper only on UserPreferencesStore.")
+    @available(*, unavailable, message: "Use this property wrapper only on UserSettings.")
     var wrappedValue: T {
         get { fatalError("wrappedValue is unavailable") }
         set { fatalError("wrappedValue is unavailable") }
     }
 
     @MainActor
-    static subscript<EnclosingSelf: UserPreferencesStore>(_enclosingInstance instance: EnclosingSelf,
+    static subscript<EnclosingSelf: UserSettings>(_enclosingInstance instance: EnclosingSelf,
         wrapped wrappedKeyPath: ReferenceWritableKeyPath<EnclosingSelf, T>,
         storage storageKeyPath: ReferenceWritableKeyPath<EnclosingSelf, UserDefault<T>>
     ) -> T {
@@ -75,7 +75,7 @@ enum NotificationPromptState: Int {
     }
 }
 
-@MainActor final class UserPreferencesStore: ObservableObject {
+@MainActor final class UserSettings: ObservableObject {
     nonisolated let objectWillChange = ObservableObjectPublisher()
 
     let userDefaults: UserDefaults
@@ -111,32 +111,19 @@ enum NotificationPromptState: Int {
     }
 
     let newsHistory = NewsHistoryViewModel()
+    private let historySubscription: StateSubscription
+
     var readNews: [Int] {
         get { newsHistory.current.read.map(\.intValue) }
-        set {
-            newsHistory.setRead(ids: KotlinCore.ids(newValue));
-            persistNewsHistory()
-        }
+        set { newsHistory.setRead(ids: KotlinCore.ids(newValue)) }
     }
     var oldNews: [Int] {
         get { newsHistory.current.known.map(\.intValue) }
-        set {
-            newsHistory.setKnown(ids: KotlinCore.ids(newValue));
-            persistNewsHistory()
-        }
+        set { newsHistory.setKnown(ids: KotlinCore.ids(newValue)) }
     }
     var newsBaselineInitialized: Bool {
         get { newsHistory.current.initialized }
-        set {
-            newsHistory.setInitialized(value: newValue);
-            persistNewsHistory()
-        }
-    }
-    func persistNewsHistory() {
-        objectWillChange.send()
-        userDefaults.set(readNews, forKey: "\(DataStore.year)/readNews")
-        userDefaults.set(oldNews, forKey: "\(DataStore.year)/oldNews")
-        userDefaults.set(newsBaselineInitialized, forKey: "\(DataStore.year)/newsBaselineInitialized")
+        set { newsHistory.setInitialized(value: newValue) }
     }
 
     @UserDefault(key: "notifications/newsPrompt/v1", enumDefault: .notPresented) var notificationPromptState:
@@ -177,8 +164,6 @@ enum NotificationPromptState: Int {
         }
     }
 
-    @UserDefault(key: "view/schedule/filtertype", defaultValue: 0) private var scheduleFilterType: Int
-
     @UserDefault(key: "view/artist/ai-summary/v3", defaultValue: true) var aiSummaryEnabled: Bool
 
     @UserDefault(key: "view/artist/likeIcon", defaultValue: "heart.fill") var likeIcon: String
@@ -189,7 +174,15 @@ enum NotificationPromptState: Int {
             read: KotlinCore.ids(userDefaults.array(forKey: "\(DataStore.year)/readNews") as? [Int] ?? []),
             known: KotlinCore.ids(userDefaults.array(forKey: "\(DataStore.year)/oldNews") as? [Int] ?? []),
             initialized: userDefaults.bool(forKey: "\(DataStore.year)/newsBaselineInitialized"))
+        historySubscription = newsHistory.observe { [weak objectWillChange] history in
+            objectWillChange?.send()
+            userDefaults.set(history.read.map(\.intValue), forKey: "\(DataStore.year)/readNews")
+            userDefaults.set(history.known.map(\.intValue), forKey: "\(DataStore.year)/oldNews")
+            userDefaults.set(history.initialized, forKey: "\(DataStore.year)/newsBaselineInitialized")
+        }
     }
+
+    deinit { historySubscription.cancel() }
 
     func toggleScheduleDisplayMode() {
         scheduleDisplayMode = scheduleDisplayMode == .timeline ? .list : .timeline
@@ -197,47 +190,36 @@ enum NotificationPromptState: Int {
 
     func markNewsAsRead(_ newsItem: NewsItem) { markNewsAsRead([newsItem]) }
     func markNewsAsRead(_ newsItems: [NewsItem]) {
-        let old = newsHistory.current.read
         newsHistory.markRead(ids: KotlinCore.ids(newsItems.map(\.id)))
-        if old != newsHistory.current.read { persistNewsHistory() }
     }
     func toggleReadState(for newsItem: NewsItem) {
         newsHistory.toggleRead(id: newsItem.newsID)
-        persistNewsHistory()
     }
 
-}
+    private func scheduleFilterKey(for identity: FestivalIdentity) -> String {
+        identity == FestivalEdition.current.identity
+            ? "view/schedule/filtertype" : "festival/\(identity.storageKey)/schedule-filter/v1"
+    }
 
-typealias UserSettings = UserPreferencesStore
-
-extension UserPreferencesStore {
     func scheduleFilter(for identity: FestivalIdentity) -> ScheduleFilter {
+        let key = scheduleFilterKey(for: identity)
         let code = identity == FestivalEdition.current.identity
-            ? scheduleFilterType
-            : userDefaults.integer(forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
+            ? (userDefaults.object(forKey: key) as? Int ?? 0) : userDefaults.integer(forKey: key)
         return ScheduleFilter.companion.stored(code: Int32(clamping: code))
     }
 
     func setScheduleFilter(_ filter: ScheduleFilter, for identity: FestivalIdentity) {
-        if identity == FestivalEdition.current.identity {
-            scheduleFilterType = Int(filter.storedCode)
-            return
-        }
-        userDefaults.set(Int(filter.storedCode), forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
         objectWillChange.send()
+        userDefaults.set(Int(filter.storedCode), forKey: scheduleFilterKey(for: identity))
     }
-}
 
-extension UserPreferencesStore {
     func selectedMap(for identity: FestivalIdentity) -> String? {
         userDefaults.string(forKey: "festival/\(identity.storageKey)/selected-map/v1")
     }
     func setSelectedMap(_ id: String, for identity: FestivalIdentity) {
         userDefaults.set(id, forKey: "festival/\(identity.storageKey)/selected-map/v1")
     }
-}
 
-extension UserPreferencesStore {
     func mapVisibility(for identity: FestivalIdentity) -> (categories: Set<String>, legend: Bool)? {
         let key = "festival/\(identity.storageKey)/map-visibility/v1"
         guard let value = userDefaults.dictionary(forKey: key),

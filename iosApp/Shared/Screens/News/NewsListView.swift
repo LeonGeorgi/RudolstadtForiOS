@@ -31,8 +31,7 @@ struct NewsListView: View {
             onToggleRead: { settings.toggleReadState(for: $0) },
             onMarkAllRead: {
                 guard newsStore.state.phase == .ready else { return }
-                let read = Set(settings.readNews)
-                settings.markNewsAsRead(visibleItems.filter { !read.contains($0.id) })
+                settings.markNewsAsRead(visibleItems)
             }
         ) { item, isRead in
             NavigationLink(value: AppNavigationRoute.news(id: item.id)) {

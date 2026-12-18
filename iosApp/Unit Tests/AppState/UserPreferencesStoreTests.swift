@@ -224,6 +224,20 @@ struct UserPreferencesStoreTests {
     }
 
     @Test
+    func historyChangesFromTheSharedModelSurviveReopeningTheApp() {
+        let defaults = TestFixtures.isolatedUserDefaults()
+        let settings = UserSettings(userDefaults: defaults)
+        settings.newsHistory.markRead(ids: KotlinCore.ids([8]))
+        settings.newsHistory.remember(ids: KotlinCore.ids([8, 9]))
+        settings.newsHistory.setInitialized(value: true)
+
+        let reopened = UserSettings(userDefaults: defaults)
+        #expect(reopened.readNews == [8])
+        #expect(reopened.oldNews == [8, 9])
+        #expect(reopened.newsBaselineInitialized)
+    }
+
+    @Test
     func marksMultipleNewsItemsAsReadWithoutDuplicates() {
         let settings = TestFixtures.userSettings()
         settings.readNews = [7]

@@ -55,10 +55,9 @@ struct RootTabView: View {
     private static let notificationPromptDelay: Duration = .seconds(5)
 
     var refreshOnForeground: () async -> Void = {}
-    var pendingFestivalRoute: FestivalRoute? = nil
+    @Binding var pendingFestivalRoute: FestivalRoute?
+    @Binding var pendingFriendsLink: Bool
     var onFestivalRouteHandled: (FestivalRoute) -> Void = { _ in }
-    var pendingFriendsLink = false
-    var onFriendsLinkHandled: () -> Void = {}
 
     @EnvironmentObject private var dataStore: DataStore
     @EnvironmentObject var newsStore: NewsStore
@@ -204,11 +203,12 @@ struct RootTabView: View {
             .onChange(of: pendingFriendsLink, initial: true) { _, pending in
                 guard pending else { return }
                 navigation.openFriends()
-                onFriendsLinkHandled()
+                pendingFriendsLink = false
             }
             .onChange(of: pendingFestivalRoute, initial: true) { _, route in
                 guard let route, route.identity == dataStore.metadata.identity else { return }
                 navigation.open(route.destination)
+                if pendingFestivalRoute == route { pendingFestivalRoute = nil }
                 onFestivalRouteHandled(route)
             }
             .onChange(of: scenePhase) { _, newPhase in
@@ -389,7 +389,8 @@ private struct NotificationPermissionPromptView: View {
 #if DEBUG
 struct RootTabView_Previews: PreviewProvider {
     @MainActor static var previews: some View {
-        RootTabView().previewMockEnvironment(suiteName: "RootTabViewPreview")
+        RootTabView(pendingFestivalRoute: .constant(nil), pendingFriendsLink: .constant(false))
+            .previewMockEnvironment(suiteName: "RootTabViewPreview")
     }
 }
 #endif
