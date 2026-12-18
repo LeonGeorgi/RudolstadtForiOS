@@ -60,9 +60,7 @@ struct ScheduleTimelineContentView: View {
 }
 
 private struct ScheduleTimelineSelectedDay: View {
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    private var eventContext = EventContextReader()
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     let day: ProgramTimelineDay
@@ -80,9 +78,7 @@ private struct ScheduleTimelineSelectedDay: View {
         formatter.locale = locale
         let stages = day.timeline.nativeColumns(locale: locale, colorScheme: colorScheme) { event in
             ScheduleTimelineEventPresentation(
-                event: event,
-                contextPreviewState: EventContextPreviewState(
-                    event: event, profile: profile, friends: friends, settings: settings), locale: locale,
+                context: eventContext(event), locale: locale,
                 colorScheme: colorScheme, countryFormatter: formatter)
         }
         let ticks = day.timeline.nativeTicks.map { date in

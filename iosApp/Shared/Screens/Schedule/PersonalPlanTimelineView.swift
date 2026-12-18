@@ -116,18 +116,13 @@ struct PersonalPlanTimelineView: View {
 private struct PlanConcertLink: View {
     let event: Event
     let concert: PersonalPlanConcert
-    @Environment(\.festivalData) private var festivalData
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    private var eventContext = EventContextReader()
     @Environment(\.festivalAccentColor) private var accent
 
     var body: some View {
+        let context = eventContext(event)
         PersonalPlanConcertCard(concert: concert) {
-            NavigationLink(
-                value: festivalData.eventDestination(
-                    event, alwaysShowDetails: settings.alwaysShowEventDetails)
-            ) {
+            NavigationLink(value: context.destination) {
                 PlanConcertContent(
                     title: concert.title, stage: concert.stage, isSaved: concert.isSaved, accent: accent,
                     suggestionLabel: Text("schedule.plan.suggestion")
@@ -138,10 +133,7 @@ private struct PlanConcertLink: View {
                 concert.isSaved ? Text("event.saved.value.saved") : Text("schedule.plan.recommended")
             )
             .accessibilityIdentifier("personal-plan-event-\(concert.id)")
-            .eventContextMenu(
-                event: event,
-                state: EventContextPreviewState(
-                    event: event, profile: profile, friends: friends, settings: settings))
+            .eventContextMenu(context)
         } bookmark: {
             EventSavedIcon(event: event, isSaved: concert.isSaved, foregroundColor: .primary)
         }

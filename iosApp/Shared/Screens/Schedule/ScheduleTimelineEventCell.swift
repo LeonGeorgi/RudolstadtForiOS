@@ -5,22 +5,19 @@ import SwiftUI
 /// Native display values, prepared when their source data or environment changes.
 /// Zoom dimensions deliberately do not belong here.
 struct ScheduleTimelineEventPresentation: Identifiable {
-    let event: Event
-    let contextPreviewState: EventContextPreviewState
-    let navigationRoute: AppNavigationRoute
+    let context: EventContext
     let tileData: ScheduleEventTileData
     let accessibilityValue: String
 
-    var id: Int { event.id }
+    var id: Int { context.event.id }
 
     init(
-        event: Event, contextPreviewState: EventContextPreviewState, locale: Locale,
+        context: EventContext, locale: Locale,
         colorScheme: ColorScheme, countryFormatter: ListFormatter
     ) {
-        self.event = event
-        self.contextPreviewState = contextPreviewState
+        self.context = context
+        let event = context.event
         let artistName = event.artist.formattedName
-        navigationRoute = .artist(id: event.artist.id, highlightedEventId: event.id)
         let timeText = event.timeAsString
         let tagText = event.tag.flatMap { $0.showsOnTimeline ? $0.localizedName(locale: locale) : nil }
         let originText = Self.originText(event: event, locale: locale, formatter: countryFormatter)
@@ -28,7 +25,7 @@ struct ScheduleTimelineEventPresentation: Identifiable {
         let summary = event.artist.summary(locale: locale)
         let summaryText = summary?.isEmpty == false ? summary : nil
 
-        let isSaved = contextPreviewState.isSaved
+        let isSaved = context.isSaved
         let isDark = colorScheme == .dark
         let backgroundColor =
             Color.okhsl(
@@ -40,24 +37,24 @@ struct ScheduleTimelineEventPresentation: Identifiable {
         let secondaryForegroundColor: Color = isSaved ? foregroundColor : .secondary
         let metadataColor = foregroundColor.opacity(isSaved ? 0.82 : (isDark ? 0.78 : 0.68))
         let tertiaryColor = metadataColor.opacity(0.9)
-        let friends = contextPreviewState.friendProfilesWhoSavedEvent
+        let friends = context.friendProfilesWhoSavedEvent
         tileData = ScheduleEventTileData(
             artistName: artistName, timeText: timeText, tagText: tagText, originText: originText,
             tagsText: tagsText, summaryText: summaryText, backgroundColor: backgroundColor,
             foregroundColor: foregroundColor, secondaryForegroundColor: secondaryForegroundColor,
             metadataColor: metadataColor, tertiaryColor: tertiaryColor, isSaved: isSaved,
-            rating: contextPreviewState.artistRating, ratingIconName: contextPreviewState.artistIconName,
+            rating: context.artistRating, ratingIconName: context.artistIconName,
             friendBadges: friends.map(\.badge.displayData))
         var accessibilityParts = [timeText, event.stage.localizedName]
         if let tagText { accessibilityParts.append(tagText) }
         if isSaved { accessibilityParts.append(NSLocalizedString("event.saved.value.saved", comment: "")) }
-        if contextPreviewState.artistRating < 0 {
+        if context.artistRating < 0 {
             accessibilityParts.append(NSLocalizedString("schedule.event.rating.negative", comment: ""))
-        } else if contextPreviewState.artistRating > 0 {
+        } else if context.artistRating > 0 {
             accessibilityParts.append(
                 String.localizedStringWithFormat(
                     NSLocalizedString("schedule.event.rating.value", comment: ""),
-                    contextPreviewState.artistRating))
+                    context.artistRating))
         }
         if !friends.isEmpty {
             let formatter = ListFormatter()
@@ -108,24 +105,18 @@ struct ScheduleTimelineEventPresentation: Identifiable {
 }
 
 struct ScheduleTimelineEventCell: View {
-    @Environment(\.festivalData) private var festivalData
-    @EnvironmentObject private var settings: UserSettings
     let width: CGFloat
     let height: CGFloat
     let presentation: ScheduleTimelineEventPresentation
 
     var body: some View {
-        NavigationLink(
-            value: festivalData.eventDestination(
-                presentation.event, fallback: presentation.navigationRoute,
-                alwaysShowDetails: settings.alwaysShowEventDetails)
-        ) {
+        NavigationLink(value: presentation.context.destination) {
             ScheduleEventTile(
-                width: width, height: height, data: presentation.tileData, likeIconName: settings.likeIcon)
+                width: width, height: height, data: presentation.tileData, likeIconName: presentation.context.likeIconName)
         }
         .buttonStyle(.plain).accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(presentation.tileData.artistName))
         .accessibilityValue(Text(presentation.accessibilityValue))
-        .eventContextMenu(event: presentation.event, state: presentation.contextPreviewState)
+        .eventContextMenu(presentation.context)
     }
 }

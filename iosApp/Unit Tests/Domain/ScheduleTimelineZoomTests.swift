@@ -638,12 +638,12 @@ struct ScheduleTimelineEventPresentationTests {
         let updated = prepare(
             makeEvent(artist: TestFixtures.artist(id: 1, name: "Updated")), saved: true, rating: 2)
 
-        #expect(original.event.id == updated.event.id)
+        #expect(original.context.event.id == updated.context.event.id)
         #expect(original.tileData.artistName == "Original")
         #expect(updated.tileData.artistName == "Updated")
-        #expect(!original.contextPreviewState.isSaved)
-        #expect(updated.contextPreviewState.isSaved)
-        #expect(updated.contextPreviewState.artistRating == 2)
+        #expect(!original.context.isSaved)
+        #expect(updated.context.isSaved)
+        #expect(updated.context.artistRating == 2)
         #expect(!original.tileData.isSaved)
         #expect(updated.tileData.isSaved)
         #expect(updated.tileData.rating == 2)
@@ -697,8 +697,8 @@ struct ScheduleTimelineEventPresentationTests {
         let formatter = ListFormatter()
         formatter.locale = locale
         return ScheduleTimelineEventPresentation(
-            event: event,
-            contextPreviewState: EventContextPreviewState(
+            context: EventContext(
+                event: event, destination: .artist(for: event),
                 isSaved: saved, artistRating: rating, artistIconName: nil,
                 friendProfilesWhoSavedEvent: friends, artistNote: nil, isArtistSummaryEnabled: true),
             locale: locale, colorScheme: scheme, countryFormatter: formatter)

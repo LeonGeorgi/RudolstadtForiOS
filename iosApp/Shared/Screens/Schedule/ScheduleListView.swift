@@ -11,10 +11,8 @@ import SwiftUI
 struct ScheduleListView: View {
     let events: [Event]
 
-    @Environment(\.festivalData) private var festivalData
-    @EnvironmentObject var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    @EnvironmentObject private var profile: FestivalProfileStore
+    private var eventContext = EventContextReader()
 
     var body: some View {
         let dated = events.filter { $0.knownDate != nil }
@@ -25,17 +23,8 @@ struct ScheduleListView: View {
         ScheduleListContent(
             dated: dated, undated: undated, unknownTimeDateLabel: dateLabel,
             isSaved: { profile.isEventSaved($0.id) }
-        ) { event in eventRow(event) }
-    }
-
-    private func eventRow(_ event: Event) -> some View {
-        NavigationLink(
-            value: festivalData.eventDestination(event, alwaysShowDetails: settings.alwaysShowEventDetails)
-        ) {
-            ScheduleEventCell(
-                event: event,
-                contextPreviewState: EventContextPreviewState(
-                    event: event, profile: profile, friends: friends, settings: settings))
+        ) { event in
+            ScheduleEventCell(context: eventContext(event))
         }
     }
 }

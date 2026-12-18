@@ -32,8 +32,7 @@ struct ArtistEventsBlock: View {
 
     @Environment(\.festivalData) private var festivalData
     @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    private var eventContext = EventContextReader()
 
     var body: some View {
         if let first = artistEvents.first {
@@ -49,20 +48,19 @@ struct ArtistEventsBlock: View {
     }
 
     private func row(_ event: Event, conflicts: [Event]) -> some View {
-        let state = EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
-        let destination = route(event)
+        let context = eventContext(event, fallback: .stage(id: event.stage.id, highlightedEventId: event.id))
         return ArtistDetailConcertRow(
             data: artistDetailConcertData(event, conflicts: conflicts, highlighted: highlightedEventId == event.id),
             horizontalHighlightBleed: horizontalHighlightBleed, showsDivider: event.id != artistEvents.last?.id
         ) {
-            let profiles = state.friendProfilesWhoSavedEvent
+            let profiles = context.friendProfilesWhoSavedEvent
             if !profiles.isEmpty {
                 FriendSavedEventBadges(eventID: event.id, profiles: profiles, style: .plainInline)
                     .frame(minWidth: 24, minHeight: 24, alignment: .center)
             }
         } link: { label in
-            NavigationLink(value: destination) {
-                label.eventContextMenu(event: event, state: state) {
+            NavigationLink(value: context.destination) {
+                label.eventContextMenu(context) {
                     ForEach(conflicts) { conflict in
                         Button {
                             navigate?(.artist(for: conflict))
@@ -73,18 +71,11 @@ struct ArtistEventsBlock: View {
                 }
             }
         } savedControl: {
-            EventSavedIcon(event: event, isSaved: profile.isEventSaved(event.id))
+            EventSavedIcon(event: event, isSaved: context.isSaved)
         } chevron: { label in
-            NavigationLink(value: destination) { label }
+            NavigationLink(value: context.destination) { label }
         }
     }
-
-    private func route(_ event: Event) -> AppNavigationRoute {
-        festivalData.eventDestination(
-            event, fallback: .stage(id: event.stage.id, highlightedEventId: event.id),
-            alwaysShowDetails: settings.alwaysShowEventDetails)
-    }
-
 }
 
 #if DEBUG

@@ -5,9 +5,7 @@ struct ProgramDiscoveryView: View {
 
     @Environment(\.festivalData) private var festivalData
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    private var eventContext = EventContextReader()
 
     private var availableTags: [Tag] { festivalData.tags.filter(\.isDiscoverable) }
 
@@ -82,12 +80,7 @@ struct ProgramDiscoveryView: View {
             ForEach(days, id: \.self) { day in
                 Section {
                     ForEach(grouped[day] ?? []) { event in
-                        NavigationLink(value: AppNavigationRoute.festival(.event(event.id))) {
-                            ScheduleEventCell(
-                                event: event,
-                                contextPreviewState: EventContextPreviewState(
-                                    event: event, profile: profile, friends: friends, settings: settings))
-                        }
+                        ScheduleEventCell(context: eventContext(event, fallback: .festival(.event(event.id))))
                     }
                 } header: {
                     if let day {

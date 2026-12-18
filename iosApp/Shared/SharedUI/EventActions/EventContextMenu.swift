@@ -25,32 +25,63 @@ struct FestivalShareButton: View {
     }
 }
 
+struct EventContext {
+    let event: Event
+    let destination: AppNavigationRoute
+    let isSaved: Bool
+    let artistRating: Int
+    let artistIconName: String?
+    let friendProfilesWhoSavedEvent: [SharedFestivalProfile]
+    let artistNote: String?
+    let isArtistSummaryEnabled: Bool
+    var likeIconName = "heart.fill"
+}
+
+@MainActor struct EventContextReader: DynamicProperty {
+    @Environment(\.festivalData) private var festivalData
+    @EnvironmentObject private var profile: FestivalProfileStore
+    @EnvironmentObject private var friends: FriendProfilesStore
+    @EnvironmentObject private var settings: UserSettings
+
+    func callAsFunction(_ event: Event, fallback: AppNavigationRoute? = nil) -> EventContext {
+        EventContext(
+            event: event,
+            destination: festivalData.eventDestination(
+                event, fallback: fallback, alwaysShowDetails: settings.alwaysShowEventDetails),
+            isSaved: profile.isEventSaved(event.id), artistRating: profile.rating(for: event.artist.id),
+            artistIconName: profile.iconName(forArtistID: event.artist.id),
+            friendProfilesWhoSavedEvent: friends.friendProfilesSavingEvent(event.id),
+            artistNote: profile.noteText(for: event.artist),
+            isArtistSummaryEnabled: settings.aiSummaryEnabled, likeIconName: settings.likeIcon)
+    }
+}
+
 private struct EventContextMenu<AdditionalActions: View>: ViewModifier {
     @Environment(\.festivalEdition) private var edition
-    let event: Event
-    let state: EventContextPreviewState
+    let context: EventContext
     let additionalActions: () -> AdditionalActions
 
     func body(content: Content) -> some View {
+        let event = context.event
         content.contextMenu {
             additionalActions()
-            SaveEventButton(event: event, isSaved: state.isSaved)
+            SaveEventButton(event: event, isSaved: context.isSaved)
             if let url = edition.publicLinks?
                 .url(for: .artist(event.artist.id, highlightedEventID: event.id))
             {
                 FestivalShareButton(url: url, subject: event.artist.formattedName, title: "event.share")
             }
         } preview: {
-            EventContextPreview(event: event, state: state)
+            EventContextPreview(context: context)
         }
     }
 }
 
 extension View {
     func eventContextMenu<AdditionalActions: View>(
-        event: Event, state: EventContextPreviewState,
+        _ context: EventContext,
         @ViewBuilder additionalActions: @escaping () -> AdditionalActions = { EmptyView() }
     ) -> some View {
-        modifier(EventContextMenu(event: event, state: state, additionalActions: additionalActions))
+        modifier(EventContextMenu(context: context, additionalActions: additionalActions))
     }
 }

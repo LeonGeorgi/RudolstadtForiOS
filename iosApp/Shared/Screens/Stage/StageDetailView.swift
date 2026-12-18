@@ -43,9 +43,7 @@ struct StageDetailView: View {
     @Environment(\.festivalData) private var festivalData
     private var hero = DetailHeroLayout()
     @Environment(\.isPresentedInMapSheet) private var isPresentedInMapSheet
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @EnvironmentObject private var friends: FriendProfilesStore
-    @EnvironmentObject private var settings: UserSettings
+    private var eventContext = EventContextReader()
 
     @State private var isStageTitleVisible = true
     @State private var localSelectedDay = ""
@@ -78,10 +76,8 @@ struct StageDetailView: View {
         ) { offset in
             stageMapPreview(scrollOffset: offset)
         } eventLink: { event in
-            navigationLink(
-                route: festivalData.eventDestination(
-                    event, alwaysShowDetails: settings.alwaysShowEventDetails)
-            ) { eventLabel(event) }
+            let context = eventContext(event)
+            navigationLink(route: context.destination) { eventLabel(context) }
         } nearbyLink: { neighbor in
             let place = neighbor.place
             navigationLink(route: .stage(id: place.id, highlightedEventId: nil)) {
@@ -121,8 +117,8 @@ struct StageDetailView: View {
         }
     }
 
-    private func eventLabel(_ event: Event) -> some View {
-        let state = EventContextPreviewState(event: event, profile: profile, friends: friends, settings: settings)
+    private func eventLabel(_ context: EventContext) -> some View {
+        let event = context.event
         return StageDetailEventRow(isHighlighted: highlightedEventId == event.id) {
             StageEventRowContent(
                 artistName: event.artist.formattedName, time: event.timeAsString,
@@ -130,11 +126,11 @@ struct StageDetailView: View {
             ) {
                 ArtistListRowImage(artist: event.artist)
             } accessories: {
-                EventAccessories(event: event, state: state)
+                EventAccessories(context: context)
             }
             .accessibilityIdentifier("event-\(event.id)")
         }
-        .eventContextMenu(event: event, state: state)
+        .eventContextMenu(context)
     }
 
     private func initialSelectedDay() -> String {

@@ -29,15 +29,15 @@ struct DataConverterTests {
         formatter.locale = locale
         let columns = timeline.nativeColumns(locale: locale, colorScheme: .light) { event in
             ScheduleTimelineEventPresentation(
-                event: event,
-                contextPreviewState: EventContextPreviewState(
+                context: EventContext(
+                    event: event, destination: .artist(for: event),
                     isSaved: false, artistRating: 0, artistIconName: nil,
                     friendProfilesWhoSavedEvent: [], artistNote: nil,
                     isArtistSummaryEnabled: true),
                 locale: locale, colorScheme: .light, countryFormatter: formatter)
         }
         let shown = try #require(columns.first?.events.first?.presentation)
-        #expect(shown.event === event)
+        #expect(shown.context.event === event)
         #expect(timeline.nativeTicks.count == 4)
     }
 
