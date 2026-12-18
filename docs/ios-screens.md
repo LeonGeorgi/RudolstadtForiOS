@@ -601,7 +601,7 @@ This checklist compares reachable features and platform-specific presentation. â
 - [Country-list controls](../iosApp/Shared/Screens/Artist/Overview/ArtistCountryListRouteView.swift)
 - [Globe controls and accessibility](../iosApp/Shared/Screens/Artist/Overview/ArtistWorldMapView.swift)
 - [Artist details and event highlighting](../iosApp/Shared/Screens/Artist/Detail/ArtistDetailView.swift)
-- [Timeline controls](../iosApp/Shared/Screens/Schedule/ScheduleTimelineContentView.swift)
+- [Timeline controls](../iosApp/Shared/Screens/Schedule/ScheduleTimelineView.swift)
 - [Schedule list rows](../iosApp/Shared/Screens/Schedule/ScheduleListView.swift)
 - [Event context-menu actions](../iosApp/Shared/SharedUI/EventActions/EventContextMenu.swift)
 - [About links](../iosApp/Shared/Screens/More/AboutView.swift)

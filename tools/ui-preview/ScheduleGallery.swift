@@ -2,6 +2,13 @@ import SwiftUI
 
 @MainActor
 enum ScheduleGallery {
+    static let days: [ScheduleScreenDay] = [
+        .init(id: "do", shortLabel: "Do", label: "Donnerstag, 2. Juli"),
+        .init(id: "fr", shortLabel: "Fr", label: "Freitag, 3. Juli"),
+        .init(id: "sa", shortLabel: "Sa", label: "Samstag, 4. Juli"),
+        .init(id: "so", shortLabel: "So", label: "Sonntag, 5. Juli"),
+    ]
+
     static func pages(dark: Bool) -> [ComponentGalleryPage] {
         let appearance = dark ? "dark" : "light"
         let variants: [(name: String, title: String, tabs: Bool, empty: Bool, largeText: Bool)] = [
@@ -45,12 +52,7 @@ private struct ScheduleGalleryScreen: View {
         _selectedDay = State(initialValue: startsEmpty ? "so" : "fr")
     }
 
-    private let days: [ScheduleScreenDay] = [
-        .init(id: "do", shortLabel: "Do", label: "Donnerstag, 2. Juli"),
-        .init(id: "fr", shortLabel: "Fr", label: "Freitag, 3. Juli"),
-        .init(id: "sa", shortLabel: "Sa", label: "Samstag, 4. Juli"),
-        .init(id: "so", shortLabel: "So", label: "Sonntag, 5. Juli"),
-    ]
+    private let days = ScheduleGallery.days
     private let concerts: [Concert] = [
         .init(id: 1, day: "fr", title: "Marla Moya", time: "17:00", stage: "Bühne Markt", isSaved: true),
         .init(id: 2, day: "fr", title: "La Vespa Cougourdon Ourchestra", time: "18:30", stage: "Neumarkt", tag: "Workshop"),
@@ -75,17 +77,16 @@ private struct ScheduleGalleryScreen: View {
     }
 
     private var screen: some View {
-        ScheduleScreenContent(days: days, selectedDay: $selectedDay, isPersonalPlan: false, showsDayTabs: showsDayTabs) {
-            list
-        } planLink: {
+        list.modifier(ScheduleNavigation(
+            days: days, selectedDay: $selectedDay, isPersonalPlan: false, showsDayTabs: showsDayTabs,
+            displayControl: ScheduleDisplayControl(showsTimeline: false) {}
+        ) {
             Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
-        } displayControl: {
-            ScheduleDisplayControl(showsTimeline: false) {}
         } filterControl: {
             ScheduleFilterControl(isActive: savedOnly) {
                 Toggle("schedule.type.saved", isOn: $savedOnly)
             }
-        }
+        })
     }
 
     private var list: some View {

@@ -1,3 +1,11 @@
+//
+//  ScheduleScreen.swift
+//  RudolstadtForiOS
+//
+//  Created by Leon on 22.02.20.
+//  Copyright © 2020 Leon Georgi. All rights reserved.
+//
+
 import RudolstadtCore
 import SwiftUI
 
@@ -11,6 +19,9 @@ struct ScheduleScreen: View {
     @EnvironmentObject var settings: UserSettings
     @EnvironmentObject var profile: FestivalProfileStore
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isShowingUnplacedEvents = false
+    @State private var unplacedNavigationPath = [AppNavigationRoute]()
     @State private var selectedDay: String?
     @State private var personalPlanFilter: ScheduleFilter = .saved
     @EnvironmentObject private var dataStore: DataStore
@@ -41,33 +52,38 @@ struct ScheduleScreen: View {
     }
 
     var body: some View {
-        ScheduleScreenContent(
-            days: displayedDays, selectedDay: $selectedDay, isPersonalPlan: isPersonalPlan,
-            showsDayTabs: settings.scheduleDaySelectionStyle == .tabs,
-            showsFilterControl: !isPersonalPlan || dataStore.supportsAutomaticPlanning
-        ) {
-            let schedule = selectedFilter.shown(
-                events: festivalData.events, profile: profile.state, recommendation: recommendations.state)
+        let filter = selectedFilter
+        let schedule = filter.shown(
+            events: festivalData.events, profile: profile.state, recommendation: recommendations.state)
+        Group {
             switch schedule.phase {
             case .ready:
-                ScheduleContentView(
-                    events: schedule.events, displayMode: isPersonalPlan ? .list : settings.scheduleDisplayMode,
-                    selectedDay: $selectedDay, showsPlanTransitions: isPersonalPlan, filter: selectedFilter,
-                    emptyState: emptyDay)
+                program(schedule.events)
             case .failed:
                 Text(FailureReason.couldNotLoadFromFile.localizedDescription)
                     .multilineTextAlignment(.center).padding()
             default:
-                let title: LocalizedStringKey = selectedFilter == .optimal ? "recommendations.loading" : "events.loading"
+                let title: LocalizedStringKey = filter == .optimal ? "recommendations.loading" : "events.loading"
                 Text(title)
             }
-        } planLink: {
+        }
+        .modifier(navigation)
+        .modifier(ScheduleBookmarkUndo(filter: filter))
+        .onAppear { ensureSelectedDay() }
+        .onChange(of: days.map(\.id), initial: false) { _, _ in ensureSelectedDay() }
+    }
+
+    private var navigation: some ViewModifier {
+        ScheduleNavigation(
+            days: displayedDays, selectedDay: $selectedDay, isPersonalPlan: isPersonalPlan,
+            showsDayTabs: settings.scheduleDaySelectionStyle == .tabs,
+            showsFilterControl: !isPersonalPlan || dataStore.supportsAutomaticPlanning,
+            displayControl: ScheduleDisplayControl(showsTimeline: settings.scheduleDisplayMode == .timeline) {
+                settings.toggleScheduleDisplayMode()
+            }
+        ) {
             NavigationLink(value: AppNavigationRoute.personalPlan(selectedDay: selectedDay)) {
                 Label("schedule.plan.title", systemImage: "calendar.badge.checkmark")
-            }
-        } displayControl: {
-            ScheduleDisplayControl(showsTimeline: settings.scheduleDisplayMode == .timeline) {
-                settings.toggleScheduleDisplayMode()
             }
         } filterControl: {
             if isPersonalPlan {
@@ -79,8 +95,74 @@ struct ScheduleScreen: View {
                 filterMenu
             }
         }
-        .modifier(ScheduleBookmarkUndo(filter: selectedFilter)).onAppear { ensureSelectedDay() }
-        .onChange(of: days.map(\.id), initial: false) { _, _ in ensureSelectedDay() }
+    }
+
+    @ViewBuilder private func program(_ events: [Event]) -> some View {
+        let timeline = !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize
+            && settings.scheduleDisplayMode == .timeline
+        let sections = timeline ? nil : ProgramSchedule.shared.sections(
+            events: events, dayNumber: nil, dayID: selectedDay)
+        let unplacedEvents: [Event] = isPersonalPlan
+            ? [] : sections?.unplaced ?? ProgramSchedule.shared.unplaced(events: events)
+        VStack(spacing: 0) {
+            if !unplacedEvents.isEmpty {
+                Button {
+                    unplacedNavigationPath.removeAll()
+                    isShowingUnplacedEvents = true
+                } label: {
+                    HStack {
+                        Label("event.time.unplaced", systemImage: "calendar.badge.questionmark")
+                        Spacer()
+                        Text(String(unplacedEvents.count)).monospacedDigit()
+                        Image(systemName: "chevron.right")
+                    }
+                    .padding()
+                }
+                .accessibilityIdentifier("schedule-unplaced-events")
+            }
+
+            ZStack {
+                Color(.systemBackground)
+
+                Group {
+                    if let sections {
+                        if isPersonalPlan {
+                            PersonalPlanTimelineView(
+                                events: sections.scheduled, unknownTime: sections.unknownTime,
+                                unknownDate: sections.unknownDate
+                            )
+                            .id(selectedDay)
+                        } else if sections.scheduled.isEmpty {
+                            emptyDay
+                        } else {
+                            ScheduleListView(events: sections.scheduled)
+                        }
+                    } else {
+                        ScheduleTimelineView(
+                            days: festivalData.timelineDays(for: events),
+                            selectedDay: $selectedDay, emptyState: emptyDay)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .sheet(isPresented: $isShowingUnplacedEvents) {
+            NavigationStack(path: $unplacedNavigationPath) {
+                ScheduleListView(events: unplacedEvents).modifier(ScheduleBookmarkUndo(filter: selectedFilter))
+                    .navigationTitle("event.time.unplaced")
+                    .navigationDestination(for: AppNavigationRoute.self) { route in
+                        AppNavigationDestination(
+                            route: route, navigate: { unplacedNavigationPath.append($0) })
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("common.done") { isShowingUnplacedEvents = false }
+                        }
+                    }
+            }
+        }
     }
 
     private var emptyDay: ScheduleEmptyDay {
@@ -130,12 +212,6 @@ struct ScheduleScreen: View {
 
 }
 
-extension ScheduleFilter {
-    func canHideAfterRemoval(artistRating: Int) -> Bool {
-        self == .saved || self == .optimal || (self == .interesting && artistRating <= 0)
-    }
-}
-
 #if DEBUG
 struct ScheduleScreen_Previews: PreviewProvider {
     @MainActor static var previews: some View {
@@ -146,69 +222,3 @@ struct ScheduleScreen_Previews: PreviewProvider {
     }
 }
 #endif
-
-struct ScheduleBookmarkRemoval: Identifiable {
-    let id = UUID()
-    let event: Event
-    private let storeID: ObjectIdentifier
-    private let ownerID: String?
-
-    @MainActor init(event: Event, profile: FestivalProfileStore) {
-        self.event = event
-        storeID = ObjectIdentifier(profile)
-        ownerID = profile.activeOwnerID
-    }
-
-    @MainActor func canRestore(in profile: FestivalProfileStore) -> Bool {
-        storeID == ObjectIdentifier(profile) && ownerID == profile.activeOwnerID
-            && profile.userDataPolicy.savedEvents == .editable && !profile.isEventSaved(event.id)
-    }
-
-    @MainActor func restore(in profile: FestivalProfileStore) {
-        guard canRestore(in: profile) else { return }
-        profile.toggleSavedEvent(event)
-    }
-}
-
-struct ScheduleBookmarkContext {
-    let filter: ScheduleFilter
-    @Binding var removal: ScheduleBookmarkRemoval?
-
-    @MainActor func rememberRemoval(_ event: Event, in profile: FestivalProfileStore) {
-        guard filter.canHideAfterRemoval(artistRating: profile.rating(for: event.artist.id)) else { return }
-        removal = ScheduleBookmarkRemoval(event: event, profile: profile)
-    }
-}
-
-struct ScheduleBookmarkUndo: ViewModifier {
-    let filter: ScheduleFilter
-    @EnvironmentObject private var profile: FestivalProfileStore
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var removal: ScheduleBookmarkRemoval?
-
-    func body(content: Content) -> some View {
-        content.environment(
-            \.scheduleBookmarkContext, ScheduleBookmarkContext(filter: filter, removal: $removal)
-        )
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // A synced profile may publish the result after the tap.
-            if let removal, removal.canRestore(in: profile) {
-                let event = removal.event
-                let time =
-                    event.knownDate == nil
-                    ? event.timeAsString : "\(event.shortWeekDay), \(event.timeAsString)"
-                ScheduleBookmarkUndoBar(title: event.artist.formattedName, time: time) {
-                    removal.restore(in: profile)
-                    self.removal = nil
-                }
-                .task(id: voiceOver) {
-                    guard !voiceOver else { return }
-                    do { try await Task.sleep(for: .seconds(8)) } catch { return }
-                    if self.removal?.id == removal.id { self.removal = nil }
-                }
-                .onDisappear { if self.removal?.id == removal.id { self.removal = nil } }.id(removal.id)
-            }
-        }
-        .onChange(of: profile.activeOwnerID) { removal = nil }.onChange(of: filter) { removal = nil }
-    }
-}

@@ -57,15 +57,13 @@ private struct PersonalPlanGalleryScreen: View {
     }
 
     private var screen: some View {
-        ScheduleScreenContent(days: days, selectedDay: $selectedDay, isPersonalPlan: true, showsDayTabs: false) {
-            timeline
-        } planLink: {
-            EmptyView()
-        } displayControl: {
+        timeline.modifier(ScheduleNavigation(
+            days: days, selectedDay: $selectedDay, isPersonalPlan: true, showsDayTabs: false
+        ) {
             EmptyView()
         } filterControl: {
             PersonalPlanRecommendationsButton(isOn: $showsRecommendations)
-        }
+        })
     }
 
     private var timeline: some View {
@@ -97,12 +95,7 @@ private struct PersonalPlanGalleryScreen: View {
         }
     }
 
-    private let days: [ScheduleScreenDay] = [
-        .init(id: "do", shortLabel: "Do", label: "Donnerstag, 2. Juli"),
-        .init(id: "fr", shortLabel: "Fr", label: "Freitag, 3. Juli"),
-        .init(id: "sa", shortLabel: "Sa", label: "Samstag, 4. Juli"),
-        .init(id: "so", shortLabel: "So", label: "Sonntag, 5. Juli"),
-    ]
+    private let days = ScheduleGallery.days
 
     private var entries: [PersonalPlanTimelineEntry<Concert>] {
         switch selectedDay {

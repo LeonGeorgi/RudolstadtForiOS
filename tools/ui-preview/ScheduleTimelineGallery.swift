@@ -37,12 +37,7 @@ private struct ScheduleTimelineGalleryScreen: View {
     @State private var showsEndTimeInformation = false
     @Environment(\.galleryShowsNavigation) private var showsNavigation
 
-    private let days: [ScheduleScreenDay] = [
-        .init(id: "do", shortLabel: "Do", label: "Donnerstag, 2. Juli"),
-        .init(id: "fr", shortLabel: "Fr", label: "Freitag, 3. Juli"),
-        .init(id: "sa", shortLabel: "Sa", label: "Samstag, 4. Juli"),
-        .init(id: "so", shortLabel: "So", label: "Sonntag, 5. Juli"),
-    ]
+    private let days = ScheduleGallery.days
 
     private static let fridayStart = Date(timeIntervalSince1970: 1_783_087_200)
     private static let timeFormatter: DateFormatter = {
@@ -64,18 +59,14 @@ private struct ScheduleTimelineGalleryScreen: View {
         Group {
             if showsNavigation {
                 NavigationStack {
-                    ScheduleScreenContent(days: days, selectedDay: $selectedDay, isPersonalPlan: false,
-                                          showsDayTabs: true) {
-                        dayContent
-                    } planLink: {
+                    dayContent.modifier(ScheduleNavigation(
+                        days: days, selectedDay: pickerSelection, isPersonalPlan: false, showsDayTabs: true,
+                        displayControl: ScheduleDisplayControl(showsTimeline: true) {}
+                    ) {
                         Button(action: {}) { Label("schedule.plan.title", systemImage: "calendar.badge.checkmark") }
-                    } displayControl: {
-                        ScheduleDisplayControl(showsTimeline: true) {}
                     } filterControl: {
-                        ScheduleFilterControl(isActive: false) {
-                            Text("schedule.type.all")
-                        }
-                    }
+                        ScheduleFilterControl(isActive: false) { Text("schedule.type.all") }
+                    })
                 }
             } else {
                 dayContent
@@ -118,8 +109,12 @@ private struct ScheduleTimelineGalleryScreen: View {
             ScheduleEventTile(width: width, height: height, data: concert.tile)
         }
         .id(selectedDay)
-        .onChange(of: selectedDay) { id in
-            if previousDayAtEnd != id { previousDayAtEnd = nil }
+    }
+
+    private var pickerSelection: Binding<String?> {
+        Binding(get: { selectedDay }) { id in
+            if selectedDay != id { previousDayAtEnd = nil }
+            selectedDay = id
         }
     }
 

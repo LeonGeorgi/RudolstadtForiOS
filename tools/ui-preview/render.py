@@ -23,7 +23,7 @@ FEATURE_SOURCES = (
     'Schedule/PersonalPlan/*.swift',
     'Schedule/ScheduleEventRowContent.swift',
     'Schedule/ScheduleListContent.swift',
-    'Schedule/ScheduleScreenContent.swift',
+    'Schedule/ScheduleNavigation.swift',
 )
 ASSETS = ROOT / 'iosApp/Shared/Assets.xcassets'
 COLORS = ROOT / 'iosApp/Shared/Colors.xcassets'

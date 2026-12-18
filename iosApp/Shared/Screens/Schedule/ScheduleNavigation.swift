@@ -6,23 +6,22 @@ struct ScheduleScreenDay: Identifiable {
     let label: String
 }
 
-struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View, FilterControl: View>: View {
+struct ScheduleNavigation<PlanLink: View, Filter: View>: ViewModifier {
     let days: [ScheduleScreenDay]
     @Binding var selectedDay: String?
     let isPersonalPlan: Bool
     let showsDayTabs: Bool
-    var showsFilterControl: Bool = true
-    @ViewBuilder let content: () -> Content
+    var showsFilterControl = true
+    var displayControl: ScheduleDisplayControl? = nil
     @ViewBuilder let planLink: () -> PlanLink
-    @ViewBuilder let displayControl: () -> DisplayControl
-    @ViewBuilder let filterControl: () -> FilterControl
+    @ViewBuilder let filterControl: () -> Filter
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var dayTabSize: CGFloat = 48
 
-    var body: some View {
+    func body(content: Content) -> some View {
         GeometryReader { geometry in
-            content()
+            content
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if isPersonalPlan, !days.isEmpty {
                         dayPicker(shortLabels: true).pickerStyle(.segmented).labelsHidden()
@@ -91,7 +90,9 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
             }
         }
 
-        if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize { scheduleAction { displayControl() } }
+        if !isPersonalPlan, !dynamicTypeSize.isAccessibilitySize, let displayControl {
+            scheduleAction { displayControl }
+        }
 
         if showsFilterControl { scheduleAction(prioritizeVisibility: true) { filterControl() } }
     }
@@ -127,7 +128,7 @@ struct ScheduleScreenContent<Content: View, PlanLink: View, DisplayControl: View
         }
         ToolbarItem(placement: .primaryAction) {
             HStack {
-                if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize { displayControl() }
+                if !isPersonalPlan && !dynamicTypeSize.isAccessibilitySize { displayControl }
                 if showsFilterControl { filterControl() }
             }
         }
@@ -191,38 +192,6 @@ struct PersonalPlanRecommendationsButton: View {
         }
         .accessibilityLabel(Text(labelKey)).accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("personal-plan-show-recommendations").help(Text(labelKey))
-    }
-}
-
-struct ScheduleBookmarkUndoBar: View {
-    let title: String
-    let time: String
-    let undo: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @AccessibilityFocusState private var focused: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Divider()
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 0) { controls }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal).padding(.top, 8)
-            } else {
-                HStack(spacing: 12) { controls }.padding(.horizontal).padding(.vertical, 6)
-            }
-        }
-        .background(.bar).onAppear { focused = true }
-    }
-
-    @ViewBuilder private var controls: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.subheadline.weight(.semibold))
-            Text("schedule.removed \(time)").font(.footnote).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
-        .accessibilityFocused($focused)
-        Button("schedule.undo", action: undo).font(.headline).frame(minHeight: 44)
-            .fixedSize(horizontal: true, vertical: false).accessibilityIdentifier("schedule-undo-removal")
     }
 }
 
