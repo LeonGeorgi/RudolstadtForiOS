@@ -31,6 +31,7 @@ fileprivate struct NewsTextRenderInput: Equatable {
 }
 
 final class NewsUIKitTextView: UITextView {
+    fileprivate var onOpenURL: ((URL) -> Void)?
     fileprivate var renderInput: NewsTextRenderInput?
     private var renderedImages: [URL: ObjectIdentifier] = [:]
     private var renderedPreviews: [String: NewsLinkPreview] = [:]
@@ -73,13 +74,12 @@ extension NativeNewsText: UIViewRepresentable {
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        view.delegate = context.coordinator
+        view.delegate = view
         return view
     }
 
     func updateUIView(_ view: NewsUIKitTextView, context: Context) {
-        context.coordinator.onOpenURL = onOpenURL
-        context.coordinator.mentions = mentions
+        view.onOpenURL = onOpenURL
         updateText(view, width: view.bounds.width > 0 ? view.bounds.width : 260)
     }
 
@@ -110,88 +110,66 @@ extension NativeNewsText: UIViewRepresentable {
         updateText(uiView, width: width)
         return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
     }
+}
 
-    func makeCoordinator() -> Coordinator { Coordinator(onOpenURL: onOpenURL) }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        var onOpenURL: (URL) -> Void
-        var mentions: [ProgramInlineMention] = []
-        init(onOpenURL: @escaping (URL) -> Void) { self.onOpenURL = onOpenURL }
-
-        func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction)
-            -> UIAction?
-        {
-            let url: URL
-            switch textItem.content {
-            case .link(let link): url = link
-            case .textAttachment(let attachment):
-                guard let attachment = attachment as? NewsInlineAttachment else { return defaultAction }
-                url = attachment.destination
-            default: return defaultAction
-            }
-            return UIAction { [weak self] _ in self?.onOpenURL(url) }
+private extension UITextItem {
+    var newsURL: URL? {
+        switch content {
+        case .link(let url): return url
+        case .textAttachment(let attachment): return (attachment as? NewsInlineAttachment)?.destination
+        default: return nil
         }
+    }
+}
 
-        func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu)
-            -> UITextItem.MenuConfiguration?
+extension NewsUIKitTextView: UITextViewDelegate {
+    func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction)
+        -> UIAction?
+    {
+        guard let url = textItem.newsURL else { return defaultAction }
+        return UIAction { [weak self] _ in self?.onOpenURL?(url) }
+    }
+
+    func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu)
+        -> UITextItem.MenuConfiguration?
+    {
+        guard let url = textItem.newsURL else { return .init(menu: defaultMenu) }
+
+        func menu(_ title: String, open: String, icon: String, copy: String? = nil)
+            -> UITextItem.MenuConfiguration
         {
-            let url: URL
-            switch textItem.content {
-            case .link(let link): url = link
-            case .textAttachment(let attachment):
-                guard let attachment = attachment as? NewsInlineAttachment else {
-                    return .init(menu: defaultMenu)
+            var actions = [
+                UIAction(title: NSLocalizedString(open, comment: ""), image: UIImage(systemName: icon)) {
+                    [weak self] _ in self?.onOpenURL?(url)
                 }
-                url = attachment.destination
-            default: return .init(menu: defaultMenu)
+            ]
+            if let copy {
+                actions.append(
+                    UIAction(
+                        title: NSLocalizedString(copy, comment: ""), image: UIImage(systemName: "doc.on.doc")
+                    ) {
+                        _ in UIPasteboard.general.string = title
+                    })
             }
-            if let artist = mentions.compactMap(\.artist)
-                .first(where: { inlineArtistLinkURL(for: $0) == url })
-            {
-                return .init(
-                    preview: nil,
-                    menu: UIMenu(
-                        title: artist.formattedName,
-                        children: [
-                            UIAction(
-                                title: NSLocalizedString("news.open_artist", comment: ""),
-                                image: UIImage(systemName: "theatermasks.fill")
-                            ) { [weak self] _ in self?.onOpenURL(url) }
-                        ]))
-            }
-            if let stage = mentions.compactMap(\.place).first(where: { inlineStageLinkURL(for: $0) == url }) {
-                return .init(
-                    preview: nil,
-                    menu: UIMenu(
-                        title: stage.localizedName,
-                        children: [
-                            UIAction(
-                                title: NSLocalizedString("news.open_stage", comment: ""),
-                                image: UIImage(systemName: "mappin.and.ellipse")
-                            ) { [weak self] _ in self?.onOpenURL(url) }
-                        ]))
-            }
-            let email = NewsMailLinks.shared.address(url: url.absoluteString)
-            guard email != nil || ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
-                return .init(menu: defaultMenu)
-            }
-            return .init(
-                preview: nil,
-                menu: UIMenu(
-                    title: email ?? url.absoluteString,
-                    children: [
-                        UIAction(
-                            title: NSLocalizedString(
-                                email != nil ? "news.write_email" : "news.open_link", comment: ""),
-                            image: UIImage(systemName: email != nil ? "envelope" : "arrow.up.right")
-                        ) { [weak self] _ in self?.onOpenURL(url) },
-                        UIAction(
-                            title: NSLocalizedString(
-                                email != nil ? "copy.email.title" : "copy.link.title", comment: ""),
-                            image: UIImage(systemName: "doc.on.doc")
-                        ) { _ in UIPasteboard.general.string = email ?? url.absoluteString }
-                    ]))
+            return .init(preview: nil, menu: UIMenu(title: title, children: actions))
         }
+
+        for mention in renderInput?.mentions ?? [] {
+            if let artist = mention.artist, inlineArtistLinkURL(for: artist) == url {
+                return menu(artist.formattedName, open: "news.open_artist", icon: "theatermasks.fill")
+            }
+            if let place = mention.place, inlineStageLinkURL(for: place) == url {
+                return menu(place.localizedName, open: "news.open_stage", icon: "mappin")
+            }
+        }
+        if let email = NewsMailLinks.shared.address(url: url.absoluteString) {
+            return menu(email, open: "news.write_email", icon: "envelope", copy: "copy.email.title")
+        }
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            return .init(menu: defaultMenu)
+        }
+        return menu(
+            url.absoluteString, open: "news.open_link", icon: "arrow.up.right", copy: "copy.link.title")
     }
 }
 #else
@@ -206,12 +184,11 @@ extension NativeNewsText: NSViewRepresentable {
         view.textContainer?.widthTracksTextView = true
         view.isHorizontallyResizable = false
         view.isVerticallyResizable = true
-        view.delegate = context.coordinator
+        view.delegate = view
         return view
     }
 
     func updateNSView(_ view: NewsMacTextView, context: Context) {
-        context.coordinator.onOpenURL = onOpenURL
         view.onOpenURL = onOpenURL
         let font = NSFont.systemFont(
             ofSize: isSubtitle ? 20 : NSFont.systemFontSize, weight: isSubtitle ? .bold : .regular)
@@ -232,23 +209,16 @@ extension NativeNewsText: NSViewRepresentable {
         guard let width = proposal.width, width > 0 else { return nil }
         return nsView.contentSize(width: width)
     }
-
-    func makeCoordinator() -> Coordinator { Coordinator(onOpenURL: onOpenURL) }
-
-    final class Coordinator: NSObject, NSTextViewDelegate {
-        var onOpenURL: (URL) -> Void
-        init(onOpenURL: @escaping (URL) -> Void) { self.onOpenURL = onOpenURL }
-
-        func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
-            guard let url = link as? URL else { return false }
-            onOpenURL(url)
-            return true
-        }
-    }
 }
 
-private final class NewsMacTextView: NSTextView {
+final class NewsMacTextView: NSTextView, NSTextViewDelegate {
     var onOpenURL: ((URL) -> Void)?
+
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let url = link as? URL else { return false }
+        onOpenURL?(url)
+        return true
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         guard let layoutManager, let textContainer else { return super.menu(for: event) }
