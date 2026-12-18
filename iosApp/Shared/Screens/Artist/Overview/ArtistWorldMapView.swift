@@ -175,13 +175,6 @@ private struct ArtistMacWorldMap: View {
         MapCameraBounds(minimumDistance: worldMapMinimumZoomDistance)
     }
 
-    private var accessibilityCountryCodes: [String] {
-        artistCountsByCountryCode.keys.sorted {
-            localizedCountryName(forRegionCode: $0)
-                .localizedCaseInsensitiveCompare(localizedCountryName(forRegionCode: $1)) == .orderedAscending
-        }
-    }
-
     var body: some View {
         let style = MacWorldMapStyle(
             colorScheme: colorScheme, maximumArtistCount: artistCountsByCountryCode.values.max() ?? 1)
@@ -192,18 +185,13 @@ private struct ArtistMacWorldMap: View {
                 interactionModes: showsGlobe ? [.pan, .zoom, .pitch] : [.pan, .zoom], scope: mapScope
             ) {
                 if let loadedMap {
-                    ForEach(loadedMap.overlays, id: \.self) { overlay in
-                        let count =
-                            loadedMap.overlayMetadataByID[ObjectIdentifier(overlay)]
-                            .flatMap { artistCountsByCountryCode[$0.code] } ?? 0
-                        let appearance = style.appearance(forArtistCount: count)
-                        let isSelected =
-                            loadedMap.overlayMetadataByID[ObjectIdentifier(overlay)]?.code
-                            == selectedCountryCode
-                        MapPolygon(overlay).foregroundStyle(appearance.fillColor)
+                    ForEach(loadedMap.overlays, id: \.polygon) { overlay in
+                        let count = artistCountsByCountryCode[overlay.code] ?? 0
+                        let isSelected = overlay.code == selectedCountryCode
+                        MapPolygon(overlay.polygon).foregroundStyle(style.fillColor(for: count))
                             .stroke(
-                                isSelected ? Color.primary : appearance.strokeColor,
-                                lineWidth: isSelected ? 1.8 : appearance.lineWidth)
+                                isSelected ? Color.primary : Color(nsColor: style.strokeColor),
+                                lineWidth: isSelected ? 1.8 : 0.75)
                     }
                 }
             }
@@ -220,13 +208,9 @@ private struct ArtistMacWorldMap: View {
         .onChange(of: showsGlobe) { _, _ in updateProjectionCamera() }
         .accessibilityRepresentation {
             VStack {
-                ForEach(accessibilityCountryCodes, id: \.self) { code in
-                    Button {
-                        onCountrySelected(code)
-                    } label: {
-                        Text(accessibilityLabel(for: code))
-                    }
-                    .accessibilityAddTraits(code == selectedCountryCode ? .isSelected : [])
+                ForEach(worldMapAccessibilityLabels(artistCountsByCountryCode), id: \.code) { country in
+                    Button { onCountrySelected(country.code) } label: { Text(country.label) }
+                        .accessibilityAddTraits(country.code == selectedCountryCode ? .isSelected : [])
                 }
             }
             .disabled(loadedMap == nil)
@@ -244,34 +228,11 @@ private struct ArtistMacWorldMap: View {
         }
     }
 
-    private func accessibilityLabel(for code: String) -> String {
-        let artistCount = artistCountsByCountryCode[code] ?? 0
-        let countKey =
-            artistCount == 1
-            ? "artists.map.accessibility.artist_count.one" : "artists.map.accessibility.artist_count.other"
-        let count = String(
-            format: NSLocalizedString(countKey, comment: ""), locale: Locale.current, artistCount)
-        return "\(localizedCountryName(forRegionCode: code)), \(count)"
-    }
-
     private func selectCountry(at point: CGPoint, using proxy: MapProxy) {
-        guard let loadedMap, let coordinate = proxy.convert(point, from: .local) else { return }
-
-        let mapPoint = MKMapPoint(coordinate)
-        let cgPoint = CGPoint(x: mapPoint.x, y: mapPoint.y)
-
-        for overlay in loadedMap.overlays.reversed() {
-            let overlayID = ObjectIdentifier(overlay)
-            guard let metadata = loadedMap.overlayMetadataByID[overlayID],
-                artistCountsByCountryCode[metadata.code] != nil,
-                let path = loadedMap.hitPathsByOverlayID[overlayID]
-            else { continue }
-
-            if path.contains(cgPoint, using: .evenOdd, transform: .identity) {
-                onCountrySelected(metadata.code)
-                return
-            }
-        }
+        guard let coordinate = proxy.convert(point, from: .local),
+            let code = loadedMap?.countryCode(at: MKMapPoint(coordinate), among: artistCountsByCountryCode)
+        else { return }
+        onCountrySelected(code)
     }
 }
 
@@ -293,44 +254,93 @@ private struct ArtistMacWorldMap: View {
 
     private var neutralColor: NSColor { NSColor(red: 0.192, green: 0.204, blue: 0.231, alpha: 0.82) }
 
-    func appearance(forArtistCount count: Int) -> MacWorldMapOverlayAppearance {
-        MacWorldMapOverlayAppearance(
-            fillNativeColor: baseFillColor(forArtistCount: count), strokeNativeColor: strokeColor,
-            lineWidth: 0.75)
-    }
-
-    private func baseFillColor(forArtistCount count: Int) -> NSColor {
-        guard count > 0 else { return neutralColor }
+    func fillColor(for count: Int) -> Color {
+        let land = neutralColor
+        guard count > 0 else { return Color(nsColor: land) }
 
         let strength = log(Double(count) + 1) / log(Double(maximumArtistCount) + 1)
-        let mixAmount = CGFloat(0.18 + strength * 0.82)
+        let amount = CGFloat(0.18 + strength * 0.82)
+        let accent = accentColor
+        return Color(nsColor: NSColor(
+            red: land.redComponent + (accent.redComponent - land.redComponent) * amount,
+            green: land.greenComponent + (accent.greenComponent - land.greenComponent) * amount,
+            blue: land.blueComponent + (accent.blueComponent - land.blueComponent) * amount, alpha: 0.78))
+    }
+}
+#endif
 
-        return neutralColor.mixed(with: accentColor, amount: mixAmount).withAlphaComponent(0.78)
+func worldMapAccessibilityLabels(_ counts: [String: Int]) -> [(code: String, label: String)] {
+    counts.map { (code: $0.key, name: localizedCountryName(forRegionCode: $0.key), count: $0.value) }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        .map { country in
+            let key = country.count == 1
+                ? "artists.map.accessibility.artist_count.one" : "artists.map.accessibility.artist_count.other"
+            let count = String(format: NSLocalizedString(key, comment: ""), locale: .current, country.count)
+            return (country.code, "\(country.name), \(count)")
+        }
+}
+
+struct CountryOverlay {
+    let code: String
+    let polygon: MKPolygon
+    let path: CGPath
+
+    init(code: String, polygon: MKPolygon) {
+        self.code = code
+        self.polygon = polygon
+        let path = CGMutablePath()
+        for ring in [polygon] + (polygon.interiorPolygons ?? []) where ring.pointCount > 0 {
+            let points = ring.points()
+            path.move(to: CGPoint(x: points[0].x, y: points[0].y))
+            for index in 1..<ring.pointCount {
+                path.addLine(to: CGPoint(x: points[index].x, y: points[index].y))
+            }
+            path.closeSubpath()
+        }
+        self.path = path.copy() ?? path
     }
 }
 
-private struct MacWorldMapOverlayAppearance {
-    let fillNativeColor: NSColor
-    let strokeNativeColor: NSColor
-    let lineWidth: CGFloat
-
-    var fillColor: Color { Color(nsColor: fillNativeColor) }
-
-    var strokeColor: Color { Color(nsColor: strokeNativeColor) }
-}
-
-#endif
-
-struct CountryOverlayMetadata { let code: String }
-
 struct LoadedWorldCountryMap: @unchecked Sendable {
-    let overlays: [MKPolygon]
-    let overlayMetadataByID: [ObjectIdentifier: CountryOverlayMetadata]
-    let hitPathsByOverlayID: [ObjectIdentifier: CGPath]
+    let overlays: [CountryOverlay]
+    private let codes: [ObjectIdentifier: String]
+
+    init(overlays: [CountryOverlay]) {
+        self.overlays = overlays
+        var codes: [ObjectIdentifier: String] = [:]
+        for overlay in overlays { codes[ObjectIdentifier(overlay.polygon)] = overlay.code }
+        self.codes = codes
+    }
+
+    func code(for polygon: MKPolygon) -> String? { codes[ObjectIdentifier(polygon)] }
+
+    func countryCode(at point: MKMapPoint, among artistCounts: [String: Int]) -> String? {
+        let location = CGPoint(x: point.x, y: point.y)
+        return overlays.last {
+            artistCounts[$0.code] != nil && $0.path.contains(location, using: .evenOdd)
+        }?.code
+    }
+
+    func previewPath(for code: String, size: CGSize, inset: CGFloat) -> Path? {
+        let country = overlays.filter { $0.code == code }
+        guard let first = country.first else { return nil }
+        let bounds = country.dropFirst().reduce(first.polygon.boundingMapRect) {
+            $0.union($1.polygon.boundingMapRect)
+        }
+        guard !bounds.isNull, bounds.width > 0, bounds.height > 0 else { return nil }
+        let frame = CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset)
+        let scale = min(frame.width / bounds.width, frame.height / bounds.height)
+        let transform = CGAffineTransform(
+            a: scale, b: 0, c: 0, d: scale,
+            tx: frame.midX - bounds.midX * scale, ty: frame.midY - bounds.midY * scale)
+        let path = CGMutablePath()
+        for overlay in country { path.addPath(overlay.path, transform: transform) }
+        return Path(path)
+    }
 
     func focusCoordinate(for countryCode: String) -> CLLocationCoordinate2D? {
         // Focus the main landmass rather than the bounds of distant overseas islands.
-        let polygons = overlays.filter { overlayMetadataByID[ObjectIdentifier($0)]?.code == countryCode }
+        let polygons = overlays.lazy.filter { $0.code == countryCode }.map(\.polygon)
         func approximateArea(_ polygon: MKPolygon) -> Double {
             let rect = polygon.boundingMapRect
             let metersPerPoint = MKMetersPerMapPointAtLatitude(polygon.coordinate.latitude)
@@ -393,35 +403,18 @@ enum WorldCountryOverlayStore {
         let decoder = MKGeoJSONDecoder()
         let objects = try decoder.decode(data)
 
-        var overlays: [MKPolygon] = []
-        var overlayMetadataByID: [ObjectIdentifier: CountryOverlayMetadata] = [:]
-        var hitPathsByOverlayID: [ObjectIdentifier: CGPath] = [:]
-        for object in objects {
-            guard let feature = object as? MKGeoJSONFeature else { continue }
-
+        var overlays: [CountryOverlay] = []
+        for case let feature as MKGeoJSONFeature in objects {
             guard let code = countryCode(for: feature) else { continue }
-
             for geometry in feature.geometry {
                 if let polygon = geometry as? MKPolygon {
-                    overlays.append(polygon)
-                    let overlayID = ObjectIdentifier(polygon)
-                    overlayMetadataByID[overlayID] = CountryOverlayMetadata(code: code)
-                    hitPathsByOverlayID[overlayID] = makeHitPath(for: polygon)
-                } else if let multiPolygon = geometry as? MKMultiPolygon {
-                    for polygon in multiPolygon.polygons {
-                        overlays.append(polygon)
-                        let overlayID = ObjectIdentifier(polygon)
-                        overlayMetadataByID[overlayID] = CountryOverlayMetadata(code: code)
-                        hitPathsByOverlayID[overlayID] = makeHitPath(for: polygon)
-                    }
+                    overlays.append(CountryOverlay(code: code, polygon: polygon))
+                } else if let multi = geometry as? MKMultiPolygon {
+                    overlays.append(contentsOf: multi.polygons.map { CountryOverlay(code: code, polygon: $0) })
                 }
             }
         }
-
-        let loadedMap = LoadedWorldCountryMap(
-            overlays: overlays, overlayMetadataByID: overlayMetadataByID,
-            hitPathsByOverlayID: hitPathsByOverlayID)
-        return loadedMap
+        return LoadedWorldCountryMap(overlays: overlays)
     }
 
     private static func geoJSONURL(resourceNames: [String]) -> URL? {
@@ -430,26 +423,6 @@ enum WorldCountryOverlayStore {
         }
 
         return nil
-    }
-
-    private static func makeHitPath(for polygon: MKPolygon) -> CGPath {
-        let path = CGMutablePath()
-        addRing(of: polygon, to: path)
-        for interiorPolygon in polygon.interiorPolygons ?? [] { addRing(of: interiorPolygon, to: path) }
-        return path.copy() ?? path
-    }
-
-    private static func addRing(of polygon: MKPolygon, to path: CGMutablePath) {
-        guard polygon.pointCount > 0 else { return }
-
-        let points = polygon.points()
-        path.move(to: CGPoint(x: points[0].x, y: points[0].y))
-
-        for index in 1..<polygon.pointCount {
-            path.addLine(to: CGPoint(x: points[index].x, y: points[index].y))
-        }
-
-        path.closeSubpath()
     }
 
     private static func countryCode(for feature: MKGeoJSONFeature) -> String? {
@@ -475,30 +448,3 @@ enum WorldCountryOverlayStore {
 }
 
 private enum WorldCountryOverlayStoreError: Error { case resourceMissing }
-
-#if os(macOS)
-@MainActor private extension NSColor {
-    func mixed(with otherColor: NSColor, amount: CGFloat) -> NSColor {
-        let clampedAmount = min(max(amount, 0), 1)
-
-        var leftRed: CGFloat = 0
-        var leftGreen: CGFloat = 0
-        var leftBlue: CGFloat = 0
-        var leftAlpha: CGFloat = 0
-        var rightRed: CGFloat = 0
-        var rightGreen: CGFloat = 0
-        var rightBlue: CGFloat = 0
-        var rightAlpha: CGFloat = 0
-
-        getRed(&leftRed, green: &leftGreen, blue: &leftBlue, alpha: &leftAlpha)
-        otherColor.getRed(&rightRed, green: &rightGreen, blue: &rightBlue, alpha: &rightAlpha)
-
-        return NSColor(
-            red: leftRed + (rightRed - leftRed) * clampedAmount,
-            green: leftGreen + (rightGreen - leftGreen) * clampedAmount,
-            blue: leftBlue + (rightBlue - leftBlue) * clampedAmount,
-            alpha: leftAlpha + (rightAlpha - leftAlpha) * clampedAmount)
-    }
-}
-
-#endif

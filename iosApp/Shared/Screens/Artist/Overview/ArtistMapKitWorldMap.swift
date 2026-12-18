@@ -99,20 +99,9 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
     }
 
     private func updateAccessibility(in map: MKMapView) {
-        let codes = artistCountsByCountryCode.keys.sorted {
-            localizedCountryName(forRegionCode: $0)
-                .localizedCaseInsensitiveCompare(localizedCountryName(forRegionCode: $1)) == .orderedAscending
-        }
-        map.accessibilityCustomActions = codes.map { code in
-            let count = artistCountsByCountryCode[code] ?? 0
-            let key =
-                count == 1
-                ? "artists.map.accessibility.artist_count.one"
-                : "artists.map.accessibility.artist_count.other"
-            let label = String(format: NSLocalizedString(key, comment: ""), locale: Locale.current, count)
-            return UIAccessibilityCustomAction(name: "\(localizedCountryName(forRegionCode: code)), \(label)")
-            { _ in
-                onCountrySelected(code)
+        map.accessibilityCustomActions = worldMapAccessibilityLabels(artistCountsByCountryCode).map { country in
+            UIAccessibilityCustomAction(name: country.label) { _ in
+                onCountrySelected(country.code)
                 return true
             }
         }
@@ -204,11 +193,11 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
 
         func updateCountries(in map: MKMapView) {
             guard let loadedMap = parent.loadedMap else { return }
-            let geometry = loadedMap.overlays.first.map(ObjectIdentifier.init)
+            let geometry = loadedMap.overlays.first.map { ObjectIdentifier($0.polygon) }
             guard geometry != appliedGeometry else { return }
             map.removeOverlays(map.overlays.filter { $0 is MKPolygon })
             // Above-label overlays can force MapKit back to a flat projection.
-            map.addOverlays(loadedMap.overlays, level: .aboveRoads)
+            map.addOverlays(loadedMap.overlays.map(\.polygon), level: .aboveRoads)
             appliedGeometry = geometry
         }
 
@@ -243,7 +232,7 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
                 return true
             }
             if let polygon = overlay as? MKPolygon, let renderer = renderer as? MKPolygonRenderer {
-                let code = parent.loadedMap?.overlayMetadataByID[ObjectIdentifier(polygon)]?.code
+                let code = parent.loadedMap?.code(for: polygon)
                 let count = code.flatMap { parent.artistCountsByCountryCode[$0] } ?? 0
                 let selected = code != nil && code == parent.selectedCountryCode
                 let fillColor = parent.fillColor(for: count, accent: accent)
@@ -280,17 +269,7 @@ struct ArtistMapKitWorldMap: UIViewRepresentable {
                 coordinate = map.convert(screenPoint, toCoordinateFrom: map)
             }
             guard CLLocationCoordinate2DIsValid(coordinate) else { return nil }
-            let point = MKMapPoint(coordinate)
-            for polygon in loadedMap.overlays.reversed() {
-                let id = ObjectIdentifier(polygon)
-                guard let code = loadedMap.overlayMetadataByID[id]?.code,
-                    parent.artistCountsByCountryCode[code] != nil,
-                    let path = loadedMap.hitPathsByOverlayID[id],
-                    path.contains(CGPoint(x: point.x, y: point.y), using: .evenOdd)
-                else { continue }
-                return code
-            }
-            return nil
+            return loadedMap.countryCode(at: MKMapPoint(coordinate), among: parent.artistCountsByCountryCode)
         }
     }
 }

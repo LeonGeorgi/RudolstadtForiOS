@@ -1,5 +1,6 @@
 import RudolstadtCore
 import Foundation
+import MapKit
 import Testing
 @testable import Rudolstadt
 
@@ -181,6 +182,30 @@ struct DataConverterTests {
     }
 
     @Test
+    func countryPreviewAndHitTestingPreserveIslandsAndHoles() throws {
+        func point(_ x: Double, _ y: Double) -> MKMapPoint {
+            MKMapPoint(x: 100_000_000 + x, y: 100_000_000 + y)
+        }
+        let hole = MKPolygon(points: [point(20, 20), point(20, 40), point(40, 40), point(40, 20)], count: 4)
+        let land = MKPolygon(
+            points: [point(0, 0), point(100, 0), point(100, 80), point(0, 80)], count: 4,
+            interiorPolygons: [hole])
+        let island = MKPolygon(points: [point(140, 0), point(160, 0), point(140, 20)], count: 3)
+        let map = LoadedWorldCountryMap(overlays: [
+            CountryOverlay(code: "AAA", polygon: land), CountryOverlay(code: "AAA", polygon: island),
+            CountryOverlay(code: "BBB", polygon: hole),
+        ])
+        let path = try #require(map.previewPath(for: "AAA", size: CGSize(width: 176, height: 136), inset: 8))
+        #expect(path.boundingRect == CGRect(x: 8, y: 28, width: 160, height: 80))
+        #expect(path.contains(CGPoint(x: 18, y: 38)))
+        #expect(!path.contains(CGPoint(x: 38, y: 58)))
+        #expect(path.contains(CGPoint(x: 153, y: 33)))
+        #expect(map.countryCode(at: point(30, 30), among: ["AAA": 2]) == nil)
+        #expect(map.countryCode(at: point(30, 30), among: ["AAA": 2, "BBB": 1]) == "BBB")
+        #expect(map.countryCode(at: point(145, 5), among: ["AAA": 2]) == "AAA")
+    }
+
+    @Test
     func worldMapIncludesCountriesFromDetailMap() throws {
         let overview = try WorldCountryOverlayStore.buildLoadedMap(
             resourceNames: ["world_countries"]
@@ -188,8 +213,8 @@ struct DataConverterTests {
         let detail = try WorldCountryOverlayStore.buildLoadedMap(
             resourceNames: ["world_countries_detail"]
         )
-        let overviewCodes = Set(overview.overlayMetadataByID.values.map(\.code))
-        let detailCodes = Set(detail.overlayMetadataByID.values.map(\.code))
+        let overviewCodes = Set(overview.overlays.map(\.code))
+        let detailCodes = Set(detail.overlays.map(\.code))
 
         #expect(detailCodes.isSubset(of: overviewCodes))
         #expect(overviewCodes.contains("ATA"))
@@ -205,7 +230,7 @@ struct DataConverterTests {
             ))
         let program = try BundledFestival.archive(2026).decode(Data(contentsOf: url)).fixtureData
         let map = try WorldCountryOverlayStore.buildLoadedMap(resourceNames: ["world_countries"])
-        let countryCodes = Set(map.overlayMetadataByID.values.map(\.code))
+        let countryCodes = Set(map.overlays.map(\.code))
 
         for artist in program.artists where !artist.hiddenFromArtistList {
             let country = artist.countries

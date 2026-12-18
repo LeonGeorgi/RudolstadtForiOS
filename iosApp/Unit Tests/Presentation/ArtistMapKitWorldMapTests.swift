@@ -175,12 +175,8 @@ final class ArtistMapKitWorldMapTests: XCTestCase {
             window.rootViewController = nil
         }
 
-        let mostArtists = try XCTUnwrap(geometry.overlays.first {
-            geometry.overlayMetadataByID[ObjectIdentifier($0)]?.code == "DEU"
-        })
-        let noArtists = try XCTUnwrap(geometry.overlays.first {
-            geometry.overlayMetadataByID[ObjectIdentifier($0)]?.code == "EGY"
-        })
+        let mostArtists = try XCTUnwrap(geometry.overlays.first { $0.code == "DEU" }?.polygon)
+        let noArtists = try XCTUnwrap(geometry.overlays.first { $0.code == "EGY" }?.polygon)
         try await waitUntil {
             self.findMap(in: host.view)?.renderer(for: mostArtists) != nil
                 && self.findMap(in: host.view)?.renderer(for: noArtists) != nil
@@ -268,8 +264,7 @@ final class ArtistMapKitWorldMapTests: XCTestCase {
         ArtistMapKitWorldMap.Coordinator, RendererMap, [String: RecordingPolygonRenderer]
     ) {
         let map = RendererMap(frame: .zero)
-        var polygons: [MKPolygon] = []
-        var metadata: [ObjectIdentifier: CountryOverlayMetadata] = [:]
+        var overlays: [CountryOverlay] = []
         var renderers: [String: RecordingPolygonRenderer] = [:]
         for (index, code) in ["DEU", "SWE", "FRA"].enumerated() {
             let longitude = Double(index) * 10
@@ -280,15 +275,12 @@ final class ArtistMapKitWorldMapTests: XCTestCase {
             ]
             let polygon = MKPolygon(coordinates: coordinates, count: coordinates.count)
             let renderer = RecordingPolygonRenderer(polygon: polygon)
-            polygons.append(polygon)
-            metadata[ObjectIdentifier(polygon)] = CountryOverlayMetadata(code: code)
+            overlays.append(CountryOverlay(code: code, polygon: polygon))
             map.renderers[ObjectIdentifier(polygon)] = renderer
             renderers[code] = renderer
         }
-        map.addOverlays(polygons, level: .aboveRoads)
-        let geometry = LoadedWorldCountryMap(
-            overlays: polygons, overlayMetadataByID: metadata, hitPathsByOverlayID: [:]
-        )
+        map.addOverlays(overlays.map(\.polygon), level: .aboveRoads)
+        let geometry = LoadedWorldCountryMap(overlays: overlays)
         return (appearanceMap(geometry).makeCoordinator(), map, renderers)
     }
 
@@ -337,9 +329,7 @@ final class ArtistMapKitWorldMapTests: XCTestCase {
             XCTAssertTrue(map.overlays(in: .aboveLabels).isEmpty)
             let renderer = try XCTUnwrap(map.renderer(for: background) as? WorldMapBackgroundRenderer)
             XCTAssertEqual(renderer.fillColor?.cgColor.alpha, 1)
-            let country = try XCTUnwrap(geometry.overlays.first {
-                geometry.overlayMetadataByID[ObjectIdentifier($0)]?.code == "DEU"
-            })
+            let country = try XCTUnwrap(geometry.overlays.first { $0.code == "DEU" }?.polygon)
             XCTAssertNotNil(map.renderer(for: country))
 
             let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in

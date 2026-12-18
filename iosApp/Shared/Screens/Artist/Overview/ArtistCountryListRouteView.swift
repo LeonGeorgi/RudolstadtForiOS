@@ -115,9 +115,7 @@ private struct CountryBorderPreview: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                if let path = countryPreviewPath(
-                    for: countryCode, loadedMap: loadedMap, size: proxy.size, inset: 4)
-                {
+                if let path = loadedMap?.previewPath(for: countryCode, size: proxy.size, inset: 4) {
                     path.fill(Color.rudolstadt.opacity(0.18))
                         .overlay { path.stroke(Color.rudolstadt, lineWidth: 2) }
                 } else {
@@ -127,66 +125,4 @@ private struct CountryBorderPreview: View {
             }
         }
     }
-}
-
-private func countryPreviewPath(
-    for countryCode: String, loadedMap: LoadedWorldCountryMap?, size: CGSize, inset: CGFloat
-) -> Path? {
-    guard let loadedMap else { return nil }
-
-    let polygons = loadedMap.overlays.filter { overlay in
-        loadedMap.overlayMetadataByID[ObjectIdentifier(overlay)]?.code == countryCode
-    }
-    guard !polygons.isEmpty else { return nil }
-
-    var boundingRect = MKMapRect.null
-    for polygon in polygons {
-        boundingRect =
-            boundingRect.isNull ? polygon.boundingMapRect : boundingRect.union(polygon.boundingMapRect)
-    }
-    guard !boundingRect.isNull else { return nil }
-
-    let drawableRect = CGRect(
-        x: inset, y: inset, width: size.width - inset * 2, height: size.height - inset * 2)
-
-    let scale = min(
-        drawableRect.width / boundingRect.size.width, drawableRect.height / boundingRect.size.height)
-
-    let xOffset = drawableRect.midX - (boundingRect.size.width * scale) / 2
-    let yOffset = drawableRect.midY - (boundingRect.size.height * scale) / 2
-
-    var path = Path()
-    for polygon in polygons {
-        addPreviewPath(
-            of: polygon, to: &path, boundingRect: boundingRect, scale: scale, xOffset: xOffset,
-            yOffset: yOffset)
-        for interior in polygon.interiorPolygons ?? [] {
-            addPreviewPath(
-                of: interior, to: &path, boundingRect: boundingRect, scale: scale, xOffset: xOffset,
-                yOffset: yOffset)
-        }
-    }
-    return path
-}
-
-private func addPreviewPath(
-    of polygon: MKPolygon, to path: inout Path, boundingRect: MKMapRect, scale: CGFloat, xOffset: CGFloat,
-    yOffset: CGFloat
-) {
-    guard polygon.pointCount > 0 else { return }
-
-    let points = polygon.points()
-    let first = CGPoint(
-        x: xOffset + CGFloat(points[0].x - boundingRect.origin.x) * scale,
-        y: yOffset + CGFloat(points[0].y - boundingRect.origin.y) * scale)
-    path.move(to: first)
-
-    for index in 1..<polygon.pointCount {
-        path.addLine(
-            to: CGPoint(
-                x: xOffset + CGFloat(points[index].x - boundingRect.origin.x) * scale,
-                y: yOffset + CGFloat(points[index].y - boundingRect.origin.y) * scale))
-    }
-
-    path.closeSubpath()
 }
