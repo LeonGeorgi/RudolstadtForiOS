@@ -1,8 +1,5 @@
-import Nuke
 import RudolstadtCore
 import SwiftUI
-
-private enum SettingsFeatureFlags { static let showsCacheManagementActions = false }
 
 struct SettingsView: View {
     private static let editionOptions = FestivalEditionOptions(
@@ -12,12 +9,6 @@ struct SettingsView: View {
     @EnvironmentObject var dataStore: DataStore
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var notificationPermissionController = NotificationPermissionController.shared
-    @State private var isShowingClearCacheAlert = false
-    @State private var isClearingCache = false
-    @State private var isShowingCacheClearedAlert = false
-    @State private var isShowingDeleteFestivalDataAlert = false
-    @State private var isShowingFestivalDataDeletedAlert = false
-    @State private var isShowingFestivalDataDeleteFailedAlert = false
 
     var useFlames: Binding<Bool> {
         Binding(
@@ -125,57 +116,12 @@ struct SettingsView: View {
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) { Label("settings.language", systemImage: "globe") }
             }
-            if SettingsFeatureFlags.showsCacheManagementActions && dataStore.edition.canRefresh {
-                Button(role: .destructive) {
-                    isShowingClearCacheAlert = true
-                } label: {
-                    Label("settings.clear_cache.button", systemImage: "trash")
-                }
-                .disabled(isClearingCache)
-
-                Button(role: .destructive) {
-                    isShowingDeleteFestivalDataAlert = true
-                } label: {
-                    Label("settings.delete_festival_data.button", systemImage: "externaldrive.badge.xmark")
-                }
-            }
-
         }
         .font(.body).listStyle(.insetGrouped).navigationTitle("settings.title")
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await notificationPermissionController.refreshAuthorizationStatus()
         }
-        .alert("settings.clear_cache.title", isPresented: $isShowingClearCacheAlert) {
-            Button("settings.clear_cache.cancel", role: .cancel) {}
-            Button("settings.clear_cache.confirm", role: .destructive) { clearCachedData() }
-        } message: {
-            Text("settings.clear_cache.message")
-        }
-        .alert("settings.clear_cache.done_title", isPresented: $isShowingCacheClearedAlert) {
-            Button("settings.clear_cache.ok", role: .cancel) {}
-        } message: {
-            Text("settings.clear_cache.done_message")
-        }
-        .alert("settings.delete_festival_data.title", isPresented: $isShowingDeleteFestivalDataAlert) {
-            Button("settings.delete_festival_data.cancel", role: .cancel) {}
-            Button("settings.delete_festival_data.confirm", role: .destructive) { deleteFestivalData() }
-        } message: {
-            Text("settings.delete_festival_data.message")
-        }
-        .alert("settings.delete_festival_data.done_title", isPresented: $isShowingFestivalDataDeletedAlert) {
-            Button("settings.delete_festival_data.ok", role: .cancel) {}
-        } message: {
-            Text("settings.delete_festival_data.done_message")
-        }
-        .alert(
-            "settings.delete_festival_data.failed_title", isPresented: $isShowingFestivalDataDeleteFailedAlert
-        ) {
-            Button("settings.delete_festival_data.ok", role: .cancel) {}
-        } message: {
-            Text("settings.delete_festival_data.failed_message")
-        }
-
     }
 
     private var notificationStatusLabel: LocalizedStringKey {
@@ -198,30 +144,6 @@ struct SettingsView: View {
             }
         } else if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
-        }
-    }
-
-    private func clearCachedData() {
-        isClearingCache = true
-
-        URLCache.shared.removeAllCachedResponses()
-        Nuke.DataLoader.sharedUrlCache.removeAllCachedResponses()
-        ImagePipeline.shared.cache.removeAll(caches: [.all])
-        ImageCache.shared.removeAll()
-
-        Task { @MainActor in
-            isClearingCache = false
-            isShowingCacheClearedAlert = true
-        }
-    }
-
-    private func deleteFestivalData() {
-        Task {
-            if await dataStore.deleteCachedFestivalData() {
-                isShowingFestivalDataDeletedAlert = true
-            } else {
-                isShowingFestivalDataDeleteFailedAlert = true
-            }
         }
     }
 }

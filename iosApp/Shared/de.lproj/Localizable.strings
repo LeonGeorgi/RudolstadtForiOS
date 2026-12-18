@@ -477,24 +477,6 @@ Ich habe diese App in meiner Freizeit gebaut, weil ich das Festivalprogramm bequ
 "settings.notifications.open" = "Öffnen";
 "settings.show_ai_summaries" = "KI-Zusammenfassungen anzeigen";
 "settings.use_flames" = "Statt Herzen Flammen verwenden";
-"settings.clear_cache.button" = "Cache leeren";
-"settings.clear_cache.title" = "Cache leeren?";
-"settings.clear_cache.cancel" = "Abbrechen";
-"settings.clear_cache.confirm" = "Leeren";
-"settings.clear_cache.message" = "Es werden nur temporär gespeicherte Daten entfernt. Deine Bewertungen und gespeicherten Veranstaltungen bleiben unverändert.";
-"settings.clear_cache.done_title" = "Cache geleert";
-"settings.clear_cache.done_message" = "Die temporär gespeicherten Daten wurden entfernt. Deine Bewertungen und gespeicherten Veranstaltungen bleiben unverändert.";
-"settings.clear_cache.ok" = "OK";
-"settings.delete_festival_data.button" = "Geladene Festivaldaten löschen";
-"settings.delete_festival_data.title" = "Geladene Festivaldaten löschen?";
-"settings.delete_festival_data.cancel" = "Abbrechen";
-"settings.delete_festival_data.confirm" = "Löschen";
-"settings.delete_festival_data.message" = "Die gespeicherte Programmdatei wird von diesem Gerät entfernt. Die App nutzt die aktuell geladenen Daten weiter, bis sie neu gestartet oder aktualisiert wird.";
-"settings.delete_festival_data.done_title" = "Festivaldaten gelöscht";
-"settings.delete_festival_data.done_message" = "Die geladene Programmdatei wurde entfernt. Starte die App ohne Netzwerk neu, um den Bildschirm ohne Daten zu testen.";
-"settings.delete_festival_data.failed_title" = "Festivaldaten konnten nicht gelöscht werden";
-"settings.delete_festival_data.failed_message" = "Die geladene Programmdatei konnte nicht entfernt werden.";
-"settings.delete_festival_data.ok" = "OK";
 
 "artists.map.loading" = "Weltkarte wird geladen…";
 "artists.map.show_flat" = "Als Karte anzeigen";

@@ -478,24 +478,6 @@ I built this app in my spare time because I wanted a more convenient way to use 
 "settings.notifications.open" = "Open";
 "settings.show_ai_summaries" = "Show AI summaries";
 "settings.use_flames" = "Use flames instead of hearts";
-"settings.clear_cache.button" = "Clear cached data";
-"settings.clear_cache.title" = "Clear cached data?";
-"settings.clear_cache.cancel" = "Cancel";
-"settings.clear_cache.confirm" = "Clear";
-"settings.clear_cache.message" = "Only temporary cached data will be removed. Your ratings and saved events will not change.";
-"settings.clear_cache.done_title" = "Cache cleared";
-"settings.clear_cache.done_message" = "Cached data was removed. Your ratings and saved events are unchanged.";
-"settings.clear_cache.ok" = "OK";
-"settings.delete_festival_data.button" = "Delete downloaded festival data";
-"settings.delete_festival_data.title" = "Delete downloaded festival data?";
-"settings.delete_festival_data.cancel" = "Cancel";
-"settings.delete_festival_data.confirm" = "Delete";
-"settings.delete_festival_data.message" = "The saved program file will be removed from this device. The app will keep using the currently loaded data until it is restarted or refreshed.";
-"settings.delete_festival_data.done_title" = "Festival data deleted";
-"settings.delete_festival_data.done_message" = "The downloaded program file was removed. Restart the app with network unavailable to test the no-data screen.";
-"settings.delete_festival_data.failed_title" = "Could not delete festival data";
-"settings.delete_festival_data.failed_message" = "The downloaded program file could not be removed.";
-"settings.delete_festival_data.ok" = "OK";
 
 "artists.map.loading" = "Loading world map…";
 "artists.map.show_flat" = "Show flat map";
