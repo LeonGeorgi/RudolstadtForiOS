@@ -16,7 +16,7 @@ struct DataLoaderCacheMetadataTests {
         let cacheURL = loader.cacheFileURL(for: "rudolstadt_data.json")
         let original = Data(payload.sourceJSON.utf8)
         if converted {
-            let program = try RudolstadtArchiveDataProvider.decode(original, year: 2026)
+            let program = try BundledFestival.archive(2026).decode(original)
             #expect(loader.storeFestivalProgram(program.program, source: payload, extraData: .empty()))
         } else {
             try original.write(to: cacheURL)

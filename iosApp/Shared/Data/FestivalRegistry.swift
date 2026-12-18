@@ -48,7 +48,7 @@ enum FestivalRegistry {
             source: RudolstadtFestivalDataProvider(cache: DataLoader.festivalCache()), archive: false)
         let archiveYears = FestivalDefinitions.shared.archiveYears.map(\.intValue)
         let archives = archiveYears.map {
-            rudolstadt(year: $0, source: RudolstadtArchiveDataProvider(year: $0), archive: true)
+            rudolstadt(year: $0, source: BundledFestival.archive($0), archive: true)
         }
         var editions = [current] + archives + [FestivalEdition.ludwigsburg2026]
         #if DEBUG
@@ -95,7 +95,7 @@ struct RudolstadtPublicLinks: Sendable {
 extension FestivalEdition {
     static let current = FestivalRegistry.catalog.defaultEdition
     static let ludwigsburg2026 = FestivalEdition(
-        metadata: FestivalDefinitions.shared.ludwigsburg, source: LudwigsburgFestivalDataProvider(),
+        metadata: FestivalDefinitions.shared.ludwigsburg, source: BundledFestival.ludwigsburg,
         informationPages: [])
 
     init?(id: String) {

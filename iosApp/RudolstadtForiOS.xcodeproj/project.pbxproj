@@ -336,8 +336,8 @@
 		F90000142FF90001004F9471 /* StageLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90000042FF90001004F9471 /* StageLocationTests.swift */; };
 		F93000022FFB0001004F9471 /* FestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93000012FFB0001004F9471 /* FestivalDataProvider.swift */; };
 		F93000032FFB0001004F9471 /* FestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93000012FFB0001004F9471 /* FestivalDataProvider.swift */; };
-		F94000022FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94000012FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift */; };
-		F94000032FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94000012FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift */; };
+		F94000022FFC0001004F9471 /* BundledFestival.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94000012FFC0001004F9471 /* BundledFestival.swift */; };
+		F94000032FFC0001004F9471 /* BundledFestival.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94000012FFC0001004F9471 /* BundledFestival.swift */; };
 		F940000B2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F940000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json */; };
 		F940000C2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F940000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json */; };
 		F942019B2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2019_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F942019A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2019_archive.json */; };
@@ -348,8 +348,6 @@
 		F942023C2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2023_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F942023A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2023_archive.json */; };
 		F942025B2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F942025A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json */; };
 		F942025C2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json in Resources */ = {isa = PBXBuildFile; fileRef = F942025A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json */; };
-		F95000022FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95000012FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift */; };
-		F95000032FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95000012FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift */; };
 		F950000B2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json in Resources */ = {isa = PBXBuildFile; fileRef = F950000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json */; };
 		F950000C2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json in Resources */ = {isa = PBXBuildFile; fileRef = F950000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json */; };
 		F96000022FFC0001004F9471 /* FestivalSitePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F96000012FFC0001004F9471 /* FestivalSitePlan.swift */; };
@@ -665,13 +663,12 @@
 		F61000032FF10001004F9471 /* GoogleSans-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "GoogleSans-OFL.txt"; sourceTree = "<group>"; };
 		F90000042FF90001004F9471 /* StageLocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageLocationTests.swift; sourceTree = "<group>"; };
 		F93000012FFB0001004F9471 /* FestivalDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalDataProvider.swift; sourceTree = "<group>"; };
-		F94000012FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RudolstadtArchiveDataProvider.swift; sourceTree = "<group>"; };
+		F94000012FFC0001004F9471 /* BundledFestival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledFestival.swift; sourceTree = "<group>"; };
 		F940000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2024_archive.json; sourceTree = SOURCE_ROOT; };
 		F942019A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2019_archive.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2019_archive.json; sourceTree = SOURCE_ROOT; };
 		F942022A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2022_archive.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2022_archive.json; sourceTree = SOURCE_ROOT; };
 		F942023A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2023_archive.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2023_archive.json; sourceTree = SOURCE_ROOT; };
 		F942025A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/2025_archive.json; sourceTree = SOURCE_ROOT; };
-		F95000012FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LudwigsburgFestivalDataProvider.swift; sourceTree = "<group>"; };
 		F950000A2FFC0001004F9471 /* ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026.json; sourceTree = SOURCE_ROOT; };
 		F96000012FFC0001004F9471 /* FestivalSitePlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalSitePlan.swift; sourceTree = "<group>"; };
 		F960000A2FFC0001004F9471 /* ludwigsburg_2026_site_plan.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; name = ludwigsburg_2026_site_plan.pdf; path = ../shared/src/commonMain/resources/FestivalBackup/ludwigsburg_2026_site_plan.pdf; sourceTree = SOURCE_ROOT; };
@@ -965,8 +962,7 @@
 				EEEAAB47D3D8E82F6B770A81 /* Shared/Core/FestivalInterfaceUtilities.swift */,
 				79E975A86F09FFDD73EE7DAC /* Shared/Core/FestivalInterfaces.swift */,
 				F93000012FFB0001004F9471 /* FestivalDataProvider.swift */,
-				F94000012FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift */,
-				F95000012FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift */,
+				F94000012FFC0001004F9471 /* BundledFestival.swift */,
 				F96000012FFC0001004F9471 /* FestivalSitePlan.swift */,
 				35028CC32805BEA6004F0E3F /* HelperTypes.swift */,
 				32A113E8EF0720699AAD91D0 /* DataLoader.swift */,
@@ -1880,8 +1876,7 @@
 				C20000042FE00001004F9471 /* AppServices.swift in Sources */,
 				3551CC8428043E8D004F9471 /* DataStore.swift in Sources */,
 				F93000022FFB0001004F9471 /* FestivalDataProvider.swift in Sources */,
-				F94000022FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift in Sources */,
-				F95000022FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift in Sources */,
+				F94000022FFC0001004F9471 /* BundledFestival.swift in Sources */,
 				F96000022FFC0001004F9471 /* FestivalSitePlan.swift in Sources */,
 				F97000022FFC0001004F9471 /* FestivalSitePlanView.swift in Sources */,
 				F98000022FFC0001004F9471 /* FestivalZoomableMap.swift in Sources */,
@@ -2100,8 +2095,7 @@
 				3568C7AE29F968DE00A7AA7D /* ScheduleContentView.swift in Sources */,
 				32A11F71D8849BEB960E410C /* DataLoader.swift in Sources */,
 				F93000032FFB0001004F9471 /* FestivalDataProvider.swift in Sources */,
-				F94000032FFC0001004F9471 /* RudolstadtArchiveDataProvider.swift in Sources */,
-				F95000032FFC0001004F9471 /* LudwigsburgFestivalDataProvider.swift in Sources */,
+				F94000032FFC0001004F9471 /* BundledFestival.swift in Sources */,
 				F96000032FFC0001004F9471 /* FestivalSitePlan.swift in Sources */,
 				F97000032FFC0001004F9471 /* FestivalSitePlanView.swift in Sources */,
 				F98000032FFC0001004F9471 /* FestivalZoomableMap.swift in Sources */,

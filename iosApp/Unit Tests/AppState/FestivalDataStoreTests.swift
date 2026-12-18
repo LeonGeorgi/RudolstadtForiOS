@@ -49,7 +49,7 @@ struct FestivalDataStoreTests {
 
     @Test
     func ludwigsburgLoadsJuneProgramWithPublishedDurationsAndIndependentMetadata() async throws {
-        let provider = LudwigsburgFestivalDataProvider()
+        let provider = BundledFestival.ludwigsburg
         guard case .loaded(let input) = provider.loadBundledData() else {
             Issue.record("Bundled program is missing or invalid")
             return
@@ -139,7 +139,7 @@ struct FestivalDataStoreTests {
             json["events"] = events
         }
         #expect(throws: (any Error).self) {
-            try LudwigsburgFestivalDataProvider.decode(JSONSerialization.data(withJSONObject: json))
+            try BundledFestival.ludwigsburg.decode(JSONSerialization.data(withJSONObject: json))
         }
     }
 
@@ -1032,7 +1032,7 @@ struct FestivalArchiveTests {
 
     @Test
     func bundled2024ArchivePreservesDatesTypesReferencesAndImages() async throws {
-        let provider = RudolstadtArchiveDataProvider(year: 2024)
+        let provider = BundledFestival.archive(2024)
         guard case .loaded(let input) = provider.loadBundledData() else {
             Issue.record("Bundled program is missing or invalid")
             return
@@ -1127,7 +1127,7 @@ struct FestivalArchiveTests {
     @Test
     func unavailableArchiveNeverUsesCurrentFestivalData() async {
         let archive = DataStore(
-            edition: FestivalRegistry.rudolstadt(year: 2024, source: RudolstadtArchiveDataProvider(year: 1900), archive: true, includesSupplementaryInformation: false),
+            edition: FestivalRegistry.rudolstadt(year: 2024, source: BundledFestival.archive(1900), archive: true, includesSupplementaryInformation: false),
             loadInitialData: false
         )
         await archive.loadFestivalContentForAppLaunch()
@@ -1206,7 +1206,7 @@ struct FestivalArchiveTests {
         }
 
         #expect(throws: (any Error).self) {
-            try RudolstadtArchiveDataProvider.decode(JSONSerialization.data(withJSONObject: json), year: 2024)
+            try BundledFestival.archive(2024).decode(JSONSerialization.data(withJSONObject: json))
         }
     }
 }

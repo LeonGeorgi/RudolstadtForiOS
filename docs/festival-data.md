@@ -219,7 +219,7 @@ available; schedule filters and map preferences are scoped to each festival and 
 News and travel information are not offered in the archive.
 Screenshot mode always selects the current festival.
 
-`RudolstadtArchiveDataProvider` loads immutable `FestivalBackup/<year>_archive.json`
+`BundledFestival.archive` loads immutable `FestivalBackup/<year>_archive.json`
 snapshots or the original `<year>_rudolstadt_data.json` API backup. The 2026 archive
 uses that existing backup unchanged, without current curated artist metadata.
 The loaders validate schema, year, IDs and dates before publishing a program.
@@ -256,7 +256,7 @@ python3 scripts/data/import_festival_archive.py /path/to/apk/assets shared/src/c
 ## Experimental Ludwigsburg integration
 
 Settings → Festival offers **Straßenmusikfestival Ludwigsburg** with **2026** as
-its festival year. `LudwigsburgFestivalDataProvider` reads an independent bundled
+its festival year. `BundledFestival.ludwigsburg` reads an independent bundled
 snapshot: 37 artists, 11 stages and 219 performances on 20–21 June 2026, including
 published durations, German descriptions, country metadata and remote image URLs.
 This is a saved program, with no live refresh. Images still require network access.

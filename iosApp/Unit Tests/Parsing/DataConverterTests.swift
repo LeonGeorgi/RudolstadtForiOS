@@ -203,7 +203,7 @@ struct DataConverterTests {
         let url = try #require(Bundle.main.url(
                 forResource: "2026_rudolstadt_data", withExtension: "json"
             ))
-        let program = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026).fixtureData
+        let program = try BundledFestival.archive(2026).decode(Data(contentsOf: url)).fixtureData
         let map = try WorldCountryOverlayStore.buildLoadedMap(resourceNames: ["world_countries"])
         let countryCodes = Set(map.overlayMetadataByID.values.map(\.code))
 
@@ -519,7 +519,7 @@ struct FestivalDataContractTests {
                 forResource: "2026_rudolstadt_data", withExtension: "json")
         )
         let api = try TestFixtures.sourcePayload(Data(contentsOf: url))
-        let data = try RudolstadtArchiveDataProvider.decode(Data(contentsOf: url), year: 2026).fixtureData
+        let data = try BundledFestival.archive(2026).decode(Data(contentsOf: url)).fixtureData
         #expect(api.omittedRecordCount == 0 && data.omittedRecordCount == 0)
         #expect(!data.events.isEmpty)
         #expect(Set(data.events.map(\.id)) == Set(try TestFixtures.sourceRecords(api, "events").compactMap { $0["id"] as? Int }))
