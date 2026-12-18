@@ -229,8 +229,7 @@ internal fun ScheduleTimeline(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f),
                             )
                         }
-                        column.items.forEach { item ->
-                            val event = requireNotNull(item.event)
+                        column.events.forEach { event ->
                             val cellHeight =
                                 ((event.eventDuration?.minutes ?: 60) * minuteHeight).dp
                             TimelineConcert(

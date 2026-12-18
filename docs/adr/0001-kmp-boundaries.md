@@ -218,8 +218,9 @@ Systemfarben. Die weiterhin für Timeline und Veranstaltungsvorschauen benötigt
 OKHSL/OKLab-Konvertierung bleibt im gemeinsamen Kern.
 
 `ProgramTimeline` berechnet das Zeitraster direkt aus den Veranstaltungsdauern.
-Bei fehlender Dauer gelten 60 Minuten. Die gestapelten Apple-Spalten enthalten
-Lücken und überspringen Überschneidungen. Die frei positionierten Android-Kacheln
+Bei fehlender Dauer gelten 60 Minuten. Die gestapelten Apple-Spalten überspringen
+Überschneidungen. Die Position jeder Karte ergibt sich aus dem Abstand zum ersten
+Beginn des Tages, auch wenn dieser zwischen zwei Rasterlinien liegt. Die frei positionierten Android-Kacheln
 behalten alle Veranstaltungen in ihrer ursprünglichen Zeichenreihenfolge. `ProgramDetailCatalog` liefert Konflikte,
 Bühnentage, initiale Tagesauswahl und nahe Orte. SwiftUI zeichnet diese Ergebnisse;
 native numerische Textsortierung wird als Vergleichsfunktion übergeben. Die

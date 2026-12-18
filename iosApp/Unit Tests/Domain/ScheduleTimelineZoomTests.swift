@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import RudolstadtCore
 import SwiftUI
 import Testing
 
@@ -576,15 +577,22 @@ struct ScheduleTimelineEventPresentationTests {
     @Test(arguments: [42.0, 60, 120])
     func positionedCardsPreserveGapsDurationsAndColumnSpacing(heightPerHour: Double) throws {
         let stage = TestFixtures.stage(id: 1)
-        let first = makeEvent(artist: TestFixtures.artist(id: 1))
+        let other = TestFixtures.event(
+            id: 3, dayInJuly: 2, timeAsString: "16:07", stage: TestFixtures.stage(id: 2),
+            artist: TestFixtures.artist(id: 3))
+        let first = TestFixtures.event(
+            id: 1, dayInJuly: 2, timeAsString: "17:07", stage: stage, artist: TestFixtures.artist(id: 1)
+        ).replacing(resolvedDuration: EventDuration(minutes: 45, isEstimated: false))
         let second = TestFixtures.event(
-            id: 2, dayInJuly: 2, timeAsString: "18:15", stage: stage,
-            artist: TestFixtures.artist(id: 2))
-        let column = ScheduleTimelineStagePresentation(
-            id: stage.id, stage: stage, title: "Stage", items: [
-                .gap(Gap(duration: 3600)), .event(prepare(first, duration: 45)),
-                .gap(Gap(duration: 1800)), .event(prepare(second, duration: 120)),
-            ])
+            id: 2, dayInJuly: 2, timeAsString: "18:22", stage: stage, artist: TestFixtures.artist(id: 2)
+        ).replacing(resolvedDuration: EventDuration(minutes: 120, isEstimated: false))
+        let timeline = ProgramTimeline.shared.build(
+            events: [second, other, first], zone: "Europe/Berlin", layout: .stacked,
+            placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })
+        let columns = timeline.nativeColumns(locale: Locale(identifier: "de_DE"), colorScheme: .light) {
+            prepare($0)
+        }
+        let column = try #require(columns.first { $0.stage.id == stage.id })
         #expect(column.events.map(\.id) == [first.id, second.id])
         let firstPlacement = try #require(column.events.first)
         let secondPlacement = try #require(column.events.last)
@@ -682,14 +690,14 @@ struct ScheduleTimelineEventPresentationTests {
     }
 
     private func prepare(
-        _ event: Event, duration: Int = 60, locale: String = "de_DE", saved: Bool = false, rating: Int = 0,
+        _ event: Event, locale: String = "de_DE", saved: Bool = false, rating: Int = 0,
         scheme: ColorScheme = .light, friends: [SharedFestivalProfile] = []
     ) -> ScheduleTimelineEventPresentation {
         let locale = Locale(identifier: locale)
         let formatter = ListFormatter()
         formatter.locale = locale
         return ScheduleTimelineEventPresentation(
-            event: event, duration: duration,
+            event: event,
             contextPreviewState: EventContextPreviewState(
                 isSaved: saved, artistRating: rating, artistIconName: nil,
                 friendProfilesWhoSavedEvent: friends, artistNote: nil, isArtistSummaryEnabled: true),

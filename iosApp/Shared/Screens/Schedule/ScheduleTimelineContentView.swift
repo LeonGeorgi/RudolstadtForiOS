@@ -80,7 +80,7 @@ private struct ScheduleTimelineSelectedDay: View {
         formatter.locale = locale
         let stages = day.timeline.nativeColumns(locale: locale, colorScheme: colorScheme) { event in
             ScheduleTimelineEventPresentation(
-                event: event, duration: event.durationMinutes ?? 60,
+                event: event,
                 contextPreviewState: EventContextPreviewState(
                     event: event, profile: profile, friends: friends, settings: settings), locale: locale,
                 colorScheme: colorScheme, countryFormatter: formatter)

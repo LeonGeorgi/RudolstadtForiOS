@@ -1,42 +1,10 @@
 import RudolstadtCore
 import SwiftUI
 
-struct Gap { let duration: Double }
-enum EventOrGap {
-    case event(ScheduleTimelineEventPresentation)
-    case gap(Gap)
-}
-
 typealias ScheduleTimelineStagePresentation = ScheduleTimelineStageColumn<
     Stage, ScheduleTimelineEventPresentation
 >
 typealias ScheduleTimelinePositionedEvent = ScheduleTimelineEventSlot<ScheduleTimelineEventPresentation>
-
-extension ScheduleTimelineStagePresentation {
-    init(
-        id: FestivalPlaceID, stage: Stage, title: String, items: [EventOrGap],
-        colorScheme: ColorScheme = .light
-    ) {
-        var startHours: CGFloat = 0.25
-        let events: [ScheduleTimelinePositionedEvent] = items.compactMap { item in
-            switch item {
-            case .event(let presentation):
-                defer { startHours += CGFloat(presentation.duration) / 60 }
-                return ScheduleTimelinePositionedEvent(
-                    presentation: presentation, startHours: startHours, durationMinutes: presentation.duration
-                )
-            case .gap(let gap):
-                startHours += CGFloat(gap.duration) / 3600
-                return nil
-            }
-        }
-        self.init(
-            id: id, stage: stage, title: title,
-            badge: DetailStageBadgeData(
-                code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
-                color: StageNumber.baseColor(for: stage, colorScheme: colorScheme)), events: events)
-    }
-}
 
 struct ScheduleTimelineView: View {
     let events: [Event]
@@ -67,12 +35,20 @@ extension ProgramTimelineData {
     func nativeColumns(
         locale: Locale, colorScheme: ColorScheme, prepareEvent: (Event) -> ScheduleTimelineEventPresentation
     ) -> [ScheduleTimelineStagePresentation] {
-        columns.map { column in
-            ScheduleTimelineStagePresentation(
-                id: column.place.id, stage: column.place, title: column.place.localizedName(locale: locale),
-                items: column.items.map { item in
-                    item.event.map { .event(prepareEvent($0)) } ?? .gap(Gap(duration: item.gapSeconds))
-                }, colorScheme: colorScheme)
+        let origin = firstStart?.doubleValue
+        return columns.map { column in
+            let stage = column.place
+            let events = column.events.compactMap { event -> ScheduleTimelinePositionedEvent? in
+                guard let origin, let start = event.startTimestamp?.doubleValue else { return nil }
+                return ScheduleTimelinePositionedEvent(
+                    presentation: prepareEvent(event), startHours: 0.25 + CGFloat((start - origin) / 3600),
+                    durationMinutes: event.durationMinutes ?? 60)
+            }
+            return ScheduleTimelineStagePresentation(
+                id: stage.id, stage: stage, title: stage.localizedName(locale: locale),
+                badge: DetailStageBadgeData(
+                    code: stage.displayCode, systemImage: stage.mapCategory?.systemImageName ?? "mappin",
+                    color: StageNumber.baseColor(for: stage, colorScheme: colorScheme)), events: events)
         }
     }
 }

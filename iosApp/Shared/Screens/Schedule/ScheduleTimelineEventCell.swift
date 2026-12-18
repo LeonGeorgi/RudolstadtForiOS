@@ -6,7 +6,6 @@ import SwiftUI
 /// Zoom dimensions deliberately do not belong here.
 struct ScheduleTimelineEventPresentation: Identifiable {
     let event: Event
-    let duration: Int
     let contextPreviewState: EventContextPreviewState
     let navigationRoute: AppNavigationRoute
     let tileData: ScheduleEventTileData
@@ -15,11 +14,10 @@ struct ScheduleTimelineEventPresentation: Identifiable {
     var id: Int { event.id }
 
     init(
-        event: Event, duration: Int, contextPreviewState: EventContextPreviewState, locale: Locale,
+        event: Event, contextPreviewState: EventContextPreviewState, locale: Locale,
         colorScheme: ColorScheme, countryFormatter: ListFormatter
     ) {
         self.event = event
-        self.duration = duration
         self.contextPreviewState = contextPreviewState
         let artistName = event.artist.formattedName
         navigationRoute = .artist(id: event.artist.id, highlightedEventId: event.id)

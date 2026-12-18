@@ -29,7 +29,7 @@ struct DataConverterTests {
         formatter.locale = locale
         let columns = timeline.nativeColumns(locale: locale, colorScheme: .light) { event in
             ScheduleTimelineEventPresentation(
-                event: event, duration: 60,
+                event: event,
                 contextPreviewState: EventContextPreviewState(
                     isSaved: false, artistRating: 0, artistIconName: nil,
                     friendProfilesWhoSavedEvent: [], artistNote: nil,

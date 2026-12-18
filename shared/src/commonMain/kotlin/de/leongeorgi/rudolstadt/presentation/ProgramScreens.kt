@@ -5,11 +5,13 @@ import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import kotlinx.datetime.*
 
-data class TimelineItem(val event: ProgramOccurrence?, val gapSeconds: Double = 0.0)
+data class TimelineColumn(val place: ProgramPlace, val events: List<ProgramOccurrence>)
 
-data class TimelineColumn(val place: ProgramPlace, val items: List<TimelineItem>)
-
-data class ProgramTimelineData(val ticks: List<Double>, val columns: List<TimelineColumn>)
+data class ProgramTimelineData(
+    val ticks: List<Double>,
+    val columns: List<TimelineColumn>,
+    val firstStart: Double?,
+)
 
 data class ProgramTimelineDay(val day: OccurrenceDay, val timeline: ProgramTimelineData)
 
@@ -56,29 +58,22 @@ object ProgramTimeline {
                 .map { (place, values) ->
                     // Positioned tiles retain input order, including overlapping events.
                     if (layout == TimelineLayout.POSITIONED) {
-                        return@map TimelineColumn(place, values.map { TimelineItem(it) })
+                        return@map TimelineColumn(place, values)
                     }
-                    val sorted = values.sortedWith { a, b ->
-                        if (
-                            a.startTimestamp != null &&
-                                b.startTimestamp != null &&
-                                a.startTimestamp == b.startTimestamp
-                        )
-                            compareValues(end(b), end(a)).takeIf { it != 0 }
-                                ?: a.eventID.compareTo(b.eventID)
-                        else ProgramSchedule.order.compare(a, b)
-                    }
-                    var cursor = first
-                    val items = mutableListOf<TimelineItem>()
+                    val sorted = values.sortedWith(
+                        compareBy<ProgramOccurrence> { it.startTimestamp }
+                            .thenByDescending(::end)
+                            .thenBy { it.eventID }
+                    )
+                    var cursor = Double.NEGATIVE_INFINITY
+                    val visible = mutableListOf<ProgramOccurrence>()
                     for (event in sorted) {
                         val start = event.startTimestamp ?: continue
-                        if (cursor != null && start < cursor) continue
-                        if (cursor != null && cursor < start)
-                            items.add(TimelineItem(null, start - cursor))
-                        items.add(TimelineItem(event))
-                        end(event)?.let { if (cursor == null || it > cursor) cursor = it }
+                        if (start < cursor) continue
+                        visible.add(event)
+                        cursor = end(event) ?: start
                     }
-                    TimelineColumn(place, items)
+                    TimelineColumn(place, visible)
                 }
                 .sortedWith { a, b ->
                     if (placePrecedes(a.place, b.place)) -1
@@ -87,6 +82,7 @@ object ProgramTimeline {
         return ProgramTimelineData(
             if (first != null && last != null) halfHours(first, last, zone) else emptyList(),
             columns,
+            first,
         )
     }
 

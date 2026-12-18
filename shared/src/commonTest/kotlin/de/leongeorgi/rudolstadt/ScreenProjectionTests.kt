@@ -220,10 +220,12 @@ class ScreenProjectionTests {
             ) { a, b ->
                 a.placeKey < b.placeKey
             }
-        assertEquals(listOf(2L, 4L), result.columns.first().items.mapNotNull { it.event?.eventID })
-        assertSame(longest, result.columns.first().items.first().event)
-        assertEquals(1800.0, result.columns.first().items.single { it.event == null }.gapSeconds)
-        assertEquals(3600.0, result.columns.last().items.first().gapSeconds)
+        assertEquals(listOf(2L, 4L), result.columns.first().events.map { it.eventID })
+        assertSame(longest, result.columns.first().events.first())
+        val origin = requireNotNull(result.firstStart)
+        assertEquals(longest.startTimestamp, origin)
+        assertEquals(1800.0, requireNotNull(result.columns.first().events.last().startTimestamp) - origin - 90 * 60)
+        assertEquals(3600.0, requireNotNull(result.columns.last().events.first().startTimestamp) - origin)
         assertEquals(time("2026-07-04T15:00"), result.ticks.last())
         assertTrue(
             ProgramTimeline.build(emptyList(), "Europe/Berlin", TimelineLayout.STACKED) { _, _ ->
@@ -248,8 +250,8 @@ class ScreenProjectionTests {
             }
         val tiles = timeline(TimelineLayout.POSITIONED)
         val stacked = timeline(TimelineLayout.STACKED)
-        assertEquals(events, tiles.columns.single().items.map { it.event })
-        assertEquals(listOf(278L), stacked.columns.single().items.map { it.event?.eventID })
+        assertEquals(events, tiles.columns.single().events)
+        assertEquals(listOf(278L), stacked.columns.single().events.map { it.eventID })
         assertEquals(time("2026-07-04T13:30"), tiles.ticks.last())
         assertEquals(stacked.ticks, tiles.ticks)
     }
@@ -276,8 +278,8 @@ class ScreenProjectionTests {
                 a.placeKey < b.placeKey
             }
         assertEquals(listOf(saturday, sunday, monday), result.map { it.day })
-        assertSame(late, result[0].timeline.columns.single().items.single().event)
-        assertSame(noon, result[1].timeline.columns.single().items.single().event)
+        assertSame(late, result[0].timeline.columns.single().events.single())
+        assertSame(noon, result[1].timeline.columns.single().events.single())
         assertEquals(time("2026-07-05T02:30"), result[0].timeline.ticks.last())
         assertEquals(time("2026-07-05T12:00"), result[1].timeline.ticks.first())
         assertTrue(result.take(2).all { it.timeline.ticks.size < 8 })
