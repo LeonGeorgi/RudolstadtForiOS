@@ -13,35 +13,12 @@ data class ProgramTimelineData(
     val firstStart: Double?,
 )
 
-data class ProgramTimelineDay(val day: OccurrenceDay, val timeline: ProgramTimelineData)
-
 enum class TimelineLayout {
     STACKED,
     POSITIONED,
 }
 
 object ProgramTimeline {
-    fun buildDays(
-        events: List<ProgramOccurrence>,
-        days: List<OccurrenceDay>,
-        zone: String,
-        placePrecedes: (ProgramPlace, ProgramPlace) -> Boolean,
-    ): List<ProgramTimelineDay> {
-        val grouped =
-            events.filter { it.startTimestamp != null }.groupBy { it.assignedDay?.date?.id }
-        return days.map { day ->
-            ProgramTimelineDay(
-                day,
-                build(
-                    grouped[day.date.id].orEmpty(),
-                    zone,
-                    TimelineLayout.STACKED,
-                    placePrecedes = placePrecedes,
-                ),
-            )
-        }
-    }
-
     fun build(
         events: List<ProgramOccurrence>,
         zone: String,

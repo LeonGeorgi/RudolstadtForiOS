@@ -269,23 +269,26 @@ class ScreenProjectionTests {
         val late = event(4294967297, "2026-07-05T01:00", 90).copy(assignedDay = saturday)
         val noon = event(2, "2026-07-05T12:00", 45).copy(assignedDay = sunday)
         val unknown = event(3, null).copy(assignedDay = saturday)
-        val result =
-            ProgramTimeline.buildDays(
-                listOf(noon, unknown, late),
-                listOf(saturday, sunday, monday),
+        val events = listOf(noon, unknown, late)
+        fun timeline(day: OccurrenceDay) =
+            ProgramTimeline.build(
+                ProgramSchedule.sections(events, null, day.date.id).scheduled,
                 "Europe/Berlin",
+                TimelineLayout.STACKED,
             ) { a, b ->
                 a.placeKey < b.placeKey
             }
-        assertEquals(listOf(saturday, sunday, monday), result.map { it.day })
-        assertSame(late, result[0].timeline.columns.single().events.single())
-        assertSame(noon, result[1].timeline.columns.single().events.single())
-        assertEquals(time("2026-07-05T02:30"), result[0].timeline.ticks.last())
-        assertEquals(time("2026-07-05T12:00"), result[1].timeline.ticks.first())
-        assertTrue(result.take(2).all { it.timeline.ticks.size < 8 })
-        assertTrue(result.last().timeline.ticks.isEmpty())
-        assertTrue(result.last().timeline.columns.isEmpty())
-        assertEquals(listOf(unknown), ProgramSchedule.unplaced(listOf(noon, unknown, late)))
+        val first = timeline(saturday)
+        val second = timeline(sunday)
+        val empty = timeline(monday)
+        assertSame(late, first.columns.single().events.single())
+        assertSame(noon, second.columns.single().events.single())
+        assertEquals(time("2026-07-05T02:30"), first.ticks.last())
+        assertEquals(time("2026-07-05T12:00"), second.ticks.first())
+        assertTrue(first.ticks.size < 8 && second.ticks.size < 8)
+        assertTrue(empty.ticks.isEmpty())
+        assertTrue(empty.columns.isEmpty())
+        assertEquals(listOf(unknown), ProgramSchedule.unplaced(events))
     }
 
     @Test

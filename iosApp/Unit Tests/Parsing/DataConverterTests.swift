@@ -20,11 +20,20 @@ struct DataConverterTests {
     @Test
     @MainActor
     func timelineAdapterKeepsSharedEventIdentity() throws {
-        let event = TestFixtures.event(id: 42, dayInJuly: 4, timeAsString: "12:15", stage: TestFixtures.stage(id: 1), artist: TestFixtures.artist(id: 1))
-        let timeline = ProgramTimeline.shared.build(
-            events: [event], zone: "Europe/Berlin",
-            layout: .stacked,
-            placePrecedes: { KotlinBoolean(bool: Stage.precedes($0, $1)) })
+        let day = FestivalDay(date: ProgramDay(
+            id: "day-a", year: 2026, month: 7, day: 4, start: 0, end: 86400), titles: nil)
+        let otherDay = FestivalDay(date: ProgramDay(
+            id: "day-b", year: 2026, month: 7, day: 5, start: 86400, end: 172800), titles: nil)
+        let event = TestFixtures.event(
+            id: 42, dayInJuly: 4, timeAsString: "12:15", stage: TestFixtures.stage(id: 1),
+            artist: TestFixtures.artist(id: 1)).replacing(programDay: day)
+        let later = TestFixtures.event(
+            id: 43, dayInJuly: 5, timeAsString: "14:00", stage: event.stage,
+            artist: event.artist).replacing(programDay: otherDay)
+        let data = TestFixtures.festivalData(events: [event, later])
+        let timeline = data.timeline(for: data.events, on: day)
+        #expect(data.timeline(for: [event], on: otherDay).columns.isEmpty)
+        #expect(data.timeline(for: data.events, on: otherDay).columns.first?.events.first === later)
         let locale = Locale(identifier: "de_DE")
         let formatter = ListFormatter()
         formatter.locale = locale

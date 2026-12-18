@@ -234,6 +234,9 @@ Systemfarben. Die weiterhin für Timeline und Veranstaltungsvorschauen benötigt
 OKHSL/OKLab-Konvertierung bleibt im gemeinsamen Kern.
 
 `ProgramTimeline` berechnet das Zeitraster direkt aus den Veranstaltungsdauern.
+Beide Apps übergeben nur die von `ProgramSchedule.sections` für den angezeigten
+Festivaltag ausgewählten Termine. Für den Tageswechsel bleiben auch Tage ohne
+passende Termine in der Navigation erhalten.
 Bei fehlender Dauer gelten 60 Minuten. Die gestapelten Apple-Spalten überspringen
 Überschneidungen. Die Position jeder Karte ergibt sich aus dem Abstand zum ersten
 Beginn des Tages, auch wenn dieser zwischen zwei Rasterlinien liegt. Die frei positionierten Android-Kacheln

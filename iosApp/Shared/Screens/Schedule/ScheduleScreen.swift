@@ -42,6 +42,8 @@ struct ScheduleScreen: View {
 
     private var days: [FestivalDay] { festivalData.days }
 
+    private var dayIndex: Int? { days.firstIndex { $0.id == selectedDay } ?? days.indices.first }
+
     private var displayedDays: [ScheduleScreenDay] {
         let calendar = dataStore.metadata.calendar
         return days.map { day in
@@ -137,10 +139,13 @@ struct ScheduleScreen: View {
                         } else {
                             ScheduleListView(events: sections.scheduled)
                         }
-                    } else {
+                    } else if let dayIndex {
                         ScheduleTimelineView(
-                            days: festivalData.timelineDays(for: events),
+                            days: days, index: dayIndex,
+                            layout: festivalData.timeline(for: events, on: days[dayIndex]),
                             selectedDay: $selectedDay, emptyState: emptyDay)
+                    } else {
+                        emptyDay
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -166,7 +171,7 @@ struct ScheduleScreen: View {
     }
 
     private var emptyDay: ScheduleEmptyDay {
-        let day = days.first { $0.id == selectedDay } ?? days.first
+        let day = dayIndex.map { days[$0] }
         let date = day?.calendarDate(in: dataStore.metadata.calendar)
         let dayName = date?
             .formatted(
