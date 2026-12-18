@@ -86,23 +86,6 @@ struct ArtistDetailView: View {
         return events.first(where: { $0.id == highlightedEventId })?.id
     }
 
-    private func screenData(events: [Event], similarArtists: [Artist]) -> ArtistDetailScreenData {
-        ArtistDetailScreenData(
-            title: artist.formattedName,
-            summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
-            note: artistNote,
-            noteAccess: profile.userDataPolicy.artistNotes == .editable ? .editable : .readOnly,
-            isMetadataAvailable: artist.isMetadataAvailable,
-            countries: localizedArtistCountries(
-                rawValue: artist.countries, countryCodes: artist.countryCodes, locale: locale
-            )
-            .map { .init(name: $0.name, code: $0.countryCode) }, description: artist.formattedDescription,
-            hasEvents: !events.isEmpty,
-            hasVideo: artist.videoUrl.flatMap(extractYouTubeVideoID(from:)) != nil,
-            hasSimilarArtists: !similarArtists.isEmpty,
-            profileAccessibilityIdentifier: "artist-profile-\(artist.id)")
-    }
-
     private var similarArtists: [Artist] {
         festivalData.programDetails.similarArtists(id: artist.artistID, limit: 5)
     }
@@ -111,30 +94,38 @@ struct ArtistDetailView: View {
         let events = artistEvents
         let similarArtists = similarArtists
         ArtistDetailScreenContent(
-            data: screenData(events: events, similarArtists: similarArtists),
+            title: artist.formattedName,
+            summary: artistDetailSummary(artist, isEnabled: settings.aiSummaryEnabled, locale: locale),
+            note: artistNote, isMetadataAvailable: artist.isMetadataAvailable,
+            countries: localizedArtistCountries(
+                rawValue: artist.countries, countryCodes: artist.countryCodes, locale: locale),
+            description: artist.formattedDescription, profileAccessibilityIdentifier: "artist-profile-\(artist.id)",
             usesEdgeToEdgeHero: hero.usesEdgeToEdgeHero, allowsColumns: hero.allowsColumns,
             horizontalMargin: hero.horizontalMargin, isTitleVisible: isArtistTitleVisible,
             scrollRequestID: highlightedEventId, scrollTargetID: scrollTargetID(in: events),
             onTitleVisibilityChange: { isArtistTitleVisible = $0 }, onCountrySelected: onCountrySelected,
-            onEditNote: presentNoteEditor
+            onEditNote: profile.userDataPolicy.artistNotes == .editable ? presentNoteEditor : nil
         ) { presentation in
             ArtistDetailImageView(artist: artist, presentation: presentation)
         } rating: { reservesSpace in
             ArtistRatingPopoverButton(artist: artist, reservesSpaceForFriendRatings: reservesSpace)
-        } links: { spacing in
+        } program: { spacing in
             ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) {
                 url in presentedBrowserURL = PresentedBrowserURL(url: url)
             }
-        } events: { margin in
-            ArtistEventsBlock(
-                artistEvents: events, highlightedEventId: highlightedEventId, navigate: navigateToCollision,
-                horizontalHighlightBleed: margin)
-        } video: {
-            if let url = artist.videoUrl, let id = extractYouTubeVideoID(from: url) {
-                ArtistYouTubeVideoView(videoID: id, videoURL: url)
+            if !events.isEmpty {
+                ArtistEventsBlock(
+                    artistEvents: events, highlightedEventId: highlightedEventId, navigate: navigateToCollision,
+                    horizontalHighlightBleed: hero.horizontalMargin)
+                    .padding(.top, spacing)
             }
-        } similarArtists: {
-            ArtistSimilarArtistsBlock(artists: similarArtists)
+            if let url = artist.videoUrl, let id = extractYouTubeVideoID(from: url) {
+                ArtistYouTubeVideoView(videoID: id, videoURL: url).padding(.top, spacing)
+            }
+        } related: { spacing in
+            if !similarArtists.isEmpty {
+                ArtistSimilarArtistsBlock(artists: similarArtists).padding(.top, spacing)
+            }
         }
         #if os(iOS)
         .modifier(FriendArtistRatingsPresentationModifier(artistName: artist.formattedName))

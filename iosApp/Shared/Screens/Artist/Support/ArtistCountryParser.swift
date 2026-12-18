@@ -14,11 +14,6 @@ func parseArtistCountryCodes(_ rawValue: String) -> [String] {
     return parseCountryCodesRecursively(from: rawValue).filter { seen.insert($0).inserted }
 }
 
-struct LocalizedArtistCountry: Equatable {
-    let countryCode: String?
-    let name: String
-}
-
 func localizedArtistCountries(rawValue: String, countryCodes: [String], locale: Locale = .current)
     -> [LocalizedArtistCountry]
 {

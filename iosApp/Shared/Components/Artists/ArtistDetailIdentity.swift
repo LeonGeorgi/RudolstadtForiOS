@@ -37,15 +37,10 @@ struct ArtistDetailInlineHeader<ImageContent: View, Tags: View, Rating: View>: V
     }
 }
 
-struct ArtistDetailProfileContent<ImageContent: View, Tags: View, Rating: View>: View {
-    let title: String
-    @ViewBuilder let image: () -> ImageContent
-    @ViewBuilder let tags: () -> Tags
-    @ViewBuilder let rating: () -> Rating
-
-    var body: some View {
+extension ArtistDetailScreenContent {
+    var profileColumn: some View {
         VStack(alignment: .leading, spacing: 12) {
-            image().frame(minHeight: 96, idealHeight: 96, maxHeight: 240).frame(maxWidth: .infinity)
+            artwork(.column).frame(minHeight: 96, idealHeight: 96, maxHeight: 240).frame(maxWidth: .infinity)
                 .layoutPriority(-1)
 
             HStack(alignment: .bottom, spacing: 12) {
@@ -53,36 +48,28 @@ struct ArtistDetailProfileContent<ImageContent: View, Tags: View, Rating: View>:
                     Text(title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
                         .accessibilityHeading(.h1)
 
-                    tags()
+                    tags(.inline)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
 
-                rating()
+                rating(true)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxHeight: .infinity, alignment: .top).accessibilityElement(children: .contain)
     }
-}
 
-struct ArtistDetailHero<ImageContent: View, Tags: View, Rating: View>: View {
-    let title: String
-    let onTitleVisibilityChange: (Bool) -> Void
-    @ViewBuilder let image: () -> ImageContent
-    @ViewBuilder let tags: () -> Tags
-    @ViewBuilder let rating: () -> Rating
-
-    var body: some View {
+    var hero: some View {
         GeometryReader { proxy in
             let scrollOffset = max(-proxy.detailScrollMinY, 0)
-            image().overlay { DetailHeroScrim() }
+            artwork(.edgeToEdgeParallax).overlay { DetailHeroScrim() }
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom, spacing: 12) {
                         DetailHeroHeader(title: title, onTitleVisibilityChange: onTitleVisibilityChange) {
-                            tags()
+                            tags(.overImage)
                         }
                         .layoutPriority(1)
-                        rating()
+                        rating(false)
                     }
                     .padding(.horizontal, 16).padding(.bottom, 20)
                     .modifier(

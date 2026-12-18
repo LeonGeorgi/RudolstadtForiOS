@@ -303,7 +303,7 @@ enum AppComponentGallery {
             }
             VStack(alignment: .leading, spacing: 20) {
                 label("Schreibgeschützt")
-                ArtistNoteBlock(note: "Das Folkloretanzensemble am Samstag noch einmal sehen. Gemeinsam mit Freunden hingehen und rechtzeitig einen Treffpunkt ausmachen.", isReadOnly: true, onEdit: {})
+                ArtistNoteBlock(note: "Das Folkloretanzensemble am Samstag noch einmal sehen. Gemeinsam mit Freunden hingehen und rechtzeitig einen Treffpunkt ausmachen.")
             }
         }
     }

@@ -223,11 +223,11 @@ bleiben eine separate Interaktionsprüfung.
 ## Künstlerdetailseite
 
 `Artists/ArtistDetailScreenContent.swift` ist die vollständige gemeinsame
-Darstellung für App und Galerie. `ArtistDetailScreenData` enthält vorbereitete
-Anzeigewerte und Sichtbarkeiten. Der Screen setzt Hero, Profil, Länder-Tags,
-Inline-Kopf, Zusammenfassung, Notiz und unterstützende Abschnitte zusammen.
-Der Screen besitzt das responsive Layout direkt, ohne generische Zwischenebenen
-für primäre und unterstützende Inhalte. Beide Quellen verwenden
+Darstellung für App und Galerie. Sie erhält vorbereitete Anzeigewerte direkt.
+Eine optionale Bearbeitungsaktion bestimmt, ob die Notiz bearbeitet werden kann.
+Der Screen setzt Hero, Profil, Länder-Tags, Inline-Kopf, Zusammenfassung und
+Notiz zusammen. Programm und Empfehlungen liefern ihre Abschnitte bei Bedarf
+im Abstand für die aktuelle Schriftgröße. App und Galerie verwenden
 auch dieselben kompletten Konzertzeilen (`ArtistDetailConcertsContent`), ähnlichen
 Künstler (`ArtistDetailSimilarArtistsContent`), Videoabschnitte und Link-Buttons
 (`ArtistDetailLinksPanel`). Die Galerie baut diese Zeilen nicht separat nach.

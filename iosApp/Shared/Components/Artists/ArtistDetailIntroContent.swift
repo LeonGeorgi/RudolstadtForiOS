@@ -1,9 +1,10 @@
 import SwiftUI
 
-struct ArtistDetailIntroContent<Note: View>: View {
+struct ArtistDetailIntroContent: View {
     let summary: String?
+    let note: String?
     let topPadding: CGFloat
-    @ViewBuilder let note: () -> Note
+    var onEditNote: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -12,17 +13,23 @@ struct ArtistDetailIntroContent<Note: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     introText
 
-                    note().frame(maxWidth: .infinity, alignment: .trailing)
+                    noteBlock.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             } else {
                 HStack(alignment: .top, spacing: 12) {
                     introText.frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
 
-                    note()
+                    noteBlock
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, topPadding)
+    }
+
+    private var noteBlock: some View {
+        ArtistNoteBlock(
+            note: note, showsAddLabel: summary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
+            onEdit: onEditNote)
     }
 
     @ViewBuilder private var introText: some View {

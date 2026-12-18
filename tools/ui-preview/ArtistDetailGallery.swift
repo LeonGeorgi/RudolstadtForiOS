@@ -17,7 +17,7 @@ enum ArtistDetailGallery {
         let summary: String?
         let note: String?
         let description: String
-        let countries: [ArtistDetailCountry]
+        let countries: [LocalizedArtistCountry]
         let events: [Event]
         let showsLinks: Bool
         let showsSpotify: Bool
@@ -59,7 +59,7 @@ enum ArtistDetailGallery {
             summary: minimal ? nil : "Warmer Indie-Folk mit klarer Stimme, leisen Zwischentönen und viel Raum zum Zuhören.",
             note: minimal ? nil : "Früh da sein! Danach noch genug Zeit für den Weg zur nächsten Bühne lassen.",
             description: minimal ? "" : "Marla Moya verbindet Folk und Pop zu einer eigenen Klangwelt. Ihre Songs erzählen von Begegnungen, Aufbrüchen und dem Wunsch, unterwegs ein Stück Heimat zu finden.\n\nAuf der Bühne treffen ruhige Passagen auf kraftvolle Momente. Gemeinsam mit ihrer Band entsteht ein Konzert, das zum Zuhören und Mitgehen einlädt.",
-            countries: minimal ? [] : [.init(name: "Deutschland", code: "DE"), .init(name: "Frankreich", code: "FR")],
+            countries: minimal ? [] : [.init(countryCode: "DE", name: "Deutschland"), .init(countryCode: "FR", name: "Frankreich")],
             events: minimal ? [] : [
                 Event(id: 1, day: "Fr", time: "18:30", stage: "Große Bühne Markt", isSaved: true, isHighlighted: true),
                 Event(id: 2, day: "Sa", time: "20:00", stage: "Konzertbühne Heinepark", isSaved: false, isHighlighted: false),
@@ -70,24 +70,29 @@ enum ArtistDetailGallery {
 
     private static func page(_ data: Fixture, hero: Bool, columns: Bool, width: CGFloat, dark: Bool) -> some View {
         let theme = ArtistDetailTheme.fallback(for: dark ? .dark : .light)
-        let screen = ArtistDetailScreenData(title: data.title, summary: data.summary, note: data.note,
-            noteAccess: data.readOnly ? .readOnly : .editable,
+        let margin: CGFloat = width > 700 && !columns ? 24 : 16
+        return ArtistDetailScreenContent(
+            title: data.title, summary: data.summary, note: data.note,
             countries: data.countries, description: data.description,
-            hasEvents: !data.events.isEmpty, hasVideo: data.showsVideo, hasSimilarArtists: !data.similarArtists.isEmpty)
-        return ArtistDetailScreenContent(data: screen, usesEdgeToEdgeHero: hero, allowsColumns: columns,
-            horizontalMargin: width > 700 && !columns ? 24 : 16,
-            onTitleVisibilityChange: { _ in }, onCountrySelected: { _ in }, onEditNote: {}) { presentation in
+            usesEdgeToEdgeHero: hero, allowsColumns: columns, horizontalMargin: margin,
+            onTitleVisibilityChange: { _ in }, onCountrySelected: { _ in }, onEditNote: data.readOnly ? nil : {}
+        ) { presentation in
             artwork(presentation, columns: columns, theme: theme)
-        } rating: { _ in rating(data) }
-            links: { links(data, topPadding: $0) }
-            events: { events(data, margin: $0) }
-            video: {
+        } rating: { _ in
+            rating(data)
+        } program: { spacing in
+            links(data, topPadding: spacing)
+            if !data.events.isEmpty { events(data, margin: margin).padding(.top, spacing) }
+            if data.showsVideo {
                 ArtistDetailVideoSection(title: Text("VIDEO")) {
                     VideoPreviewFrame(backgroundColor: theme.contentSurface, borderColor: theme.imageBorder) {
                         VideoPreviewLabel(title: Text("Video laden")) { ArtistPlaceholderImage(fullImage: true) }
                     }
                 }
-            } similarArtists: {
+                .padding(.top, spacing)
+            }
+        } related: { spacing in
+            if !data.similarArtists.isEmpty {
                 ArtistDetailSimilarArtistsContent(title: Text("Ähnliche Künstler"),
                     artists: data.similarArtists.enumerated().map {
                         .init(id: $0.offset, title: $0.element, countries: "Deutschland")
@@ -95,7 +100,9 @@ enum ArtistDetailGallery {
                     ArtistPlaceholderImage().frame(width: 56, height: 49).clipShape(RoundedRectangle(cornerRadius: 8))
                 } rating: { _ in EmptyView() }
                     link: { _, label in Button(action: {}) { label } }
+                    .padding(.top, spacing)
             }
+        }
         .environment(\.artistDetailTheme, theme)
     }
 

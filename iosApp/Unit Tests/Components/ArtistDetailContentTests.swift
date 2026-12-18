@@ -8,30 +8,30 @@ import UIKit
 struct ArtistDetailContentTests {
     @Test(arguments: [false, true])
     func entirePageBuildsWithoutFestivalStores(hero: Bool) {
-        let data = ArtistDetailScreenData(title: "Prepared artist", summary: "Prepared summary",
-            note: "A read-only note", noteAccess: .readOnly,
-            countries: [.init(name: "Germany")], description: "Prepared description", hasEvents: true,
-            hasVideo: true, hasSimilarArtists: true)
-        let page = ArtistDetailScreenContent(data: data, usesEdgeToEdgeHero: hero, allowsColumns: !hero,
-            onTitleVisibilityChange: { _ in }, onEditNote: {}) { _ in
+        let page = ArtistDetailScreenContent(
+            title: "Prepared artist", summary: "Prepared summary", note: "A read-only note",
+            countries: [.init(name: "Germany")], description: "Prepared description",
+            usesEdgeToEdgeHero: hero, allowsColumns: !hero, onTitleVisibilityChange: { _ in }
+        ) { _ in
             Color.blue.aspectRatio(1, contentMode: .fit)
         } rating: { _ in
             RatingTriggerControlLabel(rating: 2, positiveIcon: "heart.fill", alternativeIcon: nil)
+        } program: { spacing in
+            links(visible: true)
+            ArtistDetailConcertsContent(events: [.init(id: 1, stage: "Prepared stage", weekday: "Fr", time: "18:30")],
+                horizontalHighlightBleed: 16) { _ in EmptyView() }
+                link: { _, label in Button(action: {}) { label } }
+                savedControl: { _ in EventSavedControlLabel(isSaved: true) }
+                chevron: { _, label in Button(action: {}) { label } }
+                .padding(.top, spacing)
+            Color.gray.frame(height: 100).padding(.top, spacing)
+        } related: { spacing in
+            ArtistDetailSimilarArtistsContent(title: Text("Similar artists"),
+                artists: [.init(id: 2, title: "Prepared similar artist")]) { _ in Color.blue.frame(width: 56, height: 49) }
+                rating: { _ in EmptyView() }
+                link: { _, label in Button(action: {}) { label } }
+                .padding(.top, spacing)
         }
-            links: { _ in links(visible: true) }
-            events: { margin in
-                ArtistDetailConcertsContent(events: [.init(id: 1, stage: "Prepared stage", weekday: "Fr", time: "18:30")],
-                    horizontalHighlightBleed: margin) { _ in EmptyView() }
-                    link: { _, label in Button(action: {}) { label } }
-                    savedControl: { _ in EventSavedControlLabel(isSaved: true) }
-                    chevron: { _, label in Button(action: {}) { label } }
-            } video: { Color.gray.frame(height: 100) }
-            similarArtists: {
-                ArtistDetailSimilarArtistsContent(title: Text("Similar artists"),
-                    artists: [.init(id: 2, title: "Prepared similar artist")]) { _ in Color.blue.frame(width: 56, height: 49) }
-                    rating: { _ in EmptyView() }
-                    link: { _, label in Button(action: {}) { label } }
-            }
         let size = UIHostingController(rootView: page).sizeThatFits(in: CGSize(width: 390, height: 844))
         #expect(abs(size.width - 390) < 1)
         #expect(abs(size.height - 844) < 1)
@@ -40,9 +40,8 @@ struct ArtistDetailContentTests {
     @Test
     func accessibleIntroStacksLongSummaryAndReadOnlyNote() {
         let text = "A long prepared artist summary with enough words to wrap on a compact screen."
-        let view = ArtistDetailIntroContent(summary: text, topPadding: 20) {
-            ArtistNoteBlock(note: "Meet at the stage before the concert.", isReadOnly: true, onEdit: {})
-        }
+        let view = ArtistDetailIntroContent(
+            summary: text, note: "Meet at the stage before the concert.", topPadding: 20)
         let regular = measure(view)
         let accessible = measure(view.dynamicTypeSize(.accessibility5))
         #expect(accessible.height > regular.height)
@@ -90,6 +89,12 @@ struct ArtistDetailContentTests {
         let concert = TestFixtures.event(id: 317, dayInJuly: 3, timeAsString: "19:00",
             stage: TestFixtures.stage(id: 3), artist: TestFixtures.artist(id: 22))
         #expect(AppNavigationRoute.artist(for: concert) == .artist(id: 22, highlightedEventId: 317))
+    }
+
+    @Test
+    func emptyReadOnlyNoteHasNoAddControl() {
+        #expect(measure(ArtistNoteBlock(note: "  ", showsAddLabel: true)).height < 1)
+        #expect(measure(ArtistNoteBlock(note: "Existing note")).height >= 52)
     }
 
     @Test

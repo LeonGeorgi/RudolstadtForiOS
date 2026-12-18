@@ -3,9 +3,8 @@ import CoreFoundation
 
 struct ArtistNoteBlock: View {
     let note: String?
-    var isReadOnly = false
     var showsAddLabel = false
-    let onEdit: () -> Void
+    var onEdit: (() -> Void)? = nil
 
     @Environment(\.locale) private var locale
 
@@ -22,11 +21,11 @@ struct ArtistNoteBlock: View {
     }
 
     var body: some View {
-        if isReadOnly {
-            noteContent.accessibilityLabel(accessibilityLabel)
-        } else {
+        if let onEdit {
             Button(action: onEdit) { noteContent }.buttonStyle(.plain).accessibilityLabel(accessibilityLabel)
                 .accessibilityHint(Text("artist.edit-note.button"))
+        } else if !isEmpty {
+            noteContent.accessibilityLabel(accessibilityLabel)
         }
     }
 
@@ -43,7 +42,7 @@ struct ArtistNoteBlock: View {
             } else {
                 Text(displayText).font(.custom("PatrickHand-Regular", size: 14, relativeTo: .caption))
                     .foregroundStyle(.primary).multilineTextAlignment(.leading)
-                    .lineLimit(isReadOnly ? nil : 5).padding(.leading, 10).padding(.trailing, 12)
+                    .lineLimit(onEdit == nil ? nil : 5).padding(.leading, 10).padding(.trailing, 12)
                     .padding(.vertical, 7)
             }
         }

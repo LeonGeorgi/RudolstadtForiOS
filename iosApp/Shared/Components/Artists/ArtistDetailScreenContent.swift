@@ -1,29 +1,13 @@
 import SwiftUI
 
-struct ArtistDetailCountry: Identifiable {
+struct LocalizedArtistCountry: Identifiable, Equatable {
+    var countryCode: String? = nil
     let name: String
-    var code: String? = nil
     var id: String { name }
 }
 
-enum ArtistDetailNoteAccess { case editable, readOnly }
-
-struct ArtistDetailScreenData {
-    let title: String
-    var summary: String?
-    var note: String?
-    var noteAccess: ArtistDetailNoteAccess = .editable
-    var isMetadataAvailable = true
-    var countries: [ArtistDetailCountry] = []
-    var description: String?
-    var hasEvents = false
-    var hasVideo = false
-    var hasSimilarArtists = false
-    var profileAccessibilityIdentifier = "artist-profile"
-}
-
 struct ArtistDetailCountryTags: View {
-    let countries: [ArtistDetailCountry]
+    let countries: [LocalizedArtistCountry]
     let appearance: DetailTag.Appearance
     var onCountrySelected: ((String) -> Void)? = nil
 
@@ -31,7 +15,7 @@ struct ArtistDetailCountryTags: View {
         if !countries.isEmpty {
             DetailTags {
                 ForEach(countries) { country in
-                    if let code = country.code, let onCountrySelected {
+                    if let code = country.countryCode, let onCountrySelected {
                         Button {
                             onCountrySelected(code)
                         } label: {
@@ -54,12 +38,14 @@ struct ArtistDetailCountryTags: View {
     }
 }
 
-/// The one page composition used by app and fixtures. Small slots bind images,
-/// media controllers and native navigation without bringing their stores into the renderer.
-struct ArtistDetailScreenContent<
-    Artwork: View, Rating: View, Links: View, Events: View, Video: View, SimilarArtists: View
->: View {
-    let data: ArtistDetailScreenData
+struct ArtistDetailScreenContent<Artwork: View, Rating: View, Program: View, Related: View>: View {
+    let title: String
+    var summary: String?
+    var note: String?
+    var isMetadataAvailable = true
+    var countries: [LocalizedArtistCountry] = []
+    var description: String?
+    var profileAccessibilityIdentifier = "artist-profile"
     var usesEdgeToEdgeHero = false
     var allowsColumns = false
     var horizontalMargin: CGFloat = 16
@@ -68,13 +54,11 @@ struct ArtistDetailScreenContent<
     var scrollTargetID: Int? = nil
     let onTitleVisibilityChange: (Bool) -> Void
     var onCountrySelected: ((String) -> Void)? = nil
-    let onEditNote: () -> Void
+    var onEditNote: (() -> Void)? = nil
     @ViewBuilder let artwork: (ArtistDetailImagePresentation) -> Artwork
     @ViewBuilder let rating: (Bool) -> Rating
-    @ViewBuilder let links: (CGFloat) -> Links
-    @ViewBuilder let events: (CGFloat) -> Events
-    @ViewBuilder let video: () -> Video
-    @ViewBuilder let similarArtists: () -> SimilarArtists
+    @ViewBuilder let program: (CGFloat) -> Program
+    @ViewBuilder let related: (CGFloat) -> Related
     @Environment(\.artistDetailTheme) private var theme
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -89,16 +73,10 @@ struct ArtistDetailScreenContent<
             {
                 ViewThatFits(in: .vertical) {
                     HStack(alignment: .top, spacing: 0) {
-                        ArtistDetailProfileContent(title: data.title) {
-                            artwork(.column)
-                        } tags: {
-                            tags(.inline)
-                        } rating: {
-                            rating(true)
-                        }
-                        .accessibilityIdentifier(data.profileAccessibilityIdentifier)
-                        .frame(width: min(320, max(220, width / 3))).padding(.leading, horizontalMargin)
-                        .padding(.vertical, 12).onAppear { onTitleVisibilityChange(true) }
+                        profileColumn
+                            .accessibilityIdentifier(profileAccessibilityIdentifier)
+                            .frame(width: min(320, max(220, width / 3))).padding(.leading, horizontalMargin)
+                            .padding(.vertical, 12).onAppear { onTitleVisibilityChange(true) }
                         detailScrollView(showsProfile: false).frame(idealHeight: 0)
                     }
                     detailScrollView(showsProfile: true)
@@ -121,21 +99,12 @@ struct ArtistDetailScreenContent<
         return ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if showsHero {
-                        ArtistDetailHero(title: data.title, onTitleVisibilityChange: onTitleVisibilityChange)
-                        {
-                            artwork(.edgeToEdgeParallax)
-                        } tags: {
-                            tags(.overImage)
-                        } rating: {
-                            rating(false)
-                        }
-                    }
+                    if showsHero { hero }
                     column {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             if showsInlineIdentity {
                                 ArtistDetailInlineHeader(
-                                    title: data.title, onTitleVisibilityChange: onTitleVisibilityChange
+                                    title: title, onTitleVisibilityChange: onTitleVisibilityChange
                                 ) {
                                     artwork(.inset)
                                 } tags: {
@@ -145,20 +114,19 @@ struct ArtistDetailScreenContent<
                                 }
                             }
                             ArtistDetailIntroContent(
-                                summary: data.summary, topPadding: showsInlineIdentity ? sectionSpacing : 12
-                            ) { note }
-                            .disabled(!data.isMetadataAvailable)
-                            links(sectionSpacing)
-                            if data.hasEvents { events(horizontalMargin).padding(.top, sectionSpacing) }
-                            if data.hasVideo { video().padding(.top, sectionSpacing) }
+                                summary: summary, note: note,
+                                topPadding: showsInlineIdentity ? sectionSpacing : 12, onEditNote: onEditNote
+                            )
+                            .disabled(!isMetadataAvailable)
+                            program(sectionSpacing)
                         }
                         .padding(.top, showsInlineIdentity ? 8 : 0)
                     }
                     column {
                         VStack(spacing: 0) {
-                            ArtistDescriptionBlock(description: data.description)
+                            ArtistDescriptionBlock(description: description)
                                 .padding(.top, dynamicTypeSize.isAccessibilitySize ? 28 : 24)
-                            if data.hasSimilarArtists { similarArtists().padding(.top, sectionSpacing) }
+                            related(sectionSpacing)
                         }
                         .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 24 : 20)
                     }
@@ -175,19 +143,8 @@ struct ArtistDetailScreenContent<
         .modifier(DetailTopScrollEdgeEffect(isHidden: showsHero && isTitleVisible))
     }
 
-    private func tags(_ appearance: DetailTag.Appearance) -> some View {
+    func tags(_ appearance: DetailTag.Appearance) -> some View {
         ArtistDetailCountryTags(
-            countries: data.countries, appearance: appearance, onCountrySelected: onCountrySelected)
-    }
-
-    @ViewBuilder private var note: some View {
-        if data.noteAccess == .editable {
-            ArtistNoteBlock(
-                note: data.note,
-                showsAddLabel: data.summary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
-                onEdit: onEditNote)
-        } else if let note = data.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            ArtistNoteBlock(note: note, isReadOnly: true, onEdit: {})
-        }
+            countries: countries, appearance: appearance, onCountrySelected: onCountrySelected)
     }
 }
