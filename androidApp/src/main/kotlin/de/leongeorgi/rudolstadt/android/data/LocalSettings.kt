@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
+import de.leongeorgi.rudolstadt.presentation.ScheduleFilter
 import de.leongeorgi.rudolstadt.profile.PersonalProfile
 import java.io.InputStream
 import java.io.OutputStream
@@ -32,10 +33,9 @@ internal data class LocalSettings(
 ) {
     fun profile(key: String = edition) = profiles[key] ?: PersonalProfile()
 
-    fun scheduleFilterFor(key: String, planningAvailable: Boolean): String =
-        scheduleFilters[key]
-            ?.takeIf { it in setOf("all", "interesting", "saved", "optimal") }
-            ?.takeUnless { it == "optimal" && !planningAvailable } ?: "all"
+    fun scheduleFilterFor(key: String, planningAvailable: Boolean): ScheduleFilter =
+        ScheduleFilter.entries.firstOrNull { it.key == scheduleFilters[key] }
+            ?.takeUnless { it == ScheduleFilter.OPTIMAL && !planningAvailable } ?: ScheduleFilter.ALL
 }
 
 /** No replacement corruption handler: unreadable personal data must never be silently reset. */

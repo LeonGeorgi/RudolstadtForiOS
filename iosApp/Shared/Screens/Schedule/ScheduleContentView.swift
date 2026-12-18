@@ -23,22 +23,14 @@ struct ScheduleContentView: View {
     let filter: ScheduleFilter
     let emptyState: ScheduleEmptyDay
 
-    private var sections: ProgramSections {
-        ProgramSchedule.shared.sections(events: events, dayNumber: nil, dayID: selectedDay)
-    }
-
-    private var effectiveDisplayMode: ScheduleDisplayMode {
-        dynamicTypeSize.isAccessibilitySize ? .list : displayMode
-    }
-
-    private var unplacedEvents: [Event] {
-        effectiveDisplayMode == .timeline
-            ? ProgramSchedule.shared.unplaced(events: events) : sections.unplaced
-    }
-
     var body: some View {
+        let timeline = !showsPlanTransitions && !dynamicTypeSize.isAccessibilitySize && displayMode == .timeline
+        let sections = timeline ? nil : ProgramSchedule.shared.sections(
+            events: events, dayNumber: nil, dayID: selectedDay)
+        let unplacedEvents: [Event] = showsPlanTransitions
+            ? [] : sections?.unplaced ?? ProgramSchedule.shared.unplaced(events: events)
         VStack(spacing: 0) {
-            if !showsPlanTransitions && !unplacedEvents.isEmpty {
+            if !unplacedEvents.isEmpty {
                 Button {
                     unplacedNavigationPath.removeAll()
                     isShowingUnplacedEvents = true
@@ -58,19 +50,21 @@ struct ScheduleContentView: View {
                 Color(.systemBackground)
 
                 Group {
-                    if showsPlanTransitions {
-                        PersonalPlanTimelineView(
-                            events: sections.scheduled, unknownTime: sections.unknownTime,
-                            unknownDate: sections.unknownDate
-                        )
-                        .id(selectedDay)
-                    } else if effectiveDisplayMode == .timeline {
+                    if let sections {
+                        if showsPlanTransitions {
+                            PersonalPlanTimelineView(
+                                events: sections.scheduled, unknownTime: sections.unknownTime,
+                                unknownDate: sections.unknownDate
+                            )
+                            .id(selectedDay)
+                        } else if sections.scheduled.isEmpty {
+                            emptyState
+                        } else {
+                            ScheduleListView(events: sections.scheduled)
+                        }
+                    } else {
                         ScheduleTimelineView(
                             events: events, selectedDay: $selectedDay, emptyState: emptyState)
-                    } else if sections.scheduled.isEmpty {
-                        emptyState
-                    } else {
-                        ScheduleListView(events: sections.scheduled)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

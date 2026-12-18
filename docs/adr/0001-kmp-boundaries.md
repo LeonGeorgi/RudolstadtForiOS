@@ -166,9 +166,9 @@ Dictionaries oder `Date`; diese Werte werden nicht als zweiter UI-State aufbewah
 `ProgramRecommendations` verwendet die Konzertdauern aus dem aufbereiteten
 Programm und liefert die empfohlenen Event-IDs direkt an `RecommendationViewModel`.
 Für Programme ohne Aufbereitung ermittelt `DurationResolver` die fehlenden Dauern.
-Die eingebauten `TransferSource`-Implementierungen rechnen in Kotlin. `SchedulePresentation`
-leitet den vollständigen Zeitplan-Zustand ab; die Swift-Anbindung passt nur die
-nativen Lade-/Fehlerdarstellungen an. `PlanFactsCalculator` berechnet die Fakten,
+Die eingebauten `TransferSource`-Implementierungen rechnen in Kotlin. `ScheduleFilter`
+leitet den Zeitplan-Zustand direkt für beide Oberflächen ab. Die bestehenden
+numerischen Apple-Werte und Android-Schlüssel bleiben am Filter definiert. `PlanFactsCalculator` berechnet die Fakten,
 die Apple in sein bestehendes Watch-Transportformat schreibt. Der alte,
 ausschließlich noch getestete Swift-Projektor ist entfernt.
 

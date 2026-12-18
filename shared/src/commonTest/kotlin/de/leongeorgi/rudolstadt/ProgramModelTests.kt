@@ -132,13 +132,13 @@ class ProgramModelTests {
             savedEventIDs = listOf(101), artistPreferences = listOf(ArtistPreference(9, 2))
         ))
         val plan = RecommendationState(LoadPhase.READY, eventIDs = listOf(202))
-        fun filtered(filter: String) = SchedulePresentation.shown(events, filter, profile, plan).events
-        assertEquals(listOf(202L, 101L), filtered("all").map { it.eventID })
-        assertSame(second, filtered("all").first())
-        assertSame(first, filtered("saved").single())
-        assertEquals(events, filtered("interesting"))
-        assertEquals(events, filtered("optimal"))
-        assertNull(filtered("saved").single().startTimestamp)
+        fun filtered(filter: ScheduleFilter) = filter.shown(events, profile, plan).events
+        assertEquals(listOf(202L, 101L), filtered(ScheduleFilter.ALL).map { it.eventID })
+        assertSame(second, filtered(ScheduleFilter.ALL).first())
+        assertSame(first, filtered(ScheduleFilter.SAVED).single())
+        assertEquals(events, filtered(ScheduleFilter.INTERESTING))
+        assertEquals(events, filtered(ScheduleFilter.OPTIMAL))
+        assertNull(filtered(ScheduleFilter.SAVED).single().startTimestamp)
     }
 
     @Test

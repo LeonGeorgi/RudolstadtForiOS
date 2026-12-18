@@ -194,19 +194,18 @@ typealias UserSettings = UserPreferencesStore
 
 extension UserPreferencesStore {
     func scheduleFilter(for identity: FestivalIdentity) -> ScheduleFilter {
-        if identity == FestivalEdition.current.identity {
-            return ScheduleFilter(storedCode: scheduleFilterType)
-        }
-        let key = "festival/\(identity.storageKey)/schedule-filter/v1"
-        return ScheduleFilter(storedCode: userDefaults.integer(forKey: key))
+        let code = identity == FestivalEdition.current.identity
+            ? scheduleFilterType
+            : userDefaults.integer(forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
+        return ScheduleFilter.companion.stored(code: Int32(clamping: code))
     }
 
     func setScheduleFilter(_ filter: ScheduleFilter, for identity: FestivalIdentity) {
         if identity == FestivalEdition.current.identity {
-            scheduleFilterType = filter.storedCode
+            scheduleFilterType = Int(filter.storedCode)
             return
         }
-        userDefaults.set(filter.storedCode, forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
+        userDefaults.set(Int(filter.storedCode), forKey: "festival/\(identity.storageKey)/schedule-filter/v1")
         objectWillChange.send()
     }
 }

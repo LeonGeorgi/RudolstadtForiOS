@@ -2,6 +2,7 @@ package de.leongeorgi.rudolstadt.android
 
 import de.leongeorgi.rudolstadt.android.data.LocalSettings
 import de.leongeorgi.rudolstadt.android.data.SettingsSerializer
+import de.leongeorgi.rudolstadt.presentation.ScheduleFilter
 import de.leongeorgi.rudolstadt.profile.PersonalProfile
 import de.leongeorgi.rudolstadt.profile.ProfileState
 import java.io.ByteArrayInputStream
@@ -38,7 +39,7 @@ class PresentationPreferencesTest {
         assertEquals("dark", settings.theme)
         assertFalse(settings.alwaysShowEventDetails)
         assertEquals(setOf(42L), settings.readNews)
-        assertEquals("all", settings.scheduleFilterFor(settings.edition, true))
+        assertEquals(ScheduleFilter.ALL, settings.scheduleFilterFor(settings.edition, true))
     }
 
     @Test
@@ -69,17 +70,17 @@ class PresentationPreferencesTest {
         SettingsSerializer.writeTo(settings, output)
         val restored = SettingsSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
         assertEquals(settings, restored)
-        assertEquals("saved", restored.scheduleFilterFor("rudolstadt/2026", true))
-        assertEquals("interesting", restored.scheduleFilterFor("rudolstadt/2025", true))
-        assertEquals("optimal", restored.scheduleFilterFor("ludwigsburg/2026", true))
-        assertEquals("all", restored.scheduleFilterFor("ludwigsburg/2026", false))
-        assertEquals("all", restored.scheduleFilterFor("rudolstadt/2024", true))
+        assertEquals(ScheduleFilter.SAVED, restored.scheduleFilterFor("rudolstadt/2026", true))
+        assertEquals(ScheduleFilter.INTERESTING, restored.scheduleFilterFor("rudolstadt/2025", true))
+        assertEquals(ScheduleFilter.OPTIMAL, restored.scheduleFilterFor("ludwigsburg/2026", true))
+        assertEquals(ScheduleFilter.ALL, restored.scheduleFilterFor("ludwigsburg/2026", false))
+        assertEquals(ScheduleFilter.ALL, restored.scheduleFilterFor("rudolstadt/2024", true))
     }
 
     @Test
     fun unrecognizedFiltersFallBackToAnAvailableView() {
         val settings = LocalSettings(scheduleFilters = mapOf("future" to "unsupported"))
-        assertEquals("all", settings.scheduleFilterFor("future", true))
+        assertEquals(ScheduleFilter.ALL, settings.scheduleFilterFor("future", true))
     }
 
     @Test

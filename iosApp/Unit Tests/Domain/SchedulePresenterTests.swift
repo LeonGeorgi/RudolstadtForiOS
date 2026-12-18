@@ -6,65 +6,41 @@ struct SchedulePresenterTests {
     @Test
     func optimalFilterShowsSavedAndRecommendedEvents() {
         let events = makeEvents(startingAt: 801, count: 3)
-        let presenter = SchedulePresenter(
-            festivalData: TestFixtures.festivalData(events: events),
-            recommendationState: TestFixtures.recommendationState([802]),
-            scheduleFilterType: .optimal,
-            profileState: TestFixtures.profileState(saved: [801]))
-
-        guard case .success(let shownEvents) = presenter.shownEvents else {
-            Issue.record("Expected shown events")
-            return
-        }
-        #expect(shownEvents.map(\.id) == [801, 802])
+        let schedule = ScheduleFilter.optimal.shown(
+            events: events, profile: TestFixtures.profileState(saved: [801]),
+            recommendation: TestFixtures.recommendationState([802]))
+        #expect(schedule.phase == .ready)
+        #expect(schedule.events.map(\.id) == [801, 802])
     }
 
     @Test
     func interestingFilterShowsSavedAndPositiveRatedArtists() {
         let events = makeEvents(startingAt: 811, count: 3)
-        let presenter = SchedulePresenter(
-            festivalData: TestFixtures.festivalData(events: events),
-            recommendationState: TestFixtures.recommendationState(),
-            scheduleFilterType: .interesting,
-            profileState: TestFixtures.profileState(saved: [811], ratings: [812: 1]))
-
-        guard case .success(let shownEvents) = presenter.shownEvents else {
-            Issue.record("Expected shown events")
-            return
-        }
-        #expect(shownEvents.map(\.id) == [811, 812])
+        let schedule = ScheduleFilter.interesting.shown(
+            events: events, profile: TestFixtures.profileState(saved: [811], ratings: [812: 1]),
+            recommendation: TestFixtures.recommendationState())
+        #expect(schedule.phase == .ready)
+        #expect(schedule.events.map(\.id) == [811, 812])
     }
 
     @Test
     func savedFilterShowsOnlySavedEvents() {
         let events = makeEvents(startingAt: 821, count: 2)
-        let presenter = SchedulePresenter(
-            festivalData: TestFixtures.festivalData(events: events),
-            recommendationState: TestFixtures.recommendationState(),
-            scheduleFilterType: .saved,
-            profileState: TestFixtures.profileState(saved: [822]))
-
-        guard case .success(let shownEvents) = presenter.shownEvents else {
-            Issue.record("Expected shown events")
-            return
-        }
-        #expect(shownEvents.map(\.id) == [822])
+        let schedule = ScheduleFilter.saved.shown(
+            events: events, profile: TestFixtures.profileState(saved: [822]),
+            recommendation: TestFixtures.recommendationState())
+        #expect(schedule.phase == .ready)
+        #expect(schedule.events.map(\.id) == [822])
     }
 
     @Test
     func allFilterShowsAllEvents() {
         let events = makeEvents(startingAt: 831, count: 2)
-        let presenter = SchedulePresenter(
-            festivalData: TestFixtures.festivalData(events: events),
-            recommendationState: TestFixtures.recommendationState(),
-            scheduleFilterType: .all,
-            profileState: TestFixtures.profileState(saved: []))
-
-        guard case .success(let shownEvents) = presenter.shownEvents else {
-            Issue.record("Expected shown events")
-            return
-        }
-        #expect(shownEvents.map(\.id) == [831, 832])
+        let schedule = ScheduleFilter.all.shown(
+            events: events, profile: TestFixtures.profileState(saved: []),
+            recommendation: TestFixtures.recommendationState())
+        #expect(schedule.phase == .ready)
+        #expect(schedule.events.map(\.id) == [831, 832])
     }
 
     @Test

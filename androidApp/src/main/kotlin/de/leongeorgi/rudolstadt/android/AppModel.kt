@@ -180,9 +180,9 @@ internal class AppModel(application: Application) : AndroidViewModel(application
 
     fun selectEdition(key: String) = changeSettings { it.copy(edition = Edition.find(key).key) }
 
-    fun scheduleFilter(filter: String) {
+    fun scheduleFilter(filter: ScheduleFilter) {
         val edition = state.value.edition.key
-        changeSettings { it.copy(scheduleFilters = it.scheduleFilters + (edition to filter)) }
+        changeSettings { it.copy(scheduleFilters = it.scheduleFilters + (edition to filter.key)) }
     }
 
     fun markRead(id: Long) = changeSettings { it.copy(readNews = it.readNews + id) }

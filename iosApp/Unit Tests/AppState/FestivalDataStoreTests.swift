@@ -1094,15 +1094,11 @@ struct FestivalArchiveTests {
         #expect(archive.festivalDataProvenance?.refreshFailure == nil)
         #expect(!archive.isUsingBundledFestivalDataBackup)
         #expect(watchInputChanges == 0)
-        let presenter = SchedulePresenter(
-            festivalData: data, recommendationState: TestFixtures.recommendationState([]),
-            scheduleFilterType: .all, profileState: TestFixtures.profileState(saved: [])
-        )
-        guard case .success(let shownEvents) = presenter.shownEvents else {
-            Issue.record("Expected the regular program presenter to accept the archive")
-            return
-        }
-        #expect(shownEvents.count == 304)
+        let schedule = ScheduleFilter.all.shown(
+            events: data.events, profile: TestFixtures.profileState(saved: []),
+            recommendation: TestFixtures.recommendationState([]))
+        #expect(schedule.phase == .ready)
+        #expect(schedule.events.count == 304)
         #expect(ProgramSchedule.shared.days(events: data.events).map(\.intValue) == [4, 5, 6, 7])
         settings.festivalEdition = .current
         #expect(services.dataStore(for: settings.festivalEdition) === services.dataStore)

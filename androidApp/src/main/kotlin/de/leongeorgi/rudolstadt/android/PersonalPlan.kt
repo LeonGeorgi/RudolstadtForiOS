@@ -42,6 +42,7 @@ import de.leongeorgi.rudolstadt.android.data.text
 import de.leongeorgi.rudolstadt.festival.*
 import de.leongeorgi.rudolstadt.planning.*
 import de.leongeorgi.rudolstadt.presentation.LoadPhase
+import de.leongeorgi.rudolstadt.presentation.ScheduleFilter
 
 private val PlanTitleCenter = HorizontalAlignmentLine { a, b -> minOf(a, b) }
 
@@ -54,8 +55,8 @@ internal fun PersonalPlanScreen(initialDay: String?) {
     val canRecommend = app.content.prepared.planning != null
     val filter =
         if (showRecommendations && canRecommend && recommendations.phase == LoadPhase.READY)
-            "optimal"
-        else "saved"
+            ScheduleFilter.OPTIMAL
+        else ScheduleFilter.SAVED
     val shown = rememberSchedule(filter, recommendations)
     val sections = remember(shown, dayID) { ProgramSchedule.sections(shown.events, null, dayID) }
     val entries =

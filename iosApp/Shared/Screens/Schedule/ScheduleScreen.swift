@@ -40,32 +40,26 @@ struct ScheduleScreen: View {
         }
     }
 
-    private var presenter: SchedulePresenter {
-        SchedulePresenter(
-            festivalData: festivalData, recommendationState: recommendations.state,
-            scheduleFilterType: selectedFilter, profileState: profile.state)
-    }
-
     var body: some View {
         ScheduleScreenContent(
             days: displayedDays, selectedDay: $selectedDay, isPersonalPlan: isPersonalPlan,
             showsDayTabs: settings.scheduleDaySelectionStyle == .tabs,
             showsFilterControl: !isPersonalPlan || dataStore.supportsAutomaticPlanning
         ) {
-            switch presenter.shownEvents {
-            case .loading:
-                if selectedFilter == .optimal {
-                    Text("recommendations.loading")
-                } else {
-                    Text("events.loading")
-                }
-            case .failure(let reason):
-                Text(reason.localizedDescription).multilineTextAlignment(.center).padding()
-            case .success(let events):
+            let schedule = selectedFilter.shown(
+                events: festivalData.events, profile: profile.state, recommendation: recommendations.state)
+            switch schedule.phase {
+            case .ready:
                 ScheduleContentView(
-                    events: events, displayMode: isPersonalPlan ? .list : settings.scheduleDisplayMode,
+                    events: schedule.events, displayMode: isPersonalPlan ? .list : settings.scheduleDisplayMode,
                     selectedDay: $selectedDay, showsPlanTransitions: isPersonalPlan, filter: selectedFilter,
                     emptyState: emptyDay)
+            case .failed:
+                Text(FailureReason.couldNotLoadFromFile.localizedDescription)
+                    .multilineTextAlignment(.center).padding()
+            default:
+                let title: LocalizedStringKey = selectedFilter == .optimal ? "recommendations.loading" : "events.loading"
+                Text(title)
             }
         } planLink: {
             NavigationLink(value: AppNavigationRoute.personalPlan(selectedDay: selectedDay)) {
@@ -136,50 +130,9 @@ struct ScheduleScreen: View {
 
 }
 
-enum ScheduleFilter: String, Equatable {
-    case saved, optimal, interesting, all
-
+extension ScheduleFilter {
     func canHideAfterRemoval(artistRating: Int) -> Bool {
-        switch self {
-        case .all: return false
-        case .interesting: return artistRating <= 0
-        case .saved, .optimal: return true
-        }
-    }
-
-    var storedCode: Int {
-        switch self {
-        case .all: return 0
-        case .interesting: return 1
-        case .optimal: return 2
-        case .saved: return 3
-        }
-    }
-    init(storedCode: Int) {
-        switch storedCode {
-        case 1: self = .interesting
-        case 2: self = .optimal
-        case 3: self = .saved
-        default: self = .all
-        }
-    }
-}
-
-struct SchedulePresenter {
-    let festivalData: FestivalData
-    let recommendationState: RecommendationState
-    let scheduleFilterType: ScheduleFilter
-    let profileState: ProfileState
-
-    var shownEvents: LoadingEntity<[Event]> {
-        let state = SchedulePresentation.shared.shown(
-            events: festivalData.events, filter: scheduleFilterType.rawValue, profile: profileState,
-            recommendation: recommendationState)
-        switch state.phase {
-        case .ready: return .success(state.events)
-        case .failed: return .failure(.couldNotLoadFromFile)
-        default: return .loading
-        }
+        self == .saved || self == .optimal || (self == .interesting && artistRating <= 0)
     }
 }
 

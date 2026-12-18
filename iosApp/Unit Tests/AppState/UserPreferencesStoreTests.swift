@@ -1,4 +1,5 @@
 import Foundation
+import RudolstadtCore
 import Testing
 @testable import Rudolstadt
 
@@ -39,6 +40,25 @@ struct FestivalMapStylePreferencesTests {
 
 @MainActor
 struct UserPreferencesStoreTests {
+    @Test
+    func scheduleFilterPreservesStoredCodesAndPerEditionKeys() {
+        let defaults = TestFixtures.isolatedUserDefaults()
+        let settings = UserSettings(userDefaults: defaults)
+        let current = FestivalEdition.current.identity
+        let archive = FestivalEdition.archive(2025).identity
+        let key = "festival/\(archive.storageKey)/schedule-filter/v1"
+        for (code, filter) in [ScheduleFilter.all, .interesting, .optimal, .saved].enumerated() {
+            defaults.set(code, forKey: "view/schedule/filtertype")
+            #expect(settings.scheduleFilter(for: current) == filter)
+            settings.setScheduleFilter(filter, for: archive)
+            #expect(defaults.integer(forKey: key) == code)
+            #expect(settings.scheduleFilter(for: archive) == filter)
+        }
+        defaults.set(Int.max, forKey: key)
+        #expect(settings.scheduleFilter(for: archive) == .all)
+        #expect(settings.scheduleFilter(for: current) == .saved)
+    }
+
     @Test
     func alwaysShowEventDetailsDefaultsOffAndPersistsAcrossFestivalChanges() {
         let defaults = TestFixtures.isolatedUserDefaults()

@@ -639,15 +639,12 @@ extension FestivalDataContractTests {
         let otherDay = ProgramSchedule.shared.sections(events: events, dayNumber: KotlinInt(value: 5), dayID: nil)
         #expect(otherDay.unknownTime.isEmpty)
         #expect(otherDay.unknownDate.map(\.id) == [103])
-        let presenter = SchedulePresenter(
-            festivalData: TestFixtures.festivalData(events: events),
-            recommendationState: TestFixtures.recommendationState([]), scheduleFilterType: .saved,
-            profileState: TestFixtures.profileState(saved: [102, 103]))
+        let schedule = ScheduleFilter.saved.shown(
+            events: events, profile: TestFixtures.profileState(saved: [102, 103]),
+            recommendation: TestFixtures.recommendationState([]))
         #expect(ProgramSchedule.shared.days(events: events).map(\.intValue) == [3, 4])
-        guard case .success(let saved) = presenter.shownEvents else {
-            Issue.record("Saved events must remain available"); return
-        }
-        #expect(Set(saved.map(\.id)) == [102, 103])
+        #expect(schedule.phase == .ready)
+        #expect(Set(schedule.events.map(\.id)) == [102, 103])
     }
 }
 

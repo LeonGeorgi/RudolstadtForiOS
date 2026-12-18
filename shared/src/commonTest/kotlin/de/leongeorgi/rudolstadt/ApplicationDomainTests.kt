@@ -110,18 +110,17 @@ class ApplicationDomainTests {
         val loading = RecommendationState()
         assertEquals(
             LoadPhase.LOADING,
-            SchedulePresentation.shown(listOf(occurrence), "optimal", profile, loading).phase,
+            ScheduleFilter.OPTIMAL.shown(listOf(occurrence), profile, loading).phase,
         )
         val failed =
-            SchedulePresentation.shown(
+            ScheduleFilter.OPTIMAL.shown(
                 listOf(occurrence),
-                "optimal",
                 profile,
                 RecommendationState(LoadPhase.FAILED),
             )
         assertEquals(LoadPhase.FAILED, failed.phase)
         assertTrue(failed.events.isEmpty())
-        val shown = SchedulePresentation.shown(listOf(occurrence), "interesting", profile, loading)
+        val shown = ScheduleFilter.INTERESTING.shown(listOf(occurrence), profile, loading)
         assertEquals(LoadPhase.READY, shown.phase)
         assertSame(occurrence, shown.events.single())
     }
@@ -135,15 +134,15 @@ class ApplicationDomainTests {
             val removed = ProfileState(PersonalProfile())
             model.inputsChanged()
 
-            fun shown(profile: ProfileState = removed, filter: String = "optimal"): List<Long> {
-                val state = SchedulePresentation.shown(events, filter, profile, model.current)
+            fun shown(profile: ProfileState = removed, filter: ScheduleFilter = ScheduleFilter.OPTIMAL): List<Long> {
+                val state = filter.shown(events, profile, model.current)
                 assertEquals(LoadPhase.READY, state.phase)
                 return state.events.map { it.eventID }
             }
 
             // Preserve the full previous plan during both debounce and calculation.
             assertEquals(listOf(1L, 2L), shown())
-            assertTrue(shown(filter = "saved").isEmpty())
+            assertTrue(shown(filter = ScheduleFilter.SAVED).isEmpty())
             val added = ProfileState(PersonalProfile(savedEventIDs = listOf(3)))
             assertEquals(listOf(1L, 2L, 3L), shown(added))
             val request = model.beginRefresh()
@@ -163,7 +162,7 @@ class ApplicationDomainTests {
         model.complete(model.beginRefresh(), listOf(2), 100.0, savedEventIDs = emptyList())
         model.inputsChanged()
         fun shown(profile: ProfileState) =
-            SchedulePresentation.shown(events, "optimal", profile, model.current).events.map {
+            ScheduleFilter.OPTIMAL.shown(events, profile, model.current).events.map {
                 it.eventID
             }
 

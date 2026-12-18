@@ -34,10 +34,10 @@ internal fun rememberScheduleDay(initialDay: String? = null): MutableState<Strin
 }
 
 @Composable
-internal fun rememberSchedule(filter: String, recommendations: RecommendationState): ScheduleState {
+internal fun rememberSchedule(filter: ScheduleFilter, recommendations: RecommendationState): ScheduleState {
     val app = LocalApp.current
     return remember(app.content, filter, app.state.profile, recommendations) {
-        SchedulePresentation.shown(app.content.program.events, filter, app.state.profile, recommendations)
+        filter.shown(app.content.program.events, app.state.profile, recommendations)
     }
 }
 
@@ -58,18 +58,18 @@ internal fun ScheduleScreen() {
     var zoomMenu by remember { mutableStateOf(false) }
     val filters =
         listOf(
-                "all" to R.string.all,
-                "interesting" to R.string.interesting,
-                "optimal" to R.string.optimal,
-                "saved" to R.string.saved,
+                ScheduleFilter.ALL to R.string.all,
+                ScheduleFilter.INTERESTING to R.string.interesting,
+                ScheduleFilter.OPTIMAL to R.string.optimal,
+                ScheduleFilter.SAVED to R.string.saved,
             )
-            .filter { it.first != "optimal" || app.content.prepared.planning != null }
+            .filter { it.first != ScheduleFilter.OPTIMAL || app.content.prepared.planning != null }
     val recommendations by app.model.recommendations.state.collectAsStateWithLifecycle()
     val shown = rememberSchedule(filter, recommendations)
     val sections = remember(shown, dayID) { ProgramSchedule.sections(shown.events, null, dayID) }
     val facts =
         remember(sections.scheduled, filter, app.content) {
-            if (filter in setOf("saved", "optimal"))
+            if (filter == ScheduleFilter.SAVED || filter == ScheduleFilter.OPTIMAL)
                 PlanFactsCalculator.calculate(
                     sections.scheduled,
                     60,
@@ -86,7 +86,7 @@ internal fun ScheduleScreen() {
             }
             Box {
                 IconButton(onClick = { filterMenu = true }) {
-                    BadgedBox(badge = { if (filter != "all") Badge() }) {
+                    BadgedBox(badge = { if (filter != ScheduleFilter.ALL) Badge() }) {
                         Icon(
                             Icons.Default.FilterList,
                             stringResource(R.string.filters) +
@@ -128,7 +128,7 @@ internal fun ScheduleScreen() {
         Column(modifier) {
             SourceNotice()
             DayTabs(app.content.days, dayID) { dayID = it }
-            if (filter != "all")
+            if (filter != ScheduleFilter.ALL)
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +139,7 @@ internal fun ScheduleScreen() {
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    TextButton(onClick = { app.model.scheduleFilter("all") }) {
+                    TextButton(onClick = { app.model.scheduleFilter(ScheduleFilter.ALL) }) {
                         Text(stringResource(R.string.clear))
                     }
                 }
@@ -149,7 +149,7 @@ internal fun ScheduleScreen() {
                 shown.events.isEmpty() ->
                     Status(
                         stringResource(
-                            if (filter == "optimal") R.string.no_plan else R.string.empty
+                            if (filter == ScheduleFilter.OPTIMAL) R.string.no_plan else R.string.empty
                         )
                     )
                 timeline && sections.scheduled.isNotEmpty() ->
