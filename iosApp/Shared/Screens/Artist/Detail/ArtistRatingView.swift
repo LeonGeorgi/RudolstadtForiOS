@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum ArtistRatingOptions {
+enum ArtistRatingOptions {
     static let defaultAlternativeIcon = "hand.thumbsdown.fill"
 
     static let alternativeIcons = [
@@ -13,8 +13,8 @@ private enum ArtistRatingOptions {
         return NSLocalizedString("artist.rating.set\(iconKey).\(rating)", comment: "Artist rating option")
     }
 
-    static func localizedAlternativeLabel(for icon: String) -> String {
-        let key = "artist.icon.\(icon)"
+    static func localizedAlternativeLabel(for icon: String?) -> String {
+        let key = "artist.icon.\(icon ?? "other")"
         let localizedLabel = NSLocalizedString(key, comment: "Icon for artist")
         guard localizedLabel != key else {
             return NSLocalizedString("artist.icon.other", comment: "Generic alternative artist rating")
@@ -43,7 +43,11 @@ struct ArtistRatingPopoverButton: View {
     }
 
     let artist: Artist
+    #if os(iOS)
+    var friendRatings: Binding<FriendRatingsPresentation?> = .constant(nil)
+    #else
     var reservesSpaceForFriendRatings = false
+    #endif
 
     @EnvironmentObject private var settings: UserSettings
     @EnvironmentObject private var profile: FestivalProfileStore
@@ -76,7 +80,9 @@ struct ArtistRatingPopoverButton: View {
         } else {
             #if os(iOS)
             VStack(alignment: .trailing, spacing: 12) {
-                if let friendRatingSummary { FriendArtistRatingsButton(summary: friendRatingSummary) }
+                if let friendRatingSummary {
+                    FriendArtistRatingsButton(summary: friendRatingSummary, presentation: friendRatings)
+                }
                 ratingButton
             }
             #else

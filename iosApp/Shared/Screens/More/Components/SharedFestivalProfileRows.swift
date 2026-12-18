@@ -65,9 +65,7 @@ struct SharedProfileArtistRatingLabel: View {
                 if let iconName = preference.iconName {
                     Image(systemName: iconName).foregroundStyle(festivalAccentColor).accessibilityHidden(true)
                 }
-                let key = "artist.icon.\(preference.iconName ?? "other")"
-                let label = NSLocalizedString(key, comment: "")
-                Text(label == key ? NSLocalizedString("artist.icon.other", comment: "") : label)
+                Text(ArtistRatingOptions.localizedAlternativeLabel(for: preference.iconName))
             }
         }
         .font(.footnote).foregroundStyle(.secondary)

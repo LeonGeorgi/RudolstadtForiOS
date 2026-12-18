@@ -29,6 +29,9 @@ struct ArtistDetailView: View {
     @State private var isEditAlertShown = false
     @State private var noteDraft = ArtistNoteDraft(noteText: nil)
     @State private var presentedBrowserURL: PresentedBrowserURL?
+    #if os(iOS)
+    @State private var friendRatings: FriendRatingsPresentation?
+    #endif
     @State private var collisionDestination: AppNavigationRoute?
     @State private var isArtistTitleVisible = true
     @StateObject private var playback = ArtistDetailPlaybackSession()
@@ -122,7 +125,11 @@ struct ArtistDetailView: View {
         ) { presentation in
             ArtistDetailImageView(artist: artist, presentation: presentation)
         } rating: { reservesSpace in
+            #if os(iOS)
+            ArtistRatingPopoverButton(artist: artist, friendRatings: $friendRatings)
+            #else
             ArtistRatingPopoverButton(artist: artist, reservesSpaceForFriendRatings: reservesSpace)
+            #endif
         } program: { spacing in
             ArtistDetailLinksView(artist: artist, topPadding: spacing, previewPlayer: playback.player) {
                 url in presentedBrowserURL = PresentedBrowserURL(url: url)
@@ -142,7 +149,10 @@ struct ArtistDetailView: View {
             }
         }
         #if os(iOS)
-        .modifier(FriendArtistRatingsPresentationModifier(artistName: artist.formattedName))
+        .fullScreenCover(item: $friendRatings) { selection in
+            FriendArtistRatingsOverlay(artistName: artist.formattedName, presentation: selection)
+                .presentationBackground(.clear).interactiveDismissDisabled()
+        }
         #endif
         .environment(\.artistDetailTheme, artistTheme).accessibilityElement(children: .contain)
         .accessibilityIdentifier("artist-detail-\(artist.id)-theme-ready")

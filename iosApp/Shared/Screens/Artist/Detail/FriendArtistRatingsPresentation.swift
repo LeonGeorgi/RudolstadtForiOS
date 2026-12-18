@@ -1,40 +1,23 @@
 #if os(iOS)
 import SwiftUI
 
-private struct FriendRatingsPresentation: Identifiable {
+struct FriendRatingsPresentation: Identifiable {
     let id = UUID()
     let summary: FriendArtistRatingSummary
     let source: CGRect
 }
 
-private struct PresentFriendRatingsKey: EnvironmentKey {
-    static let defaultValue: ((FriendArtistRatingSummary, CGRect) -> Void)? = nil
-}
-
-private struct FriendRatingsSourceHiddenKey: EnvironmentKey { static let defaultValue = false }
-
-private extension EnvironmentValues {
-    var presentFriendRatings: ((FriendArtistRatingSummary, CGRect) -> Void)? {
-        get { self[PresentFriendRatingsKey.self] }
-        set { self[PresentFriendRatingsKey.self] = newValue }
-    }
-
-    var friendRatingsSourceHidden: Bool {
-        get { self[FriendRatingsSourceHiddenKey.self] }
-        set { self[FriendRatingsSourceHiddenKey.self] = newValue }
-    }
-}
-
 struct FriendArtistRatingsButton: View {
     let summary: FriendArtistRatingSummary
-    @Environment(\.presentFriendRatings) private var present
-    @Environment(\.friendRatingsSourceHidden) private var isHidden
+    @Binding var presentation: FriendRatingsPresentation?
     @State private var source = CGRect.zero
 
     var body: some View {
         Button {
             guard !source.isEmpty else { return }
-            present?(summary, source)
+            withTransaction(\.disablesAnimations, true) {
+                presentation = FriendRatingsPresentation(summary: summary, source: source)
+            }
         } label: {
             FriendArtistRatingsBubble(summary: summary, style: .detailInline).fixedSize()
                 .onGeometryChange(for: CGRect.self) { geometry in
@@ -44,32 +27,9 @@ struct FriendArtistRatingsButton: View {
                 }
                 .frame(minWidth: 56, minHeight: 56, alignment: .bottomTrailing).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).fixedSize().opacity(isHidden ? 0 : 1)
+        .buttonStyle(.plain).fixedSize().opacity(presentation == nil ? 1 : 0)
         .accessibilityIdentifier("artist-friend-ratings")
         .accessibilityHint(Text("artist.friend_ratings.open"))
-    }
-}
-
-struct FriendArtistRatingsPresentationModifier: ViewModifier {
-    let artistName: String
-    @State private var presentation: FriendRatingsPresentation?
-
-    func body(content: Content) -> some View {
-        content.environment(
-            \.presentFriendRatings,
-            { summary, source in
-                var transaction = Transaction()
-                transaction.disablesAnimations = true
-                withTransaction(transaction) {
-                    presentation = FriendRatingsPresentation(summary: summary, source: source)
-                }
-            }
-        )
-        .environment(\.friendRatingsSourceHidden, presentation != nil)
-        .fullScreenCover(item: $presentation) { selection in
-            FriendArtistRatingsOverlay(artistName: artistName, presentation: selection)
-                .presentationBackground(.clear).interactiveDismissDisabled()
-        }
     }
 }
 
@@ -86,7 +46,7 @@ private struct FriendRatingsAvatarAnchors: PreferenceKey {
     ) { value.merge(nextValue(), uniquingKeysWith: { _, new in new }) }
 }
 
-private struct FriendArtistRatingsOverlay: View {
+struct FriendArtistRatingsOverlay: View {
     private typealias Motion = FriendArtistRatingsMotion
     private typealias Entry = FriendArtistRatingSummary.Entry
 
@@ -98,6 +58,7 @@ private struct FriendArtistRatingsOverlay: View {
 
     let artistName: String
     let presentation: FriendRatingsPresentation
+    @EnvironmentObject private var settings: UserSettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase = Phase.waiting
@@ -304,8 +265,10 @@ private struct FriendArtistRatingsOverlay: View {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     let start = sourcePoint(index: index, source: source)
                     let progress = Motion.badgeProgress(at: playhead, index: index)
-                    FriendActivityBadge(
-                        badge: entry.badge, activity: .rating(entry.preference), style: .detailInline,
+                    ProfileActivityBadge(
+                        badge: entry.badge.displayData,
+                        activity: entry.preference.badgeActivity(fallbackPositiveIcon: settings.likeIcon),
+                        style: .detailInline, backgroundColor: Color(.systemBackground),
                         diameter: 24 + 16 * progress,
                         borderOpacity: 1 - Motion.reveal((progress - 0.75) / 0.20),
                         activityOpacity: 1 - Motion.reveal((progress - 0.85) / 0.15)
@@ -341,8 +304,12 @@ private struct FriendArtistRatingsOverlay: View {
                         x: hub.x + (destination.x - groupTarget.x) * fan.spread,
                         y: hub.y + (destination.y - groupTarget.y) * fan.spread)
             }
-            FriendArtistRemainingCountBadge(count: presentation.summary.remainingCount, style: .detailInline)
-                .opacity(counter.opacity).position(hub)
+            ProfileOverflowBadge(
+                count: presentation.summary.remainingCount, style: .detailInline,
+                backgroundColor: Color(.systemBackground), detailBackgroundColor: Color(.secondarySystemBackground),
+                accessibilityText: presentation.summary.remainingLabel
+            )
+            .opacity(counter.opacity).position(hub)
         }
     }
 
@@ -367,9 +334,7 @@ private struct FriendArtistRatingsOverlay: View {
     }
 
     private func dismissWithoutTransition() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { dismiss() }
+        withTransaction(\.disablesAnimations, true) { dismiss() }
     }
 }
 
@@ -382,10 +347,7 @@ private extension FriendArtistRatingSummary.Entry {
                         ? "artist.friend_rating.value.one" : "artist.friend_rating.value.other",
                     comment: "Number of hearts a friend gave an artist"), preference.rating)
         }
-        let key = "artist.icon.\(preference.iconName ?? "other")"
-        let text = NSLocalizedString(key, comment: "A friend's alternative artist rating")
-        return text == key
-            ? NSLocalizedString("artist.icon.other", comment: "Alternative artist rating") : text
+        return ArtistRatingOptions.localizedAlternativeLabel(for: preference.iconName)
     }
 }
 #endif

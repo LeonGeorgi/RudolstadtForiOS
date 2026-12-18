@@ -7,6 +7,14 @@ import Testing
 struct FriendArtistRatingsMotionTests {
     private typealias Motion = FriendArtistRatingsMotion
 
+    @Test
+    func alternativeRatingsUseTheSameLocalizedFallbackForUnknownAndMissingIcons() {
+        let fallback = NSLocalizedString("artist.icon.other", comment: "")
+        #expect(ArtistRatingOptions.localizedAlternativeLabel(for: nil) == fallback)
+        #expect(ArtistRatingOptions.localizedAlternativeLabel(for: "unknown-icon") == fallback)
+        #expect(ArtistRatingOptions.localizedAlternativeLabel(for: "zzz") == NSLocalizedString("artist.icon.zzz", comment: ""))
+    }
+
     @Test(arguments: [1, 3, 7])
     func friendButtonHasItsOwnLayoutSpaceAboveTheRatingButton(count: Int) {
         let settings = TestFixtures.userSettings()

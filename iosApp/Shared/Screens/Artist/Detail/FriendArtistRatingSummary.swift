@@ -16,14 +16,19 @@ struct FriendArtistRatingSummary: Equatable {
 
     var remainingCount: Int { max(0, entries.count - 3) }
 
+    var remainingLabel: String {
+        let key = remainingCount == 1
+            ? "artist.friend_ratings.remaining.one" : "artist.friend_ratings.remaining.other"
+        return String.localizedStringWithFormat(
+            NSLocalizedString(key, comment: "More friend artist ratings"), remainingCount)
+    }
+
     func badgeZIndex(at index: Int) -> Double { Double(visibleEntries.count - index) }
 }
 
 struct FriendArtistRatingsBubble: View {
-    typealias Style = ProfileBadgeStyle
-
     let summary: FriendArtistRatingSummary
-    var style: Style = .capsule
+    var style: ProfileBadgeStyle = .capsule
 
     @EnvironmentObject private var settings: UserSettings
 
@@ -63,66 +68,7 @@ struct FriendArtistRatingsBubble: View {
 
         return String.localizedStringWithFormat(
             NSLocalizedString("artist.friend_rating.marker", comment: "A friend's alternative artist rating"),
-            entry.badge.displayName, localizedIconDescription(preference.iconName))
-    }
-
-    private func localizedIconDescription(_ iconName: String?) -> String {
-        guard let iconName else {
-            return NSLocalizedString("artist.icon.other", comment: "Generic alternative artist rating")
-        }
-
-        let key = "artist.icon.\(iconName)"
-        let localizedDescription = NSLocalizedString(key, comment: "Alternative artist rating")
-        guard localizedDescription != key else {
-            return NSLocalizedString("artist.icon.other", comment: "Generic alternative artist rating")
-        }
-        return localizedDescription
-    }
-}
-
-struct FriendActivityBadge: View {
-    enum Activity {
-        case rating(FestivalArtistPreference)
-        case savedEvent
-    }
-
-    let badge: FestivalProfileBadge
-    let activity: Activity
-    let style: FriendArtistRatingsBubble.Style
-    var diameter: CGFloat? = nil
-    var borderOpacity = 1.0
-    var activityOpacity = 1.0
-    @EnvironmentObject private var settings: UserSettings
-
-    private var displayActivity: ProfileActivityBadge.Activity {
-        switch activity {
-        case .savedEvent: return .savedEvent
-        case .rating(let preference): return preference.badgeActivity(fallbackPositiveIcon: settings.likeIcon)
-        }
-    }
-
-    var body: some View {
-        ProfileActivityBadge(
-            badge: badge.displayData, activity: displayActivity, style: style,
-            backgroundColor: Color(.systemBackground), diameter: diameter, borderOpacity: borderOpacity,
-            activityOpacity: activityOpacity)
-    }
-}
-
-struct FriendArtistRemainingCountBadge: View {
-    let count: Int
-    let style: FriendArtistRatingsBubble.Style
-
-    var body: some View {
-        ProfileOverflowBadge(
-            count: count, style: style, backgroundColor: Color(.systemBackground),
-            detailBackgroundColor: Color(.secondarySystemBackground), accessibilityText: accessibilityLabel)
-    }
-
-    private var accessibilityLabel: String {
-        let key = count == 1 ? "artist.friend_ratings.remaining.one" : "artist.friend_ratings.remaining.other"
-        return String.localizedStringWithFormat(
-            NSLocalizedString(key, comment: "More friend artist ratings"), count)
+            entry.badge.displayName, ArtistRatingOptions.localizedAlternativeLabel(for: preference.iconName))
     }
 }
 
