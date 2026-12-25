@@ -1,6 +1,6 @@
 # Android-Screenshots
 
-[Erfolgreicher Workflow-Lauf](https://github.com/LeonGeorgi/RudolstadtForiOS/actions/runs/42653869778) · [App-Stand 656cf64](https://github.com/LeonGeorgi/RudolstadtForiOS/commit/656cf64334310aa4b733ab68b5c67bad024b7ae4)
+[Erfolgreicher Workflow-Lauf](https://github.com/LeonGeorgi/RudolstadtForiOS/actions/runs/51783126471) · [App-Stand 110cbb4](https://github.com/LeonGeorgi/RudolstadtForiOS/commit/110cbb4d9b3eb235230c7ec36708ee36ad112ec7)
 
 Die Vorschaubilder öffnen die Originale in voller Auflösung.
 
