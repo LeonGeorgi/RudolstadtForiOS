@@ -1,0 +1,131 @@
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/ios-testflight.yml'
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'scripts/ios/**'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradle.properties'
+      - '*.gradle.kts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    if: github.ref == 'refs/heads/master'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Java for Kotlin/Native
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Firebase configuration
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FIREBASE_CONFIG" ]]; then
+            echo "::error::Set FIREBASE_GOOGLE_SERVICE_INFO_PLIST in the testflight environment to include Firebase sign-in and profile sync."
+            exit 1
+          fi
+          umask 077
+          config="iosApp/iOS/GoogleService-Info.plist"
+          printf '%s' "$FIREBASE_CONFIG" > "$config"
+          plutil -lint "$config"
+          if [[ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$config")" != "de.leongeorgi.RudolstadtForiOS" ]]; then
+            echo "::error::The Firebase configuration is for a different bundle identifier."
+            exit 1
+          fi
+
+      - name: Archive and upload internal TestFlight build
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${ASC_KEY_ID:?Missing ASC_KEY_ID}"
+          : "${ASC_ISSUER_ID:?Missing ASC_ISSUER_ID}"
+          : "${ASC_PRIVATE_KEY:?Missing ASC_PRIVATE_KEY}"
+          umask 077
+          key_dir="$(mktemp -d "$RUNNER_TEMP/asc.XXXXXX")"
+          trap 'rm -rf "$key_dir"' EXIT
+          key_file="$key_dir/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_file"
+          unset ASC_PRIVATE_KEY
+
+          auth=(
+            -allowProvisioningUpdates
+            -authenticationKeyPath "$key_file"
+            -authenticationKeyID "$ASC_KEY_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          )
+          archive="$RUNNER_TEMP/Rudolstadt.xcarchive"
+          export_options="$RUNNER_TEMP/TestFlightExportOptions.plist"
+
+          xcodebuild -version
+          xcodebuild archive \
+            -project iosApp/RudolstadtForiOS.xcodeproj \
+            -scheme "RudolstadtForiOS (iOS)" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/TestFlightDerivedData" \
+            -archivePath "$archive" \
+            "${auth[@]}" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+
+          cat > "$export_options" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>destination</key>
+              <string>upload</string>
+              <key>signingStyle</key>
+              <string>automatic</string>
+              <key>teamID</key>
+              <string>RJYK9W2A39</string>
+              <key>manageAppVersionAndBuildNumber</key>
+              <true/>
+              <key>testFlightInternalTestingOnly</key>
+              <true/>
+              <key>uploadSymbols</key>
+              <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath "$archive" \
+            -exportPath "$RUNNER_TEMP/TestFlightExport" \
+            -exportOptionsPlist "$export_options" \
+            "${auth[@]}"
+
+          printf 'Uploaded an internal TestFlight build to App Store Connect. Apple processing and any required compliance declarations must complete before installation.\n' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove Firebase configuration
+        if: always()
+        run: rm -f iosApp/iOS/GoogleService-Info.plist
