@@ -79,6 +79,34 @@ und [Android](https://firebase.google.com/docs/auth/android/google-signin).
 [Firebase-Anleitung für iOS](https://firebase.google.com/docs/auth/ios/apple)
 und [Android](https://firebase.google.com/docs/auth/android/apple).
 
+## Interne iOS-TestFlight-Builds
+
+Der Workflow [iOS TestFlight](../.github/workflows/ios-testflight.yml) archiviert
+die native iOS-App mit Watch-App und Widget auf einem macOS-Runner mit JDK 17
+und lädt das signierte Archiv ausschließlich für interne TestFlight-Tests hoch.
+Er läuft bei relevanten Änderungen auf `master` oder manuell über
+[Actions → iOS TestFlight](https://github.com/LeonGeorgi/RudolstadtForiOS/actions/workflows/ios-testflight.yml).
+Er veröffentlicht keine App-Store-Version.
+
+In GitHub unter Settings → Environments die Umgebung `testflight` anlegen,
+Deployments auf `master` beschränken und folgende Environment Secrets setzen:
+
+- `ASC_KEY_ID`: Key ID eines App Store Connect Team API Keys.
+- `ASC_ISSUER_ID`: Issuer ID.
+- `ASC_PRIVATE_KEY`: vollständiger Inhalt der zugehörigen `.p8`-Datei.
+  Cloud-verwaltete Signierung benötigt die entsprechende Berechtigung
+  (bei Team Keys standardmäßig Admin). Der Schlüssel hat teamweiten Zugriff.
+- `FIREBASE_GOOGLE_SERVICE_INFO_PLIST`: vollständiger XML-Inhalt der oben
+  beschriebenen iOS-Konfiguration des gewünschten Firebase-Projekts.
+  Ohne diese Datei bricht der Workflow vor dem Archivieren ab, damit keine
+  TestFlight-Version ohne Anmeldung und Profilabgleich ausgeliefert wird.
+
+Schlüssel und Firebase-Datei niemals einchecken. In App Store Connect die
+interne Testgruppe mit automatischer Build-Verteilung konfigurieren.
+Nach dem Upload muss Apple den Build verarbeiten; offene Export-Compliance-
+Angaben sind in App Store Connect zu erledigen. Interne TestFlight-Builds
+können nicht zur öffentlichen Veröffentlichung eingereicht werden.
+
 ### Dienstkonto für Schlüsselanmeldung
 
 Die Functions signieren Firebase Custom Tokens mit ihrer Laufzeitidentität.
